@@ -221,8 +221,10 @@ laufen gleichzeitig (`DIAG_PARALLEL`); mehr überlastete auf dem Heimserver die 
   Orre und eine Artdatei von [Pelagix](https://github.com/HydrosPlays/Pelagix/blob/main/docs/DATA.md), Wildfang-Abschnitte
   bei [G-Takumi](https://pokemon.g-takumi.com/area/19/) und Editionszweige bei [pokejp](https://github.com/digita-LUNA/pokejp)
   und [pret](https://github.com/pret/pokered). Das [Begegnungsmodul Rot/Blau](https://github.com/Scotts-Thoughts/pokemon-data/blob/main/encounters/by_pokemon/red_blue.js)
-  wird als Text nach Editionsfeldern durchsucht. Die Proben liefern Befunde zur Quelle. Der Datenabgleich verwendet
-  sie erst, wenn die Erhaltsbedingungen geprüft und der jeweilige Import umgesetzt sind.
+  wird als Text nach Editionsfeldern durchsucht. Eine getrennte Probe liest die Originaltabelle für Japanisch Blau.
+  Der reguläre Abgleich übernimmt geeignete Wege aus Living Form Dex einmal je Lauf. Der letzte erfolgreiche
+  Stand liegt atomar geschrieben in `living-form-dex.json`. Sperren und Lese- oder Schemafehler stehen im Protokoll.
+  Der Planer liest den lokalen Stand auch bei ausgefallenem Netz. [Editionsregeln](livingdex.md)
 - Items: `items.csv` und `item_flavor_text.csv` der PokéAPI, `items.ts` von Showdown, deutsche Itemnamen aus PKHeX,
 - Fundorte aus den Spieldaten: Begegnungsdateien von PKHeX (GPL-3.0) für Legenden: Arceus (mit Alpha und Level
   von–bis, `abruf.pkhex_areas` liest sie), Karmesin/Purpur und Legenden: Z-A, dazu deutsche Ortsnamen, Beherrschung

@@ -65,8 +65,10 @@ dem Vorbild von VR-Navigator und eShopKompass.
   fehlende Pokémon die Spiele, in denen du es hast, und „Wo gehört … hin?“ mit Box, Reihe und Spalte. Klick auf einen
   Platz setzt die Marke in HOME. Welche Formen HOME lagert, mit Quellen in `docs/formeln.md`.
 - **Living-Dex-Planer** (Reiter HOME, `#home/planer`): Einzeleditionen mit Besitzstatus und optionalen DLC-Dexen
-  wählen. „Solo-Erhalt je Edition“ zählt belegte Fänge, Spielgeschenke und einfache Level-Entwicklungen in derselben
-  Edition. Belegte Starter zählen über mehrere Durchläufe. Der Browser berechnet Überschneidungen lokal.
+  wählen. „Solo-Erhalt je Edition“ zeigt pro Art, wie sie in dieser Edition erhältlich ist. Der Abgleich ergänzt
+  Editions- und DLC-Belege aus Living Form Dex. Dazu kommen Crypto-Pokémon in Orre, die japanischen Kanto-Ausgaben,
+  reguläre eigene Raids in Galar und Paldea sowie belegte Eier mit Ditto in Paldea.
+  Starter zählen über mehrere Durchläufe. Die Auswertung funktioniert nach dem Abgleich offline.
   Der [Datenvertrag](docs/livingdex.md) beschreibt Quellen, Datenlücken und lokale Cover. Der
   [Verbindungstest](docs/abrufe.md#verbindungstest) untersucht zusätzliche Datenquellen für die Editionsabdeckung.
 - **Fortschritt** (Knopf in der Liste, `#fortschritt`): gefangene Arten je Spiel und in Pokémon HOME, für das gewählte

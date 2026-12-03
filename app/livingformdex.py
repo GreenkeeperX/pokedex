@@ -1,0 +1,114 @@
+"""Editionsgenaue Erhaltsbelege aus dem gzip-Export von Living Form Dex, ohne Netz."""
+import gzip
+import io
+import json
+import zlib
+from collections import defaultdict
+
+from . import sources
+
+PROJEKT = "https://github.com/luff211/living-form-dex"
+EXPORT = "https://raw.githubusercontent.com/luff211/living-form-dex/gh-pages/data/dex.json.gz"
+DATEI = "living-form-dex.json"
+
+# Quellcodes innerhalb ihrer Gruppe. GN bezeichnet hier das internationale Blau.
+EDITIONEN = {
+    "RBY": {"RD": "red", "GN": "blue", "YW": "yellow"},
+    "GSC": {"GD": "gold", "SI": "silver", "C": "crystal"},
+    "RSE": {"R": "ruby", "S": "sapphire", "E": "emerald"},
+    "FRLG": {"FR": "firered", "LG": "leafgreen"},
+    "DPPt": {"D": "diamond", "P": "pearl", "Pt": "platinum"},
+    "HGSS": {"HG": "heartgold", "SS": "soulsilver"},
+    "BW": {"B": "black", "W": "white"}, "B2W2": {"B2": "black-2", "W2": "white-2"},
+    "XY": {"X": "x", "Y": "y"}, "ORAS": {"OR": "omega-ruby", "AS": "alpha-sapphire"},
+    "SM": {"SN": "sun", "MN": "moon"}, "USUM": {"US": "ultra-sun", "UM": "ultra-moon"},
+    "LGPE": {"GP": "lets-go-pikachu", "GE": "lets-go-eevee"}, "SwSh": {"SW": "sword", "SH": "shield"},
+    "BDSP": {"BD": "brilliant-diamond", "SP": "shining-pearl"}, "PLA": {"PLA": "legends-arceus"},
+    "SV": {"SL": "scarlet", "VL": "violet"}, "ZA": {"ZA": "legends-za"},
+}
+DLC = {"SwSh": {"Isle of Armor": "Rüstungsinsel", "Crown Tundra": "Schneelande der Krone"},
+       "SV": {"The Teal Mask": "Die Türkisgrüne Maske", "The Indigo Disk": "Die Indigoblaue Scheibe"},
+       "ZA": {"Mega Dimension": "Mega-Dimension"}}
+
+
+def lesen(body):
+    try:
+        with gzip.GzipFile(fileobj=io.BytesIO(body)) as quelle:
+            text = quelle.read(sources.MAX_BODY + 1)
+    except zlib.error as e:
+        raise ValueError("Beschädigte gzip-Daten") from e
+    if len(text) > sources.MAX_BODY:
+        raise ValueError("Entpackter Export zu groß")
+    daten = json.loads(text)
+    if not isinstance(daten, dict) or not isinstance(daten.get("groups"), list) or not isinstance(daten.get("rows"), list):
+        raise ValueError("Spielgruppen und Formzeilen erwartet")
+    editionen = {g["id"]: {v["code"] for v in g["versions"]} for g in daten["groups"]}
+    return daten, editionen
+
+
+def wege(daten, editionen):
+    for zeile in daten["rows"]:
+        art = zeile["dex"]
+        if type(art) is not int or art <= 0:
+            raise ValueError("Ungültige Nationaldexnummer")
+        if not isinstance(zeile["cells"], dict):
+            raise ValueError("Erhaltswege je Spielgruppe erwartet")
+        for gruppe, eintraege in zeile["cells"].items():
+            for weg in eintraege:
+                versionen = weg["versions"]
+                if not isinstance(versionen, list) or not versionen or not editionen.get(gruppe, set()).issuperset(versionen):
+                    raise ValueError(f"Erhaltsweg mit unbekannter Edition in {gruppe}")
+                if not all(type(weg[k]) is bool for k in ("ended", "needs_other_game", "unverified")):
+                    raise ValueError("Erhaltsweg mit ungültiger Bedingung")
+                yield zeile, gruppe, weg
+
+
+def _methode(gruppe, zeile, weg):
+    if any(weg[k] for k in ("ended", "needs_other_game", "unverified", "note", "until")):
+        return None
+    art, methode = zeile["dex"], weg["method"]
+    if methode == "Wild" and gruppe != "DPPt":
+        # In den DS-Sinnoh-Tabellen fehlen die Slot-2-Bedingungen. Dort gilt die PokéAPI-Prüfung.
+        return "Wildfang"
+    if gruppe == "SV":
+        # Galar fasst bei Raids auch DLC-Nester unter „Pokémon Den“ ohne DLC-Kennung zusammen.
+        if methode == "Breed" and not zeile["form"] and weg["place"] == zeile["name"]:
+            return "Zucht"
+        if methode == "Raid":
+            return "Regulärer Tera-Raid"
+        # Schätze des Unheils, Reit-Pokémon und die vier Paradox-Funde aus der Indigoblauen Scheibe.
+        # Andere feste Wege können ein Event-Item oder Gruppenaufgaben voraussetzen.
+        if methode == "Static" and ((art in (1001, 1002, 1003, 1004, 1007, 1008) and weg["dlc"] is None)
+                                    or (art in (1020, 1021, 1022, 1023) and weg["dlc"] == "The Indigo Disk")):
+            return "Feste Begegnung"
+    # Der Ort eines Geschenks in Illumina verrät seine DLC-Pflicht nicht zuverlässig.
+    if gruppe == "ZA" and methode == "Gift" and weg["dlc"] is None:
+        if weg["place"] == "the Pokémon Research Lab (-)" and art in (1, 4, 7, 142, 696, 698):
+            return "Spielgeschenk im Forschungslabor"
+    return None
+
+
+def belege(body):
+    daten, editionen = lesen(body)
+    if daten["meta"]["rows"] != len(daten["rows"]) or len({r["id"] for r in daten["rows"]}) != len(daten["rows"]):
+        raise ValueError("Formzeilen im Export fehlen oder sind doppelt")
+    if any(not editionen.get(g, set()).issuperset(codes) for g, codes in EDITIONEN.items()):
+        raise ValueError("Editionskatalog im Export unvollständig")
+    funde = defaultdict(set)
+    gesehen = set()
+    for zeile, gruppe, weg in wege(daten, editionen):
+        codes = EDITIONEN.get(gruppe, {})
+        versionen = [codes[code] for code in weg["versions"] if code in codes]
+        gesehen.update(versionen)
+        dlc = weg["dlc"]
+        if dlc is not None and dlc not in DLC.get(gruppe, {}):
+            continue
+        methode = _methode(gruppe, zeile, weg)
+        if methode:
+            teil = DLC[gruppe][dlc] if dlc else ""
+            for edition in versionen:
+                funde[edition, teil, methode].add(zeile["dex"])
+    if not funde or gesehen != {e for gruppe in EDITIONEN.values() for e in gruppe.values()}:
+        raise ValueError("Erhaltswege für bekannte Editionen fehlen")
+    return [{"edition": e, "dlc": teil, "weg": methode, "arten": sorted(arten)}
+            for (e, teil, methode), arten in sorted(funde.items())]

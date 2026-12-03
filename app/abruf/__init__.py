@@ -47,7 +47,7 @@ from .grundlage import (PAUSE, REST_H, NET_RETRY, MAX_ERRORS, BOOT_WAIT_S, LOG_L
 from .medien import (IMAGES, EXTRAS, ITEM_HQ, ITEM_HQ_MAX, MEDIA_LABEL, miss_name, serebii_key, media_ids, DISK_LABEL,
     DISK_TILES, DISK_CACHE_S, _disk, _du, disk_known, disk_usage, media_inventory, file_kind, _images, SEREBII, GAMERGUIDES,
     POKEBIP, MAP_TILES, MAP_ZOOM, map_tiles, _tiles, _sprites)
-from .quellen import _pkhex, _spawns, _altissimo, _companion
+from .quellen import _livingformdex, _pkhex, _spawns, _altissimo, _companion
 from .wiki import wiki_titles, _pokewiki, WIKI_TEXT_KINDS, _WIKI_SUFFIX, wiki_text_titles, _wiki_page, _wiki_texts
 from .seiten import (SEREBII_PAUSE, _serebii, BISA_PAUSE, _bisafans, SHINY_DAYS, SHINY_PAGE, _shiny, TRAINER_DAYS,
     _trainer)
@@ -57,7 +57,7 @@ from .karten import (mg_dir, _mapgenie, _pkcompletion, _save_maps, _ign, _dittob
     _miss_save, mg_status, _mg_map, mg_stock, start_stock, _mg_probe, _tile_of, mg_tile, TILE_SRC, _cdn_tile)
 from .lauf import (run, _st_lock, _save_lock, _Merker, _run, _media, _smogon, _media_tiles, _media_mg, _media_itemhq,
     _build, TEXT_LABEL, CSV_CACHE, cached_csvs, save_csv_cache, sets_url, _sets, start, scheduler)
-from .soloquellen import (SOLO_QUELLPROBEN, asm_blau_info, living_form_dex_info, pelagix_index_info,
+from .soloquellen import (SOLO_QUELLPROBEN, asm_blau_info, japanblau_felstunnel_info, living_form_dex_info, pelagix_index_info,
     pelagix_larvitar_info, scotts_rotblau_info, takumi_felstunnel_info)
 from .verbindungstest import (DIAG_TIMEOUT, DIAG_LIMIT, DIAG_HANG, DIAG_PARALLEL, DIAG_PAUSE, POKEDB_EXPORT,
     POKEDB_SCHEMA, POKEAPI_LARVITAR, pokedb_export_info, pokeapi_editionsprobe, tile_patterns, diagnose)

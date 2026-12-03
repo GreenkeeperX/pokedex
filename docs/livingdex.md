@@ -21,8 +21,7 @@ Der Ausgangsstand bestand außerdem lokal mit einer echten Spieldatenbank und Ch
 
 Die Rohdaten folgen dem bestehenden [PokéAPI-Import](https://github.com/PokeAPI/pokeapi/tree/master/data/v2/csv).
 Der Sinnoh-Abgleich bezieht weiterhin dieselben PKHeX-Dateien. Der Importer speichert die bereits getrennt heruntergeladenen
-Sinnoh-Begegnungen zusätzlich pro Edition. Für zusammengefasste Dateien etwa aus Paldea braucht eine präzisere
-Auswertung eine Quelle mit nachvollziehbarer Editionszuordnung.
+Sinnoh-Begegnungen zusätzlich pro Edition. Für Paldea übernimmt der Abgleich die Editions- und DLC-Kennungen aus Living Form Dex.
 
 ## Vertrag und lokale Bedienung
 
@@ -45,6 +44,13 @@ DLC-Einstellung bis zur erneuten Auswahl. Persönliche App-Marken liegen außerh
 - `fang_pkhex`: Arten aus den parallel gespeicherten regulären Sinnoh-Fundorten. `belege`: redaktionell geprüfte
   positive Artbelege mit Titel, URL, Geltungsbereich und Erhaltsweg aus `extra/livingdex_belege.json`. Die belegten
   wilden Gruppen von Legenden: Arceus und Legenden: Z-A lassen sich direkt dem jeweiligen Basisspiel zuordnen.
+- `belege` in Basis und DLC enthält auch die Wege aus Living Form Dex, nach Edition, benanntem DLC-Teil
+  und Methode gruppiert. In Orre wird bei Crypto-Pokémon die gespeicherte Form in eine Art aufgelöst.
+  Die Crypto-Nummer bezeichnet den Begegnungseintrag. Sie ist keine Nationaldexnummer.
+- `nester` in Basis und DLC enthält eigene Dyna-Raids aus der exakten PokéAPI-Edition mit positivem Gewicht und
+  ausdrücklich normalem oder seltenem Nest. Sondertabellen und zusätzliche Voraussetzungen bleiben ausgeschlossen.
+- `zuchtwege` enthält mögliche Eltern und Zielarten aus belegten Paldea-Zuchtzeilen. Ein Weg zählt erst, wenn
+  sowohl Ditto als auch das zuchtfähige Elternteil im selben Editions- und DLC-Kontext erreichbar sind.
 - `starter` und `geschenke`: konkrete Starter- und Geschenkrouten aus bekannten Spielorten der PokéAPI. Die
   Positivliste schützt vor Spielstandboni anderer Titel und zeitlich begrenzten Geschenken. DLC-Geschenke
   bleiben an ihren Editions- und DLC-Kontext gebunden.
@@ -53,6 +59,8 @@ DLC-Einstellung bis zur erneuten Auswahl. Persönliche App-Marken liegen außerh
   Mehrdeutige Formzuordnungen, Tausch- und Itembedingungen bleiben offen.
 - `quelle`, `datenstand`: Herkunft und Datum der lokalen DB-Datei in UTC. Der genaue Quell-Commit, der Patchstand
   und die Vollständigkeit einzelner importierter Dex-Listen gehen daraus nicht hervor.
+- `exportstand` und `exporthash` bezeichnen den letzten übernommenen Living-Form-Dex-Export (Abrufzeit in UTC,
+  erste 16 Stellen des SHA-256). Vor dem ersten erfolgreichen Abruf sind beide leer.
 - `unbekannt`: Abdeckungsarten ohne Auswertung. Dazu zählen Shiny-Erhalt, Lagerung, Transfer, Champions und
   persönliche Abdeckung.
 
@@ -70,7 +78,18 @@ tatsächliche Besitz mehrerer Exemplare sind eigene Fragen.
 
 Arten ohne Beleg bleiben ungeklärt. Der Schwesterversionsvergleich stellt die Basisspiele nebeneinander,
 einschließlich geprüfter kostenloser Updates. „Nur hier belegt“ bezeichnet den Unterschied im Belegbestand.
-Zucht, bedingte Evolutionswege, Tausch, Mehrspieler, Raids und Events werden noch nicht ausgewertet.
+Der Abgleich prüft den komprimierten Export einmal und speichert die zugeordneten Arten als
+`living-form-dex.json` im Datenordner. Die Ansicht liest den letzten erfolgreichen Stand. Ein unlesbarer Export,
+fehlende Editionsgruppen oder eine Sperre lassen dessen Datum und Daten bestehen. Unter „Datengrundlage“ steht
+dieser Stand getrennt vom Datum der Spieldatenbank. Über die Statuszelle einer Art lassen sich die Wege aufklappen.
+
+Aus Living Form Dex zählen Wildfänge ohne zusätzliche Hinweise. Für Diamant, Perl und Platin fehlen im Export
+die Slot-2-Bedingungen. Hier gelten die geprüften PokéAPI-Begegnungen. Paldea ergänzt reguläre Tera-Raids,
+ausgewählte feste Begegnungen und Zuchtwege, Z-A ergänzt Starterwahl und Fossilien im Forschungslabor. In Galar kommen reguläre Nester
+aus den editionsgebundenen PokéAPI-Tabellen. Eine Zeitgrenze, Fremdspiel- oder Mehrspielerpflicht,
+unbestätigte Wege und Hinweise auf einen bestimmten Port verhindern die direkte Übernahme. Das betrifft etwa
+Celebi in Kristall. Einträge ohne Beleg bleiben ungeklärt. Sonderentwicklungen und weitere Ei-Kombinationen sind offen.
+[Quellen und Sonderfälle](livingdex-quellen.md) · [Zucht in Paldea](https://www.serebii.net/scarletviolet/breeding.shtml).
 
 Optional lassen sich lokal verwendbare PNG-Cover im Datenordner unter `cover/<editions-id>.png` ablegen.
 Der Server liefert vorhandene Bilder mit ETag aus. Die Editionskarte zeigt stets ihren Namen als Fallback.
@@ -152,5 +171,5 @@ pokejp, pret und der Begegnungssammlung für ältere Spiele von Scotts-Thoughts.
 Datenstruktur. Die Übernahme in die Solo-Berechnung setzt geprüfte Editionsschlüssel und Voraussetzungen je Weg voraus.
 [Verbindungstest](abrufe.md#verbindungstest), [Quellenrecherche](livingdex-quellen.md).
 
-Weitere Datenabschnitte sind Zucht und andere belegte Solo-Wege, Formen, Shiny-Sperren sowie Lager-/Transferkanten
+Weitere Datenabschnitte sind zusätzliche Zucht- und Entwicklungswege, Formen, Shiny-Sperren sowie Lager-/Transferkanten
 mit Herkunft, Richtung und Version.

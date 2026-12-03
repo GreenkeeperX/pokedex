@@ -14,10 +14,11 @@ function livingDexSoloarten(e, dlc) {
   for (const [arten, text] of [
     [e.fang, "PokéAPI-Fundort"],
     [e.fang_pkhex, "PKHeX-Fundort"],
+    [e.nester, "Reguläres Dyna-Raid-Nest · PokéAPI"],
     [e.starter, "Starterwahl · PokéAPI"],
     [e.geschenke, "Spielgeschenk · PokéAPI"],
-    ...(dlc ? [[dlc.fang, `PokéAPI-Fundort · ${dlc.name}`], [dlc.geschenke, `Spielgeschenk · ${dlc.name}`]] : []),
-    ...e.belege.map((b) => [b.arten, `${b.weg} · ${b.titel} · ${b.umfang}`]),
+    ...(dlc ? [[dlc.nester, `Reguläres Dyna-Raid-Nest · ${dlc.name}`], [dlc.fang, `PokéAPI-Fundort · ${dlc.name}`], [dlc.geschenke, `Spielgeschenk · ${dlc.name}`]] : []),
+    ...[...e.belege, ...(dlc?.belege || [])].map((b) => [b.arten, `${b.weg} · ${b.titel} · ${b.umfang}`]),
   ]) {
     for (const art of arten) {
       if (!belege.has(art)) belege.set(art, []);
@@ -25,6 +26,7 @@ function livingDexSoloarten(e, dlc) {
     }
   }
   const levelwege = [...e.levelwege, ...(dlc?.levelwege || [])];
+  const zuchtwege = [...e.zuchtwege, ...(dlc?.zuchtwege || [])];
   // Erst innerhalb derselben Edition entwickeln. Das Ergebnis kommt erst danach in die Vereinigung.
   let neu;
   do {
@@ -33,6 +35,14 @@ function livingDexSoloarten(e, dlc) {
       if (belege.has(w.von) && !belege.has(w.art)) {
         belege.set(w.art, [w]);
         neu = true;
+      }
+    }
+    if (belege.has(132)) {  // Ditto und das andere Elterntier müssen in derselben Edition erreichbar sein.
+      for (const w of zuchtwege) {
+        if (belege.has(w.von) && !belege.has(w.art)) {
+          belege.set(w.art, [w]);
+          neu = true;
+        }
       }
     }
   } while (neu);
@@ -51,7 +61,11 @@ function livingDexAbdeckung(editionen, wahl, erweiterungen, istErhalt) {
       const ergebnis = livingDexSoloarten(e, dlc);
       solo.set(e.id, ergebnis);
       if (!ergebnis.size) luecken.push(e.name);
-      if (dlc && !dlc.fang.length && !dlc.geschenke.length) luecken.push(`${e.name} · ${dlc.name}`);
+      if (dlc && ![dlc.fang, dlc.nester, dlc.geschenke, dlc.belege].some((wege) => wege.length) &&
+          !dlc.levelwege.some((w) => ergebnis.has(w.von)) &&
+          !(ergebnis.has(132) && dlc.zuchtwege.some((w) => ergebnis.has(w.von)))) {
+        luecken.push(`${e.name} · ${dlc.name}`);
+      }
     } else {
       if (e.dex === null || e.dex_luecke) luecken.push(e.name);
       if (dlc?.luecke) luecken.push(`${e.name} · ${dlc.name}`);
@@ -102,7 +116,7 @@ async function livingDexView() {
   for (const e of d.editionen) {
     if (!gruppen.has(e.gen)) gruppen.set(e.gen, []);
     gruppen.get(e.gen).push(e);
-    for (const b of e.belege) quellen.set(b.titel, b);
+    for (const b of [...e.belege, ...(e.dlc?.belege || [])]) quellen.set(b.url, b);
   }
   const karte = (e) => {
     const an = wahl.has(e.id);
@@ -131,6 +145,7 @@ async function livingDexView() {
     <div class="ld-layout">
       <section aria-labelledby="ld-editionen" class="ld-auswahl">
         <h3 id="ld-editionen">Editionen</h3>
+        <p class="hint">Klicke auf eine Edition, um sie mitzurechnen. „Besitz“ ist deine Merkliste.</p>
         ${[...gruppen].map(([gen, es], i) => `<details class="sub"${i < 2 || es.some((e) => wahl.has(e.id)) ? " open" : ""}>
           <summary>Generation ${gen}</summary><div class="ld-covergrid">${es.map(karte).join("")}</div></details>`).join("") ||
           '<p class="hint">Der lokale Import enthält keine Editionen.</p>'}
@@ -141,8 +156,10 @@ async function livingDexView() {
           <p class="hint">${esc(d.quelle)}. Dateistand ${esc(d.datenstand)} (UTC). Die Arten stammen aus dem Nationaldex-Bestand des lokalen Imports.
             Die Pokédex-Auswertung verwendet die gemeinsamen Regional- und DLC-Listen. Der Spielpatch ist unbekannt.</p>
           <p class="hint">Solo-Erhalt zählt belegte Fänge und Spielgeschenke sowie einfache Level-Entwicklungen in derselben
-            Edition. Alle belegten Starter zählen über mehrere Durchläufe. Zucht, Tausch, Mehrspieler, Raids und Events werden nicht berechnet.</p>
-          <ul class="hint">${[...quellen.values()].map((b) => `<li><a href="${esc(b.url)}" target="_blank" rel="noopener">${esc(b.titel)}</a> · ${esc(b.umfang)}</li>`).join("")}</ul>
+            Edition. Alle belegten Starter zählen über mehrere Durchläufe. In Galar und Paldea zählen reguläre eigene Raids. In Paldea zählen auch belegte Eier mit Ditto und einem erreichbaren Elterntier. Tausch und Events bleiben außen vor.</p>
+          <p class="hint">${d.exportstand ? `Living Form Dex · letzter übernommener Export ${esc(deTime(d.exportstand))} · ${esc(d.exporthash)}` :
+            "Living Form Dex fehlt im lokalen Bestand. Der nächste erfolgreiche Abgleich ergänzt die Editionsdaten."}</p>
+          <ul class="hint">${[...quellen.values()].map((b) => `<li><a href="${esc(b.url)}" target="_blank" rel="noopener">${esc(b.titel)}</a></li>`).join("")}</ul>
           <p class="hint">Ohne Auswertung: ${d.unbekannt.map(esc).join(", ")}.</p>
         </details>
         <section id="ld-schwestern" hidden>
@@ -209,11 +226,15 @@ async function livingDexView() {
     const start = seite * seitenlaenge;
     tbody.innerHTML = zeilen.slice(start, start + seitenlaenge).map((a) => {
       const editionen = treffer.get(a.art);
-      const beleg = istErhalt() && editionen?.flatMap((e) => solo.get(e.id).get(a.art).map((w) =>
-        `${e.name} · ${typeof w === "string" ? w : `aus ${artenNachId.get(w.von)?.name || w.von} ab Level ${w.level}`}`)).join(" | ");
+      const status = editionen ? `${istErhalt() ? "Belegt" : "Im Dex"} · ${editionen.map((e) => esc(e.name)).join(", ")}` :
+        ohneEintrag === "unbekannt" ? "Ungeklärt" : "Kein Eintrag im Import";
+      const belege = istErhalt() && editionen?.flatMap((e) => solo.get(e.id).get(a.art).map((w) => {
+        const elternteil = artenNachId.get(w.von)?.name;
+        const weg = typeof w === "string" ? w : w.level ? `aus ${elternteil} ab Level ${w.level}` : `Ei von ${elternteil} mit Ditto`;
+        return `<li>${esc(e.name)} · ${esc(weg)}</li>`;
+      }));
       return `<tr><td>${a.art}</td><td>${a.id ? `<a href="#pokemon/${a.id}">${esc(a.name)}</a>` : esc(a.name)}</td><td>${a.gen}</td>
-        <td${beleg ? ` data-tip="${esc(beleg)}"` : ""}>${editionen ? `${istErhalt() ? "Belegt" : "Im Dex"} · ${editionen.map((e) => esc(e.name)).join(", ")}` :
-          ohneEintrag === "unbekannt" ? "Ungeklärt" : "Kein Eintrag im Import"}</td></tr>`;
+        <td>${belege ? `<details><summary>${status}</summary><ul class="hint">${belege.join("")}</ul></details>` : status}</td></tr>`;
     }).join("") || '<tr><td colspan="4">Keine Arten für diesen Filter.</td></tr>';
     zurueck.disabled = seite === 0;
     weiter.disabled = start + seitenlaenge >= zeilen.length;

@@ -12,11 +12,17 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.78.0"
+VERSION = "0.79.0"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.79.0", "03.12.2026", [
+        "Der Living-Dex-Planer übernimmt Editions- und DLC-Belege aus Living Form Dex beim Abgleich. "
+        "In Karmesin und Purpur zählen auch eigene reguläre Tera-Raids und belegte Zuchtwege mit Ditto.",
+        "Der Planer berücksichtigt Crypto-Pokémon in Orre und die eigenen Fangtabellen von Japanisch Blau. "
+        "Die Artenliste zeigt auf Klick die Erhaltswege je Edition.",
+    ]),
     ("0.78.0", "03.12.2026", [
         "Der Verbindungstest prüft zusätzliche Quellen für den Solo-Erhalt. Er zeigt Editionskennungen und "
         "Bedingungen aus Living Form Dex sowie Stichproben für Orre, Paldea und die japanischen Kanto-Editionen.",

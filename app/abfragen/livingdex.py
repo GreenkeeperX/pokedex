@@ -4,7 +4,8 @@ import os
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .. import db, spiele
+from .. import db, livingformdex, spiele, store
+from .eikette import DITTO, NO_EGGS
 
 LIVINGDEX_UNGEKLAERT = ("Shiny-Erhalt", "Lagerbarkeit", "Transfer", "Champions", "Persönliche Sammlung")
 LIVINGDEX_BELEGE = Path(__file__).resolve().parents[2] / "extra" / "livingdex_belege.json"
@@ -30,9 +31,14 @@ LIVINGDEX_STARTERORTE = {
     "aquacorde-town": "chespin fennekin froakie",
     "iki-town": "rowlet litten popplio",
     "alola-route-1": "rowlet litten popplio",
+    "outskirt-stand": "espeon umbreon",
+    "pokemon-hq-lab": "eevee",
     "postwick": "grookey scorbunny sobble",
 }
 LIVINGDEX_SPIELGESCHENKE = {
+    "pyrite-town": "plusle",
+    "outskirt-stand": "togepi",
+    "mt-battle": "chikorita cyndaquil totodile ho-oh",
     "galar-route-5": "toxel",
     "galar-battle-tower": "type-null",
     "iron-island": "riolu",
@@ -85,6 +91,7 @@ def _livingdex_lesen(con):
 
     fang = _livingdex_fang(con, tabellen)
     geschenke = _livingdex_geschenke(con, tabellen)
+    nester = _livingdex_nester(con, tabellen)
     levelregeln = _livingdex_levelregeln(con, tabellen)
     pkhex = {}
     if "fundort_edition" in tabellen:
@@ -98,14 +105,17 @@ def _livingdex_lesen(con):
         ):
             if spiel in spiele.PLANER_EINZELSPIEL_FUNDORTE and art in ziel:
                 pkhex.setdefault(spiel, set()).add(art)
-    amtlich = _livingdex_belege(con)
+    belege = _livingdex_belege(con, tabellen, ziel)
+    export = store.load_json(livingformdex.DATEI, {})
+    zusatzbelege, zuchtwege = _livingdex_export(con, tabellen, ziel, export)
     versionen = con.execute(
         "SELECT s.id, s.kennung, s.gen, v.identifier, COALESCE(n.name, v.identifier), s.reihenfolge FROM spiel s "
         "JOIN versions v ON v.version_group_id = s.id "
         "LEFT JOIN version_names n ON n.version_id = v.id AND n.local_language_id = 6 "
         "ORDER BY s.reihenfolge DESC, v.id").fetchall()
-    je_gruppe = {}
-    for _, spiel, _, edition, _, _ in versionen:
+    je_gruppe, regelstand = {}, {}
+    for spiel_id, spiel, _, edition, _, reihenfolge in versionen:
+        regelstand[spiel] = (spiel_id, reihenfolge)
         je_gruppe.setdefault(spiel, []).append(edition)
 
     editionen = []
@@ -114,50 +124,69 @@ def _livingdex_lesen(con):
             continue
         dlc = spiele.PLANER_DLC.get(spiel)
         basisdex = regional.get(spiel_id, set())
-        level_basis = [weg for ab, weg in levelregeln if ab <= reihenfolge and weg["art"] in basisdex]
+        regel_id, regel_ab = regelstand.get(spiele.PLANER_LEVELREFERENZ.get(spiel), (spiel_id, reihenfolge))
+        leveldex = regional.get(regel_id, set())
+        level = [weg for ab, varianten_ab, weg in levelregeln
+                 if ab <= regel_ab and (varianten_ab is None or gen < varianten_ab)]
         zusatz = None
         if dlc:
             dlc_id, titel, teile = dlc
             dexe = [dex for _, dex in teile]
-            dlc_fang, dlc_geschenke = set(), set()
+            dlc_fang, dlc_geschenke, dlc_nester = set(), set(), set()
             for teil, _ in teile:
                 # Die PokéAPI führt z. B. „the-isle-of-armor-sword“ und „the-isle-of-armor-shield“.
                 for version in je_gruppe.get(teil, ()):
                     if version == f"{teil}-{edition}" or (version == teil and len(je_gruppe[spiel]) == 1):
+                        dlc_nester.update(nester.get(version, ()))
                         dlc_fang.update(fang.get(version, ()))
                         dlc_geschenke.update(geschenke.get(version, {}).get("geschenke", ()))
             dlc_dex = set().union(*(nach_dex[k] for k in dexe if k in nach_dex))
             zusatz = {"id": dlc_id, "name": titel, "dex": sorted(dlc_dex) or None,
                       "luecke": any(not nach_dex.get(k) for k in dexe), "fang": sorted(dlc_fang & ziel),
-                      "geschenke": sorted(dlc_geschenke & ziel),
-                      "levelwege": [weg for ab, weg in levelregeln if ab <= reihenfolge and weg["art"] in dlc_dex - basisdex]}
+                      "nester": sorted(dlc_nester & ziel), "geschenke": sorted(dlc_geschenke & ziel),
+                      "belege": zusatzbelege.get((edition, True), []),
+                      "zuchtwege": zuchtwege.get((edition, True), []),
+                      "levelwege": [weg for weg in level if weg["art"] in dlc_dex and weg["art"] not in basisdex]}
         cover = f"{edition}.png"
         editionen.append({"id": edition, "spiel": spiel, "gen": gen,
                           "name": name + spiele.PLANER_EDITIONSZUSATZ.get(spiel, ""), "dlc": zusatz,
                           "dex": sorted(basisdex) or None, "dex_luecke": spiel_id in regional_luecken,
                           "fang": sorted(fang.get(edition, set()) & ziel), "fang_pkhex": sorted(pkhex.get(edition, ())),
-                          "belege": amtlich.get(edition, []), "levelwege": level_basis,
+                          "belege": belege.get(edition, []) + zusatzbelege.get((edition, False), []),
+                          "levelwege": [weg for weg in level if weg["art"] in leveldex],
+                          "zuchtwege": zuchtwege.get((edition, False), []),
                           "geschenke": sorted(geschenke.get(edition, {}).get("geschenke", set()) & ziel),
+                          "nester": sorted(nester.get(edition, set()) & ziel),
                           "starter": sorted(geschenke.get(edition, {}).get("starter", set()) & ziel),
                           "cover": f"/cover/{cover}" if os.path.isfile(os.path.join(db.data_dir(), "cover", cover)) else ""})
     return {"editionen": editionen, "arten": arten, "unbekannt": list(LIVINGDEX_UNGEKLAERT),
-            "quelle": "PokéAPI · lokaler Import"}
+            "quelle": "PokéAPI und PKHeX · lokaler Import",
+            "exportstand": export.get("stand", ""), "exporthash": export.get("hash", "")}
+
+
+def _livingdex_bedingungen(tabellen, erlaubt):
+    """SQL-Prädikat für Begegnung e. Jede zugeordnete Bedingung muss bekannt und spielintern erfüllbar sein."""
+    join, pruefung = "", ""
+    if "encounter_condition_values" in tabellen:
+        join = "LEFT JOIN encounter_condition_values c ON c.id = b.encounter_condition_value_id "
+        pruefung = f"AND (c.identifier IS NULL OR NOT ({erlaubt}))"
+    return (f"e.id NOT IN (SELECT b.encounter_id FROM encounter_condition_value_map b {join}"
+            f"WHERE b.encounter_id IS NOT NULL {pruefung})")
 
 
 def _livingdex_fang(con, tabellen):
     """Positive Begegnungsbelege aus exakten Versions-IDs, ohne gruppenweite PKHeX-Fundorte."""
     if not {"encounters", "encounter_slots", "encounter_methods", "encounter_condition_value_map"} <= tabellen:
         return {}
-    bedingungen, bedingungstabelle = "", ""
-    if "encounter_condition_values" in tabellen:
-        # Nur nachweislich spielinterne Zeit-, Wetter- und Umweltbedingungen zulassen.
-        bedingungstabelle = "LEFT JOIN encounter_condition_values c ON c.id = b.encounter_condition_value_id "
-        bedingungen = (
-            "AND (c.identifier IS NULL OR NOT (c.identifier IN ('slot2-none', 'other-none') "
-            "OR c.identifier LIKE 'time-%' OR c.identifier LIKE 'weather-%' OR c.identifier LIKE 'season-%' "
-            "OR c.identifier LIKE 'weekday-%' OR c.identifier LIKE 'swarm-%' OR c.identifier LIKE 'radar-%' "
-            "OR c.identifier LIKE 'berry-tree-type-%'))"
-        )
+    bedingungen = _livingdex_bedingungen(tabellen,
+        "c.identifier IN ('slot2-none', 'other-none', 'swarm-yes', 'swarm-no', 'radar-on', 'radar-off') "
+        "OR c.identifier LIKE 'time-%' OR c.identifier LIKE 'weather-%' OR c.identifier LIKE 'season-%' "
+        "OR c.identifier LIKE 'weekday-%' OR c.identifier LIKE 'berry-tree-type-%'")
+    # Die Kartenleser-Begegnungen in Orre tragen in der PokéAPI reguläre Snag-Slots.
+    # Ohne Gebietstabelle bleiben die davon betroffenen Methoden offen.
+    snag = "m.identifier NOT IN ('snag', 'snag-rematch')"
+    if "location_areas" in tabellen:
+        snag += " OR e.location_area_id IN (SELECT id FROM location_areas WHERE COALESCE(identifier, '') <> 'card-e-room')"
     methoden = ",".join("?" for _ in LIVINGDEX_FANGMETHODEN)
     fang = {}
     for edition, art in con.execute(
@@ -166,43 +195,112 @@ def _livingdex_fang(con, tabellen):
         "JOIN encounter_slots s ON s.id = e.encounter_slot_id AND s.version_group_id = v.version_group_id "
         "JOIN encounter_methods m ON m.id = s.encounter_method_id "
         f"WHERE m.identifier IN ({methoden}) AND s.rarity > 0 "
-        f"AND e.id NOT IN (SELECT b.encounter_id FROM encounter_condition_value_map b {bedingungstabelle}"
-        f"WHERE b.encounter_id IS NOT NULL {bedingungen})", LIVINGDEX_FANGMETHODEN
+        f"AND ({snag}) AND {bedingungen}", LIVINGDEX_FANGMETHODEN
     ):
         fang.setdefault(edition, set()).add(art)
     return fang
 
 
-def _livingdex_belege(con):
-    """Offizielle positive Nachweise. Artenschlüssel werden gegen den lokalen Import aufgelöst."""
+def _livingdex_nester(con, tabellen):
+    """Eigene reguläre Galar-Nester mit positiver Rate. Sondernester und zusätzliche Bedingungen bleiben offen."""
+    if not {"encounters", "encounter_slots", "encounter_methods", "encounter_condition_value_map",
+            "encounter_condition_values"} <= tabellen:
+        return {}
+    nester = {}
+    for edition, art in con.execute(
+        "SELECT DISTINCT v.identifier, p.species_id FROM encounters e JOIN versions v ON v.id = e.version_id "
+        "JOIN pokemon p ON p.id = e.pokemon_id JOIN encounter_slots s ON s.id = e.encounter_slot_id "
+        "AND s.version_group_id = v.version_group_id JOIN encounter_methods m ON m.id = s.encounter_method_id "
+        "JOIN encounter_condition_value_map b ON b.encounter_id = e.id "
+        "LEFT JOIN encounter_condition_values c ON c.id = b.encounter_condition_value_id "
+        "WHERE m.identifier = 'max-raid' AND s.rarity > 0 GROUP BY e.id "
+        "HAVING MAX(c.identifier IN ('max-den-rarity-common', 'max-den-rarity-rare')) = 1 "
+        "AND MIN(COALESCE(c.identifier IN ('max-den-rarity-common', 'max-den-rarity-rare') "
+        "OR c.identifier GLOB 'max-den-rating-[1-5]-star', 0)) = 1"
+    ):
+        nester.setdefault(edition, set()).add(art)
+    return nester
+
+
+def _livingdex_export(con, tabellen, ziel, export):
+    """Die lokal gespeicherten Erhaltswege nach Edition und Basis/DLC aufteilen."""
+    zusatzbelege, zuchtwege = {}, {}
+    eltern = _livingdex_zuchteltern(con, tabellen)
+    for gruppe in export.get("wege", []):
+        edition, teil = gruppe["edition"], gruppe["dlc"]
+        kontext = (edition, bool(teil))
+        ids = sorted(ziel.intersection(gruppe["arten"]))
+        if gruppe["weg"] == "Zucht":
+            zuchtwege.setdefault(kontext, []).extend(
+                {"art": art, "von": von} for art in ids for von in eltern.get(art, ()))
+        elif ids:
+            zusatzbelege.setdefault(kontext, []).append({"titel": "Living Form Dex", "url": livingformdex.PROJEKT,
+                "umfang": teil or "Basisspiel", "weg": gruppe["weg"], "arten": ids})
+    return zusatzbelege, zuchtwege
+
+
+def _livingdex_belege(con, tabellen, ziel):
+    """Redaktionell geprüfte positive Nachweise. Artenschlüssel werden gegen den lokalen Import aufgelöst."""
     arten = dict(con.execute("SELECT identifier, id FROM pokemon_species"))
     belege = {}
     for quelle in json.loads(LIVINGDEX_BELEGE.read_text(encoding="utf-8")):
         for edition, namen in quelle["editionen"].items():
             ids = sorted({arten[k] for k in namen if k in arten})
+            if not ids:
+                continue
             belege.setdefault(edition, []).append({"titel": quelle["titel"], "url": quelle["url"],
                                                    "umfang": quelle["umfang"], "arten": ids,
                                                    "weg": quelle.get("weg", "Beleg im Spiel")})
+    if "crypto" in tabellen:
+        crypto = {}
+        for edition, art in con.execute("SELECT DISTINCT c.spiel, p.species_id FROM crypto c JOIN pokemon p ON p.id = c.form"):
+            if art in ziel:
+                crypto.setdefault(edition, []).append(art)
+        for edition, ids in crypto.items():
+            belege.setdefault(edition, []).append({"weg": "Crypto-Pokémon", "titel": "PKHeX",
+                "url": "https://github.com/kwsch/PKHeX/tree/master/PKHeX.Core/Legality/Encounters/Data/Gen3",
+                "umfang": "Crypto-Begegnungen dieser Edition", "arten": sorted(ids)})
     return belege
 
 
 def _livingdex_geschenke(con, tabellen):
     """Gezielte, spielinterne Standardgeschenke. Gift-Zeilen können sonst z. B. fremde Speicherstände verlangen."""
-    if not {"encounters", "encounter_slots", "encounter_methods", "location_areas", "locations"} <= tabellen:
+    if not {"encounters", "encounter_slots", "encounter_methods", "location_areas", "locations",
+            "encounter_condition_value_map"} <= tabellen:
         return {}
+    bedingungen = _livingdex_bedingungen(tabellen,
+        "c.identifier IN ('story-progress-beat-red', 'other-complete-mt-battle', 'story-progress-catch-all-shadow-pokemon', "
+        "'story-progress-beat-team-galactic-iron-island', 'story-progress-hall-of-fame', "
+        "'story-progress-master-dojo-complete-third-trial')")
     ergebnis = {}
     for edition, art, kennung, ort in con.execute(
         "SELECT DISTINCT v.identifier, p.species_id, p.identifier, l.identifier FROM encounters e "
         "JOIN versions v ON v.id = e.version_id JOIN pokemon p ON p.id = e.pokemon_id "
         "JOIN encounter_slots s ON s.id = e.encounter_slot_id AND s.version_group_id = v.version_group_id "
         "JOIN encounter_methods m ON m.id = s.encounter_method_id JOIN location_areas a ON a.id = e.location_area_id "
-        "JOIN locations l ON l.id = a.location_id WHERE m.identifier IN ('gift', 'gift-egg')"
+        "JOIN locations l ON l.id = a.location_id WHERE m.identifier IN ('gift', 'gift-egg') "
+        f"AND s.rarity > 0 AND {bedingungen}"
     ):
         if kennung in LIVINGDEX_STARTERORTE.get(ort, "").split():
             ergebnis.setdefault(edition, {}).setdefault("starter", set()).add(art)
         elif kennung in LIVINGDEX_SPIELGESCHENKE.get(ort, "").split():
             ergebnis.setdefault(edition, {}).setdefault("geschenke", set()).add(art)
     return ergebnis
+
+
+def _livingdex_zuchteltern(con, tabellen):
+    """Zucht mit Ditto in Paldea. Nur zuchtfähige Nachkommen einer Grundart kommen als Eltern infrage."""
+    if "pokemon_egg_groups" not in tabellen:
+        return {}
+    eltern = {}
+    for art, von in con.execute(
+        "SELECT DISTINCT s.id, wurzel.id FROM pokemon_species s JOIN pokemon_species wurzel "
+        "ON wurzel.evolution_chain_id = s.evolution_chain_id AND wurzel.evolves_from_species_id IS NULL "
+        "JOIN pokemon_egg_groups p ON p.species_id = s.id "
+        "WHERE s.id <> wurzel.id AND p.egg_group_id NOT IN (?, ?) ORDER BY s.id", (DITTO, NO_EGGS)
+    ):
+        eltern.setdefault(von, []).append(art)
+    return eltern
 
 
 def _livingdex_levelregeln(con, tabellen):
@@ -212,6 +310,9 @@ def _livingdex_levelregeln(con, tabellen):
     spalten = {r[1] for r in con.execute("PRAGMA table_info(pokemon_evolution)")}
     if not {"version_group_id", "minimum_level"} <= spalten:
         return []
+    # Ein Beleg auf Artebene sagt z. B. nicht, ob Felino in seiner Johto- oder Paldea-Form vorliegt.
+    varianten = dict(con.execute(
+        "SELECT art, MIN(gen) FROM form WHERE standard = 0 AND kampfform = 0 GROUP BY art"))
     regeln = {}
     for row in con.execute(
         'SELECT e.*, s.evolves_from_species_id AS vorstufe, v."order" AS ab FROM pokemon_evolution e '
@@ -229,5 +330,5 @@ def _livingdex_levelregeln(con, tabellen):
         if len({r["minimum_level"] for r in gruppe}) != 1:
             continue
         r = min(gruppe, key=lambda x: x["ab"])
-        wege.append((r["ab"], {"von": r["vorstufe"], "art": art, "level": r["minimum_level"]}))
-    return sorted(wege, key=lambda paar: paar[1]["art"])
+        wege.append((r["ab"], varianten.get(r["vorstufe"]), {"von": r["vorstufe"], "art": art, "level": r["minimum_level"]}))
+    return sorted(wege, key=lambda paar: paar[2]["art"])

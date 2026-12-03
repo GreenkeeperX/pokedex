@@ -138,8 +138,18 @@
         auswertung("erhalt");
         wahl("x");
         prüfe(zählt(erhalt_x) && !q("#ld-schwestern").hidden, "Erhalt zählt den Spielgruppen-Dex anstelle der Edition");
-        const statusVon = (art) => [...q("tbody").rows].find((r) => r.cells[0].textContent === String(art))?.cells[3].textContent.trim();
-        prüfe(statusVon(3) === "Belegt · X" && statusVon(5) === "Ungeklärt", "Levelweg wird nicht je Edition berechnet");
+        const eltern = {fang: [3], fang_pkhex: [], nester: [], starter: [], geschenke: [], belege: [],
+          levelwege: [], zuchtwege: [{von: 3, art: 1}]};
+        const insel = {name: "Testinsel", fang: [132], nester: [], geschenke: [], belege: [], levelwege: [], zuchtwege: []};
+        prüfe(!win.livingDexSoloarten(eltern).has(1) && win.livingDexSoloarten(eltern, insel).has(1) &&
+          !win.livingDexSoloarten({...eltern, fang: []}, insel).has(1), "Zucht braucht beide Eltern im aktiven Umfang");
+        const nachweis = [...q("tbody").rows].find((r) => r.cells[0].textContent === "3")?.querySelector("summary");
+        nachweis?.click();
+        prüfe(nachweis?.parentElement.open && nachweis.parentElement.textContent.includes("ab Level"),
+          "Erhaltsweg lässt sich in der Artenliste nicht öffnen");
+        const statusVon = (art) => [...q("tbody").rows].find((r) => r.cells[0].textContent === String(art))?.cells[3];
+        const statusText = (art) => (statusVon(art)?.querySelector("summary") || statusVon(art))?.textContent.trim();
+        prüfe(statusText(3) === "Belegt · X" && statusText(5) === "Ungeklärt", "Levelweg wird nicht je Edition berechnet");
         prüfe(q("#ld-schwestern").textContent.includes("Glutli") && q("#ld-schwestern").textContent.includes("Keimling"),
           "Der Vergleich zeigt keine editionsspezifischen Arten");
         wahl("y");

@@ -674,6 +674,24 @@ class Vertrag(HttpMitDaten):
     def js(self):
         return oberflaeche_js()
 
+    def test_livingdex_lokaler_export_und_dlc(self):
+        from app import livingformdex, store
+        store.save_json(livingformdex.DATEI, {"stand": "2026-12-03T12:00:00+00:00", "hash": "abc", "wege": [
+            {"edition": "scarlet", "dlc": "", "weg": "Wildfang", "arten": [1, 99999]},
+            {"edition": "violet", "dlc": "Die Türkisgrüne Maske", "weg": "Regulärer Tera-Raid", "arten": [4]},
+            {"edition": "scarlet", "dlc": "", "weg": "Zucht", "arten": [1]}]})
+        d = self.json("/api/livingdex")
+        self.assertEqual(d["exporthash"], "abc")
+        e = {r["id"]: r for r in d["editionen"]}
+        def belegt(teil):
+            return [b["arten"] for b in teil["belege"] if b["titel"] == "Living Form Dex"]
+        self.assertEqual(belegt(e["scarlet"]), [[1]])
+        self.assertEqual(belegt(e["violet"]), [])
+        self.assertEqual(belegt(e["violet"]["dlc"]), [[4]])
+        self.assertEqual(belegt(e["scarlet"]["dlc"]), [])
+        self.assertIn({"von": 3, "art": 1}, e["scarlet"]["zuchtwege"])
+        self.assertEqual(e["violet"]["zuchtwege"], [])
+
     def test_livingdex_katalog_bleibt_lesend(self):
         self.json("/api/schillernd", {"spiel": "pokemon-home", "id": 8})
         vorher = self.json("/api/export")

@@ -19,7 +19,7 @@ from pathlib import Path
 from unittest import mock
 
 from app import abfragen, abruf, attacken, aufgaben, db, fehler, importer, server, showdown, sources, spiele, statuskarte, store, team, typen, wiederherstellung
-from app import jagd, leistung
+from app import jagd, leistung, livingformdex
 from app.typen import BODEN, DRACHE, EIS, ELEKTRO, FEE, FEUER, FLUG, GEIST, KAMPF, NORMAL, PFLANZE, PSYCHO, STAHL, UNLICHT, WASSER
 from tests.basis import HttpMitDaten, HttpTest, TempData, app_quellen, im_paket, oberflaeche_js
 from tests import minidb
@@ -1560,6 +1560,7 @@ class Abgleich(TempData):
             'IF DEF(_BLUE)\n\tdb 18, DITTO\nELSE\n\tdb 30, DITTO\nENDC',
             'export const encounters_by_pokemon = {"Pikachu":[{version: "Red"},{version: "Blue"}]}',
             'IF DEF(_BLUE)\n\tdb 16, VULPIX\nENDC',
+            'RockTunnelB1FWildMons:\n def_grass_wildmons 15\n db 18, DITTO\n end_grass_wildmons',
         )
         je_url = {probe[1]: antwort for probe, antwort in zip(abruf.SOLO_QUELLPROBEN, antworten, strict=True)}
 
@@ -1578,6 +1579,7 @@ class Abgleich(TempData):
                 "DITTO: Level 18",
                 "Rot 1, Blau 1",
                 "VULPIX: Level 16",
+                "Japanische Grastabelle; Ditto: Level 18",
         ), strict=True):
             zeile = next(z for z in zeilen if z.startswith(titel + ":"))
             self.assertTrue(zeile.endswith(befund), zeile)
@@ -1585,6 +1587,45 @@ class Abgleich(TempData):
         export["rows"][0]["cells"]["SV"].append(fang("scarlet-violet"))
         with self.assertRaisesRegex(ValueError, "unbekannter Edition"):
             abruf.living_form_dex_info(gzip.compress(json.dumps(export).encode()))
+
+    def test_livingformdex_abgleich_nur_editionsgenaue_wege(self):
+        def weg(codes, methode="Wild", **bedingungen):
+            return {"versions": list(codes), "method": methode, "place": "Testort", "dlc": None, "ended": False,
+                    "needs_other_game": False, "unverified": False, "note": None, "until": None} | bedingungen
+
+        gruppen = livingformdex.EDITIONEN
+        export = {"groups": [{"id": g, "versions": [{"code": c} for c in codes]} for g, codes in gruppen.items()],
+                  "meta": {"rows": 3}, "rows": [
+                      {"id": "0001-0", "dex": 1, "cells": {g: [weg(codes)] for g, codes in gruppen.items()}},
+                      {"id": "0002-0", "dex": 2, "cells": {"SV": [weg(["SL"], "Raid", dlc="The Teal Mask"),
+                          weg(["VL"], ended=True), weg(["VL"], unverified=True), weg(["VL"], needs_other_game=True),
+                          weg(["VL"], note="Nur ein bestimmter Port"), weg(["VL"], until="2099-01-01"),
+                          weg(["VL"], dlc="Unbekannter Zusatz"), weg(["VL"], "In-game trade"), weg(["VL"], "Event")],
+                          "GSC": [weg(["C"], "Static", note="Virtual Console")], "SwSh": [weg(["SH"], "Raid")]}},
+                      {"id": "0003-0", "dex": 3, "name": "Testart", "form": "", "cells": {
+                          "SV": [weg(["VL"], "Breed", place="Testart")]}},
+                  ]}
+        at, st = abruf.now(), {"sources": {}, "rest": {}}
+        def abrufen(body):
+            with mock.patch.object(sources, "fetch", return_value=body), im_paket(abruf, "sleep", lambda _: None):
+                abruf._livingformdex(st, lambda _: None, at)
+        abrufen(gzip.compress(json.dumps(export).encode()))
+        self.assertTrue(st["sources"]["livingformdex"]["ok"])
+        vorher = store.load_json(livingformdex.DATEI, {})
+        daten = {(r["edition"], r["dlc"], r["weg"]): r["arten"] for r in vorher["wege"]}
+        self.assertEqual([k for k, arten in daten.items() if 2 in arten], [("scarlet", "Die Türkisgrüne Maske", "Regulärer Tera-Raid")])
+        self.assertEqual([k for k, arten in daten.items() if 3 in arten], [("violet", "", "Zucht")])
+        self.assertIn(("blue", "", "Wildfang"), daten)
+        self.assertNotIn(("green-japan", "", "Wildfang"), daten)
+        self.assertNotIn(("diamond", "", "Wildfang"), daten)  # Slot-2-Bedingungen fehlen im Export
+        for kaputt in (b"kein gzip", gzip.compress(json.dumps(dict(export, rows=export["rows"][:1])).encode())):
+            abrufen(kaputt)
+            self.assertFalse(st["sources"]["livingformdex"]["ok"])
+            self.assertEqual(store.load_json(livingformdex.DATEI, {}), vorher)
+        abruf.rest_set(abruf.server_rest(livingformdex.EXPORT))
+        with mock.patch.object(sources, "fetch") as netz:
+            abruf._livingformdex(st, lambda _: None, at)
+            netz.assert_not_called()
 
     def test_lesen_wartet_nicht_auf_volle_stuecke(self):
         class R:                                        # read1 gibt, was da ist; read(n) würde warten
@@ -3277,6 +3318,23 @@ class MitDatenbank(TempData):
         self.assertNotIn(891, e["sword"]["geschenke"])
         self.assertIn("Hamanasu", offiziell("brilliant-diamond", 243)["umfang"])  # Raikou
         self.assertIn("Hamanasu", offiziell("shining-pearl", 144)["umfang"])      # Arktos
+
+    def test_livingdex_sondereditionen_und_raidbedingungen(self):
+        e = {x["id"]: x for x in abfragen.livingdex_katalog()["editionen"]}
+        def arten(edition, weg):
+            return {art for b in e[edition]["belege"] if b["weg"] == weg for art in b["arten"]}
+        for edition in ("red-japan", "green-japan", "blue-japan"):
+            self.assertIn({"von": 1, "art": 2, "level": 16}, e[edition]["levelwege"])
+        self.assertIn(108, arten("blue-japan", "Wildfang"))    # Schlurp in der Safari-Zone
+        self.assertNotIn(37, arten("blue-japan", "Wildfang"))
+        self.assertIn(148, arten("blue-japan", "Spielhallenpreis"))
+        self.assertNotIn(148, arten("green-japan", "Spielhallenpreis"))
+        self.assertIn(249, arten("xd", "Crypto-Pokémon"))      # Lugia, nicht die laufende Crypto-Nummer
+        self.assertFalse({175, 179, 212} & (set(e["colosseum"]["fang"]) | arten("colosseum", "Crypto-Pokémon")))
+        self.assertIn(874, e["sword"]["nester"])
+        self.assertNotIn(874, e["shield"]["nester"])
+        self.assertNotIn(486, e["sword"]["dlc"]["nester"])    # erfordert beide Wahl-Regis
+        self.assertFalse(any(w["art"] == 195 for w in e["scarlet"]["levelwege"]))  # Felinos Form fehlt im Artbeleg
 
     def test_gebiete_je_spiel(self):
         """0.58.0: Die Gebiete zweier Spiele bleiben nebeneinander bereit (vorher verdrängte jedes Spiel das vorige)."""

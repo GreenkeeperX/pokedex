@@ -309,7 +309,8 @@ Leitsatz: lieber melden als raten. Ein Fehler darf nicht aussehen wie „keine D
   stehen eingeklappt darunter.
 - `livingDexView` (`#home/planer`, `GET /api/livingdex`): Editionen nach Generation, lokaler Besitzstatus, optionale
   DLCs, Artenliste mit Statusfilter und Sortierung. „Solo-Erhalt je Edition“ zeigt positive Belege für Fänge,
-  Spielgeschenke, mehrere Starter-Durchläufe und einfache Level-Entwicklungen. Auswahl, DLC, Besitz und Auswertung
+  Spielgeschenke, mehrere Starter-Durchläufe, reguläre Raids und unterstützte Entwicklungs- und Zuchtwege.
+  Ein Klick auf den Status öffnet die Belege auch auf dem Smartphone. Auswahl, DLC, Besitz und Auswertung
   stehen in `localStorage`.
   Der HOME-Reiter merkt sich die letzte Unteransicht. [Datenvertrag und Quellen](livingdex.md).
 

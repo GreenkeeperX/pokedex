@@ -121,7 +121,9 @@ def diagnose(proben=None, stand=None):
                     if r["error"] and "Errno -3" in r["error"]:      # Namensauflösung kurz überlastet: einmal nachfassen
                         sleep(2)
                         r = sources.request(url, timeout=DIAG_TIMEOUT, raw=raw, headers=headers, limit=DIAG_LIMIT, **post)
-                    if r["status"] in sources.BLOCKED or (not raw and sources.challenge(r["text"])):
+                    inhalt = (r.get("body") or b"")[:4000].decode("utf-8", "replace") if raw else r["text"]
+                    pruefseite = sources.challenge(inhalt)
+                    if r["status"] in sources.BLOCKED or pruefseite:
                         rest_set(server_rest(url))
                 finally:
                     _HOST_LAST[host] = time.monotonic()
@@ -131,9 +133,9 @@ def diagnose(proben=None, stand=None):
             size = len(r.get("body", b"")) if raw else len(r["text"])
             head = (f"{name}: HTTP {r['status']}, Server {r['server'] or '?'}, {size} {'Bytes' if raw else 'Zeichen'}"
                     + (f" (nach {DIAG_LIMIT} s abgebrochen, nur der Anfang)" if r.get("teil") else ""))
-            if r["status"] >= 400 or (not raw and sources.challenge(r["text"])):
+            if r["status"] >= 400 or pruefseite:
                 lines[slot] = (head + (", gesperrt" if r["status"] in sources.BLOCKED else "") +
-                               (", Prüfseite (Cloudflare)" if not raw and sources.challenge(r["text"]) else "") +
+                               (", Prüfseite (Cloudflare)" if pruefseite else "") +
                                ("" if raw else f". Anfang: {' '.join(r['text'][:160].split())}"))
                 return None
             try:

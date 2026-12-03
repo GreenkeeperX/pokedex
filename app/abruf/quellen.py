@@ -5,10 +5,33 @@ Teil des Pakets app.abruf; alle Namen sind auch dort erreichbar.
 import os
 from datetime import timedelta
 
-from .. import altissimo, companion, db, fehler, importer
+from .. import altissimo, companion, db, fehler, importer, livingformdex, store
 
 from .grundlage import (PKHEX_GAMES, PKHEX_ITEMS, PKHEX_RAW, PKHEX_SRC, PLA_MAPS, REST_H, SPAWN_POINTS, SPAWN_SLOTS,
-    STATE, _Source, _iso, _resting, now)
+    STATE, _Source, _hash, _iso, _resting, now, rest_until, server_rest)
+
+
+def _livingformdex(st, log, at):
+    """Nur vollständige, lesbare Exporte ersetzen den letzten Stand. Ein Katalogaufruf bleibt offline."""
+    if _resting(st, "livingformdex", at) or rest_until(server_rest(livingformdex.EXPORT), at):
+        return
+    src = _Source("livingformdex", log)
+    body = src.get(livingformdex.EXPORT, raw=True)
+    if body:
+        try:
+            wege = livingformdex.belege(body)
+            store.save_json(livingformdex.DATEI, {"stand": _iso(at), "hash": _hash(body), "wege": wege})
+            log(f"Living Form Dex: {len(wege)} Gruppen von Erhaltsbelegen gespeichert")
+        except (ValueError, TypeError, KeyError, EOFError, OSError) as e:
+            src.errors += 1
+            src.stopped = "Export nicht übernommen"
+            fehler.melden(e, "Living Form Dex", "abgleich")
+            log(f"Living Form Dex: {e}; bisherige Belege bleiben")
+    elif not src.stopped:
+        src.stopped = "Export fehlt"
+    st["sources"]["livingformdex"] = src.result()
+    if src.blocked:
+        st["rest"]["livingformdex"] = _iso(now() + timedelta(hours=REST_H))
 
 
 def _pkhex(st, log, at):

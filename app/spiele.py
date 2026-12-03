@@ -80,6 +80,8 @@ PLANER_DLC = {
 }
 PLANER_OHNE_EDITIONEN = {"champions", "pokopia"} | {teil for _, _, teile in PLANER_DLC.values() for teil, _ in teile}
 PLANER_EDITIONSZUSATZ = {"red-green-japan": " (Japan)", "blue-japan": " (Japan)"}
+# Die japanischen Ausgaben haben dieselben einfachen Levelregeln (Gegenprüfung in docs/livingdex-quellen.md).
+PLANER_LEVELREFERENZ = {"red-green-japan": "red-blue", "blue-japan": "red-blue"}
 # Diese PKHeX-Basisdateien stammen jeweils aus genau einem Spiel.
 PLANER_EINZELSPIEL_FUNDORTE = {"legends-arceus", "legends-za"}
 

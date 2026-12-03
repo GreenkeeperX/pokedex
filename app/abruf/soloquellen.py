@@ -1,39 +1,25 @@
 """Inhaltsproben für mögliche Quellen des editionsgenauen Solo-Erhalts."""
 
-import gzip
-import io
 import json
 import re
 from collections import Counter
 from html import unescape
 
-from .. import sources
+from .. import livingformdex
 
 
 def living_form_dex_info(body):
-    with gzip.GzipFile(fileobj=io.BytesIO(body)) as quelle:
-        text = quelle.read(sources.MAX_BODY + 1)
-    if len(text) > sources.MAX_BODY:
-        raise ValueError("Entpackter Export zu groß")
-    daten = json.loads(text)
-    editionen = {g["id"]: {v["code"] for v in g["versions"]} for g in daten["groups"]}
+    daten, editionen = livingformdex.lesen(body)
     wege = Counter()
     wild = {246: set(), 371: set()}
     dlc, fremdspiel = 0, 0
-    for zeile in daten["rows"]:
-        for gruppe, eintraege in zeile["cells"].items():
-            for weg in eintraege:
-                versionen = weg["versions"]
-                if not isinstance(versionen, list) or not versionen or not editionen[gruppe].issuperset(versionen):
-                    raise ValueError(f"Erhaltsweg mit unbekannter Edition in {gruppe}")
-                if not all(type(weg[merkmal]) is bool for merkmal in ("ended", "needs_other_game", "unverified")):
-                    raise ValueError("Erhaltsweg mit ungültiger Bedingung")
-                wege[weg["method"]] += 1
-                dlc += bool(weg["dlc"])
-                fremdspiel += bool(weg["needs_other_game"])
-                if (gruppe == "SV" and zeile["dex"] in wild and weg["method"] == "Wild"
-                        and not (weg["ended"] or weg["needs_other_game"] or weg["unverified"] or weg["dlc"])):
-                    wild[zeile["dex"]].update(versionen)
+    for zeile, gruppe, weg in livingformdex.wege(daten, editionen):
+        wege[weg["method"]] += 1
+        dlc += bool(weg["dlc"])
+        fremdspiel += bool(weg["needs_other_game"])
+        if (gruppe == "SV" and zeile["dex"] in wild and weg["method"] == "Wild"
+                and not (weg["ended"] or weg["needs_other_game"] or weg["unverified"] or weg["dlc"])):
+            wild[zeile["dex"]].update(weg["versions"])
     if not wege:
         raise ValueError("Keine Erhaltswege im Export")
     larvitar, kindwurm = (", ".join(sorted(wild[nr])) or "kein Eintrag" for nr in (246, 371))
@@ -75,6 +61,14 @@ def takumi_felstunnel_info(text):
             f"Ditto: {', '.join(namen[k] for k in ditto) or 'kein Eintrag in dieser Probe'}")
 
 
+def japanblau_felstunnel_info(text):
+    gras = re.search(r"RockTunnelB1FWildMons:\s*def_grass_wildmons [1-9]\d*[^\n]*\n(.*?)end_grass_wildmons", text, re.S)
+    if not gras:
+        raise ValueError("Grastabelle des japanischen Felstunnels fehlt")
+    level = re.findall(r"(?m)^\s*db\s+(\d+),\s*DITTO\b", gras[1])
+    return "Japanische Grastabelle; Ditto: " + (f"Level {', '.join(level)}" if level else "kein Eintrag")
+
+
 def asm_blau_info(text, pokemon):
     blau = re.search(r"(?ms)^\s*IF DEF\(_BLUE\)[^\n]*\n(.*?)^\s*(?:ELSE|ENDC)\b", text)
     if not blau:
@@ -94,7 +88,7 @@ def scotts_rotblau_info(text):
 
 SOLO_QUELLPROBEN = (
     ("Living Form Dex, Editions- und DLC-Export",
-     "https://raw.githubusercontent.com/luff211/living-form-dex/gh-pages/data/dex.json.gz", living_form_dex_info, True),
+     livingformdex.EXPORT, living_form_dex_info, True),
     ("Pelagix, Spielindex einschließlich Orre",
      "https://raw.githubusercontent.com/HydrosPlays/Pelagix/main/src/renderer/public/data/dex.json", pelagix_index_info, False),
     ("Pelagix, Larvitar-Erhaltswege",
@@ -110,4 +104,7 @@ SOLO_QUELLPROBEN = (
     ("pret, Rot/Blau (Vulpix auf Route 8)",
      "https://raw.githubusercontent.com/pret/pokered/master/data/wild/maps/Route8.asm",
      lambda t: asm_blau_info(t, "VULPIX"), False),
+    ("Japanisch Blau, Original-Fangtabelle im Felstunnel",
+     "https://raw.githubusercontent.com/Narishma-gb/pokeblue/69cd1814203dd24533c46af383d7cff5591aea90/data/wild/maps/RockTunnelB1F.asm",
+     japanblau_felstunnel_info, False),
 )

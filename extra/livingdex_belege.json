@@ -1,5 +1,62 @@
 [
   {
+    "titel": "Wildbegegnungen in Japanisch Blau",
+    "url": "https://github.com/Narishma-gb/pokeblue/tree/69cd1814203dd24533c46af383d7cff5591aea90/data/wild",
+    "umfang": "Aktive Gras- und Wasserplätze der japanischen Ausgabe",
+    "weg": "Wildfang",
+    "editionen": {
+      "blue-japan": [
+        "caterpie", "metapod", "weedle", "kakuna", "pidgey", "pidgeotto", "rattata",
+        "raticate", "spearow", "fearow", "pikachu", "raichu", "sandshrew", "sandslash",
+        "nidoran-f", "nidorina", "nidoran-m", "nidorino", "clefairy", "jigglypuff", "wigglytuff",
+        "zubat", "golbat", "oddish", "gloom", "paras", "parasect", "venonat",
+        "venomoth", "diglett", "dugtrio", "meowth", "growlithe", "abra", "kadabra",
+        "machop", "machoke", "tentacool", "geodude", "graveler", "ponyta", "rapidash",
+        "slowpoke", "slowbro", "magnemite", "magneton", "doduo", "dodrio", "seel",
+        "dewgong", "grimer", "muk", "shellder", "gastly", "haunter", "onix",
+        "drowzee", "hypno", "krabby", "kingler", "voltorb", "electrode", "exeggcute",
+        "cubone", "marowak", "lickitung", "koffing", "weezing", "rhyhorn", "rhydon",
+        "chansey", "tangela", "horsea", "staryu", "scyther", "jynx", "pinsir",
+        "ditto"
+      ]
+    }
+  },
+  {
+    "titel": "Wildbegegnungen in Japanisch Blau",
+    "url": "https://github.com/Narishma-gb/pokeblue/tree/69cd1814203dd24533c46af383d7cff5591aea90/data/wild",
+    "umfang": "Angelplätze der japanischen Ausgabe",
+    "weg": "Angeln",
+    "editionen": {
+      "blue-japan": [
+        "psyduck", "poliwag", "poliwhirl", "tentacool", "slowpoke", "slowbro", "shellder",
+        "krabby", "kingler", "horsea", "seadra", "goldeen", "seaking", "staryu",
+        "magikarp", "dratini"
+      ]
+    }
+  },
+  {
+    "titel": "Spielhalle von Prismania City",
+    "url": "https://pokemon.g-takumi.com/version/",
+    "umfang": "Preise für erspielte Münzen in der japanischen Edition",
+    "weg": "Spielhallenpreis",
+    "editionen": {
+      "red-japan": ["abra", "clefairy", "nidorina", "dratini", "scyther", "porygon"],
+      "green-japan": ["abra", "clefairy", "nidorino", "pinsir", "dratini", "porygon"],
+      "blue-japan": ["abra", "pikachu", "horsea", "clefable", "dragonair", "porygon"]
+    }
+  },
+  {
+    "titel": "Erste Partner-Pokémon in Kanto",
+    "url": "https://github.com/kwsch/PKHeX/blob/master/PKHeX.Core/Legality/Encounters/Data/Gen1/Encounters1.cs",
+    "umfang": "Japanische Erstauflagen, alle drei Wahlmöglichkeiten über mehrere Durchläufe",
+    "weg": "Starterwahl",
+    "editionen": {
+      "red-japan": ["bulbasaur", "charmander", "squirtle"],
+      "green-japan": ["bulbasaur", "charmander", "squirtle"],
+      "blue-japan": ["bulbasaur", "charmander", "squirtle"]
+    }
+  },
+  {
     "titel": "Erste Partner-Pokémon in Karmesin und Purpur",
     "url": "https://www.nintendo.com/us/store/products/pokemon-scarlet-and-pokemon-violet-double-pack-switch/",
     "umfang": "Ein Starter je Durchlauf; alle Wahlmöglichkeiten über mehrere Durchläufe",

@@ -29,8 +29,8 @@ Soul-Link (0.73.0, 0.74.0) sind erledigt.
 
 Der Planer vergleicht Regionaldexe und belegte Erhaltswege nach Einzeleditionen. Dateninventar, Quellen und offene
 Kompatibilitätsfragen stehen in [Living-Dex-Planer](docs/livingdex.md).
-Für die vollständige Editionsabdeckung die Exportkennungen von Living Form Dex auf die Planer-Editionen abbilden,
-Orre und die japanischen Kanto-Editionen ergänzen und Erhaltsbedingungen in Basis, DLC und Wiederveröffentlichung prüfen.
+Für eine vollständige Artenmatrix fehlen unter anderem bedingte Entwicklungen, Zuchtwege früherer Generationen
+und getrennte Nachweise für Wiederveröffentlichungen (etwa Kristall auf der Virtual Console).
 
 | Phase | Stand und Abnahme |
 |---|---|
@@ -38,7 +38,7 @@ Orre und die japanischen Kanto-Editionen ergänzen und Erhaltsbedingungen in Bas
 | 2 · P0 · Einzeleditionen, Cover, DLC | Editionen getrennt wählbar, DLC je Basis, lokaler Cover-Pfad mit Namensfallback. Veröffentlichungsrechte und Patchdaten bleiben offen. |
 | 3 · P0 · HOME und lesende API | Unteransicht und Katalog umgesetzt. Boxen bleiben bedienbar, Auswahl und Besitz bleiben im Browser, die Sammlung bleibt unverändert. |
 | 4 · P0 · Artenabdeckung | Vereinigung, Generationen, sortierbare Artenliste, fehlende Dex-Daten und positiver Schwesterversionsvergleich umgesetzt. Eine vollständige Per-Edition-Matrix mit belastbaren Ausschlüssen steht aus. |
-| 5 · P0 · Formen, Erhalt und Shinys | Editionsgenaue Fänge, ausgewählte Spielgeschenke und einfache Level-Entwicklungen zählen solo. Belegte Starter sind über mehrere Durchläufe erreichbar. Offen sind vollständige Basis-/DLC-Daten je Edition, weitere Entwicklungsbedingungen, Zucht, ein getrennter Modus für Tausch oder Events, lagerbare Formen und Normal-/Shiny-Ziele mit belegten Sperren. |
+| 5 · P0 · Formen, Erhalt und Shinys | Editionsgenaue Fänge, ausgewählte Spielgeschenke und einfache Level-Entwicklungen zählen solo. Belegte Starter sind über mehrere Durchläufe erreichbar. Offen sind vollständige Basis-/DLC-Daten je Edition, weitere Entwicklungsbedingungen und Ei-Kombinationen, ein getrennter Modus für Tausch oder Events, lagerbare Formen und Normal-/Shiny-Ziele mit belegten Sperren. |
 | 6 · P1 · Persönliche Sammlung | Vorhandene Marken lesend anzeigen. Unsicherheit über Exemplare und tatsächliche Lagerorte sichtbar lassen. |
 | 7 · P1 · Grenznutzen und Kombinationssuche | Zusätzlichen Erhalt, Lagerung und Nutzung gegenüber der ganzen Auswahl berechnen, Kaufalternativen begründen und Restlücken ausweisen. |
 | 8 · P1 · Kapazität und Max-Flow | Je Spielstand Boxengröße, Freischaltung, Belegung und Reserve belegen. Mit optionalen Profilen auch Engpässe trotz ausreichender Gesamtplätze erkennen. Ungeklärte Kanten getrennt auswerten. |

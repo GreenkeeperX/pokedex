@@ -16,7 +16,7 @@ from .. import db, fehler, importer, smogon, sources, store, wiederherstellung
 from .grundlage import (BOOT_WAIT_S, CSV_RAW, EXTRA_DIR, LOG_LINES, NAMES, REST_H, SD_RAW, STATE, _Source, _hash, _iso,
     _parallel, _resting, _running, csv_list, due, load_settings, now, rests)
 from .medien import EXTRAS, _images, _sprites, _tiles
-from .quellen import _altissimo, _companion, _pkhex, _spawns
+from .quellen import _livingformdex, _altissimo, _companion, _pkhex, _spawns
 from .wiki import _pokewiki
 from .seiten import _bisafans, _serebii, _shiny, _trainer
 from .karten import (_dittobase, _ign, _ironmon, _mapgenie, _pkcompletion, _pokearth, _raidnester, _rankedboost,
@@ -92,8 +92,8 @@ def _run(by_hand, force):
             log(f"Sicherung deiner Daten: sicherung/{name}")
         ok = _build(st, log, force, at)
         save()                                  # neue Datenbank und ihr Stand
-        STATE["step"] = "Bilder, Karten und Map Genie (parallel)"
-        res = _parallel({"bilder": lambda: _media(st, log, settings, at), "karten": lambda: _media_tiles(st, log, settings, at),
+        STATE["step"] = "Bilder, Karten, Living Form Dex und weitere Quellen (parallel)"
+        res = _parallel({"livingformdex": lambda: _livingformdex(st, log, at), "bilder": lambda: _media(st, log, settings, at), "karten": lambda: _media_tiles(st, log, settings, at),
                          "mapgenie": lambda: _media_mg(st, log, at), "itemhq": lambda: _media_itemhq(st, log, settings, at),
                          "smogon": lambda: _smogon(st, log, at)})
         for k, v in res.items():

@@ -29,6 +29,35 @@ Für **die japanischen Erstauflagen** ist G-Takumi eine konkrete Quelle. Die HTM
 
 **Kristall auf Cartridge und Virtual Console** brauchen für Celebi getrennte Erhaltsregeln. Living Form Dex nennt im Export nur `Crystal`, während The Pokémon Company den GS-Ball-Weg für die Virtual Console belegt. **Feuerrot und Blattgrün auf Switch** brauchen ebenfalls getrennte Kennungen vom GBA-Original. Die zusätzlichen Insel-Tickets verändern den regulären Zugang zu Deoxys, Lugia und Ho-Oh. Für PokeDB liegt weiterhin HTTP 429 aus dem Verbindungstest vor. Der Exportinhalt bleibt ungeprüft. [Celebi auf der Virtual Console](https://www.pokemon.com/fr/articles/souvenirs-dune-region-johto-en-vedette) · [Nintendo zu Feuerrot und Blattgrün auf Switch](https://en-americas-support.nintendo.com/app/answers/detail/a_id/71365/p/1095/c/950) · [Insel-Tickets](https://bulbapedia.bulbagarden.net/wiki/Event_item)
 
-## Was vor der Übernahme je Edition geprüft werden sollte
+## Übernahme im Planer ab 0.79
 
-Für jede Edition sollte der Planer einen belegten Erhaltsweg samt Methode und Voraussetzungen speichern. Tausch, zweiter Spielstand, fremd gehosteter Raid und abgelaufene Verteilung scheiden in der Solo-Auswertung aus. Bei Entwicklung und Zucht muss es eine erreichbare Vorstufe beziehungsweise ein erreichbares Elterntier geben. DLC, Spielversion und Eventzeitraum müssen am Weg hängen, damit sich eine Voraussetzung auch auf davon abgeleitete Wege überträgt. Ungeprüfte oder fehlende Angaben bleiben offen. So kann eine Editionsliste schon alle Titel aufführen, während bei einzelnen Arten noch Daten fehlen. Für die spätere Veröffentlichung sind Lizenz und Herkunft der konkret übernommenen Daten gesondert zu prüfen.
+Der Abgleich liest den Living-Form-Dex-Export. Die verwendeten Methoden und Ausschlüsse stehen im
+[Datenvertrag](livingdex.md). Ein konkreter Gegencheck ist Vulpix in Diamant und Perl. Die exportierten
+Wildzeilen für Route 209 enthalten keine Slot-2-Bedingung. Deshalb gelten für die DS-Sinnoh-Editionen die
+Bedingungen der PokéAPI. Bei Dyna-Raids unterscheidet die PokéAPI Basis, Rüstungsinsel und Schneelande auch dann,
+wenn Living Form Dex als Ort nur „Pokémon Den“ ausgibt. Reguläre eigene Tera-Raids in Paldea sind nach Edition
+und DLC zuordenbar. Ein Geheimgeschenk, eine Gruppenaufgabe oder eine Verteilung lässt sich aus der Kategorie
+„feste Begegnung“ allein nicht ausschließen. In Z-A zählt der Exportleser die belegten Partner und Fossilien im
+Forschungslabor. Andere Geschenkorte in Illumina verraten die tatsächliche DLC-Pflicht nicht zuverlässig.
+[Spielgeschenke und Aufgaben im Forschungslabor](https://www.serebii.net/legendsz-a/giftpokemon.shtml) [Begegnungsbedingungen der PokéAPI](https://github.com/PokeAPI/pokeapi/blob/master/data/v2/csv/encounter_condition_values.csv)
+
+Für Japanisch Blau dient die Rekonstruktion der japanischen Originalausgabe als fester Stand. Aus der Gebietsliste
+wurden alle referenzierten Gras- und Wasserplätze mit positiver Rate gelesen, dazu die Angelgruppen. Das ergibt
+78 Arten an Gras- und Wasserplätzen und 16 Angelarten, zusammen 86 verschiedene Arten. Alle 59 Arten aus der
+getrennten PKHeX-Datei für Japanisch Blau sind darin enthalten. Die App liefert die Arten und ihre jeweilige
+Quellenangabe mit. Die sechs Spielhallenpreise je japanischer Edition und die Starterwahl sind eigene Belege.
+[Gebiets- und Angeltabellen](https://github.com/Narishma-gb/pokeblue/tree/69cd1814203dd24533c46af383d7cff5591aea90/data/wild) ·
+[PKHeX-Editionsdateien](https://github.com/kwsch/PKHeX/blob/master/PKHeX.Core/Legality/Encounters/Data/Gen1/Encounters1.cs) ·
+[Spielhallenpreise je Edition](https://pokemon.g-takumi.com/version/)
+
+Die japanischen Tabellen für Rot, Grün und Blau stimmen in allen 52 Level-Entwicklungen überein. Alle 41 vom
+PokéAPI-Leser akzeptierten einfachen Levelregeln des internationalen Rot/Blau sind darin mit derselben Vorstufe,
+Zielart und Levelschwelle enthalten. Für die drei japanischen Editionen dient dieser Stand als Regelreferenz.
+Die erreichbaren Vorstufen kommen weiter aus den jeweiligen Einzeltiteln.
+[Levelregeln Rot/Grün](https://github.com/Narishma-gb/pokegreen/blob/master/data/pokemon/evos_moves.asm) ·
+[Levelregeln Blau](https://github.com/Narishma-gb/pokeblue/blob/69cd1814203dd24533c46af383d7cff5591aea90/data/pokemon/evos_moves.asm)
+
+Für Colosseum und XD liefert der vorhandene PKHeX-Import die Crypto-Begegnungen. Der PokéAPI-Leser schließt den
+Kartenleser-Raum in Colosseum aus. Die anderen regulären Snag-Zeilen erhält er auch bei fehlenden PKHeX-Daten. Ergänzend zählen belegte Spielgeschenke,
+darunter die beiden ersten Partner in Colosseum und Evoli in XD. Pelagix, pokejp, pret und die weiteren
+Vergleichsquellen bleiben im Verbindungstest. [Crypto-Tabellen in PKHeX](https://github.com/kwsch/PKHeX/tree/master/PKHeX.Core/Legality/Encounters/Data/Gen3)
