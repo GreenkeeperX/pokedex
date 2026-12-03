@@ -182,7 +182,7 @@ Aufruf über IP-Adresse oder Namen im eigenen Netz. Für eine Domain `ALLOWED_HO
 
 ### Datenordner (`/data`)
 
-- `pokeapi.db`: Spieldaten, baut jeder Abgleich neu, wenn sich eine Quelle geändert hat
+- `pokeapi.db`: Spieldaten. Der Abgleich baut sie bei einem neuen Datenstand oder geänderten Importregeln neu.
 - `user.db`: deine Teams, Favoriten, Gefangenen und Entscheidungen; der Abgleich berührt sie nie. Tägliche Kopie in `sicherung/` (14 Tage), einmal im Monat probehalber wiederhergestellt (`wiederherstellung.json`)
 - `sprites/`, `artwork/`: Bilder (Sprites 96 × 96, offizielle Artworks 475 × 475, zusammen gut 180 MB)
 - `settings.json`, `sync.json`: Einstellungen und Stand des Abgleichs (nach jeder Quelle gespeichert)

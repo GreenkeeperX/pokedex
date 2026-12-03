@@ -93,7 +93,10 @@ Fehlschlag). Was schon geholt war, bleibt: CSV-Texte im Zwischenspeicher, Bilder
    Datenbank. Sonst alle CSV-Dateien holen (raw.githubusercontent.com; bei unverändertem Commit aus
    `pokeapi-csv.json.gz` im Datenordner), in `pokeapi.db.neu` bauen und nach
    bestandener Selbstprüfung (Mindestzahl Arten, Attacken, Spiele, 18 Typen) austauschen. Scheitert etwas,
-   bleibt die alte Datenbank.
+   bleibt die alte Datenbank. Beim Bau vereinheitlicht der Importer die Lernlisten. Die aktuelle PokéAPI-Spalte
+   `enhancement_level` wird als `mastery` geführt. Alte CSVs mit `mastery` behalten ihre Werte. Fehlen beide
+   Spalten, sind die Level für Beherrschung und Boost-Attacken unbekannt.
+   [PokéAPI-Feldbeschreibung](https://pokeapi.co/docs/v2#pokemonmoveversion).
 5. **Bilder**: fehlende Sprites (96 × 96) und danach offizielle Artworks (475 × 475) je Form, je Art höchstens 1500 je Lauf. Gibt es ein Bild nicht (404), fragt der
    Abgleich 30 Tage nicht erneut. Danach die Extras (`abruf.EXTRAS`, Quelle „extras“): schillernde Sprites nach
    `shiny/`, animierte (Showdown-Stil, GIF) nach `anim/`, Rufe nach `rufe/`. Die Endung richtet sich nach dem Inhalt

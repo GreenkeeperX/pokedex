@@ -30,6 +30,7 @@ Generation und steht im Fehlerregister („Spiel ohne Profil“), ebenso eine ab
 | `gen` | Zahl | Generation (Typtabelle, Basiswerte, Schadensformel, Fangformel der Hauptreihe) | überall; in der Oberfläche `GEN()` aus `gen` des Spiels |
 | `hauptspiel` | Kennung oder leer | Erweiterung oder Schwester-Edition: Texte und Trainer vom Hauptspiel, Maschinen dazu | `pick_text`, `trainer_list`, `item_list`, `learn_game` |
 | `lernliste` | `eigene`, `hauptspiel` | wessen Lernliste gilt (die PokéAPI führt Lehrer und TMs der Erweiterungen beim Hauptspiel) | `learn_game` |
+| `boost_attacken` | ja/nein | nennt das in der Lernliste vermerkte Aufwertungslevel „Boost-Attacke“ | `how` |
 | `schaden` | `hauptreihe`, `lgpe`, `la` | Schadensformel: die der Generation, Let's Go (AV statt EV, ohne Items und Fähigkeiten), Legenden: Arceus | `damage_view` |
 | `typfaktoren` | `hauptreihe`, `la` | ×2 und ×0,5 oder ×2,5 und ×0,4 mit Eigentyp ×1,25 | `chart_of` |
 | `fangformel` | `genau`, `gen12`, `letsgo`, `legenden`, `hisui`, `keine` | wie die Fangchance rechnet; `gen12`, `letsgo`, `legenden` sind Richtwerte (`FANG_GROB`), `keine`: keine Tabelle | `_more`, `catchHtml` |

@@ -122,7 +122,11 @@ def how(D, meth, lv, mastery, mid=None, vg=None):
         return D.machines[(vg, mid)]
     if key == "level-up":
         txt = f"Level {lv}" if lv and lv > 1 else "Level 1" if lv == 1 else "Start"
-        return txt + (f", Beherrschung ab {mastery}" if mastery else "")
+        if not mastery:
+            return txt
+        spiel = next((g for g in D.games if g["id"] == vg), None)
+        zusatz = "Boost-Attacke" if profil(spiel)["boost_attacken"] else "Beherrschung"
+        return f"{txt}, {zusatz} ab {mastery}"
     return {"machine": "TM", "egg": "Ei", "tutor": "Lehrer"}.get(key) or D.methods.get(meth) or key
 
 

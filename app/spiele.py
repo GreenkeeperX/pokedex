@@ -33,6 +33,7 @@ FELDER = {
     "gen": int,                 # Generation: Typtabelle, Basiswerte, Formel des Schadens, Fangformel der Hauptreihe
     "hauptspiel": str,          # Erweiterung oder Schwester-Edition: Texte und Trainer kommen vom Hauptspiel; leer sonst
     "lernliste": {"eigene", "hauptspiel"},      # wessen Lernliste gilt
+    "boost_attacken": bool,   # Aufwertung einer Attacke beim Levelaufstieg heißt „Boost-Attacke“
     "schaden": {"hauptreihe", "lgpe", "la"},    # Schadensformel: die der Generation, Let's Go (AV), Legenden: Arceus
     "typfaktoren": {"hauptreihe", "la"},        # Wirkung der Typen: ×2 und ×0,5 oder ×2,5 und ×0,4 (Eigentyp ×1,25)
     "fangformel": {"genau", "gen12", "letsgo", "legenden", "hisui", "keine"},
@@ -59,7 +60,8 @@ FANG_GROB = ("gen12", "letsgo", "legenden")
 
 def grund(gen):
     """Das Übliche einer Generation: ein Hauptspiel ohne Besonderheiten."""
-    return {"gen": gen, "hauptspiel": "", "lernliste": "eigene", "schaden": "hauptreihe", "typfaktoren": "hauptreihe",
+    return {"gen": gen, "hauptspiel": "", "lernliste": "eigene", "boost_attacken": False,
+            "schaden": "hauptreihe", "typfaktoren": "hauptreihe",
             "fangformel": "gen12" if gen <= 2 else "genau", "baelle": "standard", "werte": "dv" if gen <= 2 else "ev",
             "faehigkeiten": gen >= 3, "zucht": gen >= 2, "eiattacken": "zucht", "tera": False, "raids": "", "auftraege": "", "blaubeer": False,
             "forschung": False, "crypto": False, "kampf": False, "spawnkarten": False, "eigene_dexe": False}
@@ -121,7 +123,7 @@ SPIELE = {
                        "eiattacken": "spiegelkraut"},
     "the-teal-mask": {"gen": 9, **_ERWEITERUNG_KAPU},
     "the-indigo-disk": {"gen": 9, **_ERWEITERUNG_KAPU},
-    "legends-za": {"gen": 9, "fangformel": "legenden", "zucht": False, "auftraege": "legends-za"},
+    "legends-za": {"gen": 9, "fangformel": "legenden", "zucht": False, "auftraege": "legends-za", "boost_attacken": True},
     "mega-dimension": {"gen": 9, "hauptspiel": "legends-za"},
     "champions": {"gen": 9, "fangformel": "keine", "werte": "ohne", "zucht": False, "kampf": True},
     "pokopia": {"gen": 9, "eigen": "Pokopia", "werte": "ohne", "eigene_dexe": True},

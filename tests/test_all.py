@@ -13,6 +13,7 @@ import sys
 import tempfile
 import time
 import threading
+import types
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -992,16 +993,31 @@ rect 50 60 70 80 [[Konikoni City]]
         con.executemany("INSERT INTO pokemon VALUES (?, ?, ?)", [(1, 1, 1), (2, 2, 1), (10002, 2, 0)])
         con.execute("CREATE TABLE pokemon_forms (pokemon_id INTEGER, form_order INTEGER)")
         con.executemany("INSERT INTO pokemon_forms VALUES (?, ?)", [(1, 1), (2, 1), (10002, 2)])
-        con.execute('CREATE TABLE pokemon_moves (pokemon_id INTEGER, version_group_id INTEGER, move_id INTEGER, '
-                    'pokemon_move_method_id INTEGER, level INTEGER, "order" INTEGER, mastery INTEGER)')
-        n = importer._derive_lernen(con, {"_lernen_za": {"lvl": lvl, "personal": bytes(per)}})
-        self.assertEqual(n, 7 + 8)
-        za = sorted(con.execute("SELECT pokemon_id, move_id, pokemon_move_method_id, level FROM pokemon_moves WHERE version_group_id = 30"))
-        self.assertEqual(za, [(1, 22, 1, 7), (1, 29, 4, 0), (1, 33, 1, 1), (2, 10, 1, 1), (10002, 52, 1, 0), (10002, 53, 1, 30),
-                              (10002, importer.ZA_TM[2], 4, 0)])                 # TM der Erweiterung nur in Mega-Dimension
-        self.assertIn((1, importer.ZA_TM[importer.ZA_TM_BASE]), list(con.execute(
-            "SELECT pokemon_id, move_id FROM pokemon_moves WHERE version_group_id = 31")))
-        self.assertEqual(importer._derive_lernen(con, {"_lernen_za": {"lvl": lvl, "personal": bytes(per)}}), 0)   # schon da
+        pkhex = {"_lernen_za": {"lvl": lvl, "personal": bytes(per)}}
+        for spalte in ("", "mastery", "enhancement_level"):
+            with self.subTest(csv_spalte=spalte):
+                zusatz = f",{spalte}" if spalte else ""
+                importer.import_csv(con, "pokemon_moves",
+                                    f"pokemon_id,version_group_id,move_id,pokemon_move_method_id,level,order{zusatz}\n"
+                                    f"1,1,33,1,5,1{',12' if spalte else ''}\n")
+                self.assertEqual(importer._derive_lernen(con, pkhex), 7 + 8)
+                za = sorted(con.execute(
+                    "SELECT pokemon_id, move_id, pokemon_move_method_id, level FROM pokemon_moves WHERE version_group_id = 30"))
+                self.assertEqual(za, [(1, 22, 1, 7), (1, 29, 4, 0), (1, 33, 1, 1), (2, 10, 1, 1),
+                                      (10002, 52, 1, 0), (10002, 53, 1, 30), (10002, importer.ZA_TM[2], 4, 0)])
+                self.assertIn((1, importer.ZA_TM[importer.ZA_TM_BASE]), list(con.execute(
+                    "SELECT pokemon_id, move_id FROM pokemon_moves WHERE version_group_id = 31")))
+                self.assertEqual(con.execute("SELECT mastery FROM pokemon_moves WHERE version_group_id = 1").fetchone(),
+                                 (12 if spalte else None,))
+                self.assertEqual(importer._derive_lernen(con, pkhex), 0)  # vorhandene Lernlisten behalten
+        d = types.SimpleNamespace(method_key={1: "level-up"}, games=[
+            {"id": 24, "kennung": "legends-arceus", "gen": 8},
+            {"id": 30, "kennung": "legends-za", "gen": 9},
+            {"id": 31, "kennung": "mega-dimension", "gen": 9},
+        ])
+        self.assertEqual(abfragen.how(d, 1, 5, 12, vg=24), "Level 5, Beherrschung ab 12")
+        for vg in (30, 31):
+            self.assertEqual(abfragen.how(d, 1, 5, 12, vg=vg), "Level 5, Boost-Attacke ab 12")
         con.close()
 
     def test_formen_zum_ansehen(self):

@@ -12,11 +12,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.79.0"
+VERSION = "0.80.0"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.80.0", "04.12.2026", [
+        "Der Abgleich baut die Spieldatenbank auch mit den aktuellen Lernlisten der PokéAPI. "
+        "Die Level für Beherrschung in Arceus und Boost-Attacken in Z-A erscheinen in den Lernwegen.",
+    ]),
     ("0.79.0", "03.12.2026", [
         "Der Living-Dex-Planer übernimmt Editions- und DLC-Belege aus Living Form Dex beim Abgleich. "
         "In Karmesin und Purpur zählen auch eigene reguläre Tera-Raids und belegte Zuchtwege mit Ditto.",

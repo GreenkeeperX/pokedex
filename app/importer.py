@@ -20,7 +20,7 @@ import sqlite3
 
 from . import altissimo, companion, fehler, pokewiki, serebii, shiny, showdown, spiele
 
-VERSION = "28"                 # erhöhen, wenn sich die aufbereiteten Tabellen ändern: dann baut der nächste Abgleich neu
+VERSION = "29"                 # erhöhen, wenn sich die aufbereiteten Tabellen ändern: dann baut der nächste Abgleich neu
 DE, EN = 6, 9
 _INT = re.compile(r"-?\d+")
 
@@ -564,8 +564,15 @@ def pkhex_learnsets(lvl, personal):
 
 
 def _derive_lernen(con, pkhex):
-    """Lernlisten aus PKHeX in pokemon_moves für Spiele ohne Lernliste in der PokéAPI (Legenden: Z-A). Level-up und TMs;
-    die TMs der Erweiterung nur in der Erweiterung. Gibt die Zahl der Zeilen zurück."""
+    """Lernlisten vereinheitlichen und aus PKHeX ergänzen, wo noch keine PokéAPI-Liste vorliegt.
+    Level-up und TMs; die TMs der Erweiterung nur in der Erweiterung. Gibt die Zahl der ergänzten Zeilen zurück."""
+    spalten = {r[1] for r in con.execute("PRAGMA table_info(pokemon_moves)")}
+    if "mastery" not in spalten:
+        # Die PokéAPI verwendet enhancement_level für Arceus und Z-A. Ältere CSVs führen teils keine Angabe.
+        if "enhancement_level" in spalten:
+            con.execute("ALTER TABLE pokemon_moves RENAME COLUMN enhancement_level TO mastery")
+        else:
+            con.execute("ALTER TABLE pokemon_moves ADD COLUMN mastery INTEGER")
     n = 0
     by_form, by_art = _form_maps(con)
     vgs = {k: i for i, k in con.execute("SELECT id, identifier FROM version_groups")} if _has(con, "version_groups") else {}
