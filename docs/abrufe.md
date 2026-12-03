@@ -198,19 +198,24 @@ Grenze: Geprüft wird vor dem Verbinden; ein Name, der zwischen Prüfung und Ver
 
 ## Verbindungstest
 
-Fragt jede Quelle einmal an und beschreibt die Antwort, in Gruppen. Ein Server, der nach einer Sperre ruht
-(`server:<Name>` in `ruhe.json`), wird nicht gefragt; die Zeile sagt, bis wann. Sperre und Pause je Server teilt der
+Fragt Beispiele aus den Datenquellen ab und beschreibt die Antworten in Gruppen. Ein Server, der nach einer Sperre ruht
+(`server:<Name>` in `ruhe.json`), wird nicht gefragt. Bei HTTP 403, HTTP 429 oder einer Prüfseite setzt auch der
+Verbindungstest die Ruhezeit; weitere Abfragen an denselben Server werden bis zum Ablauf ausgelassen. Sperre und Pause je Server teilt der
 Test mit dem Abgleich (`_host_lock`, `_HOST_LAST`). Verschiedene Server fragt er gleichzeitig an, jeden
 Server für sich nacheinander mit Pause (`abruf.DIAG_PAUSE`, sonst `PAUSE`); die Zeilen bleiben in der Reihenfolge der
 Abfragen. Der Test läuft im Dienst und geht weiter, wenn die Oberfläche den Reiter wechselt; `GET /api/diag` liefert
 den Fortschritt (`gesamt`, `fertig`, `laeuft`) und am Ende Start, Dauer und Zeilen. Ergebnis und Probe-Seiten liegen nur
-im Speicher; jeder neue Test ersetzt sie, auf der Platte sammelt sich nichts. Jede Abfrage gibt nach 20 Sekunden ohne
+im Speicher. Dauerhaft gespeichert werden die Ruhezeiten. Jede Abfrage gibt nach 20 Sekunden ohne
 Antwort (`DIAG_TIMEOUT`) auf; nach 60 Sekunden insgesamt (`DIAG_LIMIT`) wertet er aus, was bis dahin kam („nur der
 Anfang“). Der Abgleich selbst wartet ohne Gesamtlimit, bis eine Datei ganz da ist. Geht 120 Sekunden lang
 gar nichts voran (`DIAG_HANG`), endet der Test trotzdem und nennt die hängenden Abfragen. Höchstens sechs Abfragen
 laufen gleichzeitig (`DIAG_PARALLEL`); mehr überlastete auf dem Heimserver die Namensauflösung.
 
 - heutige Quellen: GitHub-API, eine CSV der PokéAPI, Showdown, ein Sprite,
+- Solo-Erhalt je Edition: [PokeDB-Exportkatalog](https://pokedb.org/data-export/) mit Erkennung relevanter
+  Tabellen und direkt verlinkter CSV-/JSON-Adressen, Link zum [Begegnungsschema](https://pokedb.org/editors/docs/data-model/tables/encounters),
+  und PokéAPI-Fundorte von Larvitar als Editionsstichprobe. Die Verbindung zum Katalog und die Struktur der Stichprobe
+  sind getrennte Befunde. PokeDB-Exporte und deren Inhalt werden in diesem Test nicht heruntergeladen.
 - Items: `items.csv` und `item_flavor_text.csv` der PokéAPI, `items.ts` von Showdown, deutsche Itemnamen aus PKHeX,
 - Fundorte aus den Spieldaten: Begegnungsdateien von PKHeX (GPL-3.0) für Legenden: Arceus (mit Alpha und Level
   von–bis, `abruf.pkhex_areas` liest sie), Karmesin/Purpur und Legenden: Z-A, dazu deutsche Ortsnamen, Beherrschung

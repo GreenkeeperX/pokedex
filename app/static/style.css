@@ -979,6 +979,10 @@ details>summary{color:var(--ink-hi)}   /* 0.46: alle Klapp-Titel in derselben Fa
 .ld-kurz{padding:8px 0 12px;border-bottom:1px solid var(--line);margin-bottom:10px}
 .ld-kurz h3,.ld-kurz p{margin:0}
 .ld-kurz p:not(:empty){margin-top:5px}
+.ld-modus{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:10px}
+.ld-paar{border-top:1px solid var(--line);padding:4px 0}
+.ld-variant{padding:4px 0}
+.ld-variant p{margin:5px 0 5px 15px}
 .ld-layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(16px,3vw,36px)}
 .ld-layout>section{min-width:0}
 .ld-layout h3{margin:6px 0 10px}

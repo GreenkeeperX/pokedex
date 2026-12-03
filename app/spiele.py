@@ -69,17 +69,19 @@ _ORRE = {"zucht": False, "crypto": True}
 _ERWEITERUNG_SWSH = {"hauptspiel": "sword-shield", "lernliste": "hauptspiel"}
 _ERWEITERUNG_KAPU = {"hauptspiel": "scarlet-violet", "lernliste": "hauptspiel"}
 
-# Je Basisgruppe: Erweiterungspaket und die Dex-Kennungen seiner Gebiete. Belege: docs/livingdex.md.
+# Je Basisgruppe: Erweiterungspaket und je Teil seine Versionsgruppe und sein Dex. Belege: docs/livingdex.md.
 # Hauptspiel allein genügt als Kriterium nicht: Japan-Editionen haben ebenfalls ein Hauptspiel im Profil.
 PLANER_DLC = {
-    "sword-shield": ("schwert-schild-pass", "Erweiterungspass", ("isle-of-armor", "crown-tundra")),
-    "scarlet-violet": ("der-schatz-von-zone-null", "Der Schatz von Zone Null", ("kitakami", "blueberry")),
-    "legends-za": ("mega-dimension", "Mega-Dimension", ("hyperspace",)),
+    "sword-shield": ("schwert-schild-pass", "Erweiterungspass",
+                     (("the-isle-of-armor", "isle-of-armor"), ("the-crown-tundra", "crown-tundra"))),
+    "scarlet-violet": ("der-schatz-von-zone-null", "Der Schatz von Zone Null",
+                       (("the-teal-mask", "kitakami"), ("the-indigo-disk", "blueberry"))),
+    "legends-za": ("mega-dimension", "Mega-Dimension", (("mega-dimension", "hyperspace"),)),
 }
-PLANER_OHNE_EDITIONEN = frozenset({
-    "the-isle-of-armor", "the-crown-tundra", "the-teal-mask", "the-indigo-disk", "mega-dimension", "champions", "pokopia",
-})
+PLANER_OHNE_EDITIONEN = {"champions", "pokopia"} | {teil for _, _, teile in PLANER_DLC.values() for teil, _ in teile}
 PLANER_EDITIONSZUSATZ = {"red-green-japan": " (Japan)", "blue-japan": " (Japan)"}
+# Diese PKHeX-Basisdateien stammen jeweils aus genau einem Spiel.
+PLANER_EINZELSPIEL_FUNDORTE = {"legends-arceus", "legends-za"}
 
 # Je Spiel: die Generation und was abweicht. Eine Erweiterung (hauptspiel) übernimmt zuerst, was bei ihrem Hauptspiel steht.
 # „eigen“: Name eines Spiels, das die PokéAPI nicht führt (der Importer legt es an).

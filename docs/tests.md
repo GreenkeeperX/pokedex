@@ -32,7 +32,7 @@ brauchen nur die Python-Standardbibliothek; der Selbsttest der Oberfläche zusä
 | `Welt` | Abfragen der Oberfläche gegen die Mini-Datenbank (Liste, Detail, Lernlisten, Fundorte, Items, Team, Schaden, Import und Export) | ja | ja |
 | `ServerMitDaten` | alle Wege des Servers über HTTP mit Spieldaten, eigene Daten, Zwischenspeicher | ja | ja |
 | `Vertrag` | Form der Antworten (`tests/vertrag.json`), die Oberfläche kennt jedes Feld, jeder Weg hat einen Aufrufer | ja | ja |
-| Living-Dex-Planer (`Vertrag`, `Selbsttest`, `MitDatenbank`) | Lesender Katalog und lokale Cover mit ETag, Vereinigung und Schwesterversionen, ruhender DLC, fehlende Dex-Daten, getrennte lokale Zustände, keine Markenmutation, Ansicht bei 390 px, reale Stichproben zu Paldea und Galar | ja, ohne echte Stichproben | ja |
+| Living-Dex-Planer (`Vertrag`, `Selbsttest`, `MitDatenbank`, PKHeX-Leser) | Lesender Katalog, Dex-Vereinigung, Solo-Erhalt und Entwicklung je Edition, getrennte PKHeX-Dateien, ruhender DLC, unbekannte Daten, unveränderte Marken, 390 px, reale Stichproben zu Startern, Geschenken und Level-Entwicklungen | ja, ohne echte Stichproben | ja |
 | `Selbsttest` | die echte Oberfläche im Browser ohne Fenster: 79 Schritte, 5 Spiele mit allen Reitern, dazu die Reiter je Spielprofil in 4 weiteren, 1366 × 768 | ja, Pflicht | ja, wenn ein Browser da ist |
 | `MitDatenbank` (`tests/test_all.py`) | Stichproben gegen echte Spieldaten (Namen, Zahlen, Fundorte echter Pokémon) | nein | nur mit `POKEAPI_DB` |
 

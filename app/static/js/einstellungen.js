@@ -134,9 +134,13 @@ async function settingsView() {
       <table class="rows"><tr><th>Quelle</th><th>Stand</th><th>Abrufe</th><th>Fehler</th><th>Zeit</th></tr>${srcRow("pokeapi", "PokéAPI")}${srcRow("showdown", "Showdown")}${srcRow("pkhex", "PKHeX")}${srcRow("spawns", "Spawnpunkte")}${srcRow("karten", "Kartenbilder")}${srcRow("sprites", "Bilder")}${srcRow("extras", "Extras")}${srcRow("itemhq", "Große Item-Bilder")}${srcRow("mapgenie", "Map Genie")}${srcRow("smogon", "Smogon")}${srcRow("pokewiki", "PokéWiki")}${srcRow("altissimo", "Altissimo")}${srcRow("companion", "PLA Companion")}</table></details>` : ""}
       <div class="bar acts"><button class="primary" data-act="sync"${st.running ? " disabled" : ""}>Jetzt abgleichen</button>
         <button data-act="rebuild"${st.running ? " disabled" : ""} data-tip="Auch ohne Änderung neu bauen">Neu bauen</button>
-        <button data-act="diag" data-tip="Fragt jede Quelle einmal an, auch mögliche neue (Items, Fundorte, Wikis, Kampfdaten, Karten), und beschreibt die Antwort. Verschiedene Server gleichzeitig, jeden für sich mit Pause. Speichert nichts und läuft weiter, wenn du den Reiter wechselst">Verbindung testen</button></div>
+        <button data-act="diag" data-tip="Prüft bestehende und mögliche Datenquellen. Der Test startet keinen Import und läuft weiter, wenn du den Reiter wechselst.">Verbindung testen</button></div>
       <details class="sub nosep" id="diagsub"><summary><b>Verbindungstest</b> <span class="hint">noch nicht gestartet</span><span id="dlinks" class="slinks"></span></summary>
-        <div id="diag"><p class="hint">„Verbindung testen“ fragt jede Quelle einmal an; Probe-Seiten lassen sich danach herunterladen.</p></div></details>
+        <div id="diag"><p class="hint">„Verbindung testen“ prüft vorhandene und mögliche Quellen. Probe-Seiten lassen sich danach herunterladen.</p></div>
+        <p class="hint">Für den Solo-Erhalt prüft der Test unter anderem den
+          <a href="https://pokedb.org/data-export/" target="_blank" rel="noopener noreferrer">PokeDB-Exportkatalog</a>.
+          Das <a href="https://pokedb.org/editors/docs/data-model/tables/encounters" target="_blank" rel="noopener noreferrer">Begegnungsschema</a>
+          beschreibt die Editionskennungen.</p></details>
       <details class="sub"${st.ok === false || st.running ? " open" : ""}><summary><b>Protokoll</b> <span class="hint">${st.started ? esc(deTime(st.started)) + (st.ok === false ? ", mit Fehlern" : "") : "noch keins"}</span>
         ${(st.log || []).length ? `<span class="slinks"><button class="link" data-act="copy" data-src="#plog">kopieren</button> · <button class="link" data-act="dl" data-src="#plog" data-name="pokedex-protokoll">herunterladen</button></span>` : ""}</summary>
         <div class="log" id="plog">${esc((st.log || []).map(logLocal).join("\n") || "Noch kein Lauf.")}</div></details>
@@ -332,7 +336,9 @@ async function diag(start = true) {
     if (!d.lines && !d.error) return;          // noch kein Test seit dem Start des Dienstes
     el.innerHTML = `<div class="log" id="dlog">${esc((d.lines || []).join("\n") || d.error)}</div>`;
     const bad = (d.lines || []).filter((x) => /keine Verbindung|gesperrt|Prüfseite|HTTP [45]\d\d|Fehler im Test/.test(x)).length;
-    hint.textContent = (d.lines || []).length ? `${d.dauer != null ? `${Math.floor(d.dauer / 60)}:${String(d.dauer % 60).padStart(2, "0")} min, ` : ""}${bad ? `${bad} von ${d.gesamt} ohne Erfolg` : `${d.gesamt} ok`}` : "ohne Ergebnis";
+    const ruht = (d.lines || []).filter((x) => x.includes(": nicht gefragt,") && x.includes("ruht nach einer Sperre")).length;
+    hint.textContent = (d.lines || []).length ? `${d.dauer != null ? `${Math.floor(d.dauer / 60)}:${String(d.dauer % 60).padStart(2, "0")} min, ` : ""}${bad ? `${bad} ohne Erfolg` :
+      ruht ? "Abgeschlossen" : `${d.gesamt} ok`}${ruht ? `, ${ruht} ausgelassen` : ""}` : "ohne Ergebnis";
     hint.dataset.tip = d.start ? `Gestartet ${deTime(d.start)}; ${d.gesamt} Abfragen` : "";
     // Kopieren und Herunterladen erst, wenn es ein Ergebnis gibt
     $("#dlinks").innerHTML = (d.lines || []).length ? `<button class="link" data-act="copy" data-src="#dlog">kopieren</button> · <button class="link" data-act="dl" data-src="#dlog" data-name="pokedex-verbindungstest">herunterladen</button>`

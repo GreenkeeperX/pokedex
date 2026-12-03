@@ -8,13 +8,14 @@ import re
 import threading
 import time
 import urllib.parse
+from html import unescape
 
 from .. import (altissimo, bisafans, companion, db, dittobase, ign, importer, mapgenie, pokearth, pokewiki, raidnester,
     serebii, smogon, sources)
 
 from .grundlage import (CSV_RAW, GH_API, MG_PAUSE, PAUSE, PKHEX_ITEMS, PKHEX_RAW, PKHEX_SRC, POKEAPI_RAW, POKEWIKI_API,
     PROBE_MAX, SD_RAW, SPAWN_POINTS, SPAWN_SLOTS, SPRITE_RAW, WIKI_PAUSE, _HOST_LAST, _host_lock, now, pkhex_areas,
-    rest_until, server_rest, sleep)
+    rest_set, rest_until, server_rest, sleep)
 from .medien import GAMERGUIDES, MAP_TILES, POKEBIP, SEREBII
 from .wiki import _wiki_page
 from .seiten import SEREBII_PAUSE
@@ -27,6 +28,39 @@ DIAG_LIMIT = 60             # Sekunden insgesamt je Abfrage (große Seiten, die 
 DIAG_HANG = 120             # Sekunden ohne jeden Fortschritt, dann beendet sich der Test trotz offener Abfragen
 DIAG_PARALLEL = 6           # so viele Abfragen gleichzeitig (mehr überlastete die Namensauflösung: „Errno -3 Try again“)
 DIAG_PAUSE = {"www.serebii.net": SEREBII_PAUSE, "www.pokewiki.de": WIKI_PAUSE, "mapgenie.io": MG_PAUSE}
+POKEDB_EXPORT = "https://pokedb.org/data-export/"
+POKEDB_SCHEMA = "https://pokedb.org/editors/docs/data-model/tables/encounters"
+POKEAPI_LARVITAR = "https://pokeapi.co/api/v2/pokemon/246/encounters"
+
+
+def pokedb_export_info(t):
+    """Erkennt Katalogeinträge und offene Download-Links, ohne einen Export anzustoßen."""
+    t = re.sub(r"<(script|style)\b[^>]*>.*?</\1\s*>", "", t, flags=re.I | re.S)
+    titel = re.findall(r"<h[1-6]\b[^>]*>(.*?)</h[1-6]\s*>", t, flags=re.I | re.S)
+    titel = {" ".join(unescape(re.sub(r"<[^>]*>", "", k)).split()).casefold() for k in titel}
+    tabellen = ("Encounters", "Evolutions", "Versions", "Pokemon Forms")
+    gefunden = [name for name in tabellen if name.casefold() in titel]
+    if not gefunden:
+        return "keine passenden Exporttabellen im Antwortinhalt erkannt"
+    links = set()
+    for href in re.findall(r'<a\b[^>]*?\shref\s*=\s*["\']([^"\']+)["\']', t, flags=re.I):
+        z = urllib.parse.urlsplit(urllib.parse.urljoin(POKEDB_EXPORT, unescape(href)))
+        if (z.scheme == "https" and z.netloc == "pokedb.org" and not z.query and
+                re.fullmatch(r"/[\w/.-]*/?(encounters|evolutions|versions|pokemon_forms)\.(csv|json)", z.path, re.I)):
+            links.add(z._replace(fragment="").geturl())
+    adressen = ("direkt verlinkt: " + ", ".join(sorted(links)) if links else "keine direkten CSV-/JSON-Links erkannt")
+    return f"Exportkatalog mit {', '.join(gefunden)}; {adressen}. Download und Inhalt nicht geprüft"
+
+
+def pokeapi_editionsprobe(t):
+    """Beispielarten nach konkreter Editionskennung, ohne von einer Art auf den gesamten Katalog zu schließen."""
+    daten = json.loads(t)
+    if not isinstance(daten, list):
+        raise ValueError("Liste von Fundorten erwartet")
+    versionen = {weg["version"]["name"] for fund in daten for weg in fund["version_details"] if weg["encounter_details"]}
+    modern = ("sword", "shield", "scarlet", "violet")
+    ergebnis = ", ".join(f"{e}: {'belegt' if e in versionen else 'kein Eintrag in dieser Probe'}" for e in modern)
+    return f"Larvitar mit Fundorten in {len(versionen)} Editionskennungen; {ergebnis}"
 
 
 def tile_patterns(t, limit=50):
@@ -44,7 +78,8 @@ def tile_patterns(t, limit=50):
 
 
 def diagnose(proben=None, stand=None):
-    """Verbindung testen: jede Quelle einmal abfragen und beschreiben, was zurückkommt. Speichert nichts.
+    """Verbindung testen: jede Quelle einmal abfragen und beschreiben, was zurückkommt.
+    Nur eine neu erkannte Sperre wird als Ruhezeit gespeichert.
     proben: dict, in das Probe-Seiten (gekürzt) kommen, damit sich Leser für neue Quellen bauen lassen.
     stand: dict für den Fortschritt (gesamt, fertig, laeuft: Namen der Abfragen, die gerade laufen).
     Verschiedene Server fragt der Test gleichzeitig an, jeden Server für sich nacheinander und mit Pause;
@@ -59,6 +94,9 @@ def diagnose(proben=None, stand=None):
 
     gate = threading.Semaphore(DIAG_PARALLEL)
 
+    def ruht(name, host, bis):
+        return f"{name}: nicht gefragt, {host} ruht nach einer Sperre bis {bis[:16].replace('T', ' ')} UTC"
+
     def one(slot, name, url, info, raw, keep, headers, pause, data=None):
         r = None
         gate.acquire()
@@ -70,6 +108,10 @@ def diagnose(proben=None, stand=None):
             # 0.58.0: dieselbe Sperre und dieselbe Pause je Server wie der Abgleich: läuft er gerade, fragt der Test
             # denselben Server nie gleichzeitig und nie schneller als erlaubt
             with _host_lock(host):
+                until = rest_until(server_rest(url))
+                if until:
+                    lines[slot] = ruht(name, host, until)
+                    return None
                 wait = _HOST_LAST.get(host, 0) + pause - time.monotonic()
                 if wait > 0:
                     sleep(wait)
@@ -78,6 +120,8 @@ def diagnose(proben=None, stand=None):
                     if r["error"] and "Errno -3" in r["error"]:      # Namensauflösung kurz überlastet: einmal nachfassen
                         sleep(2)
                         r = sources.request(url, timeout=DIAG_TIMEOUT, raw=raw, headers=headers, limit=DIAG_LIMIT, **post)
+                    if r["status"] in sources.BLOCKED or (not raw and sources.challenge(r["text"])):
+                        rest_set(server_rest(url))
                 finally:
                     _HOST_LAST[host] = time.monotonic()
             if r["error"]:
@@ -116,7 +160,7 @@ def diagnose(proben=None, stand=None):
         if until:
             # 0.58.0: Ein Server, der den Abgleich gesperrt hat (403, 429, Prüfseite), wird in seiner Ruhezeit auch vom
             # Test nicht gefragt
-            lines.append(f"{name}: nicht gefragt, {host} ruht nach einer Sperre bis {until[:16].replace('T', ' ')} UTC")
+            lines.append(ruht(name, host, until))
             f = cf.Future()
             f.set_result(None)
             return f
@@ -151,6 +195,12 @@ def diagnose(proben=None, stand=None):
     probe("Showdown, pokedex.ts", SD_RAW + "pokedex.ts", sd_info)
     probe("Sprites, Bild 25", SPRITE_RAW + "25.png", lambda b: "PNG" if b[:4] == b"\x89PNG" else "kein PNG", raw=True)
 
+    section("Solo-Erhalt je Edition (Quellenprüfung)")
+    probe("PokeDB, Exportkatalog", POKEDB_EXPORT, pokedb_export_info, headers=html)
+    lines.append(f"PokeDB, dokumentiertes Begegnungsschema mit version_identifiers: {POKEDB_SCHEMA}")
+    lines.append(f"PokeDB, Bezug von Begegnungen, Evolutionen und Editionen: {POKEDB_EXPORT}")
+    probe("PokéAPI, editionsgenaue Fundorte (Stichprobe)", POKEAPI_LARVITAR, pokeapi_editionsprobe)
+
     section("Items (Namen, Beschreibungen, je Spiel)")
     probe("PokéAPI, items.csv", CSV_RAW + "items.csv", csv_info)
     probe("PokéAPI, item_flavor_text.csv", CSV_RAW + "item_flavor_text.csv", csv_info)
@@ -181,7 +231,9 @@ def diagnose(proben=None, stand=None):
     probe("PKHeX, Orte Legenden: Arceus deutsch", PKHEX_RAW + "text/locations/gen8a/text_la_00000_de.txt", names)
     pkl = lambda b: (f"Datei {b[:2].decode('ascii')!r}, {int.from_bytes(b[2:4], 'little')} Einträge"
                      if b[:2].isalpha() else f"Binärdaten, {len(b)} Bytes (Format noch zu lesen)")
-    probe("PKHeX, Begegnungen Karmesin/Purpur", PKHEX_RAW + "legality/wild/Gen9/encounter_wild_paldea.pkl", la_info, raw=True)
+    probe("PKHeX, Begegnungen Karmesin/Purpur (gemeinsam)", PKHEX_RAW + "legality/wild/Gen9/encounter_wild_paldea.pkl", la_info, raw=True)
+    probe("PKHeX, Begegnungen Strahlender Diamant", PKHEX_RAW + "legality/wild/Gen8/encounter_bd.pkl", la_info, raw=True)
+    probe("PKHeX, Begegnungen Leuchtende Perle", PKHEX_RAW + "legality/wild/Gen8/encounter_sp.pkl", la_info, raw=True)
     probe("PKHeX, Orte Karmesin/Purpur deutsch", PKHEX_RAW + "text/locations/gen9/text_sv_00000_de.txt", names)
     probe("PKHeX, Begegnungen Legenden: Z-A", PKHEX_RAW + "legality/wild/Gen9/encounter_za.pkl", la_info, raw=True)
     probe("PKHeX, Lernlisten Legenden: Z-A", PKHEX_RAW + "byte/levelup/lvlmove_za.pkl", lambda b: f"{len(b)} Bytes, {int.from_bytes(b[2:4], 'little') if b[:2] == b'za' else 0} Lernlisten" if b else "leer", raw=True)

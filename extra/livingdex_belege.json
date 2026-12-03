@@ -1,0 +1,123 @@
+[
+  {
+    "titel": "Erste Partner-Pokémon in Karmesin und Purpur",
+    "url": "https://www.nintendo.com/us/store/products/pokemon-scarlet-and-pokemon-violet-double-pack-switch/",
+    "umfang": "Ein Starter je Durchlauf; alle Wahlmöglichkeiten über mehrere Durchläufe",
+    "weg": "Starterwahl",
+    "editionen": {
+      "scarlet": ["sprigatito", "fuecoco", "quaxly"],
+      "violet": ["sprigatito", "fuecoco", "quaxly"]
+    }
+  },
+  {
+    "titel": "Erste Partner-Pokémon in Schwert und Schild",
+    "url": "https://swordshield.pokemon.com/en-ca/pokemon-galar-region/first-partner-pokemon/",
+    "umfang": "Ein Starter je Durchlauf; alle Wahlmöglichkeiten über mehrere Durchläufe",
+    "weg": "Starterwahl",
+    "editionen": {
+      "sword": ["grookey", "scorbunny", "sobble"],
+      "shield": ["grookey", "scorbunny", "sobble"]
+    }
+  },
+  {
+    "titel": "Erste Partner-Pokémon in Strahlender Diamant und Leuchtende Perle",
+    "url": "https://diamondpearl.pokemon.com/en-au/trainersguide/fundamentals/",
+    "umfang": "Starterwahl oder nach dem Nationaldex im Untergrund",
+    "weg": "Starterwahl",
+    "editionen": {
+      "brilliant-diamond": ["turtwig", "chimchar", "piplup"],
+      "shining-pearl": ["turtwig", "chimchar", "piplup"]
+    }
+  },
+  {
+    "titel": "Erste Partner-Pokémon in Legenden: Arceus",
+    "url": "https://www.nintendo.com/us/whatsnew/pokemon-announces-new-video-games-pokemon-brilliant-diamond-pokemon-shining-pearl-and-pokemon-legends-arceus/",
+    "umfang": "Auswahl am Anfang der Reise",
+    "weg": "Starterwahl",
+    "editionen": {
+      "legends-arceus": ["rowlet", "cyndaquil", "oshawott"]
+    }
+  },
+  {
+    "titel": "Erste Partner-Pokémon in Legenden: Z-A",
+    "url": "https://legends.pokemon.com/en-us/story-world/pokemon",
+    "umfang": "Ein Starter je Durchlauf; alle Wahlmöglichkeiten über mehrere Durchläufe",
+    "weg": "Starterwahl",
+    "editionen": {
+      "legends-za": ["chikorita", "tepig", "totodile"]
+    }
+  },
+  {
+    "titel": "Legendäre Partner in Karmesin und Purpur",
+    "url": "https://press.pokemon.com/en/NEW-DETAILS-REVEALED-FOR-POKEMON-SCARLET-AND-POKEMON-VIOLET-INCLUDING-",
+    "umfang": "Story-Partner der jeweiligen Edition",
+    "weg": "Im Spiel erhalten",
+    "editionen": {
+      "scarlet": ["koraidon"],
+      "violet": ["miraidon"]
+    }
+  },
+  {
+    "titel": "Editionsspezifische Inhalte in Schwert und Schild",
+    "url": "https://swordshield.pokemon.com/de-de/gameplay/version-exclusives/",
+    "umfang": "Basisspiel",
+    "editionen": {
+      "sword": ["deino", "jangmo-o", "sirfetchd", "stonjourner", "darumaka", "darmanitan"],
+      "shield": ["larvitar", "goomy", "ponyta", "eiscue", "corsola", "cursola"]
+    }
+  },
+  {
+    "titel": "Editionsunterschiede in Karmesin und Purpur",
+    "url": "https://press.pokemon.com/en/NEW-DETAILS-REVEALED-FOR-POKEMON-SCARLET-AND-POKEMON-VIOLET-INCLUDING-",
+    "umfang": "Basisspiel",
+    "editionen": {
+      "scarlet": ["larvitar", "stonjourner"],
+      "violet": ["bagon", "eiscue"]
+    }
+  },
+  {
+    "titel": "Crimanzo-Entwicklungen in Karmesin und Purpur",
+    "url": "https://press.pokemon.com/en-NZ/NEW-CHARACTERS-POKEMON-AND-FEATURES-REVEALED-FOR-POKEMON-SCARLET-AND-P",
+    "umfang": "Basisspiel",
+    "editionen": {
+      "scarlet": ["armarouge"],
+      "violet": ["ceruledge"]
+    }
+  },
+  {
+    "titel": "Editionsunterschiede in Strahlender Diamant und Leuchtende Perle",
+    "url": "https://diamondpearl.pokemon.com/en-us/features/",
+    "umfang": "Basisspiel",
+    "editionen": {
+      "brilliant-diamond": ["cranidos", "stunky"],
+      "shining-pearl": ["shieldon", "glameow"]
+    }
+  },
+  {
+    "titel": "Hamanasu-Park in Strahlender Diamant und Leuchtende Perle",
+    "url": "https://diamondpearl.pokemon.com/en-us/features/",
+    "umfang": "Hamanasu-Park nach Ruhmeshalle und kostenlosem Update",
+    "editionen": {
+      "brilliant-diamond": ["raikou", "entei", "suicune", "ho-oh"],
+      "shining-pearl": ["articuno", "zapdos", "moltres", "lugia"]
+    }
+  },
+  {
+    "titel": "Legendäre Pokémon in Strahlender Diamant und Leuchtende Perle",
+    "url": "https://diamondpearl.pokemon.com/en-us/story/",
+    "umfang": "Basisspiel",
+    "editionen": {
+      "brilliant-diamond": ["dialga"],
+      "shining-pearl": ["palkia"]
+    }
+  },
+  {
+    "titel": "Pokémon in den Großen Untergrundhöhlen",
+    "url": "https://diamondpearl.pokemon.com/en-us/trainersguide/grandunderground/",
+    "umfang": "Untergrund nach entsprechendem Spielfortschritt",
+    "editionen": {
+      "brilliant-diamond": ["scyther"],
+      "shining-pearl": ["bagon", "shelgon", "pinsir", "lotad", "lombre"]
+    }
+  }
+]

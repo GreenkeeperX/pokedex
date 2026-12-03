@@ -103,7 +103,7 @@
         const q = (sel) => main.querySelector(sel);
         const prüfe = (ok, grund) => { if (!ok) melde(`${jetzt}: ${grund}`); };
         const wahl = (id) => q(`[data-wahl="${id}"]`).click();
-        const {basis, dlc, kombiniert, arten} = s.livingdex;
+        const {basis, dlc, kombiniert, arten, erhalt_x, erhalt_xy, erhalt_dlc} = s.livingdex;
         const zählt = (n) => q("#ld-zahlen").textContent.includes(`${n} von ${arten} Arten`);
         const vor = abrufe;
         const schalter = q('[data-ld-dlc="scarlet"]');
@@ -130,17 +130,42 @@
         besitz.dispatchEvent(new win.Event("change", {bubbles: true}));
         prüfe(zählt(basis) && JSON.parse(localStorage.getItem("px.livingDexBesitz")).scarlet === "Besessen",
           "Besitz wird nicht getrennt von der Auswertung gespeichert");
+        const modus = q("#ld-modus");
+        const auswertung = (wert) => {
+          modus.value = wert;
+          modus.dispatchEvent(new win.Event("change", {bubbles: true}));
+        };
+        auswertung("erhalt");
+        wahl("x");
+        prüfe(zählt(erhalt_x) && !q("#ld-schwestern").hidden, "Erhalt zählt den Spielgruppen-Dex anstelle der Edition");
+        const statusVon = (art) => [...q("tbody").rows].find((r) => r.cells[0].textContent === String(art))?.cells[3].textContent.trim();
+        prüfe(statusVon(3) === "Belegt · X" && statusVon(5) === "Ungeklärt", "Levelweg wird nicht je Edition berechnet");
+        prüfe(q("#ld-schwestern").textContent.includes("Glutli") && q("#ld-schwestern").textContent.includes("Keimling"),
+          "Der Vergleich zeigt keine editionsspezifischen Arten");
+        wahl("y");
+        prüfe(zählt(erhalt_xy), "Besondere und gemeinsame Begegnungen werden falsch vereinigt");
+        wahl("x");
+        wahl("y");
+        wahl("sword");
+        prüfe(zählt(0) && q("#ld-zahlen").textContent.includes("ungeklärt"), "Ohne Belege bleibt der Erhalt nicht ungeklärt");
+        q('[data-ld-dlc="sword"]').click();
+        prüfe(zählt(erhalt_dlc), "Der Erhalt berücksichtigt den falschen DLC-Stand");
+        wahl("sword");
+        prüfe(zählt(0), "DLC-Begegnungen bleiben nach Abwahl der Basis aktiv");
         await warte(50);
         prüfe(abrufe === vor, "Auswahl löst Server-Abfragen aus");
         rahmen.style.width = "390px";
         await warte(50);
-        prüfe(doc.documentElement.scrollWidth - doc.documentElement.clientWidth <= 1, "Planer läuft auf 390 px über");
+        prüfe(doc.documentElement.scrollWidth - doc.documentElement.clientWidth <= 1, "Erhalt läuft auf 390 px über");
+        auswertung("dex");
+        prüfe(doc.documentElement.scrollWidth - doc.documentElement.clientWidth <= 1, "Dex-Abdeckung läuft auf 390 px über");
         rahmen.style.width = plan.breite + "px";
       }
       if (s.livingdex_gespeichert) {
         const q = (sel) => main.querySelector(sel);
+        const besitz = q('[data-besitz="scarlet"]');
         if (q('[data-wahl="scarlet"]').getAttribute("aria-pressed") !== "true" ||
-            q('[data-besitz="scarlet"]').value !== "Besessen" ||
+            besitz.value !== "Besessen" || besitz.selectedOptions[0].text !== "Vorhanden" ||
             doc.querySelector('#nav a.on').getAttribute("href") !== "#home/planer") {
           melde(`${jetzt}: Auswahl, Besitz oder HOME-Unteransicht gingen verloren`);
         }

@@ -200,6 +200,8 @@ BEGEGNUNGEN = (
     ("platinum", 3, 1, 20, 10, 12, 14, None), ("platinum", 5, 1, 10, 13, 8, 8, 5),
     ("x", 4, 1, 20, 11, 20, 22, None), ("y", 4, 1, 20, 11, 20, 22, None), ("x", 4, 1, 10, 1, 18, 20, None),
     ("y", 4, 1, 10, 4, 18, 20, None),
+    ("the-isle-of-armor-sword", 4, 1, 20, 12, 20, 22, None),
+    ("the-isle-of-armor-shield", 4, 1, 20, 10, 20, 22, None),
 )
 # Getragene Items wilder Pokémon: Edition, Pokémon, Item, Anteil in %. Nebula trägt die Glücksfeder in X und Y, Keimling das
 # Blattamulett nur in X.
@@ -338,6 +340,7 @@ def _welt():
     for n, (art, wie, level, item, freund) in enumerate(ENTWICKLUNG):
         z = dict.fromkeys(kopf)
         z.update(id=n + 1, evolved_species_id=art, evolution_trigger_id=wie, is_default=1, minimum_level=level,
+                 version_group_id=erstes_spiel[ART[art][4]],
                  trigger_item_id=ITEM[item][0] if item else None, minimum_happiness=freund, needs_overworld_rain=0,
                  turn_upside_down=0, needs_multiplayer=0)
         zeilen.append([z[k] for k in kopf])

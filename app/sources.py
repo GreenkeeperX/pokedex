@@ -12,11 +12,17 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.76.0"
+VERSION = "0.77.0"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.77.0", "03.12.2026", [
+        "Auswertung „Solo-Erhalt je Edition“ im Living-Dex-Planer. Sie zählt belegte Fänge und Spielgeschenke sowie "
+        "einfache Level-Entwicklungen in derselben Edition. Belegte Starter zählen über mehrere Durchläufe.",
+        "Der Besitzstatus „Vorhanden“ verwendet die bisherigen gespeicherten Angaben.",
+        "Der Verbindungstest prüft den PokeDB-Exportkatalog und eine PokéAPI-Stichprobe für editionsgenaue Fundorte.",
+    ]),
     ("0.76.0", "03.12.2026", [
         "Living-Dex-Planer im HOME-Reiter: Editionen und DLC-Dexe auswählen, Besitz im Browser merken und die "
         "überschneidungsbereinigte Regionaldex-Abdeckung nach Arten und Generationen ansehen.",

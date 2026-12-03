@@ -676,12 +676,32 @@ class Vertrag(HttpMitDaten):
 
     def test_livingdex_katalog_bleibt_lesend(self):
         self.json("/api/schillernd", {"spiel": "pokemon-home", "id": 8})
-        vorher = self.get("/api/export")[2]
+        vorher = self.json("/api/export")
+        vorher.pop("exportiert")
         d = self.json("/api/livingdex")
         e = {x["id"]: x for x in d["editionen"]}
         self.assertEqual(e["scarlet"]["spiel"], "scarlet-violet")
         self.assertEqual(e["scarlet"]["dex"], sorted(minidb.DEXE["paldea"]))
         self.assertEqual(e["scarlet"]["dex"], e["violet"]["dex"])
+        art_von = {f[0]: f[2] for f in minidb.FORMEN}
+
+        def fang(edition):
+            return sorted({art_von.get(pid, pid) for ed, _, _, _, pid, _, _, bed in minidb.BEGEGNUNGEN if ed == edition and not bed})
+
+        self.assertEqual(e["x"]["fang"], fang("x"))
+        self.assertEqual(e["y"]["fang"], fang("y"))
+        self.assertNotEqual(e["x"]["fang"], e["y"]["fang"])
+        einfache = [{"art": art, "von": minidb.ART[art][9], "level": level}
+                    for art, ausloeser, level, item, freund in minidb.ENTWICKLUNG
+                    if ausloeser == 1 and level and not item and not freund
+                    and art in set(minidb.DEXE["kalos-central"]) | set(minidb.DEXE["kalos-coastal"])]
+        self.assertEqual(e["x"]["levelwege"], einfache)
+        self.assertEqual(e["y"]["levelwege"], einfache)
+        self.assertEqual(e["platinum"]["fang"], fang("platinum"))  # Bedingung ohne auflösbaren Schlüssel bleibt offen
+        self.assertEqual(e["sword"]["fang"], [])
+        self.assertEqual(e["brilliant-diamond"]["fang_pkhex"], [])
+        self.assertEqual(e["sword"]["dlc"]["fang"], fang("the-isle-of-armor-sword"))
+        self.assertEqual(e["shield"]["dlc"]["fang"], fang("the-isle-of-armor-shield"))
         self.assertEqual(e["violet"]["dlc"]["dex"], sorted(minidb.DEXE["kitakami"]))
         self.assertTrue(e["violet"]["dlc"]["luecke"])  # Blaubeer-Dex fehlt in der Mini-Datenbank
         self.assertIsNone(e["colosseum"]["dex"])       # keine Hochrechnung aus Lernlisten
@@ -702,7 +722,9 @@ class Vertrag(HttpMitDaten):
         self.assertEqual(self.get(url, **{"If-None-Match": kopf["ETag"]})[0], 304)
         self.json("/api/livingdex", {"editionen": ["unbekannt"]}, status=404)
         self.json("/api/livingdex?edition=unbekannt", status=400)
-        self.assertEqual(self.get("/api/export")[2], vorher)
+        nachher = self.json("/api/export")
+        nachher.pop("exportiert")
+        self.assertEqual(nachher, vorher)
         self.ohne_fehler()
 
     def test_form_der_antworten(self):
@@ -824,6 +846,9 @@ class Selbsttest(HttpMitDaten):
                     "dlc": len(set(minidb.DEXE["paldea"]) | set(minidb.DEXE["kitakami"])),
                     "kombiniert": len(set(minidb.DEXE["paldea"]) | set(minidb.DEXE["hoenn"])),
                     "arten": len(minidb.ART),
+                    "erhalt_x": len({p for e, _, _, _, p, _, _, _ in minidb.BEGEGNUNGEN if e == "x"} | {2, 3}),
+                    "erhalt_xy": len({p for e, _, _, _, p, _, _, _ in minidb.BEGEGNUNGEN if e in ("x", "y")} | {2, 3, 5}),
+                    "erhalt_dlc": len({p for e, _, _, _, p, _, _, _ in minidb.BEGEGNUNGEN if e == "the-isle-of-armor-sword"}),
                 })
                 add("#home", ["HOME-Boxen", "Box 1", "Plätzen belegt"])
                 add("#home/planer", ["Pokédex-Abdeckung"], livingdex_gespeichert=True)

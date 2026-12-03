@@ -20,14 +20,15 @@ import sqlite3
 
 from . import altissimo, companion, fehler, pokewiki, serebii, shiny, showdown, spiele
 
-VERSION = "27"                 # erhöhen, wenn sich die aufbereiteten Tabellen ändern: dann baut der nächste Abgleich neu
+VERSION = "28"                 # erhöhen, wenn sich die aufbereiteten Tabellen ändern: dann baut der nächste Abgleich neu
 DE, EN = 6, 9
 _INT = re.compile(r"-?\d+")
 
 # Ohne Liste der Pokémon-API (GitHub) holt der Abgleich wenigstens diese Dateien
 NEEDED = (
     "abilities", "ability_names", "ability_flavor_text", "encounter_condition_value_map", "encounter_condition_value_prose",
-    "encounter_method_prose", "encounter_methods", "encounter_slots", "encounters", "evolution_chains", "evolution_trigger_prose",
+    "encounter_condition_values", "encounter_method_prose", "encounter_methods", "encounter_slots", "encounters",
+    "evolution_chains", "evolution_trigger_prose",
     "generations", "item_names", "items", "location_area_prose", "location_areas", "location_names", "locations", "move_changelog",
     "move_damage_class_prose", "move_flavor_text", "move_meta", "move_meta_stat_changes", "move_names", "moves", "pokedex_prose", "pokedex_version_groups",
     "pokedexes", "pokemon", "pokemon_abilities", "pokemon_dex_numbers", "pokemon_evolution", "pokemon_form_names", "pokemon_forms",
@@ -389,6 +390,9 @@ PKHEX_ART = {0: "frei", 1: "Raum-Zeit-Verzerrung", 2: "Baum oder Erzbrocken", 3:
              # Strahlender Diamant/Leuchtende Perle (SlotType8b + 100)
              101: "Gras", 102: "Surfer", 103: "Angel", 104: "Profiangel", 105: "Superangel", 106: "Zertrümmerer", 108: "Honigbaum"}
 BDSP_ART = 100
+# Reihenfolge der beiden Dateien aus PKHEX_GAMES: encounter_bd.pkl, dann encounter_sp.pkl.
+PKHEX_EDITIONEN = {"brilliant-diamond-shining-pearl": ("brilliant-diamond", "shining-pearl")}
+PKHEX_EDITIONSFANG = frozenset((101, 102, 103, 104, 105, 106, 108))
 FEST = 9
 # Erweiterungen teilen die Begegnungen ihres Hauptspiels (PKHeX führt sie in einer Datei)
 PKHEX_SHARE = {"scarlet-violet": ("the-teal-mask", "the-indigo-disk"), "legends-za": ("mega-dimension",)}
@@ -792,7 +796,9 @@ def _derive_fundort(con, pkhex):
     pokemon_forms (form_order) zur Form der PokéAPI; ohne Treffer zählt die Standardform der Art."""
     con.execute("CREATE TABLE fundort (spiel TEXT, form INTEGER, gebiet TEXT, gebiet_nr INTEGER, stellen TEXT, art INTEGER, "
                 "min INTEGER, max INTEGER, alpha INTEGER, quelle TEXT)")
+    con.execute("CREATE TABLE fundort_edition (edition TEXT, art INTEGER, PRIMARY KEY (edition, art))")
     by_form, by_art = _form_maps(con)
+    editionsfunde = set()
     n = 0
     for spiel, src in (pkhex or {}).items():
         if spiel.startswith("_"):           # _items: Itemlisten, keine Begegnungen
@@ -804,7 +810,9 @@ def _derive_fundort(con, pkhex):
             return lst[k] if 0 <= k < len(lst) and lst[k].strip() else f"Ort {i}"
         rows, seen = [], set()
         # zwei Dateien bei Editionen mit eigenen Begegnungen (Strahlender Diamant, Leuchtende Perle); Doppeltes einmal
-        for data in (src.get("begegnungen") or b"", src.get("begegnungen2") or b""):
+        paar = PKHEX_EDITIONEN.get(spiel)
+        for i, data in enumerate((src.get("begegnungen") or b"", src.get("begegnungen2") or b"")):
+            edition = paar[i] if paar and data.startswith(b"bs") else None
             for locs, kind, slots in pkhex_areas(data):
                 if not locs:
                     continue
@@ -816,6 +824,8 @@ def _derive_fundort(con, pkhex):
                     if pid and row not in seen:
                         seen.add(row)
                         rows.append(row)
+                    if edition and pid and kind in PKHEX_EDITIONSFANG and 1 <= lo <= hi:
+                        editionsfunde.add((edition, nr))
         for nr, form, level, loc in pkhex_static(src.get("fest")):
             pid = by_form.get((nr, form)) or by_art.get(nr)
             if pid:
@@ -824,6 +834,7 @@ def _derive_fundort(con, pkhex):
             con.executemany("INSERT INTO fundort VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [(sp, *r[1:]) for r in rows])
             n += len(rows)
     con.execute("CREATE INDEX fundort_form ON fundort(form, spiel)")
+    con.executemany("INSERT INTO fundort_edition VALUES (?, ?)", sorted(editionsfunde))
     return n
 
 

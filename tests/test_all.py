@@ -7,11 +7,14 @@ import json
 import os
 import re
 import shutil
+import subprocess
+import sys
 import tempfile
 import time
 import threading
 import unittest
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from unittest import mock
 
 from app import abfragen, abruf, attacken, aufgaben, db, fehler, importer, server, showdown, sources, spiele, statuskarte, store, team, typen, wiederherstellung
@@ -32,6 +35,53 @@ TYPE_GEN = {t: 1 for t in range(1, 19)} | {STAHL: 2, UNLICHT: 2, FEE: 6}
 
 def ch(gen=9):
     return typen.chart(EFF, PAST, TYPE_GEN, gen)
+
+
+class PokeDBPruefung(unittest.TestCase):
+    def test_editionsgetrennter_pruefbericht(self):
+        def begegnung(form, versionen, gebiet, methode, **bedingungen):
+            return dict(pokemon_form_identifier=form, version_identifiers=versionen, location_area_identifier=gebiet,
+                        encounter_method_identifier=methode, **bedingungen)
+
+        tabellen = {
+            "versions.json": [{"identifier": v} for v in ("scarlet", "violet", "scarlet-violet", "sword")],
+            "pokemon_forms.json": [{"identifier": "larvitar-default", "ndex_id": 246},
+                                   {"identifier": "bagon-default", "ndex_id": 371}],
+            "location_areas.json": [{"identifier": ort + "-gebiet", "location_identifier": ort}
+                                    for ort in ("ort-a", "ort-b", "ort-c")],
+            "locations.json": [{"identifier": ort, "region_area_identifier": region} for ort, region in
+                               (("ort-a", "paldea"), ("ort-b", "kitakami"), ("ort-c", "blueberry-academy"))],
+            "encounters.json": [
+                begegnung("larvitar-default", ["scarlet"], "ort-a-gebiet", "symbol-encounter"),
+                begegnung("bagon-default", ["violet"], "ort-b-gebiet", "tera-raid-battle", note_markup="Bedingung"),
+                begegnung("andere-form", ["scarlet", "violet"], "ort-c-gebiet", "trade", trade_for="gegenprobe"),
+                begegnung("bagon-default", ["scarlet-violet"], "ort-a-gebiet", "symbol-encounter"),
+                begegnung("larvitar-default", ["sword"], "ort-a-gebiet", "symbol-encounter"),
+                begegnung("bagon-default", ["violet-dlc"], "ort-a-gebiet", "symbol-encounter"),
+                begegnung("bagon-default", "violet", "ort-a-gebiet", "symbol-encounter"),
+            ],
+        }
+        werkzeug = Path(__file__).resolve().parents[1] / "tools" / "pokedb_pruefen.py"
+        with tempfile.TemporaryDirectory() as temp:
+            ordner = Path(temp)
+            for name, zeilen in tabellen.items():
+                (ordner / name).write_text(json.dumps(zeilen), encoding="utf-8")
+            vorher = {p.name: p.read_bytes() for p in ordner.iterdir()}
+            befehl = [sys.executable, str(werkzeug), temp]
+            lauf = subprocess.run(befehl, capture_output=True, encoding="utf-8", check=True)
+            self.assertEqual(vorher, {p.name: p.read_bytes() for p in ordner.iterdir()})
+            self.assertIn("scarlet · 1 zugeordnete Arten\n  blueberry-academy / trade: 1\n  paldea", lauf.stdout)
+            self.assertIn("violet · 1 zugeordnete Arten\n  blueberry-academy / trade: 1\n  kitakami", lauf.stdout)
+            self.assertIn("#0246 Larvitar: 1 / 0", lauf.stdout)
+            self.assertIn("#0371 Kindwurm: 0 / 1", lauf.stdout)
+            for hinweis in ("Sammelkennung scarlet-violet", "ohne zuordenbare Nationaldexnummer", "mit trade_for",
+                            "mit note_markup", "ungültige Editionsliste", "versions.json: violet-dlc"):
+                self.assertIn(hinweis + ": 1", lauf.stdout)
+
+            (ordner / "encounters.json").write_text("{}", encoding="utf-8")
+            fehler = subprocess.run(befehl, capture_output=True, encoding="utf-8")
+            self.assertEqual(fehler.returncode, 1)
+            self.assertIn("encounters.json: erwartet wird eine JSON-Liste", fehler.stderr)
 
 
 class Typen(unittest.TestCase):
@@ -977,11 +1027,16 @@ rect 50 60 70 80 [[Konikoni City]]
             return struct.pack("<HBB", loc, kind, 0) + b"".join(struct.pack("<HBB", sp | form << 11, lo, hi) for sp, form, lo, hi in slots)
         # erfundene Gebiete: Ort 1 Gras (Art 25, Form 0, Art 412 Form 1), Ort 2 Surfer; leere Gebiete fallen weg
         entries = [area(1, 1, [(25, 0, 3, 5), (412, 1, 4, 4)]), area(2, 2, [(72, 0, 20, 30)]), area(3, 1, [])]
-        offs, pos = [], 4 + 4 * (len(entries) + 1)
-        for e in entries:
-            offs.append(pos)
-            pos += len(e)
-        data = b"bs" + struct.pack("<H", len(entries)) + b"".join(struct.pack("<I", o) for o in offs + [pos]) + b"".join(entries)
+
+        def datei(gebiete):
+            offs, pos = [], 4 + 4 * (len(gebiete) + 1)
+            for gebiet in gebiete:
+                offs.append(pos)
+                pos += len(gebiet)
+            return (b"bs" + struct.pack("<H", len(gebiete))
+                    + b"".join(struct.pack("<I", o) for o in offs + [pos]) + b"".join(gebiete))
+
+        data = datei(entries)
         got = importer.pkhex_areas(data)
         self.assertEqual(got, [([1], 101, [(25, 0, 3, 5, 0), (412, 1, 4, 4, 0)]), ([2], 102, [(72, 0, 20, 30, 0)])])
         self.assertEqual(importer.PKHEX_ART[102], "Surfer")
@@ -989,9 +1044,13 @@ rect 50 60 70 80 [[Konikoni City]]
         con.execute("CREATE TABLE pokemon (id INTEGER, species_id INTEGER, is_default INTEGER)")
         con.executemany("INSERT INTO pokemon VALUES (?, ?, ?)", [(25, 25, 1), (72, 72, 1), (412, 412, 1)])
         orte = "Nirgends\nErfundener Wald\nErfundener See\n"
-        n = importer._derive_fundort(con, {"brilliant-diamond-shining-pearl": {"begegnungen": data, "begegnungen2": data, "orte": orte}})
-        self.assertEqual(n, 3)                                   # die zweite Edition bringt hier nichts Neues
+        n = importer._derive_fundort(con, {"brilliant-diamond-shining-pearl": {"begegnungen": data,
+                                                                             "begegnungen2": datei(entries[:1]), "orte": orte}})
+        self.assertEqual(n, 3)
         self.assertEqual(sorted(r[0] for r in con.execute("SELECT gebiet FROM fundort")), ["Erfundener See", "Erfundener Wald", "Erfundener Wald"])
+        self.assertEqual(con.execute("SELECT edition, art FROM fundort_edition ORDER BY edition, art").fetchall(),
+                         [("brilliant-diamond", 25), ("brilliant-diamond", 72), ("brilliant-diamond", 412),
+                          ("shining-pearl", 25), ("shining-pearl", 412)])
         con.close()
 
     def test_mapgenie_lesen(self):
@@ -1445,6 +1504,43 @@ class Abgleich(TempData):
             stop.set()
         self.assertTrue(any(x.startswith("PokéAPI, types.csv") and "hängt" in x for x in lines))
         self.assertTrue(lines[-1].startswith("Abgebrochen:"))
+
+    def test_verbindungstest_solo_quellen(self):
+        katalog = ('<h3><span>Encounters</span></h3><h3>Evolutions</h3><h3>Versions</h3>'
+                   '<a href="/export/encounters.json">JSON</a>'
+                   '<a href="https://example.org/export/encounters.csv">Fremder Link</a>'
+                   '<script>"<h3>Pokemon Forms</h3>"</script>')
+        info = abruf.pokedb_export_info(katalog)
+        self.assertIn("Encounters, Evolutions, Versions", info)
+        self.assertIn("https://pokedb.org/export/encounters.json", info)
+        self.assertIn("Download und Inhalt nicht geprüft", info)
+        self.assertNotIn("example.org", info)
+        self.assertNotIn("Pokemon Forms", info)
+        self.assertIn("keine direkten CSV-/JSON-Links", abruf.pokedb_export_info("<h2>Encounters</h2>"))
+        self.assertIn("keine passenden Exporttabellen", abruf.pokedb_export_info("<h1>Data Export</h1>"))
+
+        seen = []
+
+        def fake(url, **kw):
+            seen.append(url)
+            if url == abruf.POKEAPI_LARVITAR:
+                status, t = 200, json.dumps([{"version_details": [
+                    {"version": {"name": "shield"}, "encounter_details": [{"max_level": 30}]},
+                ]}])
+            else:
+                status, t = (429 if url in (abruf.POKEDB_EXPORT, abruf.CSV_RAW + "types.csv") else 404), ""
+            return {"error": "", "status": status, "server": "x", "text": t, "body": b""}
+
+        with mock.patch.object(sources, "request", fake), im_paket(abruf, "sleep", lambda s: None):
+            vorher = abruf.diagnose()
+            nachher = abruf.diagnose()
+        self.assertTrue(any("PokeDB, Exportkatalog: HTTP 429" in x for x in vorher))
+        self.assertTrue(any("shield: belegt" in x and "violet: kein Eintrag in dieser Probe" in x for x in vorher))
+        self.assertTrue(any("PokeDB, Exportkatalog: nicht gefragt, pokedb.org ruht" in x for x in nachher))
+        self.assertTrue(any("PokéAPI, items.csv: nicht gefragt, raw.githubusercontent.com ruht" in x for x in vorher))
+        self.assertEqual(seen.count(abruf.POKEDB_EXPORT), 1)
+        self.assertNotIn(abruf.POKEDB_SCHEMA, seen)
+        self.assertNotIn(abruf.CSV_RAW + "items.csv", seen)
 
     def test_lesen_wartet_nicht_auf_volle_stuecke(self):
         class R:                                        # read1 gibt, was da ist; read(n) würde warten
@@ -3114,6 +3210,29 @@ class MitDatenbank(TempData):
         self.assertEqual(e["scarlet"]["dlc"]["dex"], e["violet"]["dlc"]["dex"])
         self.assertTrue(set(e["scarlet"]["dlc"]["dex"]) - set(e["scarlet"]["dex"]))
         self.assertIn(906, {x["art"] for x in d["arten"]})
+        self.assertIn(874, e["sword"]["fang"])            # Humanolith ist für Schwert belegt
+        self.assertIn(875, e["shield"]["fang"])           # Kubuin ist für Schild belegt
+        self.assertNotIn(874, e["shield"]["fang"])
+        self.assertNotIn(875, e["sword"]["fang"])
+        self.assertTrue(set(e["sword"]["dlc"]["fang"]) - set(e["sword"]["fang"]))
+
+        def offiziell(edition, art):
+            return next((b for b in e[edition]["belege"] if art in b["arten"]), None)
+
+        self.assertIn("pokemon.com", offiziell("scarlet", 246)["url"])  # Larvitar
+        self.assertIn("pokemon.com", offiziell("violet", 371)["url"])   # Kindwurm
+        self.assertIsNone(offiziell("violet", 246))  # Ohne positiven Beleg bleibt Erhalt ungeklärt.
+        self.assertEqual({art for b in e["scarlet"]["belege"] if b["weg"] == "Starterwahl" for art in b["arten"]}, {906, 909, 912})
+        self.assertEqual({art for b in e["violet"]["belege"] if b["weg"] == "Starterwahl" for art in b["arten"]}, {906, 909, 912})
+        self.assertIn({"art": 907, "von": 906, "level": 16}, e["scarlet"]["levelwege"])
+        self.assertIn({"art": 908, "von": 907, "level": 36}, e["scarlet"]["levelwege"])
+        self.assertIn(65, e["brilliant-diamond"]["dex"])
+        self.assertFalse(any(w["art"] == 65 for w in e["brilliant-diamond"]["levelwege"]))  # Simsala braucht Tausch
+        self.assertIn(848, e["sword"]["geschenke"])        # Toxel
+        self.assertIn(891, e["sword"]["dlc"]["geschenke"]) # Dakuma erst im DLC
+        self.assertNotIn(891, e["sword"]["geschenke"])
+        self.assertIn("Hamanasu", offiziell("brilliant-diamond", 243)["umfang"])  # Raikou
+        self.assertIn("Hamanasu", offiziell("shining-pearl", 144)["umfang"])      # Arktos
 
     def test_gebiete_je_spiel(self):
         """0.58.0: Die Gebiete zweier Spiele bleiben nebeneinander bereit (vorher verdrängte jedes Spiel das vorige)."""

@@ -65,8 +65,9 @@ dem Vorbild von VR-Navigator und eShopKompass.
   fehlende Pokémon die Spiele, in denen du es hast, und „Wo gehört … hin?“ mit Box, Reihe und Spalte. Klick auf einen
   Platz setzt die Marke in HOME. Welche Formen HOME lagert, mit Quellen in `docs/formeln.md`.
 - **Living-Dex-Planer** (Reiter HOME, `#home/planer`): Einzeleditionen mit Besitzstatus und optionalen DLC-Dexen
-  wählen. Die theoretische Regionaldex-Abdeckung erscheint nach Arten und Generationen. Der Browser merkt sich die
-  Auswahl und berechnet Überschneidungen lokal. Der [Datenvertrag](docs/livingdex.md) beschreibt fehlende Belege und lokale Cover.
+  wählen. „Solo-Erhalt je Edition“ zählt belegte Fänge, Spielgeschenke und einfache Level-Entwicklungen in derselben
+  Edition. Belegte Starter zählen über mehrere Durchläufe. Der Browser berechnet Überschneidungen lokal.
+  Der [Datenvertrag](docs/livingdex.md) beschreibt Quellen, Datenlücken und lokale Cover.
 - **Fortschritt** (Knopf in der Liste, `#fortschritt`): gefangene Arten je Spiel und in Pokémon HOME, für das gewählte
   Spiel nach Generation und Typ; jede Zeile springt zu den fehlenden Pokémon.
 - **Was fehlt mir noch?** (Knopf in der Liste, `#fehlt`): die Arten des Spiel-Dex ohne gefangene Form, nach dem besten

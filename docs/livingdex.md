@@ -12,13 +12,17 @@ Der Ausgangsstand bestand außerdem lokal mit einer echten Spieldatenbank und Ch
 | `versions`, `version_names`, `spiel` | Stabile Editions- und Gruppenschlüssel. Der Import fasst Titel in `spiel` nach `version_group` zusammen. Der Planer liest die Einzeleditionen aus den Rohdaten. Neue Wiederveröffentlichungen brauchen eigene Schlüssel, bevor sie als eigene Transferquelle dienen können. |
 | `pokemon_species`, `pokedexes`, `pokemon_dex_numbers`, `pokedex_version_groups` | Art-Nenner und positive Einträge je importiertem Dex. Schwesterversionen nutzen dieselben Gruppendexe. Die nationalen Einträge werden beim Zähler ausgelassen, die Art-IDs des Imports bilden den Nenner. |
 | `spiel_form`, `D.in_game`, `D.in_dex` | `_derive_spiel_form` ordnet Arten der Regional-Dexe anhand von Lernlisten oder Standardformen zu. Ohne Regionaldex verwendet es Lernlisten und leere Dexnummern. Mehrfachzugehörigkeiten gehen in dieser Ansicht zugunsten der ersten Dexnummer verloren. Diese Daten beantworten keine Fragen zum selbstständigen Erhalt, zur Lagerbarkeit oder zum Transfer. |
-| `fundort`, `tauschliste` | Positive Erhaltsbelege können aus geprüften Fundorten, Entwicklungen, Geschenken und weiteren Wegen entstehen. Die vorhandenen Abfragen kennen unvollständige und teils fehlende Editionszuordnungen. Eine fehlende Zeile belegt keine Exklusivität. |
+| `encounters`, `fundort`, `tauschliste` | PokéAPI-Begegnungen können eine konkrete `version_id` haben. Die PKHeX-Tabelle `fundort` und die Tauschliste können Einträge mit unvollständiger oder gruppenweiter Editionszuordnung enthalten. Eine fehlende Zeile belegt keine Exklusivität. |
+| `fundort_edition` | Seit Importer 28 hält der Import reguläre PKHeX-Fundortbelege aus getrennten Dateien für Strahlender Diamant und Leuchtende Perle fest. Ältere Spieldatenbanken erhalten diesen Bestand beim nächsten erfolgreichen Abgleich. |
+| `pokemon_evolution` | Strukturierte Entwicklungsregeln. In die Solo-Rechnung fließen eindeutig versionierte Level-Regeln ohne zusätzliche Bedingungen ein. Der jeweilige Editionsstand und die Verfügbarkeit einer Vorstufe sind Voraussetzung. |
 | `shinysperre` | `_derive_shiny` importiert aus Bulbapedia Regeln je Spiel/Form. `tausch` und `nie` beschreiben den eingelesenen Kontext. Eine fehlende Regel belegt weder selbstständigen Shiny-Erhalt noch globale Verfügbarkeit. |
 | `home_boxen`, `lagerbar`, `/api/uebertragen` | Virtuelle Einteilung und HOME-Formregeln. Quellen und offene optische Formen stehen in [Formeln](formeln.md#home-boxen). Übertragen verschiebt App-Marken. Die Route verfügt über keine vollständige Prüfung der Herkunft oder Spielkompatibilität. |
 | `gefangen`, `schillernd` | Marken je Spiel/Form. Shiny setzt auch Gefangen. Daraus lassen sich weder zwei physische Exemplare noch Herkunft, Belegung eines realen Platzes oder Benutzerprofil ableiten. |
 
 Die Rohdaten folgen dem bestehenden [PokéAPI-Import](https://github.com/PokeAPI/pokeapi/tree/master/data/v2/csv).
-Lesen und Abgleich brauchen für den Planer weder neue SQLite-Tabellen noch weitere externe Abrufe.
+Der Sinnoh-Abgleich bezieht weiterhin dieselben PKHeX-Dateien. Der Importer speichert die bereits getrennt heruntergeladenen
+Sinnoh-Begegnungen zusätzlich pro Edition. Für zusammengefasste Dateien etwa aus Paldea braucht eine präzisere
+Auswertung eine Quelle mit nachvollziehbarer Editionszuordnung.
 
 ## Vertrag und lokale Bedienung
 
@@ -34,16 +38,39 @@ DLC-Einstellung bis zur erneuten Auswahl. Persönliche App-Marken liegen außerh
   einer der erwarteten Teil-Dexe fehlt. DLC-Gebietsdexe zählen nur bei aktiver Basis und aktivem Paket, auch wenn
   PokéAPI sie gleichzeitig der gemeinsamen Basisgruppe zuordnet.
 - `arten`: Art-ID und Anzeigename, ursprüngliche Generation, verlinkbare repräsentative Form-ID oder null.
+- `fang` in Edition und DLC: bestätigte Arten aus importierten PokéAPI-Begegnungen per `version_id`. DLC-Versionen
+  sind an die konkrete Edition gebunden. Bei Basis und DLC zählen nur ausgewählte normale Fangmethoden mit positivem
+  Slot und ohne ungeprüfte Voraussetzungen. Zeit, Wetter, Saison, Schwarm und Radar können als belegte Bedingungen
+  einfließen. Fehlt die Bedingungstabelle, werden nur Zeilen ohne Bedingung gewertet.
+- `fang_pkhex`: Arten aus den parallel gespeicherten regulären Sinnoh-Fundorten. `belege`: redaktionell geprüfte
+  positive Artbelege mit Titel, URL, Geltungsbereich und Erhaltsweg aus `extra/livingdex_belege.json`. Die belegten
+  wilden Gruppen von Legenden: Arceus und Legenden: Z-A lassen sich direkt dem jeweiligen Basisspiel zuordnen.
+- `starter` und `geschenke`: konkrete Starter- und Geschenkrouten aus bekannten Spielorten der PokéAPI. Die
+  Positivliste schützt vor Spielstandboni anderer Titel und zeitlich begrenzten Geschenken. DLC-Geschenke
+  bleiben an ihren Editions- und DLC-Kontext gebunden.
+- `levelwege`: Kanten aus Art der Vorstufe, Zielart und Level. Einfache Levelregeln ab ihrer belegten Einführung
+  werden nur für Zielarten im aktiven Dex-Kontext ausgegeben. Ein Dex-Eintrag allein ist dabei keine Erhaltsroute.
+  Mehrdeutige Formzuordnungen, Tausch- und Itembedingungen bleiben offen.
 - `quelle`, `datenstand`: Herkunft und Datum der lokalen DB-Datei in UTC. Der genaue Quell-Commit, der Patchstand
   und die Vollständigkeit einzelner importierter Dex-Listen gehen daraus nicht hervor.
-- `unbekannt`: Abdeckungsarten ohne auswertbaren Belegbestand. Dazu zählen derzeit selbstständiger Erhalt,
-  Shiny-Erhalt, Lagerung, Transfer, Champions und persönliche Abdeckung.
+- `unbekannt`: Abdeckungsarten ohne Auswertung. Dazu zählen Shiny-Erhalt, Lagerung, Transfer, Champions und
+  persönliche Abdeckung.
 
 Ergebnisse zählen jede Art mit wenigstens einem positiven Eintrag einmal. Fehlen aktive Dex-Daten ganz oder teilweise,
 bleiben Arten ohne Treffer ungeklärt. Bei vorhandenen Listen bedeutet „Kein Eintrag im Import“ das Fehlen in diesen
 Listen. Es ist kein belegtes Nein im Spiel. Die Übersicht zeigt dies auch für die Listen einzelner Generationen und
 berücksichtigt keine Besitzmarke bei der theoretischen Auswahl. Die Tabelle nennt die Editionen mit Treffer, hat
 Sortierung, Statusfilter, Seitennavigation und Links zu vorhandenen Detailseiten.
+
+„Solo-Erhalt je Edition“ berechnet erst jede gewählte Edition für sich. Belegte Fänge und Spielgeschenke sind
+Startpunkte für einfache Level-Entwicklungen, deren Ergebnisse wieder als Vorstufen dienen können. Danach werden
+die Artenmengen der gewählten Editionen vereinigt. Belegte Starteralternativen zählen über mehrere Durchläufe
+derselben Edition. Die Rechnung modelliert die Erreichbarkeit von Arten im Spiel; HOME-Übertragbarkeit und der
+tatsächliche Besitz mehrerer Exemplare sind eigene Fragen.
+
+Arten ohne Beleg bleiben ungeklärt. Der Schwesterversionsvergleich stellt die Basisspiele nebeneinander,
+einschließlich geprüfter kostenloser Updates. „Nur hier belegt“ bezeichnet den Unterschied im Belegbestand.
+Zucht, bedingte Evolutionswege, Tausch, Mehrspieler, Raids und Events werden noch nicht ausgewertet.
 
 Optional lassen sich lokal verwendbare PNG-Cover im Datenordner unter `cover/<editions-id>.png` ablegen.
 Der Server liefert vorhandene Bilder mit ETag aus. Die Editionskarte zeigt stets ihren Namen als Fallback.
@@ -58,6 +85,12 @@ Belegbestand in Erhalts-, Lager- oder Transferberechnungen ein.
 - **Dex-Stichprobe**. Der Test mit echten Importdaten prüft unter anderem Dakuma. Die offizielle Spielseite ordnet
   Dakuma der Rüstungsinsel zu. Im Import erscheint es im Insel-Dex und fehlt im Basis-Dex.
   [Dakuma auf der Rüstungsinsel](https://swordshield.pokemon.com/en-gb/expansionpass/pokemon/kubfu/).
+- **Editions-Stichprobe**. Die offizielle Schwert/Schild-Seite ordnet Humanolith Schwert und Kubuin Schild zu.
+  Für Paldea sind Larvitar in Karmesin und Kindwurm in Purpur belegt. Ein Probeimport der zwei PKHeX-Dateien,
+  Stand `2a98ea6c`, trennte Skunkapuh in Strahlender Diamant und Charmian in Leuchtende Perle wie auf der
+  offiziellen Spielseite. [Schwert/Schild](https://swordshield.pokemon.com/de-de/gameplay/version-exclusives/),
+  [Karmesin/Purpur](https://press.pokemon.com/en/NEW-DETAILS-REVEALED-FOR-POKEMON-SCARLET-AND-POKEMON-VIOLET-INCLUDING-),
+  [Strahlender Diamant/Leuchtende Perle](https://diamondpearl.pokemon.com/en-us/features/).
 - **DLC und Patch separat**. In Schwert/Schild sind die Pässe editionsgebunden. Die Updates 1.2.0 und 1.3.0
   ergänzen auch für Spieler ohne Pass Pokémon über Netzwerkfunktionen. Karmesin/Purpur verwenden die bestehenden
   Spielstände für den zugehörigen DLC. Das Update-Protokoll bestätigt auch dort zusätzliche Pokémon über lokale oder
@@ -96,7 +129,25 @@ Belegbestand in Erhalts-, Lager- oder Transferberechnungen ein.
   [Besuchsregeln](https://champions.pokemon.com/de-de/pokemon/),
   [Saisons und Reglements](https://champions.pokemon.com/de-de/gameplay/).
 
-Nächster Datenabschnitt ist ein kleiner belegter, versionsbezogener Datensatz für ausgewählte Formen,
-Erhaltsbedingungen und Shiny-Sperren. Für Lager-/Transferkanten kommen zusätzlich Herkunft, Nachweisrichtung und
-Version hinzu. Vor einer breiten Freigabe müssen Einzelfälle, unbekannte Kanten und der Datenstand mit Spieldaten
-geprüft werden.
+Für breitere Wilddaten veröffentlicht PokeDB ein Exportformat mit konkreten Editionskennungen und Bedingungen.
+Der Exportabruf war bei der Prüfung am 03.12.2026 begrenzt (HTTP 429). Eine Einbindung braucht eine Prüfung von
+Editionskennungen, Methoden, Quellstand und Nutzungsbedingungen anhand echter Exportzeilen.
+[PokeDB-Export](https://pokedb.org/data-export/), [PokeDB-Begegnungsschema](https://pokedb.org/editors/docs/data-model/tables/encounters).
+
+Für die Prüfung eines entpackten PokeDB-JSON-Exports gibt es einen lokalen Befehl.
+
+```bash
+python3 tools/pokedb_pruefen.py /pfad/zum/pokedb-export
+```
+
+Er liest `encounters.json`, `versions.json`, `pokemon_forms.json`, `location_areas.json` und `locations.json`.
+Der Bericht zeigt Zeilen je Edition, Region und Methode sowie Stichproben für Larvitar, Kindwurm, Humanolith und
+Kubuin. Er meldet auch Sammelkennungen, fehlende Zuordnungen und Zeilen mit Tausch- oder Hinweisfeldern.
+Die Ortszuordnung dient der Prüfung von Paldea, Kitakami und der Blaubeer-Akademie. DLC-Pflicht und Solo-Erhalt
+brauchen eigene Belege. Der Befehl gibt den Bericht im Terminal aus und arbeitet offline.
+
+Der Verbindungstest in den Einstellungen prüft den öffentlichen Exportkatalog vom laufenden Pokédex-Server aus.
+Der Abschnitt „Solo-Erhalt je Edition“ enthält außerdem eine PokéAPI-Stichprobe. [Verbindungstest](abrufe.md#verbindungstest)
+
+Weitere Datenabschnitte sind Zucht und andere belegte Solo-Wege, Formen, Shiny-Sperren sowie Lager-/Transferkanten
+mit Herkunft, Richtung und Version.

@@ -308,7 +308,9 @@ Leitsatz: lieber melden als raten. Ein Fehler darf nicht aussehen wie „keine D
   `/api/schillernd`), danach zeichnet die Ansicht neu; bei einem Fehler nimmt sie den Klick zurück. Fragliche Formen
   stehen eingeklappt darunter.
 - `livingDexView` (`#home/planer`, `GET /api/livingdex`): Editionen nach Generation, lokaler Besitzstatus, optionale
-  DLC-Dexe, Artenliste mit Statusfilter und Sortierung. Auswahl, DLC und Besitz getrennt in `localStorage`.
+  DLCs, Artenliste mit Statusfilter und Sortierung. „Solo-Erhalt je Edition“ zeigt positive Belege für Fänge,
+  Spielgeschenke, mehrere Starter-Durchläufe und einfache Level-Entwicklungen. Auswahl, DLC, Besitz und Auswertung
+  stehen in `localStorage`.
   Der HOME-Reiter merkt sich die letzte Unteransicht. [Datenvertrag und Quellen](livingdex.md).
 
 ### Fortschritt, Shiny-Jagd, Tauschliste, Was fehlt mir noch und Sammelobjekte

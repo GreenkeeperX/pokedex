@@ -56,4 +56,5 @@ from .karten import (mg_dir, _mapgenie, _pkcompletion, _save_maps, _ign, _dittob
     _miss_save, mg_status, _mg_map, mg_stock, start_stock, _mg_probe, _tile_of, mg_tile, TILE_SRC, _cdn_tile)
 from .lauf import (run, _st_lock, _save_lock, _Merker, _run, _media, _smogon, _media_tiles, _media_mg, _media_itemhq,
     _build, TEXT_LABEL, CSV_CACHE, cached_csvs, save_csv_cache, sets_url, _sets, start, scheduler)
-from .verbindungstest import DIAG_TIMEOUT, DIAG_LIMIT, DIAG_HANG, DIAG_PARALLEL, DIAG_PAUSE, tile_patterns, diagnose
+from .verbindungstest import (DIAG_TIMEOUT, DIAG_LIMIT, DIAG_HANG, DIAG_PARALLEL, DIAG_PAUSE, POKEDB_EXPORT,
+    POKEDB_SCHEMA, POKEAPI_LARVITAR, pokedb_export_info, pokeapi_editionsprobe, tile_patterns, diagnose)
