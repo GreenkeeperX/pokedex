@@ -216,6 +216,13 @@ laufen gleichzeitig (`DIAG_PARALLEL`); mehr überlastete auf dem Heimserver die 
   Tabellen und direkt verlinkter CSV-/JSON-Adressen, Link zum [Begegnungsschema](https://pokedb.org/editors/docs/data-model/tables/encounters),
   und PokéAPI-Fundorte von Larvitar als Editionsstichprobe. Die Verbindung zum Katalog und die Struktur der Stichprobe
   sind getrennte Befunde. PokeDB-Exporte und deren Inhalt werden in diesem Test nicht heruntergeladen.
+- Weitere Proben zum Solo-Erhalt prüfen Editionskennungen und Felder für DLC oder Fremdspiel im komprimierten
+  [Living-Form-Dex-Export](https://github.com/luff211/living-form-dex#data-and-accuracy), den Spielindex einschließlich
+  Orre und eine Artdatei von [Pelagix](https://github.com/HydrosPlays/Pelagix/blob/main/docs/DATA.md), Wildfang-Abschnitte
+  bei [G-Takumi](https://pokemon.g-takumi.com/area/19/) und Editionszweige bei [pokejp](https://github.com/digita-LUNA/pokejp)
+  und [pret](https://github.com/pret/pokered). Das [Begegnungsmodul Rot/Blau](https://github.com/Scotts-Thoughts/pokemon-data/blob/main/encounters/by_pokemon/red_blue.js)
+  wird als Text nach Editionsfeldern durchsucht. Die Proben liefern Befunde zur Quelle. Der Datenabgleich verwendet
+  sie erst, wenn die Erhaltsbedingungen geprüft und der jeweilige Import umgesetzt sind.
 - Items: `items.csv` und `item_flavor_text.csv` der PokéAPI, `items.ts` von Showdown, deutsche Itemnamen aus PKHeX,
 - Fundorte aus den Spieldaten: Begegnungsdateien von PKHeX (GPL-3.0) für Legenden: Arceus (mit Alpha und Level
   von–bis, `abruf.pkhex_areas` liest sie), Karmesin/Purpur und Legenden: Z-A, dazu deutsche Ortsnamen, Beherrschung

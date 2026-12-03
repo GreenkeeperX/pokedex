@@ -147,7 +147,10 @@ Die Ortszuordnung dient der Prüfung von Paldea, Kitakami und der Blaubeer-Akade
 brauchen eigene Belege. Der Befehl gibt den Bericht im Terminal aus und arbeitet offline.
 
 Der Verbindungstest in den Einstellungen prüft den öffentlichen Exportkatalog vom laufenden Pokédex-Server aus.
-Der Abschnitt „Solo-Erhalt je Edition“ enthält außerdem eine PokéAPI-Stichprobe. [Verbindungstest](abrufe.md#verbindungstest)
+Der Abschnitt „Solo-Erhalt je Edition“ prüft außerdem Beispiele aus PokéAPI, Living Form Dex, Pelagix, G-Takumi,
+pokejp, pret und der Begegnungssammlung für ältere Spiele von Scotts-Thoughts. Ein auswertbarer Export belegt die
+Datenstruktur. Die Übernahme in die Solo-Berechnung setzt geprüfte Editionsschlüssel und Voraussetzungen je Weg voraus.
+[Verbindungstest](abrufe.md#verbindungstest), [Quellenrecherche](livingdex-quellen.md).
 
 Weitere Datenabschnitte sind Zucht und andere belegte Solo-Wege, Formen, Shiny-Sperren sowie Lager-/Transferkanten
 mit Herkunft, Richtung und Version.

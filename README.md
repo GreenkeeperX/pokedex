@@ -67,7 +67,8 @@ dem Vorbild von VR-Navigator und eShopKompass.
 - **Living-Dex-Planer** (Reiter HOME, `#home/planer`): Einzeleditionen mit Besitzstatus und optionalen DLC-Dexen
   wählen. „Solo-Erhalt je Edition“ zählt belegte Fänge, Spielgeschenke und einfache Level-Entwicklungen in derselben
   Edition. Belegte Starter zählen über mehrere Durchläufe. Der Browser berechnet Überschneidungen lokal.
-  Der [Datenvertrag](docs/livingdex.md) beschreibt Quellen, Datenlücken und lokale Cover.
+  Der [Datenvertrag](docs/livingdex.md) beschreibt Quellen, Datenlücken und lokale Cover. Der
+  [Verbindungstest](docs/abrufe.md#verbindungstest) untersucht zusätzliche Datenquellen für die Editionsabdeckung.
 - **Fortschritt** (Knopf in der Liste, `#fortschritt`): gefangene Arten je Spiel und in Pokémon HOME, für das gewählte
   Spiel nach Generation und Typ; jede Zeile springt zu den fehlenden Pokémon.
 - **Was fehlt mir noch?** (Knopf in der Liste, `#fehlt`): die Arten des Spiel-Dex ohne gefangene Form, nach dem besten

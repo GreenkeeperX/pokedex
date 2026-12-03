@@ -29,6 +29,8 @@ Soul-Link (0.73.0, 0.74.0) sind erledigt.
 
 Der Planer vergleicht Regionaldexe und belegte Erhaltswege nach Einzeleditionen. Dateninventar, Quellen und offene
 Kompatibilitätsfragen stehen in [Living-Dex-Planer](docs/livingdex.md).
+Für die vollständige Editionsabdeckung die Exportkennungen von Living Form Dex auf die Planer-Editionen abbilden,
+Orre und die japanischen Kanto-Editionen ergänzen und Erhaltsbedingungen in Basis, DLC und Wiederveröffentlichung prüfen.
 
 | Phase | Stand und Abnahme |
 |---|---|

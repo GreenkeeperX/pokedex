@@ -20,6 +20,7 @@ from .medien import GAMERGUIDES, MAP_TILES, POKEBIP, SEREBII
 from .wiki import _wiki_page
 from .seiten import SEREBII_PAUSE
 from .karten import MAP_GAMES, _tile_of, mg_maps, mg_status
+from .soloquellen import SOLO_QUELLPROBEN
 
 
 # Pausen im Verbindungstest je Server (sonst PAUSE): wer beim Abgleich langsamer abgefragt wird, auch hier
@@ -200,6 +201,8 @@ def diagnose(proben=None, stand=None):
     lines.append(f"PokeDB, dokumentiertes Begegnungsschema mit version_identifiers: {POKEDB_SCHEMA}")
     lines.append(f"PokeDB, Bezug von Begegnungen, Evolutionen und Editionen: {POKEDB_EXPORT}")
     probe("PokéAPI, editionsgenaue Fundorte (Stichprobe)", POKEAPI_LARVITAR, pokeapi_editionsprobe)
+    for titel, url, info, raw in SOLO_QUELLPROBEN:
+        probe(titel, url, info, raw=raw, headers=html if titel.startswith("G-Takumi") else None)
 
     section("Items (Namen, Beschreibungen, je Spiel)")
     probe("PokéAPI, items.csv", CSV_RAW + "items.csv", csv_info)

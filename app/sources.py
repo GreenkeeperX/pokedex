@@ -12,11 +12,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.77.0"
+VERSION = "0.78.0"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.78.0", "03.12.2026", [
+        "Der Verbindungstest prüft zusätzliche Quellen für den Solo-Erhalt. Er zeigt Editionskennungen und "
+        "Bedingungen aus Living Form Dex sowie Stichproben für Orre, Paldea und die japanischen Kanto-Editionen.",
+    ]),
     ("0.77.0", "03.12.2026", [
         "Auswertung „Solo-Erhalt je Edition“ im Living-Dex-Planer. Sie zählt belegte Fänge und Spielgeschenke sowie "
         "einfache Level-Entwicklungen in derselben Edition. Belegte Starter zählen über mehrere Durchläufe.",

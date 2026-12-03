@@ -25,6 +25,7 @@ Seit 0.63.0 ein Paket mit Modulen nach Thema (in der Reihenfolge der Abhängigke
 - karten: Karten: Map Genie und die anderen Kartenquellen, Kacheln, Vorrat, hochgeladene Kacheln, Regionskarten
 - lauf: Der Lauf: run, die Schritte je Quelle, Bau der Datenbank, Zwischenspeicher der CSV-Texte, Start und Zeitplan
   im Hintergrund
+- soloquellen: Inhaltsproben für mögliche Quellen des editionsgenauen Solo-Erhalts
 - verbindungstest: Verbindungstest: jede Quelle einmal fragen, Proben für neue Leser
 
 Alle Namen von früher sind weiter unter app.abruf erreichbar (Funktionen, Tabellen, Zwischenspeicher).
@@ -56,5 +57,7 @@ from .karten import (mg_dir, _mapgenie, _pkcompletion, _save_maps, _ign, _dittob
     _miss_save, mg_status, _mg_map, mg_stock, start_stock, _mg_probe, _tile_of, mg_tile, TILE_SRC, _cdn_tile)
 from .lauf import (run, _st_lock, _save_lock, _Merker, _run, _media, _smogon, _media_tiles, _media_mg, _media_itemhq,
     _build, TEXT_LABEL, CSV_CACHE, cached_csvs, save_csv_cache, sets_url, _sets, start, scheduler)
+from .soloquellen import (SOLO_QUELLPROBEN, asm_blau_info, living_form_dex_info, pelagix_index_info,
+    pelagix_larvitar_info, scotts_rotblau_info, takumi_felstunnel_info)
 from .verbindungstest import (DIAG_TIMEOUT, DIAG_LIMIT, DIAG_HANG, DIAG_PARALLEL, DIAG_PAUSE, POKEDB_EXPORT,
     POKEDB_SCHEMA, POKEAPI_LARVITAR, pokedb_export_info, pokeapi_editionsprobe, tile_patterns, diagnose)

@@ -3,6 +3,7 @@
 
 Wo was läuft, steht in docs/tests.md: in der CI alles außer der Klasse MitDatenbank (sie braucht eine echte Datenbank)."""
 import contextlib
+import gzip
 import json
 import os
 import re
@@ -1541,6 +1542,49 @@ class Abgleich(TempData):
         self.assertEqual(seen.count(abruf.POKEDB_EXPORT), 1)
         self.assertNotIn(abruf.POKEDB_SCHEMA, seen)
         self.assertNotIn(abruf.CSV_RAW + "items.csv", seen)
+
+    def test_verbindungstest_neue_solo_quellen_prueft_den_inhalt(self):
+        def fang(version, **bedingungen):
+            return {"versions": [version], "method": "Wild", "dlc": None, "needs_other_game": False,
+                    "ended": False, "unverified": False} | bedingungen
+
+        export = {"groups": [{"id": "SV", "versions": [{"code": "SL"}, {"code": "VL"}]}], "rows": [
+            {"dex": 246, "cells": {"SV": [fang("SL"), fang("VL", ended=True)]}},
+            {"dex": 371, "cells": {"SV": [fang("VL"), fang("SL", dlc="Erfunden", needs_other_game=True)]}},
+        ]}
+        antworten = (
+            gzip.compress(json.dumps(export).encode()),
+            '{"games":["colosseum","xd","scarlet","violet"],"species":[246]}',
+            '{"id":246,"forms":{"0":{"rows":[{"k":"wild","g":[2]},{"k":"outbreak","g":[3]}]}}}',
+            '<div>野生での出現（赤）</div><div>野生での出現（青）</div><li>No.132 メタモン LV18</li>',
+            'IF DEF(_BLUE)\n\tdb 18, DITTO\nELSE\n\tdb 30, DITTO\nENDC',
+            'export const encounters_by_pokemon = {"Pikachu":[{version: "Red"},{version: "Blue"}]}',
+            'IF DEF(_BLUE)\n\tdb 16, VULPIX\nENDC',
+        )
+        je_url = {probe[1]: antwort for probe, antwort in zip(abruf.SOLO_QUELLPROBEN, antworten, strict=True)}
+
+        def fake(url, raw=False, **kw):
+            antwort = je_url.get(url)
+            return {"error": "", "status": 404 if antwort is None else 200, "server": "x",
+                    "text": "" if raw else antwort or "", "body": antwort if raw and antwort else b""}
+
+        with mock.patch.object(sources, "request", fake), im_paket(abruf, "sleep", lambda s: None):
+            zeilen = abruf.diagnose()
+        for titel, befund in zip((p[0] for p in abruf.SOLO_QUELLPROBEN), (
+                "(1 DLC, 1 mit Fremdspiel/Mehrspieler); Wildfänge im Basisspiel: Larvitar SL, Kindwurm VL",
+                "colosseum (Index 0), xd (Index 1), scarlet (Index 2), violet (Index 3)",
+                "Wildfänge bei Spielindizes 2",
+                "Ditto: Blau",
+                "DITTO: Level 18",
+                "Rot 1, Blau 1",
+                "VULPIX: Level 16",
+        ), strict=True):
+            zeile = next(z for z in zeilen if z.startswith(titel + ":"))
+            self.assertTrue(zeile.endswith(befund), zeile)
+
+        export["rows"][0]["cells"]["SV"].append(fang("scarlet-violet"))
+        with self.assertRaisesRegex(ValueError, "unbekannter Edition"):
+            abruf.living_form_dex_info(gzip.compress(json.dumps(export).encode()))
 
     def test_lesen_wartet_nicht_auf_volle_stuecke(self):
         class R:                                        # read1 gibt, was da ist; read(n) würde warten
