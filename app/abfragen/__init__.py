@@ -51,6 +51,7 @@ from .lernen import (pick_text, text_rows, joined, move_view, learn_game, learns
     ranked_moves, move_list, moves_of)
 from .raids import _raids, raid_list, _crypto
 from .fortschritt import vertreter, _gefangen_alle, fortschritt
+from .livingdex import LIVINGDEX_UNGEKLAERT, _livingdex_lesen, livingdex_katalog
 from .detailseite import (_evolutions, evo_text, _more, _extras, detail, WISSEN, _WISSEN, knowledge, _optik, _held,
     _pokopia)
 from .teams import (slot_details, _members, improvements, foreign_moves, team_view, tera_effect, _pool, team_suggest,

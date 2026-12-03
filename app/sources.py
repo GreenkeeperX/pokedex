@@ -12,11 +12,18 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.75.0"
+VERSION = "0.76.0"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.76.0", "03.12.2026", [
+        "Living-Dex-Planer im HOME-Reiter: Editionen und DLC-Dexe auswählen, Besitz im Browser merken und die "
+        "überschneidungsbereinigte Regionaldex-Abdeckung nach Arten und Generationen ansehen.",
+        "Fehlende Dex-Daten werden ausgewiesen. Für Erhalt, Shinys, Lagerung, Transfers und Champions fehlen "
+        "gesonderte Belege.",
+        "Die HOME-Boxen berücksichtigen 9.000 Premium-Plätze seit Pokémon HOME 4.1.0.",
+    ]),
     ("0.75.0", "19.11.2026", [
         "Neuer Reiter HOME: die Sammlung in Pokémon HOME als Living Dex in Boxen zu 30, nach Arten oder mit Formen, auch "
         "als Shiny-Living-Dex; Lücken je Box, Platz im Premium-Plan und für jedes fehlende Pokémon, in welchem Spiel du es hast",

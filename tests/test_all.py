@@ -3103,6 +3103,18 @@ class MitDatenbank(TempData):
         os.symlink(os.environ["POKEAPI_DB"], db.pokeapi_path())
         db.migrate()
 
+    def test_livingdex_editionen_und_dlc(self):
+        from app import abfragen
+        d = abfragen.livingdex_katalog()
+        e = {x["id"]: x for x in d["editionen"]}
+        self.assertIn(906, e["scarlet"]["dex"])       # Felori im Paldea-Dex
+        self.assertIn(891, e["sword"]["dlc"]["dex"])  # Dakuma auf der Rüstungsinsel
+        self.assertNotIn(891, e["sword"]["dex"])
+        self.assertEqual(e["sword"]["dex"], e["shield"]["dex"])
+        self.assertEqual(e["scarlet"]["dlc"]["dex"], e["violet"]["dlc"]["dex"])
+        self.assertTrue(set(e["scarlet"]["dlc"]["dex"]) - set(e["scarlet"]["dex"]))
+        self.assertIn(906, {x["art"] for x in d["arten"]})
+
     def test_gebiete_je_spiel(self):
         """0.58.0: Die Gebiete zweier Spiele bleiben nebeneinander bereit (vorher verdrängte jedes Spiel das vorige)."""
         from app import abfragen
@@ -4538,8 +4550,8 @@ class HomeBoxen(HttpMitDaten):
         d = self.json("/api/home")
         self.assertEqual((d["modus"], d["shiny"], d["box"], d["spalten"]), ("arten", False, 30, 6))
         self.assertEqual((d["eintraege"], d["belegt"], d["fehlt"], d["boxen_noetig"]), (len(minidb.ARTEN), 1, len(minidb.ARTEN) - 1, 1))
-        self.assertEqual(d["plaene"], {"basis": 30, "premium": 6000})
-        self.assertEqual(d["frei"], 6000 - len(minidb.ARTEN))
+        self.assertEqual(d["plaene"], {"basis": 30, "premium": 9000})
+        self.assertEqual(d["frei"], 9000 - len(minidb.ARTEN))
         b = d["boxen"][0]
         self.assertEqual((b["nr"], b["von"], b["bis"], b["belegt"]), (1, 1, 14, 1))
         x = {p["art"]: p for p in b["plaetze"]}

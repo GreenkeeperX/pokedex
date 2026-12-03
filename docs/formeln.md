@@ -269,13 +269,10 @@ Offen (so umgesetzt, aber nicht belegt):
 ## HOME-Boxen
 
 Umgesetzt in `app/abfragen/home.py`, Werte in `app/spiele.py` (`HOME_BOX`, `HOME_PLAETZE`, `HOME_NICHT_LAGERBAR`,
-`HOME_FRAGLICH`); Stand 19.11.2026.
+`HOME_FRAGLICH`); HOME-Planplätze geprüft am 03.12.2026.
 
-- **Plätze je Plan:** 30 im Basis-Plan, 6000 im Premium-Plan (Nintendo-Support, „What Is the Difference Between the
-  Pokemon HOME Basic and Premium Plans?“, https://en-americas-support.nintendo.com/app/answers/detail/a_id/48800:
-  „Number of Pokémon that can be deposited: 30 Pokémon / 6000 Pokémon“; Serebii, „Pokémon HOME Features“,
-  https://serebii.net/pokemonhome/features.shtml: „Storage comes at 30 Pokémon for Basic players and 6,000 Pokémon for
-  Premium Subscriptions“).
+- **Plätze je Plan**: 30 im Basis-Plan und 9.000 im Premium-Plan seit HOME 4.1.0 vom 06.10.2026.
+  [Pokémon HOME](https://home.pokemon.com/en-us/), [Nintendo-Änderungsprotokoll](https://en-americas-support.nintendo.com/app/answers/detail/a_id/49104/p/856).
 - **Nicht lagerbar** (Serebii, „Undepositable Pokémon“, https://serebii.net/pokemonhome/nondepositablepokemon.shtml:
   „there are some Pokémon forms that you can't actually deposit … either form changes that take place within battle,
   require a hold item to change, or are combined Pokémon“): Mega-Entwicklungen, Proto-Kyogre und -Groudon, Formeo
@@ -287,8 +284,7 @@ Umgesetzt in `app/abfragen/home.py`, Werte in `app/spiele.py` (`HOME_BOX`, `HOME
 
 Offen (so umgesetzt, aber nicht belegt):
 
-- **30 je Box, 6 Spalten:** aus dem Plan in der ROADMAP; die beiden Seiten oben nennen nur die Plätze. 6000 Plätze sind
-  dann 200 Boxen, der Basis-Plan eine.
+- **30 je Box, 6 Spalten:** Einteilung der Projektansicht. Die offiziellen Tabellen oben bestätigen die Gesamtplätze.
 - **Liste nicht lagerbarer Formen:** Die Seite von Serebii war nur bis Nr. 740 lesbar. `HOME_FRAGLICH` führt Formen,
   bei denen offen ist, ob HOME sie als eigene Form lagert: Herrscher-Formen, Partner-Pikachu und -Evoli, Unendynamax,
   Necrozma (Abendmähne, Morgenschwingen), Coronospa (Reiter), die Masken von Ogerpon, die Kerne von Meteno und Formen,

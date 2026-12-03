@@ -23,7 +23,7 @@ HOME = "pokemon-home"       # kein Spiel der PokéAPI: alle Pokémon mit den neu
 # Partner aus Let's Go, verschmolzene Formen, Masken, Minior-Kerne, Varianten nur mit anderer Fähigkeit); die Boxen zeigen sie
 # getrennt und zählen sie nicht.
 HOME_BOX = 30
-HOME_PLAETZE = {"basis": 30, "premium": 6000}
+HOME_PLAETZE = {"basis": 30, "premium": 9000}
 HOME_NICHT_LAGERBAR = ("giratina-origin", "dialga-origin", "palkia-origin", "kyurem-black", "kyurem-white")
 HOME_FRAGLICH = (r"-totem|-eternamax$|-starter$|^necrozma-(dusk|dawn)$|^calyrex-(ice|shadow)$|^ogerpon-.+-mask$"
                  r"|^minior-(red|orange|yellow|green|blue|indigo|violet)$|-power-construct$|-battle-bond$|-own-tempo$")
@@ -68,6 +68,18 @@ def grund(gen):
 _ORRE = {"zucht": False, "crypto": True}
 _ERWEITERUNG_SWSH = {"hauptspiel": "sword-shield", "lernliste": "hauptspiel"}
 _ERWEITERUNG_KAPU = {"hauptspiel": "scarlet-violet", "lernliste": "hauptspiel"}
+
+# Je Basisgruppe: Erweiterungspaket und die Dex-Kennungen seiner Gebiete. Belege: docs/livingdex.md.
+# Hauptspiel allein genügt als Kriterium nicht: Japan-Editionen haben ebenfalls ein Hauptspiel im Profil.
+PLANER_DLC = {
+    "sword-shield": ("schwert-schild-pass", "Erweiterungspass", ("isle-of-armor", "crown-tundra")),
+    "scarlet-violet": ("der-schatz-von-zone-null", "Der Schatz von Zone Null", ("kitakami", "blueberry")),
+    "legends-za": ("mega-dimension", "Mega-Dimension", ("hyperspace",)),
+}
+PLANER_OHNE_EDITIONEN = frozenset({
+    "the-isle-of-armor", "the-crown-tundra", "the-teal-mask", "the-indigo-disk", "mega-dimension", "champions", "pokopia",
+})
+PLANER_EDITIONSZUSATZ = {"red-green-japan": " (Japan)", "blue-japan": " (Japan)"}
 
 # Je Spiel: die Generation und was abweicht. Eine Erweiterung (hauptspiel) übernimmt zuerst, was bei ihrem Hauptspiel steht.
 # „eigen“: Name eines Spiels, das die PokéAPI nicht führt (der Importer legt es an).

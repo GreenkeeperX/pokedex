@@ -25,6 +25,26 @@ Soul-Link (0.73.0, 0.74.0) sind erledigt.
       als CSV einlesen und daraus Gefangenes markieren, mit Vorschau und Bestätigung. Wartet auf einen Beispielexport:
       Welche Spalten der Bericht hat und ob Arten als Name oder Nummer stehen, ist öffentlich nicht beschrieben.
 
+## Living-Dex-Planer im HOME-Reiter
+
+Der erste Abschnitt vergleicht den Regionaldex-Bestand nach Einzeleditionen. Dateninventar, Quellen und offene
+Kompatibilitätsfragen stehen in [Living-Dex-Planer](docs/livingdex.md).
+
+| Phase | Stand und Abnahme |
+|---|---|
+| 1 · P0 · Bestand und Quellen | GitHub-CI, lokale Basis, Tabellen, IDs und Grenzen geprüft. Form- und patchbezogene Einzelnachweise für Erhalt, Lagerung und Transfer stehen aus. |
+| 2 · P0 · Einzeleditionen, Cover, DLC | Editionen getrennt wählbar, DLC je Basis, lokaler Cover-Pfad mit Namensfallback. Veröffentlichungsrechte und Patchdaten bleiben offen. |
+| 3 · P0 · HOME und lesende API | Unteransicht und Katalog umgesetzt. Boxen bleiben bedienbar, Auswahl und Besitz bleiben im Browser, die Sammlung bleibt unverändert. |
+| 4 · P0 · Artenabdeckung | Vereinigung, Generationen, sortierbare Artenliste und fehlende Dex-Daten umgesetzt. Per-Edition-Matrix mit Ja/Nein/Unbekannt und Einzelbelegen für weitere Dimensionen offen. |
+| 5 · P0 · Formen, Erhalt und Shinys | Art und lagerbare Form trennen. Selbstständigen Erhalt mit DLC, Tausch, Entwicklung, Zucht und Event belegen. Form- und spielbezogene Shiny-Sperren prüfen und Normal/Shiny als getrennte Ziele zählen. |
+| 6 · P1 · Persönliche Sammlung | Vorhandene Marken lesend anzeigen. Unsicherheit über Exemplare und tatsächliche Lagerorte sichtbar lassen. |
+| 7 · P1 · Grenznutzen und Kombinationssuche | Zusätzlichen Erhalt, Lagerung und Nutzung gegenüber der ganzen Auswahl berechnen, Kaufalternativen begründen und Restlücken ausweisen. |
+| 8 · P1 · Kapazität und Max-Flow | Je Spielstand Boxengröße, Freischaltung, Belegung und Reserve belegen. Mit optionalen Profilen auch Engpässe trotz ausreichender Gesamtplätze erkennen. Ungeklärte Kanten getrennt auswerten. |
+| 9 · P1 · Boxen- und Transferplan | Gerichtete Regeln nach Herkunft, Zwischenplätze, HOME-Reserve und irreversible Wege prüfen. Optional die Zuweisung nach Transferaufwand verbessern. Markenübernahme separat mit Vorschau und Bestätigung entwerfen. |
+| 10 · P1 · Champions | Besuchsfähige Formen und Saisonregeln mit Stand belegen, Kampfnutzung getrennt von Lagerung berechnen. |
+| 11 · P2 · Preise und Coupons | Manuelle Preisstände, fällige Kosten und Coupon-Berechtigung nachvollziehbar auswerten. Unbekannte Preise ausdrücklich ausweisen. |
+| 12 · Optional · eShop-Kompass | Lose Schnittstelle. Der Planer funktioniert eigenständig. |
+
 ## Danach: Backlog
 
 Erwünscht, aber erst nach den Funktionen oben und dann neu zu ordnen.

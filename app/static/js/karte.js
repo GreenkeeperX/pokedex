@@ -762,7 +762,7 @@ async function homeView() {
       <label class="hint" data-tip="Belegt ist ein Platz erst mit der Marke „schillernd“ in HOME"><input type="checkbox" data-hshiny${d.shiny ? " checked" : ""}> Shiny</label>
       <label class="hint"><input type="checkbox" data-hluecken${HOMEV.luecken ? " checked" : ""}> nur Boxen mit Lücken</label>
       <input id="hq" list="hql" placeholder="Wo gehört … hin?" value="${esc(HOMEV.such)}" autocomplete="off"><datalist id="hql">${namen.map((n) => `<option value="${esc(n)}">`).join("")}</datalist>
-      <span class="hint grow" id="hwo"></span><a class="btn small" href="#fortschritt">Fortschritt</a></div>
+      <span class="hint grow" id="hwo"></span>${homeUnteransichten("boxen")}</div>
     <p class="hint">${d.belegt} von ${d.eintraege} Plätzen belegt (${anteil(d.belegt, d.eintraege)}) ${pbar(d.belegt, d.eintraege)} · ${d.fehlt} fehlen · ${d.boxen_noetig} Boxen zu ${d.box}.
       Im Premium-Plan (${d.plaene.premium} Plätze) bleiben nach der ganzen Living Dex ${d.frei} frei, im Basis-Plan passen ${d.plaene.basis}.
       ${d.modus === "formen" && d.ausgenommen ? `${d.ausgenommen} Formen lagert HOME nicht (Mega, Kampfformen, Formen mit getragenem Item, verschmolzene).` : ""}</p>
@@ -771,7 +771,7 @@ async function homeView() {
       <div class="hgrid frei">${d.fraglich.map((x) => `<a class="hp${x.hat ? " hat" : ""}" href="#pokemon/${x.id}" data-tip="${esc(x.name)} · Nr. ${x.art}">${img(x.id)}</a>`).join("")}</div></details>` : ""}
     <p class="hint">Die Boxen folgen dem Nationaldex, so wie man eine Living Dex in HOME einsortiert; ein Platz ist belegt, sobald das Pokémon in HOME
       als gefangen markiert ist (Arten: irgendeine Form der Art). Klick auf einen Platz: Marke in HOME setzen oder wegnehmen. Ein farbiger Rand heißt:
-      fehlt in HOME, steht aber in einem Spiel als ${d.shiny ? "schillernd" : "gefangen"} und lässt sich übertragen. Formen, die sich nur optisch
+      fehlt in HOME und ist in einem Spiel als ${d.shiny ? "schillernd" : "gefangen"} markiert. Transferregeln bitte in HOME prüfen. Formen, die sich nur optisch
       unterscheiden (etwa Vivillon-Muster), kennt der Pokédex nicht als eigene Formen.</p></div>`;
   header();
   const finde = () => {

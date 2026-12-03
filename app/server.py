@@ -818,6 +818,12 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, page, "text/html; charset=utf-8", {"Cache-Control": "no-cache", "ETag": etag}, gz=gz)
             elif re.fullmatch(r"/(style\.css|icon\.svg|js/[a-z-]+\.js)", path) and os.path.isfile(os.path.join(STATIC, path[1:])):
                 self._static(path[1:], q)
+            elif m := re.fullmatch(r"/cover/([a-z0-9-]{1,80})\.png", path):
+                f = os.path.join(db.data_dir(), "cover", m.group(1) + ".png")
+                if os.path.isfile(f):
+                    self._file(f)
+                else:
+                    self._send(404, {"error": "kein Cover"})
             elif m := re.fullmatch(r"/(sprites|artwork)/(\d{1,6})\.png", path):
                 # Artwork fehlt (noch nicht geladen): das kleine Sprite statt dessen
                 for kind in ((m.group(1), "sprites") if m.group(1) == "artwork" else ("sprites",)):
@@ -898,6 +904,12 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/api/home":
                 d = abfragen.home_boxen(q)
                 self._send(200 if d else 404, d or {"error": "keine Spieldaten"})
+            elif path == "/api/livingdex":
+                if split.query:
+                    self._send(400, {"error": "Der Katalog erwartet keine Auswahlparameter."})
+                else:
+                    d = abfragen.livingdex_katalog()
+                    self._send(200 if d else 404, d or {"error": "keine Spieldaten"})
             elif path == "/api/tausch":
                 d = abfragen.tauschliste(q)
                 self._send(200 if d else 404, d or {"error": "keine Spieldaten"})

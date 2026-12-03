@@ -10,7 +10,8 @@ Nationaldex, so wie man eine Living Dex in HOME einsortiert; wo ein Pokémon hin
 - Shiny: belegt ist ein Platz erst mit der Marke „schillernd“ in HOME.
 
 Für jeden leeren Platz nennt die Antwort die Spiele, in denen die Art (bei Formen: die Form) als gefangen markiert ist (mit
-Shiny: als schillernd); von dort lässt sie sich übertragen. Größe der Boxen und Plätze im Plan: spiele.HOME_BOX, spiele.HOME_PLAETZE (Quellen in docs/formeln.md).
+Shiny: als schillernd). Die Marken nennen mögliche Ausgangsorte. Größe der Boxen und Plätze im Plan: spiele.HOME_BOX,
+spiele.HOME_PLAETZE (Quellen in docs/formeln.md).
 """
 import re
 

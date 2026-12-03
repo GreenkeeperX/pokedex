@@ -39,9 +39,10 @@
     await new Promise((ok) => { rahmen.addEventListener("load", ok, {once: true}); rahmen.src = "/#pokemon"; });
     const win = rahmen.contentWindow, doc = win.document;
     // mitschreiben: laufende Anfragen, Antworten mit Fehler, Ausnahmen, console.error
-    let offen = 0, jetzt = "Start";
+    let offen = 0, abrufe = 0, jetzt = "Start";
     const holen = win.fetch.bind(win);
     win.fetch = async (...a) => {
+      abrufe++;
       offen++;
       try {
         const r = await holen(...a);
@@ -98,6 +99,52 @@
       if (text.trim().length < 20) melde(`${jetzt}: Ansicht ist leer`);
       const breit = doc.documentElement.scrollWidth - doc.documentElement.clientWidth;
       if (breit > 1) melde(`${jetzt}: Seite ist ${breit} px breiter als das Fenster`);
+      if (s.livingdex) {
+        const q = (sel) => main.querySelector(sel);
+        const prüfe = (ok, grund) => { if (!ok) melde(`${jetzt}: ${grund}`); };
+        const wahl = (id) => q(`[data-wahl="${id}"]`).click();
+        const {basis, dlc, kombiniert, arten} = s.livingdex;
+        const zählt = (n) => q("#ld-zahlen").textContent.includes(`${n} von ${arten} Arten`);
+        const vor = abrufe;
+        const schalter = q('[data-ld-dlc="scarlet"]');
+        prüfe(schalter.disabled, "DLC ohne Basis ist aktiv");
+        wahl("scarlet");
+        prüfe(zählt(basis), "Karmesin enthält falsche Basis-Menge");
+        wahl("violet");
+        prüfe(zählt(basis), "Schwesterversion verdoppelt die Artenmenge");
+        schalter.click();
+        prüfe(zählt(dlc) && q("#ld-luecken").textContent.includes("Zone Null"), "DLC-Menge oder Datenlücke fehlt");
+        wahl("scarlet");
+        prüfe(zählt(basis) && schalter.disabled && !schalter.checked, "DLC bleibt nach Abwahl der Basis aktiv");
+        wahl("scarlet");
+        prüfe(zählt(dlc) && schalter.checked, "DLC-Einstellung geht verloren");
+        schalter.click();
+        wahl("emerald");
+        prüfe(zählt(kombiniert), "Überlappende Regional-Dexe werden addiert");
+        wahl("emerald");
+        wahl("colosseum");
+        prüfe(zählt(basis) && q("#ld-zahlen").textContent.includes("ungeklärt"), "Fehlender Dex gilt als Nein");
+        wahl("colosseum");
+        const besitz = q('[data-besitz="scarlet"]');
+        besitz.value = "Besessen";
+        besitz.dispatchEvent(new win.Event("change", {bubbles: true}));
+        prüfe(zählt(basis) && JSON.parse(localStorage.getItem("px.livingDexBesitz")).scarlet === "Besessen",
+          "Besitz wird nicht getrennt von der Auswertung gespeichert");
+        await warte(50);
+        prüfe(abrufe === vor, "Auswahl löst Server-Abfragen aus");
+        rahmen.style.width = "390px";
+        await warte(50);
+        prüfe(doc.documentElement.scrollWidth - doc.documentElement.clientWidth <= 1, "Planer läuft auf 390 px über");
+        rahmen.style.width = plan.breite + "px";
+      }
+      if (s.livingdex_gespeichert) {
+        const q = (sel) => main.querySelector(sel);
+        if (q('[data-wahl="scarlet"]').getAttribute("aria-pressed") !== "true" ||
+            q('[data-besitz="scarlet"]').value !== "Besessen" ||
+            doc.querySelector('#nav a.on').getAttribute("href") !== "#home/planer") {
+          melde(`${jetzt}: Auswahl, Besitz oder HOME-Unteransicht gingen verloren`);
+        }
+      }
       out.schritte.push({spiel: s.spiel, ansicht: s.ansicht, ms: Date.now() - t0, zeichen: text.length, ok: out.probleme.length === vorher});
     }
   } catch (e) {

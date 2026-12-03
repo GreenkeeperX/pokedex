@@ -674,6 +674,37 @@ class Vertrag(HttpMitDaten):
     def js(self):
         return oberflaeche_js()
 
+    def test_livingdex_katalog_bleibt_lesend(self):
+        self.json("/api/schillernd", {"spiel": "pokemon-home", "id": 8})
+        vorher = self.get("/api/export")[2]
+        d = self.json("/api/livingdex")
+        e = {x["id"]: x for x in d["editionen"]}
+        self.assertEqual(e["scarlet"]["spiel"], "scarlet-violet")
+        self.assertEqual(e["scarlet"]["dex"], sorted(minidb.DEXE["paldea"]))
+        self.assertEqual(e["scarlet"]["dex"], e["violet"]["dex"])
+        self.assertEqual(e["violet"]["dlc"]["dex"], sorted(minidb.DEXE["kitakami"]))
+        self.assertTrue(e["violet"]["dlc"]["luecke"])  # Blaubeer-Dex fehlt in der Mini-Datenbank
+        self.assertIsNone(e["colosseum"]["dex"])       # keine Hochrechnung aus Lernlisten
+        self.assertNotIn("the-teal-mask-scarlet", e)
+        self.assertNotIn("champions", e)
+        self.assertNotEqual(e["red"]["name"], e["red-japan"]["name"])
+        self.assertEqual([x["art"] for x in d["arten"]], sorted(minidb.ART))
+        self.assertIn("Lagerbarkeit", d["unbekannt"])
+        self.assertEqual(e["scarlet"]["cover"], "")
+        from app import png
+        cover = png.encode(1, 1, bytes((50, 80, 110, 255)))
+        os.mkdir(os.path.join(self.dir, "cover"))
+        with open(os.path.join(self.dir, "cover", "scarlet.png"), "wb") as f:
+            f.write(cover)
+        url = next(x["cover"] for x in self.json("/api/livingdex")["editionen"] if x["id"] == "scarlet")
+        status, kopf, rumpf = self.get(url)
+        self.assertEqual((status, kopf["Content-Type"], rumpf), (200, "image/png", cover))
+        self.assertEqual(self.get(url, **{"If-None-Match": kopf["ETag"]})[0], 304)
+        self.json("/api/livingdex", {"editionen": ["unbekannt"]}, status=404)
+        self.json("/api/livingdex?edition=unbekannt", status=400)
+        self.assertEqual(self.get("/api/export")[2], vorher)
+        self.ohne_fehler()
+
     def test_form_der_antworten(self):
         soll, ist = vertrag.lesen(), vertrag.messen(self)
         self.assertEqual(list(soll), list(ist), "Aufrufe in tests/vertrag.py und tests/vertrag.json gehen auseinander")
@@ -788,6 +819,14 @@ class Selbsttest(HttpMitDaten):
             add("#sammeln", [])
             if spiel == "emerald":
                 add("#home", ["HOME-Boxen", "Box 1", "Plätzen belegt"])
+                add("#home/planer", ["Pokédex-Abdeckung", "Wähle mindestens eine Edition"], livingdex={
+                    "basis": len(set(minidb.DEXE["paldea"])),
+                    "dlc": len(set(minidb.DEXE["paldea"]) | set(minidb.DEXE["kitakami"])),
+                    "kombiniert": len(set(minidb.DEXE["paldea"]) | set(minidb.DEXE["hoenn"])),
+                    "arten": len(minidb.ART),
+                })
+                add("#home", ["HOME-Boxen", "Box 1", "Plätzen belegt"])
+                add("#home/planer", ["Pokédex-Abdeckung"], livingdex_gespeichert=True)
             if spiel == "legends-arceus":
                 add("#auftraege", [])
             if spiel == "scarlet-violet":

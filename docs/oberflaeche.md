@@ -21,6 +21,7 @@ je Reiter zum Nachschlagen.
 | `detail.js` | Detailseite (Werte, Effort Levels, Fangchance, Entwicklung, Attacken), Ei-Attacken-Kette, Raids, Aufträge, Forschung |
 | `team.js` | Team, Gegner und Trainer, Attacken, Nuzlocke |
 | `karte.js` | Karten, Sammelobjekte, Fortschritt, Shiny-Jagd, Tauschliste, Was fehlt mir noch, Gebiete |
+| `livingdex.js` | HOME-Unteransichten, Editionsauswahl und Regionaldex-Abdeckung |
 | `items.js` | Items und Typtabelle |
 | `kampf.js` | Vergleich, Initiative-Liste, Kampf (Champions), Schadensrechner |
 | `einstellungen.js` | Einstellungen, Abgleich, Sicherung, Seite untersuchen, Verbindungstest |
@@ -306,6 +307,9 @@ Leitsatz: lieber melden als raten. Ein Fehler darf nicht aussehen wie „keine D
   ihn hat; der Tooltip nennt die Spiele. Klick setzt oder nimmt die Marke in HOME (`/api/gefangen`, mit Shiny
   `/api/schillernd`), danach zeichnet die Ansicht neu; bei einem Fehler nimmt sie den Klick zurück. Fragliche Formen
   stehen eingeklappt darunter.
+- `livingDexView` (`#home/planer`, `GET /api/livingdex`): Editionen nach Generation, lokaler Besitzstatus, optionale
+  DLC-Dexe, Artenliste mit Statusfilter und Sortierung. Auswahl, DLC und Besitz getrennt in `localStorage`.
+  Der HOME-Reiter merkt sich die letzte Unteransicht. [Datenvertrag und Quellen](livingdex.md).
 
 ### Fortschritt, Shiny-Jagd, Tauschliste, Was fehlt mir noch und Sammelobjekte
 

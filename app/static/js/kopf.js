@@ -144,7 +144,7 @@ async function versionsDialog() {
 function nav(tab) {
   $("#nav").innerHTML = TABS.map(([k, n]) => k === "karte" && BATTLE() ? ["kampf", "Kampf"] : [k, n])
     .flatMap((x) => x[0] === "karte" && RAIDS() ? [x, ["raids", "Raids"]] : x[0] === "karte" && REQ_GAME() ? [x, ["auftraege", "Aufträge"]] : [x])
-    .map(([k, n]) => `<a href="#${k}" class="${k === tab ? "on" : ""}">${n}</a>`).join("");
+    .map(([k, n]) => `<a href="#${k === "home" && store.get("homeAnsicht", "") === "planer" ? "home/planer" : k}" class="${k === tab ? "on" : ""}">${n}</a>`).join("");
 }
 // Zweiter Klick auf den offenen Reiter: nach oben
 document.addEventListener("click", (e) => {
@@ -181,6 +181,7 @@ async function route() {
   tip.hidden = card.hidden = true;
   if (location.hash !== HERE) { FROM = HERE; HERE = location.hash; }
   const [tab, arg, arg2] = (location.hash.slice(1) || "pokemon").split("/");
+  if (tab === "home") store.set("homeAnsicht", arg === "planer" ? "planer" : "");
   nav(tab);
   // 0.56.2: auf der Karte klappt die Team-Leiste auf ihre Kopfzeile zu; woanders gilt wieder, was vorher galt
   if ((tab === "karte") !== ONMAP) { ONMAP = tab === "karte"; MAPFOLD = ONMAP; $("#dock")?.classList.toggle("fold", MAPFOLD || $("#stick").classList.contains("hid")); }
@@ -190,7 +191,8 @@ async function route() {
   if (tab === "raids" && !RAIDS()) { location.replace("#karte"); return; }   // Raids nur mit Tera-Raids (Karmesin/Purpur)
   if (tab === "auftraege" && !REQ_GAME()) { location.replace("#karte"); return; }   // Aufträge nur, wo das Profil welche nennt
   // neue Ansicht: der alte Reiter verschwindet sofort; dieselbe Ansicht mit anderem Inhalt bleibt stehen, oben läuft ein Balken
-  const view = tab + (tab === "pokemon" && arg ? "/d" : tab === "karte" ? "/" + (arg === "gebiete" ? "g" : !arg || arg === "mg" ? "mg" : "pla") : "");
+  const view = tab + (tab === "pokemon" && arg ? "/d" : tab === "home" && arg === "planer" ? "/planer" :
+    tab === "karte" ? "/" + (arg === "gebiete" ? "g" : !arg || arg === "mg" ? "mg" : "pla") : "");
   if (view !== VIEW && VIEW) main.innerHTML = `<p class="hint loading">Lädt …</p>`;
   VIEW = view;
   clearTimeout(busyT); busyT = setTimeout(() => { if (rid === RID) document.body.classList.add("busy"); }, 120);
@@ -210,6 +212,7 @@ async function route() {
     else if (tab === "items") await itemsView();
     else if (tab === "fehlt") await missingView(arg, arg2);
     else if (tab === "fortschritt") await progressView();
+    else if (tab === "home" && arg === "planer") await livingDexView();
     else if (tab === "home") await homeView();
     else if (tab === "jagd") await huntView(arg, arg2);
     else if (tab === "tausch") await tradeView();
