@@ -65,9 +65,14 @@ dem Vorbild von VR-Navigator und eShopKompass.
   fehlende Pokémon die Spiele, in denen du es hast, und „Wo gehört … hin?“ mit Box, Reihe und Spalte. Klick auf einen
   Platz setzt die Marke in HOME. Welche Formen HOME lagert, mit Quellen in `docs/formeln.md`.
 - **Living-Dex-Planer** (Reiter HOME, `#home/planer`): Einzeleditionen mit Besitzstatus und optionalen DLC-Dexen
-  wählen. „Solo-Erhalt je Edition“ zeigt pro Art, wie sie in dieser Edition erhältlich ist. Der Abgleich ergänzt
+  über ihre Cover wählen. Besitz und Planung lassen sich direkt an den Editionskarten markieren.
+  Der Kaufvergleich zeigt zusätzliche Arten pro Edition oder DLC, Kombinationen für die gewählte Plattform und die
+  verbleibenden Lücken. Sein Ausgangspunkt sind die Vergleichsauswahl oder die vorhandenen Titel.
+  Boxenraster und Belegliste lassen sich aufklappen. Der Lagerplan berücksichtigt freie Plätze, Reserven,
+  bestätigte Transferrichtungen und getrennte Shiny-Ziele. „Solo-Erhalt je Edition“ zeigt pro Art, wie sie in dieser Edition erhältlich ist. Der Abgleich ergänzt
   Editions- und DLC-Belege aus Living Form Dex. Dazu kommen Crypto-Pokémon in Orre, die japanischen Kanto-Ausgaben,
-  reguläre eigene Raids in Galar und Paldea sowie belegte Eier mit Ditto in Paldea.
+  reguläre eigene Raids in Galar und Paldea sowie belegte Eier mit Ditto in Paldea. Bedingte Entwicklungen mit
+  redaktionellem Nachweis zeigen ihre Voraussetzung, etwa 999 Gierspenst-Münzen für Monetigo.
   Starter zählen über mehrere Durchläufe. Die Auswertung funktioniert nach dem Abgleich offline.
   Der [Datenvertrag](docs/livingdex.md) beschreibt Quellen, Datenlücken und lokale Cover. Der
   [Verbindungstest](docs/abrufe.md#verbindungstest) untersucht zusätzliche Datenquellen für die Editionsabdeckung.

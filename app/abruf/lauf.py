@@ -6,6 +6,8 @@ Teil des Pakets app.abruf; alle Namen sind auch dort erreichbar.
 import gzip
 import json
 import os
+import sqlite3
+from contextlib import closing
 import sys
 import threading
 import time
@@ -15,7 +17,7 @@ from .. import db, fehler, importer, smogon, sources, store, wiederherstellung
 
 from .grundlage import (BOOT_WAIT_S, CSV_RAW, EXTRA_DIR, LOG_LINES, NAMES, REST_H, SD_RAW, STATE, _Source, _hash, _iso,
     _parallel, _resting, _running, csv_list, due, load_settings, now, rests)
-from .medien import EXTRAS, _images, _sprites, _tiles
+from .medien import EXTRAS, _editionscover, _images, _sprites, _tiles
 from .quellen import _livingformdex, _altissimo, _companion, _pkhex, _spawns
 from .wiki import _pokewiki
 from .seiten import _bisafans, _serebii, _shiny, _trainer
@@ -119,6 +121,8 @@ def _run(by_hand, force):
 
 def _media(st, log, settings, at):
     """Sprites, Artworks und Extras (ohne große Item-Bilder): alles bei GitHub, nacheinander."""
+    if db.has_data() and settings["sprites"] and not _resting(st, "cover", at):
+        st["sources"]["cover"] = _editionscover(log)
     if True:
         if db.has_data() and settings["sprites"] and not _resting(st, "sprites", at):
             res = _sprites(log)
@@ -201,6 +205,40 @@ def _media_itemhq(st, log, settings, at):
             st["rest"]["itemhq"] = _iso(now() + timedelta(hours=REST_H))
 
 
+def _aktiver_bau(st):
+    """Nur eine lesbare Spieldatenbank darf einen Neubau verdrängen. Alte Importe kennen nur sync.json."""
+    alt = st.get("stand") or {}
+    if not db.has_data():
+        return {}, False
+    try:
+        with closing(db.game()) as con:
+            if importer.check(con) or con.execute("PRAGMA quick_check").fetchone()[0] != "ok":
+                return {}, False
+            tabellen = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+            if "bauquellen" in tabellen:
+                zeile = con.execute("SELECT * FROM bauquellen").fetchone()
+                stand = json.loads(zeile["stand"])
+                if "gebaut" in zeile.keys():
+                    st["stats"] = json.loads(zeile["statistik"])
+                    st["built"] = zeile["gebaut"]
+                if isinstance(stand, dict) and isinstance(stand.get("teile"), dict):
+                    st["stand"] = stand
+                    return stand, True
+            # Auch eine separat wiederhergestellte ältere DB kann optionale Daten ohne sync.json enthalten.
+            alt = dict(alt)
+            for quelle, namen in (("pkhex", ("crypto", "fundort_edition", "raid")), ("spawns", ("spawn",)),
+                                  ("showdown", ("sd_pokemon",)), ("sets", ("moveset",)), ("alt", ("kartenobjekt",)),
+                                  ("wiki", ("shinysperre", "auftrag", "getragen"))):
+                if not alt.get(quelle) and any(name in tabellen and con.execute(f"SELECT 1 FROM {name} LIMIT 1").fetchone()
+                                              for name in namen):
+                    alt[quelle] = "Altbestand"
+
+    except (sqlite3.Error, ValueError, TypeError) as e:
+        fehler.melden(e, "Bisherigen Datenstand lesen", "abgleich")
+        return {}, False
+    return alt, False
+
+
 def _build(st, log, force, at):
     """PokéAPI und Showdown holen und bauen, wenn sich etwas geändert hat. True, wenn alles glatt lief."""
     if _resting(st, "pokeapi", at):
@@ -211,6 +249,7 @@ def _build(st, log, force, at):
     names, sha = csv_list(papi, log)
     sd = _Source("showdown", log)
     sd_texts, sets = {}, {}
+    vorige_abrufe = dict(st["sources"])
 
     def showdown_all():
         nonlocal sets
@@ -261,17 +300,34 @@ def _build(st, log, force, at):
              "wiki": _hash(json.dumps(wiki, sort_keys=True)) if wiki else "",
              "alt": _hash(json.dumps(alt, sort_keys=True)) if alt else "",
              "extra": _hash(json.dumps(extra, sort_keys=True)), "importer": importer.VERSION}
-    old = st.get("stand") or {}
-    if (db.has_data() and not force and sha and stand["csv"] == old.get("csv") and stand["extra"] == old.get("extra")
-            and stand["importer"] == old.get("importer") and (not stand["showdown"] or stand["showdown"] == old.get("showdown"))
-            and (not stand["pkhex"] or stand["pkhex"] == old.get("pkhex"))
-            and (not stand["spawns"] or stand["spawns"] == old.get("spawns"))
-            and (not stand["sets"] or stand["sets"] == old.get("sets"))
-            and (not stand["wiki"] or stand["wiki"] == old.get("wiki"))
-            and (not stand["alt"] or stand["alt"] == old.get("alt"))):
-        log("Keine Änderung bei PokéAPI, Showdown, PKHeX, Spawnpunkten, PokéWiki und Ergänzungen, Datenbank bleibt")
+    # Dateien bzw. Teilquellen, die tatsächlich in den Import fließen. Die SQL-Datei trägt ihren eigenen Stand,
+    # damit auch ein Neustart unmittelbar nach os.replace keine alten Prüfsummen auf einen Neubau überträgt.
+    teile = {"showdown": sorted(sd_texts), "sets": sorted(sets),
+             "pkhex": sorted(f"{spiel}/{k}" for spiel, dateien in pkhex.items() for k, v in dateien.items() if v),
+             "spawns": sorted(f"{spiel}/{k}" for spiel, karten in spawns.items() for k in karten),
+             "wiki": sorted(k for k, v in wiki.items() if v),
+             "alt": sorted(f"{spiel}/{gruppe}/{k}" for spiel, gruppen in alt.items()
+                           for gruppe, wert in gruppen.items() if wert
+                           for k in (wert.keys() if isinstance(wert, dict) else ("datei",)))}
+    stand["teile"] = teile
+    old, verbuergt = _aktiver_bau(st)
+    if verbuergt and not force and sha and set(names) <= set(old.get("csv_dateien", ())) and stand == {k: v for k, v in old.items() if k != "csv_dateien"}:
+        log("Keine Änderung an den Bauquellen, Datenbank bleibt")
         st["sources"]["pokeapi"] = papi.result(geaendert=False)
         return True
+    fehlt = [k for k, teile_neu in teile.items() if old.get(k) and
+             (not stand[k] or set(old.get("teile", {}).get(k, ())) - set(teile_neu))]
+    for quelle, gruppe in (("pkhex", "pkhex"), ("showdown", "showdown"), ("spawns", "spawns"),
+                           ("altissimo", "alt"), ("companion", "alt"), ("pokewiki", "wiki"),
+                           ("serebii", "wiki"), ("bisafans", "wiki"), ("trainer", "wiki"), ("bulbapedia", "wiki")):
+        abruf = st["sources"].get(quelle) or {}
+        if (old.get(gruppe) and stand[gruppe] != old[gruppe] and abruf is not vorige_abrufe.get(quelle)
+                and (abruf.get("errors") or abruf.get("blocked"))):
+            fehlt.append(quelle)
+    if fehlt:
+        log("Neubau verschoben. Aus dem bisherigen Import fehlen Quellen oder Dateien: " + ", ".join(dict.fromkeys(fehlt)))
+        st["sources"]["pokeapi"] = papi.result(geaendert=False)
+        return False
     csvs = cached_csvs(sha) if sha else {}
     if csvs:
         log(f"PokéAPI: Stand {sha[:7]} unverändert, {len(csvs)} Dateien aus dem Zwischenspeicher")
@@ -288,6 +344,12 @@ def _build(st, log, force, at):
     if papi.blocked:
         st["rest"]["pokeapi"] = _iso(now() + timedelta(hours=REST_H))
     missing = [n for n in importer.REQUIRED if n not in csvs]
+    bisherige_csv = set(old.get("csv_dateien", ()))
+    if sha:
+        bisherige_csv.intersection_update(names)
+    if old and (papi.stopped or papi.errors or bisherige_csv - csvs.keys()):
+        log("PokéAPI unvollständig, bisherige Datenbank bleibt")
+        return False
     if sha and not missing and not papi.stopped:
         save_csv_cache(sha, csvs)
     if missing:
@@ -295,8 +357,14 @@ def _build(st, log, force, at):
         return False
     STATE.update(step="Datenbank bauen", done=0, total=0)
     tmp = db.pokeapi_path() + ".neu"
+    stand["csv_dateien"] = sorted(csvs)
     try:
         stats = importer.build(tmp, csvs, sd_texts, extra, pkhex=pkhex, spawns=spawns, sets=sets, wiki=wiki, alt=alt)
+        with closing(sqlite3.connect(tmp)) as con:
+            gebaut = _iso(now())
+            con.execute("CREATE TABLE bauquellen (stand TEXT NOT NULL, statistik TEXT NOT NULL, gebaut TEXT NOT NULL)")
+            con.execute("INSERT INTO bauquellen VALUES (?, ?, ?)", (json.dumps(stand), json.dumps(stats), gebaut))
+            con.commit()
     except Exception as e:
         log(f"Neue Datenbank verworfen: {e}; die bisherige bleibt")
         fehler.melden(e, "Datenbank bauen", "abgleich", immer=True)
@@ -304,19 +372,7 @@ def _build(st, log, force, at):
             os.remove(tmp)
         return False
     os.replace(tmp, db.pokeapi_path())
-    if len(sd_texts) < 2:
-        stand["showdown"] = old.get("showdown", "")
-    if not pkhex:
-        stand["pkhex"] = old.get("pkhex", "")
-    if not spawns:
-        stand["spawns"] = old.get("spawns", "")
-    if not sets:
-        stand["sets"] = old.get("sets", "")
-    if not wiki:
-        stand["wiki"] = old.get("wiki", "")
-    if not alt:
-        stand["alt"] = old.get("alt", "")
-    st["stand"], st["stats"], st["built"] = stand, stats, _iso(now())
+    st["stand"], st["stats"], st["built"] = stand, stats, gebaut
     log(f"Datenbank neu: {stats['species']} Arten, {stats['forms']} Formen, {stats['moves']} Attacken, {stats['games']} Spiele, "
         f"{stats['tables']} Tabellen" + (f"; Showdown {stats['sd_pokemon']} Pokémon, {stats['sd_moves']} Attacken, "
                                          f"{stats['diff']} Abweichungen zu prüfen" if sd_texts else "; ohne Showdown-Abgleich")

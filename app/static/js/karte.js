@@ -619,7 +619,8 @@ async function progressView() {
     <td>${href && x.gefangen < x.arten ? `<a href="${href}" data-tip="Die fehlenden Pokémon dieser Zeile in „Was fehlt mir noch“">${x.arten - x.gefangen} fehlen</a>` : x.arten && x.gefangen === x.arten ? "✓" : ""}</td></tr>`;
   const kopf = (was) => `<tr><th>${was}</th><th>gefangen</th><th>Arten</th><th></th><th></th><th></th></tr>`;
   const fett = (x) => x.kennung === S.game ? `<b>${esc(x.name)}</b>` : esc(x.name);
-  main.innerHTML = `<div class="box"><div class="bar"><h2 style="margin:0">Fortschritt</h2><span class="hint">Spiel</span><select class="gamesel"></select>
+  main.innerHTML = `<div class="box"><div class="bar"><h2 style="margin:0">Fortschritt</h2><span class="grow"></span>${homeUnteransichten("fortschritt")}</div>
+    <div class="bar"><span class="hint">Spiel</span><select class="gamesel"></select>
       <span class="hint grow">${d.gefangen} von ${d.arten} Arten in ${esc(d.name)} gefangen (${anteil(d.gefangen, d.arten)})</span>
       <a class="btn small" href="#fehlt">Was fehlt mir noch?</a><a class="btn small" href="#tausch">Tauschliste</a><a class="btn small" href="#pokemon">Zur Liste</a></div>
     <div class="cols"><div><h3>Nach Generation</h3><table class="rows prog">${kopf("Generation")}${d.generationen.map((x) => zeile({...x, label: `Generation ${x.gen}`}, `#fehlt/gen/${x.gen}`)).join("")}</table></div>
@@ -757,12 +758,12 @@ async function homeView() {
       <span class="hint">Nr. ${b.von}–${b.bis}</span><span class="grow"></span><span class="hint" data-tip="${b.fehlt ? `${b.fehlt} fehlen` : "voll"}">${b.belegt}/${b.plaetze.length}</span></div>
       <div class="hgrid" style="grid-template-columns:repeat(${d.spalten},1fr)">${b.plaetze.map((x) => homePlatz(x, d)).join("")}</div></div>`;
   const namen = [...new Set(d.boxen.flatMap((b) => b.plaetze.map((x) => x.name)))];
-  main.innerHTML = `<div class="box"><div class="bar"><h2 style="margin:0">HOME-Boxen</h2>
+  main.innerHTML = `<div class="box"><div class="bar"><h2 style="margin:0">HOME-Boxen</h2><span class="grow"></span>${homeUnteransichten("boxen")}</div><div class="bar">
       <select data-hmodus data-tip="Arten: ein Platz je Art. Mit Formen: ein Platz je Form, die HOME lagert">${d.modi.map((m) => `<option value="${esc(m.id)}"${m.id === d.modus ? " selected" : ""}>${esc(m.name)}</option>`).join("")}</select>
       <label class="hint" data-tip="Belegt ist ein Platz erst mit der Marke „schillernd“ in HOME"><input type="checkbox" data-hshiny${d.shiny ? " checked" : ""}> Shiny</label>
       <label class="hint"><input type="checkbox" data-hluecken${HOMEV.luecken ? " checked" : ""}> nur Boxen mit Lücken</label>
       <input id="hq" list="hql" placeholder="Wo gehört … hin?" value="${esc(HOMEV.such)}" autocomplete="off"><datalist id="hql">${namen.map((n) => `<option value="${esc(n)}">`).join("")}</datalist>
-      <span class="hint grow" id="hwo"></span>${homeUnteransichten("boxen")}</div>
+      <span class="hint grow" id="hwo"></span></div>
     <p class="hint">${d.belegt} von ${d.eintraege} Plätzen belegt (${anteil(d.belegt, d.eintraege)}) ${pbar(d.belegt, d.eintraege)} · ${d.fehlt} fehlen · ${d.boxen_noetig} Boxen zu ${d.box}.
       Im Premium-Plan (${d.plaene.premium} Plätze) bleiben nach der ganzen Living Dex ${d.frei} frei, im Basis-Plan passen ${d.plaene.basis}.
       ${d.modus === "formen" && d.ausgenommen ? `${d.ausgenommen} Formen lagert HOME nicht (Mega, Kampfformen, Formen mit getragenem Item, verschmolzene).` : ""}</p>

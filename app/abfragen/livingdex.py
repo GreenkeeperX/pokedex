@@ -4,10 +4,11 @@ import os
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .. import db, livingformdex, spiele, store
+from .. import db, editionscover, livingformdex, spiele, store
+from .home import lagerbar
 from .eikette import DITTO, NO_EGGS
 
-LIVINGDEX_UNGEKLAERT = ("Shiny-Erhalt", "Lagerbarkeit", "Transfer", "Champions", "Persönliche Sammlung")
+LIVINGDEX_UNGEKLAERT = ("Vollständige Shiny-Erhaltswege", "Lagerbarkeit aller Formen je Spiel", "Besuchsfähige Formen in Champions")
 LIVINGDEX_BELEGE = Path(__file__).resolve().parents[2] / "extra" / "livingdex_belege.json"
 # Direkte Begegnungen. Raids, Geschenke, externe Spiele und Wege mit ungeprüften Voraussetzungen bleiben offen.
 LIVINGDEX_FANGMETHODEN = (
@@ -47,6 +48,17 @@ LIVINGDEX_SPIELGESCHENKE = {
 }
 LIVINGDEX_LEVELFELDER = {"id", "evolved_species_id", "evolution_trigger_id", "version_group_id",
                        "is_default", "minimum_level", "vorstufe", "ab"}
+
+
+def livingdex_sammlung():
+    """Persönliche Formmarken getrennt vom öffentlichen Katalog. Beide Tabellen aus derselben SQLite-Sicht."""
+    con = db.user()
+    try:
+        return [dict(spiel=spiel, form=form, shiny=bool(shiny)) for spiel, form, shiny in con.execute(
+            "SELECT spiel, form, MAX(shiny) FROM (SELECT spiel, form, 0 AS shiny FROM gefangen "
+            "UNION ALL SELECT spiel, form, 1 FROM schillernd) GROUP BY spiel, form ORDER BY spiel, form")]
+    finally:
+        con.close()
 
 
 def livingdex_katalog():
@@ -147,7 +159,7 @@ def _livingdex_lesen(con):
                       "belege": zusatzbelege.get((edition, True), []),
                       "zuchtwege": zuchtwege.get((edition, True), []),
                       "levelwege": [weg for weg in level if weg["art"] in dlc_dex and weg["art"] not in basisdex]}
-        cover = f"{edition}.png"
+        grafik = editionscover.KATALOG.get(edition, {})
         editionen.append({"id": edition, "spiel": spiel, "gen": gen,
                           "name": name + spiele.PLANER_EDITIONSZUSATZ.get(spiel, ""), "dlc": zusatz,
                           "dex": sorted(basisdex) or None, "dex_luecke": spiel_id in regional_luecken,
@@ -158,8 +170,17 @@ def _livingdex_lesen(con):
                           "geschenke": sorted(geschenke.get(edition, {}).get("geschenke", set()) & ziel),
                           "nester": sorted(nester.get(edition, set()) & ziel),
                           "starter": sorted(geschenke.get(edition, {}).get("starter", set()) & ziel),
-                          "cover": f"/cover/{cover}" if os.path.isfile(os.path.join(db.data_dir(), "cover", cover)) else ""})
-    return {"editionen": editionen, "arten": arten, "unbekannt": list(LIVINGDEX_UNGEKLAERT),
+                          "cover": editionscover.bild(edition), "farbe": grafik.get("farbe", "637788"),
+                          "plattform": grafik.get("plattform", ""), "hinweise": export.get("hinweise", {}).get(edition, {})})
+    formen = [{"id": f["id"], "art": f["art"], "name": f["name"], "home": lagerbar(f)} for f in con.execute(
+        "SELECT * FROM form WHERE relevant = 1 ORDER BY art, standard DESC, id")]
+    sperren = {}
+    if "shinysperre" in tabellen:
+        for spiel, form, stufe in con.execute("SELECT spiel, form, stufe FROM shinysperre ORDER BY spiel, form"):
+            sperren.setdefault(spiel, {}).setdefault(stufe, []).append(form)
+    with LIVINGDEX_BELEGE.with_name("livingdex_regeln.json").open(encoding="utf-8") as datei:
+        regeln = json.load(datei)
+    return {"regeln": regeln, "editionen": editionen, "arten": arten, "formen": formen, "sperren": sperren, "home": dict(spiele.HOME_PLAETZE), "unbekannt": list(LIVINGDEX_UNGEKLAERT),
             "quelle": "PokéAPI und PKHeX · lokaler Import",
             "exportstand": export.get("stand", ""), "exporthash": export.get("hash", "")}
 
@@ -244,13 +265,18 @@ def _livingdex_belege(con, tabellen, ziel):
     arten = dict(con.execute("SELECT identifier, id FROM pokemon_species"))
     belege = {}
     for quelle in json.loads(LIVINGDEX_BELEGE.read_text(encoding="utf-8")):
+        vorstufe = arten.get(quelle.get("von"))
+        if "von" in quelle and vorstufe is None:
+            continue
         for edition, namen in quelle["editionen"].items():
             ids = sorted({arten[k] for k in namen if k in arten})
             if not ids:
                 continue
-            belege.setdefault(edition, []).append({"titel": quelle["titel"], "url": quelle["url"],
-                                                   "umfang": quelle["umfang"], "arten": ids,
-                                                   "weg": quelle.get("weg", "Beleg im Spiel")})
+            beleg = {"titel": quelle["titel"], "url": quelle["url"], "umfang": quelle["umfang"],
+                     "arten": ids, "weg": quelle.get("weg", "Beleg im Spiel")}
+            if vorstufe is not None:
+                beleg["von"] = vorstufe
+            belege.setdefault(edition, []).append(beleg)
     if "crypto" in tabellen:
         crypto = {}
         for edition, art in con.execute("SELECT DISTINCT c.spiel, p.species_id FROM crypto c JOIN pokemon p ON p.id = c.form"):

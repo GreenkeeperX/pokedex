@@ -199,7 +199,21 @@ IPv4-Adresse (`::ffff:`, NAT64) zählt nach der eingebetteten. Dasselbe gilt fü
 spricht der Dienst nie ein Gerät im Heimnetz an, auch wenn eine Quelle dorthin verweist. Tests: Klasse `Heimnetz`.
 Grenze: Geprüft wird vor dem Verbinden; ein Name, der zwischen Prüfung und Verbindung anders auflöst, wird nicht erkannt.
 
+### Quellenstand der aktiven Datenbank
+
+Der Neubau speichert seine verwendeten Bauquellen samt CSV-Dateiliste vor dem atomaren Austausch in
+`pokeapi.db` (`bauquellen`). Fehlen zuvor verwendete optionale Quellen oder protokollierte Dateien, bleibt die
+bisherige Datenbank aktiv. Der nächste Lauf vergleicht mit dem Stand der Datenbank. Ein erstmaliger Import
+kann mit einem Teilbestand starten und fehlende Quellen bei ihrer Rückkehr ergänzen. Die
+Einstellungen zeigen den übernommenen Stand getrennt von den letzten Netzabrufen. Der Spieldatenexport enthält
+die lokalen Living-Form-Dex-Belege, sofern bereits geladen.
+
 ## Verbindungstest
+
+Die Zusammenfassung unterscheidet fehlende Test-URLs (HTTP 404), andere Testfehler und durch die
+Ruhezeit ausgelassene Abfragen. Diese Werte beschreiben die Testanfragen. Der tatsächlich übernommene
+Datenbankstand steht im Kasten „Abgleich“.
+
 
 Fragt Beispiele aus den Datenquellen ab und beschreibt die Antworten in Gruppen. Ein Server, der nach einer Sperre ruht
 (`server:<Name>` in `ruhe.json`), wird nicht gefragt. Bei HTTP 403, HTTP 429 oder einer Prüfseite setzt auch der

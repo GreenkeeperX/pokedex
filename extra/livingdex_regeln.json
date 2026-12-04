@@ -1,0 +1,123 @@
+{
+  "shiny": [
+    {
+      "editionen": [
+        "gold",
+        "silver"
+      ],
+      "form": 130,
+      "weg": "Rotes Garados, feste Begegnung am See des Zorns (Level 30)",
+      "quelle": "https://github.com/pret/pokegold/blob/master/maps/LakeOfRage.asm"
+    },
+    {
+      "editionen": [
+        "crystal"
+      ],
+      "form": 130,
+      "weg": "Rotes Garados, feste Begegnung am See des Zorns (Level 30)",
+      "quelle": "https://github.com/pret/pokecrystal/blob/master/maps/LakeOfRage.asm"
+    },
+    {
+      "editionen": [
+        "legends-arceus"
+      ],
+      "form": 77,
+      "weg": "Schillerndes Ponita, feste Begegnung (Level 15)",
+      "quelle": "https://github.com/kwsch/PKHeX/blob/master/PKHeX.Core/Legality/Encounters/Data/Gen8/Encounters8a.cs"
+    }
+  ],
+  "champions": {
+    "edition": "legends-za",
+    "formen": [
+      652,
+      655,
+      658,
+      10061
+    ],
+    "quelle": "https://home.pokemon.com/en-us/move/",
+    "stand": "2026-12-04"
+  },
+  "transfer": [
+    {
+      "von": [
+        "brilliant-diamond",
+        "shining-pearl"
+      ],
+      "nach": [
+        "home"
+      ],
+      "art": 327,
+      "grund": "Pandir aus Sinnoh kann nicht nach HOME.",
+      "quelle": "https://support.pokemon.com/hc/en-us/articles/6425807283220"
+    },
+    {
+      "von": [
+        "home"
+      ],
+      "nach": [
+        "brilliant-diamond",
+        "shining-pearl"
+      ],
+      "art": 327,
+      "grund": "Pandir aus HOME kann nicht nach Strahlender Diamant oder Leuchtende Perle.",
+      "quelle": "https://support.pokemon.com/hc/en-us/articles/6425807283220"
+    },
+    {
+      "von": [
+        "legends-za"
+      ],
+      "nach": [
+        "home"
+      ],
+      "hinweis": "Ein Pokémon aus Z-A kann danach nicht in frühere Spiele zurück.",
+      "quelle": "https://legends.pokemon.com/en-ca/news/pokemon-home-connectivity"
+    },
+    {
+      "von": [
+        "lets-go-eevee",
+        "lets-go-pikachu"
+      ],
+      "nach": [
+        "home"
+      ],
+      "hinweis": "Nach dem Besuch eines späteren Spiels ist der Rückweg zu Let's Go gesperrt.",
+      "quelle": "https://support.pokemon.com/hc/en-us/articles/6372731346452"
+    },
+    {
+      "von": [
+        "legends-za"
+      ],
+      "nach": [
+        "lets-go-pikachu",
+        "lets-go-eevee",
+        "sword",
+        "shield",
+        "brilliant-diamond",
+        "shining-pearl",
+        "legends-arceus",
+        "scarlet",
+        "violet"
+      ],
+      "grund": "Pokémon aus Z-A können über HOME nicht in frühere Spiele gelangen.",
+      "quelle": "https://legends.pokemon.com/en-ca/news/pokemon-home-connectivity"
+    },
+    {
+      "von": [
+        "sword",
+        "shield",
+        "brilliant-diamond",
+        "shining-pearl",
+        "legends-arceus",
+        "scarlet",
+        "violet",
+        "legends-za"
+      ],
+      "nach": [
+        "lets-go-eevee",
+        "lets-go-pikachu"
+      ],
+      "grund": "Nach dem Besuch dieses Spiels führt kein Weg zurück nach Let’s Go.",
+      "quelle": "https://support.pokemon.com/hc/en-us/articles/6372731346452"
+    }
+  ]
+}

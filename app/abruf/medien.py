@@ -8,9 +8,9 @@ import re
 import time
 from datetime import timedelta
 
-from .. import db, fehler, importer, store
+from .. import db, editionscover, fehler, importer, store
 
-from .grundlage import PLA_MAPS, SPRITES_MAX, SPRITE_MISS_DAYS, SPRITE_RAW, STATE, _Source, _iso, now
+from .grundlage import PLA_MAPS, SPRITES_MAX, SPRITE_MISS_DAYS, SPRITE_RAW, STATE, _Source, _iso, now, rest_until, server_rest
 
 
 # Bilder: kleine Pixel-Sprites (96 × 96) für Listen, offizielle Artworks (475 × 475) für Karten und Detailseite
@@ -31,6 +31,32 @@ ITEM_HQ_MAX = 1500          # so viele große Item-Bilder je Lauf (eine Sekunde 
 MEDIA_LABEL = {"sprites": "Sprites", "artwork": "Artworks", "shiny": "Schillernde Sprites", "shinyart": "Schillernde Artworks",
                "anim": "Animierte Sprites", "rufe": "Rufe", "itembild": "Item-Bilder", "itemhq": "Große Item-Bilder",
                "formen": "Formen zum Ansehen"}
+
+
+def _editionscover(log):
+    src = _Source("cover", log)
+    ordner = os.path.join(db.data_dir(), "cover")
+    os.makedirs(ordner, exist_ok=True)
+    neu = 0
+    for edition, eintrag in editionscover.KATALOG.items():
+        url = eintrag["url"]
+        if editionscover.bild(edition) or rest_until(server_rest(url)):
+            continue
+        body = src.get(url, raw=True)
+        if src.stopped:
+            break
+        endung = os.path.splitext(url)[1]
+        signatur = b"\x89PNG\r\n\x1a\n" if endung == ".png" else b"\xff\xd8\xff"
+        if body and body.startswith(signatur):
+            path = os.path.join(ordner, edition + endung)
+            with open(path + ".neu", "wb") as f:
+                f.write(body)
+            os.replace(path + ".neu", path)
+            neu += 1
+        elif body:
+            src.errors += 1
+            log(f"Cover für {edition}: ungültiges Bild")
+    return src.result(neu=neu)
 
 
 def miss_name(kind):

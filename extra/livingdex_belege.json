@@ -1,5 +1,26 @@
 [
   {
+    "titel": "Gierspenst in Karmesin und Purpur",
+    "url": "https://scarletviolet.pokemon.com/en-us/pokemon/gimmighoul/",
+    "umfang": "Basisspiel in Paldea",
+    "weg": "Fang der Truhenform",
+    "editionen": {
+      "scarlet": ["gimmighoul"],
+      "violet": ["gimmighoul"]
+    }
+  },
+  {
+    "titel": "Monetigo in Karmesin und Purpur",
+    "url": "https://press.pokemon.com/en/OVER-ONE-THOUSAND-POKEMON-ACROSS-THE-FRANCHISE-NOW-DISCOVERED",
+    "umfang": "Basisspiel in Paldea",
+    "weg": "Levelaufstieg nach dem Sammeln von 999 Gierspenst-Münzen",
+    "von": "gimmighoul",
+    "editionen": {
+      "scarlet": ["gholdengo"],
+      "violet": ["gholdengo"]
+    }
+  },
+  {
     "titel": "Wildbegegnungen in Japanisch Blau",
     "url": "https://github.com/Narishma-gb/pokeblue/tree/69cd1814203dd24533c46af383d7cff5591aea90/data/wild",
     "umfang": "Aktive Gras- und Wasserplätze der japanischen Ausgabe",

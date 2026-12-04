@@ -144,7 +144,7 @@ async function versionsDialog() {
 function nav(tab) {
   $("#nav").innerHTML = TABS.map(([k, n]) => k === "karte" && BATTLE() ? ["kampf", "Kampf"] : [k, n])
     .flatMap((x) => x[0] === "karte" && RAIDS() ? [x, ["raids", "Raids"]] : x[0] === "karte" && REQ_GAME() ? [x, ["auftraege", "Aufträge"]] : [x])
-    .map(([k, n]) => `<a href="#${k === "home" && store.get("homeAnsicht", "") === "planer" ? "home/planer" : k}" class="${k === tab ? "on" : ""}">${n}</a>`).join("");
+    .map(([k, n]) => `<a href="#${k === "home" && store.get("homeAnsicht", "") === "planer" ? "home/planer" : k}" class="${k === tab || (k === "home" && tab === "fortschritt") ? "on" : ""}">${n}</a>`).join("");
 }
 // Zweiter Klick auf den offenen Reiter: nach oben
 document.addEventListener("click", (e) => {

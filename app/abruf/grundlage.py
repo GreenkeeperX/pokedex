@@ -36,7 +36,7 @@ SETTINGS = {"auto": True, "tage": 7, "sprites": True, "uhr": "02:30"}    # uhr: 
 UHR = re.compile(r"([01]\d|2[0-3]):([0-5]\d)")
 RESUME_MAX = 2              # so oft wird ein vom Neustart unterbrochener Lauf gleich fortgesetzt, danach wie ein Fehlschlag
 REST_FILE = "ruhe.json"     # Ruhezeiten je Quelle {Schlüssel: bis (ISO)}; sofort gespeichert, übersteht den Neustart
-NAMES = {"livingformdex": "Living Form Dex", "pokeapi": "PokéAPI", "showdown": "Showdown", "sprites": "Sprites", "pkhex": "PKHeX", "spawns": "Spawnpunkte",
+NAMES = {"cover": "Editionscover", "livingformdex": "Living Form Dex", "pokeapi": "PokéAPI", "showdown": "Showdown", "sprites": "Sprites", "pkhex": "PKHeX", "spawns": "Spawnpunkte",
          "karten": "Kartenbilder", "extras": "Extras (schillernd, animiert, Rufe)", "pokewiki": "PokéWiki",
          "altissimo": "Altissimo (Kartensymbole, Rezepte)", "companion": "PLA Companion (Schnellreise, Lager)",
          "mapgenie": "Map Genie (Karten)", "pkcompletion": "pokemoncompletion (Karten älterer Spiele)", "ign": "IGN (Karten)", "dittobase": "DittoBase (Karten aus den Spieldaten)", "rankedboost": "RankedBoost (Karten Let's Go, Feuerrot/Blattgrün)", "ironmon": "HGSS IronMON Map (Karte HeartGold/SoulSilver)", "raidnester": "PKHeX Raid Plugin (Raid-Nester Schwert/Schild)", "pokearth": "Serebii PokéEarth (Regionskarten der übrigen Spiele)", "serebii": "Serebii (Abklingzeiten Z-A, Pokopia)", "bisafans": "BisaFans (Aufträge in Legenden: Arceus und Z-A)", "trainer": "PokéWiki (Trainerteams)", "smogon": "Smogon (Nutzungsstatistik)", "bulbapedia": "Bulbapedia (Shiny-Sperren)", "itemhq": "Große Item-Bilder"}

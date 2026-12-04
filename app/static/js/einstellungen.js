@@ -111,9 +111,19 @@ async function settingsView() {
   const fehler = fe.fehler || [];
   const s = S.meta?.einstellungen || {};
   const src = st.sources || {};
+  const basisquellen = {showdown: "Showdown", pkhex: "PKHeX", spawns: "Spawnpunkte", sets: "Teams"};
+  const aktiveQuellen = ["PokéAPI", ...Object.entries(basisquellen).filter(([k]) => st.stand?.[k]).map(([, n]) => n)];
+  if (st.stand?.teile) {
+    const wiki = st.stand.teile.wiki || [], alt = st.stand.teile.alt || [];
+    const namen = {serebii: "Serebii", bisafans: "BisaFans", shiny: "Bulbapedia", trainer: "Trainerdaten"};
+    if (wiki.some((k) => !namen[k])) aktiveQuellen.push("PokéWiki");
+    for (const [k, n] of Object.entries(namen)) if (wiki.includes(k)) aktiveQuellen.push(n);
+    if (alt.some((k) => k.includes("/companion/"))) aktiveQuellen.push("PLA Companion");
+    if (alt.some((k) => !k.includes("/companion/"))) aktiveQuellen.push("Altissimo");
+  }
   const open = pr.filter((r) => !r.entscheidung);
   const srcRow = (k, n) => { const r = src[k]; return r ? `<tr><td>${n}</td><td>${r.ok ? "✓" : "✗"} ${esc(r.msg || "")}</td><td class="num">${r.requests}</td><td class="num">${r.errors}</td><td class="nw">${esc(deTime(r.at))}</td></tr>` : ""; };
-  const srcKeys = ["pokeapi", "showdown", "pkhex", "livingformdex", "spawns", "karten", "sprites", "extras", "itemhq", "mapgenie", "smogon", "pokewiki", "altissimo", "companion"].filter((k) => src[k]);
+  const srcKeys = ["pokeapi", "showdown", "pkhex", "livingformdex", "cover", "spawns", "karten", "sprites", "extras", "itemhq", "mapgenie", "smogon", "pokewiki", "altissimo", "companion"].filter((k) => src[k]);
   const okN = srcKeys.filter((k) => src[k].ok).length, bad = srcKeys.filter((k) => !src[k].ok);
   main.innerHTML = `${statusBox(sk)}<div class="cols">
     <div class="box"><h2>Abgleich</h2>
@@ -124,6 +134,7 @@ async function settingsView() {
       ${st.built ? `<br>Datenbank gebaut: ${esc(deTime(st.built))}` : ""}
       ${bad.length ? `<br><b class="errc">${bad.length} ${bad.length === 1 ? "Quelle" : "Quellen"} mit Problem</b> (${esc(bad.join(", "))})` : ""}</p>
       ${st.stats?.species ? `<p class="hint">${st.stats.species} Arten, ${st.stats.forms} Formen, ${st.stats.moves} Attacken, ${st.stats.games} Spiele, ${st.stats.tables} Tabellen</p>` : ""}
+      ${st.stand?.teile ? `<p class="hint">In der aktiven Datenbank: ${aktiveQuellen.join(", ")}.</p>` : ""}
       <div class="plan"><h3>Zeitplan</h3>
       <div class="bar"><label><input type="checkbox" id="auto"${s.auto ? " checked" : ""}> automatisch alle</label>
         <input type="number" id="tage" min="1" max="30" value="${s.tage || 7}" style="width:64px"> Tage
@@ -131,7 +142,7 @@ async function settingsView() {
       <div class="bar"><label><input type="checkbox" id="sprites"${s.sprites ? " checked" : ""}> Bilder laden (Sprites 96 × 96 und offizielle Artworks 475 × 475, zusammen gut 180 MB; dazu schillernde und animierte Sprites, Rufe und Item-Bilder, gut 45 MB)</label></div>
       <p class="hint">Ändert sich bei keiner Quelle etwas, bleibt die Datenbank. Eine neue gilt erst nach bestandener Selbstprüfung; deine Teams liegen getrennt (user.db) und werden täglich gesichert.</p></div>
       ${srcKeys.length ? `<details class="sub"${bad.length ? " open" : ""}><summary><b>Quellen</b> ${okN ? `<span class="badge ok">${okN} ok</span>` : ""}${bad.length ? `<span class="badge bad">${bad.length} mit Problem</span>` : ""}</summary>
-      <table class="rows"><tr><th>Quelle</th><th>Stand</th><th>Abrufe</th><th>Fehler</th><th>Zeit</th></tr>${srcRow("pokeapi", "PokéAPI")}${srcRow("showdown", "Showdown")}${srcRow("pkhex", "PKHeX")}${srcRow("livingformdex", "Living Form Dex")}${srcRow("spawns", "Spawnpunkte")}${srcRow("karten", "Kartenbilder")}${srcRow("sprites", "Bilder")}${srcRow("extras", "Extras")}${srcRow("itemhq", "Große Item-Bilder")}${srcRow("mapgenie", "Map Genie")}${srcRow("smogon", "Smogon")}${srcRow("pokewiki", "PokéWiki")}${srcRow("altissimo", "Altissimo")}${srcRow("companion", "PLA Companion")}</table></details>` : ""}
+      <table class="rows"><tr><th>Quelle</th><th>Stand</th><th>Abrufe</th><th>Fehler</th><th>Zeit</th></tr>${srcRow("pokeapi", "PokéAPI")}${srcRow("showdown", "Showdown")}${srcRow("pkhex", "PKHeX")}${srcRow("livingformdex", "Living Form Dex")}${srcRow("cover", "Editionscover")}${srcRow("spawns", "Spawnpunkte")}${srcRow("karten", "Kartenbilder")}${srcRow("sprites", "Bilder")}${srcRow("extras", "Extras")}${srcRow("itemhq", "Große Item-Bilder")}${srcRow("mapgenie", "Map Genie")}${srcRow("smogon", "Smogon")}${srcRow("pokewiki", "PokéWiki")}${srcRow("altissimo", "Altissimo")}${srcRow("companion", "PLA Companion")}</table></details>` : ""}
       <div class="bar acts"><button class="primary" data-act="sync"${st.running ? " disabled" : ""}>Jetzt abgleichen</button>
         <button data-act="rebuild"${st.running ? " disabled" : ""} data-tip="Auch ohne Änderung neu bauen">Neu bauen</button>
         <button data-act="diag" data-tip="Prüft bestehende und mögliche Datenquellen. Der Test startet keinen Import und läuft weiter, wenn du den Reiter wechselst.">Verbindung testen</button></div>
@@ -335,10 +346,14 @@ async function diag(start = true) {
     }
     if (!d.lines && !d.error) return;          // noch kein Test seit dem Start des Dienstes
     el.innerHTML = `<div class="log" id="dlog">${esc((d.lines || []).join("\n") || d.error)}</div>`;
-    const bad = (d.lines || []).filter((x) => /keine Verbindung|gesperrt|Prüfseite|HTTP [45]\d\d|Fehler im Test/.test(x)).length;
-    const ruht = (d.lines || []).filter((x) => x.includes(": nicht gefragt,") && x.includes("ruht nach einer Sperre")).length;
-    hint.textContent = (d.lines || []).length ? `${d.dauer != null ? `${Math.floor(d.dauer / 60)}:${String(d.dauer % 60).padStart(2, "0")} min, ` : ""}${bad ? `${bad} ohne Erfolg` :
-      ruht ? "Abgeschlossen" : `${d.gesamt} ok`}${ruht ? `, ${ruht} ausgelassen` : ""}` : "ohne Ergebnis";
+    const zeilen = d.lines || [];
+    const fehlt = zeilen.filter((x) => /: HTTP 404\b/.test(x)).length;
+    const ruht = zeilen.filter((x) => x.includes(": nicht gefragt,") && x.includes("ruht nach einer Sperre")).length;
+    const fehler = zeilen.filter((x) => /: (?:keine Verbindung|gesperrt|Prüfseite|HTTP [45]\d\d|Fehler im Test)/.test(x)).length - fehlt;
+    const meldungen = [fehlt && `${fehlt} Test-URLs nicht gefunden (404)`, fehler && `${fehler} weitere Testfehler`,
+      ruht && `${ruht} wegen Ruhezeit ausgelassen`].filter(Boolean);
+    const dauer = d.dauer == null ? "" : `${Math.floor(d.dauer / 60)}:${String(d.dauer % 60).padStart(2, "0")} min · `;
+    hint.textContent = zeilen.length ? dauer + (meldungen.join(" · ") || `${d.gesamt} Testabfragen erfolgreich`) : d.error || "ohne Ergebnis";
     hint.dataset.tip = d.start ? `Gestartet ${deTime(d.start)}; ${d.gesamt} Abfragen` : "";
     // Kopieren und Herunterladen erst, wenn es ein Ergebnis gibt
     $("#dlinks").innerHTML = (d.lines || []).length ? `<button class="link" data-act="copy" data-src="#dlog">kopieren</button> · <button class="link" data-act="dl" data-src="#dlog" data-name="pokedex-verbindungstest">herunterladen</button>`

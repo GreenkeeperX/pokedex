@@ -1,0 +1,217 @@
+{
+  "red": {
+    "plattform": "Game Boy",
+    "farbe": "a82d30",
+    "url": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy/master/Named_Boxarts/Pokemon%20-%20Rote%20Edition%20%28Germany%29%20%28SGB%20Enhanced%29.png"
+  },
+  "blue": {
+    "plattform": "Game Boy",
+    "farbe": "285ab0",
+    "url": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy/master/Named_Boxarts/Pokemon%20-%20Blaue%20Edition%20%28Germany%29%20%28SGB%20Enhanced%29.png"
+  },
+  "yellow": {
+    "plattform": "Game Boy",
+    "farbe": "cb9611",
+    "url": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy/master/Named_Boxarts/Pokemon%20-%20Gelbe%20Edition%20-%20Special%20Pikachu%20Edition%20%28Germany%29%20%28CGB%2BSGB%20Enhanced%29.png"
+  },
+  "red-japan": {
+    "plattform": "Game Boy",
+    "farbe": "b9433a",
+    "url": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy/master/Named_Boxarts/Pocket%20Monsters%20-%20Aka%20%28Japan%29%20%28Rev%201%29%20%28SGB%20Enhanced%29.png"
+  },
+  "blue-japan": {
+    "plattform": "Game Boy",
+    "farbe": "345caa",
+    "url": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy/master/Named_Boxarts/Pocket%20Monsters%20-%20Ao%20%28Japan%29%20%28SGB%20Enhanced%29.png"
+  },
+  "green-japan": {
+    "plattform": "Game Boy",
+    "farbe": "367753",
+    "url": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy/master/Named_Boxarts/Pocket%20Monsters%20-%20Midori%20%28Japan%29%20%28SGB%20Enhanced%29.png"
+  },
+  "gold": {
+    "plattform": "Game Boy Color",
+    "farbe": "b78723",
+    "url": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Color/master/Named_Boxarts/Pokemon%20-%20Goldene%20Edition%20%28Germany%29%20%28SGB%20Enhanced%29%20%28GB%20Compatible%29.png"
+  },
+  "silver": {
+    "plattform": "Game Boy Color",
+    "farbe": "738396",
+    "url": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Color/master/Named_Boxarts/Pokemon%20-%20Silberne%20Edition%20%28Germany%29%20%28SGB%20Enhanced%29%20%28GB%20Compatible%29.png"
+  },
+  "crystal": {
+    "plattform": "Game Boy Color",
+    "farbe": "278c9d",
+    "url": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Color/master/Named_Boxarts/Pokemon%20-%20Kristall-Edition%20%28Germany%29.png"
+  },
+  "ruby": {
+    "plattform": "Game Boy Advance",
+    "farbe": "a52d4b",
+    "url": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/Pokemon%20-%20Rubin-Edition%20%28Germany%29.png"
+  },
+  "sapphire": {
+    "plattform": "Game Boy Advance",
+    "farbe": "265ca1",
+    "url": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/Pokemon%20-%20Saphir-Edition%20%28Germany%29.png"
+  },
+  "emerald": {
+    "plattform": "Game Boy Advance",
+    "farbe": "258057",
+    "url": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/Pokemon%20-%20Smaragd-Edition%20%28Germany%29.png"
+  },
+  "firered": {
+    "plattform": "Game Boy Advance",
+    "farbe": "c75525",
+    "url": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/Pokemon%20-%20Feuerrote%20Edition%20%28Germany%29.png"
+  },
+  "leafgreen": {
+    "plattform": "Game Boy Advance",
+    "farbe": "5e932a",
+    "url": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/Pokemon%20-%20Blattgruene%20Edition%20%28Germany%29.png"
+  },
+  "diamond": {
+    "plattform": "Nintendo DS",
+    "farbe": "53709b",
+    "url": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Pokemon%20-%20Diamant-Edition%20%28Germany%29%20%28Rev%205%29.png"
+  },
+  "pearl": {
+    "plattform": "Nintendo DS",
+    "farbe": "ad6192",
+    "url": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Pokemon%20-%20Perl-Edition%20%28Germany%29%20%28Rev%205%29.png"
+  },
+  "platinum": {
+    "plattform": "Nintendo DS",
+    "farbe": "5e6874",
+    "url": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Pokemon%20-%20Platin-Edition%20%28Germany%29.png"
+  },
+  "heartgold": {
+    "plattform": "Nintendo DS",
+    "farbe": "ba8c28",
+    "url": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Pokemon%20-%20Goldene%20Edition%20HeartGold%20%28Germany%29.png"
+  },
+  "soulsilver": {
+    "plattform": "Nintendo DS",
+    "farbe": "637c94",
+    "url": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Pokemon%20-%20Silberne%20Edition%20SoulSilver%20%28Germany%29.png"
+  },
+  "black": {
+    "plattform": "Nintendo DS",
+    "farbe": "414958",
+    "url": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Pokemon%20-%20Schwarze%20Edition%20%28Germany%29%20%28NDSi%20Enhanced%29.png"
+  },
+  "white": {
+    "plattform": "Nintendo DS",
+    "farbe": "9ca1ad",
+    "url": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Pokemon%20-%20Weisse%20Edition%20%28Germany%29%20%28NDSi%20Enhanced%29.png"
+  },
+  "black-2": {
+    "plattform": "Nintendo DS",
+    "farbe": "346278",
+    "url": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Pokemon%20-%20Schwarze%20Edition%202%20%28Germany%29%20%28NDSi%20Enhanced%29.png"
+  },
+  "white-2": {
+    "plattform": "Nintendo DS",
+    "farbe": "9a5947",
+    "url": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_DS/master/Named_Boxarts/Pokemon%20-%20Weisse%20Edition%202%20%28Germany%29%20%28NDSi%20Enhanced%29.png"
+  },
+  "x": {
+    "plattform": "Nintendo 3DS",
+    "farbe": "326dba",
+    "url": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_3DS/master/Named_Boxarts/Pokemon%20X%20%28Europe%29%20%28En%2CJa%2CFr%2CDe%2CEs%2CIt%2CKo%29.png"
+  },
+  "y": {
+    "plattform": "Nintendo 3DS",
+    "farbe": "ad3550",
+    "url": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_3DS/master/Named_Boxarts/Pokemon%20Y%20%28Europe%29%20%28En%2CJa%2CFr%2CDe%2CEs%2CIt%2CKo%29.png"
+  },
+  "omega-ruby": {
+    "plattform": "Nintendo 3DS",
+    "farbe": "a93736",
+    "url": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_3DS/master/Named_Boxarts/Pokemon%20Omega%20Ruby%20%28Europe%29%20%28En%2CJa%2CFr%2CDe%2CEs%2CIt%2CKo%29%20%28Rev%202%29.png"
+  },
+  "alpha-sapphire": {
+    "plattform": "Nintendo 3DS",
+    "farbe": "325da2",
+    "url": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_3DS/master/Named_Boxarts/Pokemon%20Alpha%20Sapphire%20%28Europe%29%20%28En%2CJa%2CFr%2CDe%2CEs%2CIt%2CKo%29%20%28Rev%202%29.png"
+  },
+  "sun": {
+    "plattform": "Nintendo 3DS",
+    "farbe": "b86721",
+    "url": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_3DS/master/Named_Boxarts/Pokemon%20Sun%20%28Europe%29%20%28En%2CJa%2CFr%2CDe%2CEs%2CIt%2CZh%2CKo%29.png"
+  },
+  "moon": {
+    "plattform": "Nintendo 3DS",
+    "farbe": "554f98",
+    "url": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_3DS/master/Named_Boxarts/Pokemon%20Moon%20%28Europe%29%20%28En%2CJa%2CFr%2CDe%2CEs%2CIt%2CZh%2CKo%29.png"
+  },
+  "ultra-sun": {
+    "plattform": "Nintendo 3DS",
+    "farbe": "ab651f",
+    "url": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_3DS/master/Named_Boxarts/Pokemon%20Ultra%20Sun%20%28Europe%29%20%28En%2CJa%2CFr%2CDe%2CEs%2CIt%2CZh%2CKo%29.png"
+  },
+  "ultra-moon": {
+    "plattform": "Nintendo 3DS",
+    "farbe": "5c529b",
+    "url": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_3DS/master/Named_Boxarts/Pokemon%20Ultra%20Moon%20%28Europe%29%20%28En%2CJa%2CFr%2CDe%2CEs%2CIt%2CZh%2CKo%29.png"
+  },
+  "colosseum": {
+    "plattform": "GameCube",
+    "farbe": "584288",
+    "url": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_GameCube/master/Named_Boxarts/Pokemon%20Colosseum%20%28Europe%29.png"
+  },
+  "xd": {
+    "plattform": "GameCube",
+    "farbe": "59436b",
+    "url": "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_GameCube/master/Named_Boxarts/Pokemon%20XD%20-%20Gale%20of%20Darkness%20%28Europe%29%20%28En%2CFr%2CDe%2CEs%2CIt%29.png"
+  },
+  "lets-go-pikachu": {
+    "plattform": "Nintendo Switch",
+    "farbe": "a97b1a",
+    "url": "https://art.gametdb.com/switch/cover/US/ADW2A.jpg"
+  },
+  "lets-go-eevee": {
+    "plattform": "Nintendo Switch",
+    "farbe": "976b45",
+    "url": "https://art.gametdb.com/switch/cover/US/ADW3A.jpg"
+  },
+  "sword": {
+    "plattform": "Nintendo Switch",
+    "farbe": "167bb1",
+    "url": "https://art.gametdb.com/switch/cover/US/ALZAA.jpg"
+  },
+  "shield": {
+    "plattform": "Nintendo Switch",
+    "farbe": "b13e60",
+    "url": "https://art.gametdb.com/switch/cover/US/ALZBA.jpg"
+  },
+  "brilliant-diamond": {
+    "plattform": "Nintendo Switch",
+    "farbe": "397890",
+    "url": "https://art.gametdb.com/switch/cover/US/AX7QA.jpg"
+  },
+  "shining-pearl": {
+    "plattform": "Nintendo Switch",
+    "farbe": "ac6191",
+    "url": "https://art.gametdb.com/switch/cover/US/AX7RA.jpg"
+  },
+  "legends-arceus": {
+    "plattform": "Nintendo Switch",
+    "farbe": "417d70",
+    "url": "https://art.gametdb.com/switch/cover/US/AW7KA.jpg"
+  },
+  "scarlet": {
+    "plattform": "Nintendo Switch",
+    "farbe": "ad3734",
+    "url": "https://art.gametdb.com/switch/cover/US/ALZXA.jpg"
+  },
+  "violet": {
+    "plattform": "Nintendo Switch",
+    "farbe": "704b98",
+    "url": "https://art.gametdb.com/switch/cover/US/ALZYA.jpg"
+  },
+  "legends-za": {
+    "plattform": "Nintendo Switch",
+    "farbe": "428271",
+    "url": "https://art.gametdb.com/switch/cover/US/ALZLA.jpg"
+  }
+}

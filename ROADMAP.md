@@ -35,15 +35,15 @@ und getrennte Nachweise für Wiederveröffentlichungen (etwa Kristall auf der Vi
 | Phase | Stand und Abnahme |
 |---|---|
 | 1 · P0 · Bestand und Quellen | GitHub-CI, lokale Basis, Tabellen, IDs und Grenzen geprüft. Form- und patchbezogene Einzelnachweise für Erhalt, Lagerung und Transfer stehen aus. |
-| 2 · P0 · Einzeleditionen, Cover, DLC | Editionen getrennt wählbar, DLC je Basis, lokaler Cover-Pfad mit Namensfallback. Veröffentlichungsrechte und Patchdaten bleiben offen. |
+| 2 · P0 · Einzeleditionen, Cover, DLC | Editionen getrennt wählbar, DLC je Basis, Cover-Abgleich und lokaler Namensfallback. Patchdaten bleiben offen. |
 | 3 · P0 · HOME und lesende API | Unteransicht und Katalog umgesetzt. Boxen bleiben bedienbar, Auswahl und Besitz bleiben im Browser, die Sammlung bleibt unverändert. |
 | 4 · P0 · Artenabdeckung | Vereinigung, Generationen, sortierbare Artenliste, fehlende Dex-Daten und positiver Schwesterversionsvergleich umgesetzt. Eine vollständige Per-Edition-Matrix mit belastbaren Ausschlüssen steht aus. |
 | 5 · P0 · Formen, Erhalt und Shinys | Editionsgenaue Fänge, ausgewählte Spielgeschenke und einfache Level-Entwicklungen zählen solo. Belegte Starter sind über mehrere Durchläufe erreichbar. Offen sind vollständige Basis-/DLC-Daten je Edition, weitere Entwicklungsbedingungen und Ei-Kombinationen, ein getrennter Modus für Tausch oder Events, lagerbare Formen und Normal-/Shiny-Ziele mit belegten Sperren. |
-| 6 · P1 · Persönliche Sammlung | Vorhandene Marken lesend anzeigen. Unsicherheit über Exemplare und tatsächliche Lagerorte sichtbar lassen. |
-| 7 · P1 · Grenznutzen und Kombinationssuche | Zusätzlichen Erhalt, Lagerung und Nutzung gegenüber der ganzen Auswahl berechnen, Kaufalternativen begründen und Restlücken ausweisen. |
-| 8 · P1 · Kapazität und Max-Flow | Je Spielstand Boxengröße, Freischaltung, Belegung und Reserve belegen. Mit optionalen Profilen auch Engpässe trotz ausreichender Gesamtplätze erkennen. Ungeklärte Kanten getrennt auswerten. |
-| 9 · P1 · Boxen- und Transferplan | Gerichtete Regeln nach Herkunft, Zwischenplätze, HOME-Reserve und irreversible Wege prüfen. Optional die Zuweisung nach Transferaufwand verbessern. Markenübernahme separat mit Vorschau und Bestätigung entwerfen. |
-| 10 · P1 · Champions | Besuchsfähige Formen und Saisonregeln mit Stand belegen, Kampfnutzung getrennt von Lagerung berechnen. |
+| 6 · P1 · Persönliche Sammlung | Marken je Form und Spiel lesend verfügbar. Optionales Inventar physischer Exemplare mit Herkunft bleibt offen. |
+| 7 · P1 · Grenznutzen und Kombinationssuche | Kombinationen für Solo-Erhalt, Basisspiele und DLC, Plattformfilter und Restarten verfügbar. Weitere Kaufziele für Formen, Preise und Transfernutzen bleiben offen. |
+| 8 · P1 · Kapazität und Max-Flow | Zuordnung und Engpässe für freie Plätze und Reserven je Spielstand verfügbar. Automatisch belegte Kapazitäten und Freischaltungen je Spiel fehlen. Ungeklärte Kanten getrennt auswerten. |
+| 9 · P1 · Boxen- und Transferplan | Bestätigte Einzelwege über HOME und bekannte Sperren verfügbar. Weitere Herkunfts-, Port- und Dienstregeln belegen. Optional die Zuweisung nach Transferaufwand verbessern. Markenübernahme separat mit Vorschau und Bestätigung entwerfen. |
+| 10 · P1 · Champions | Vier Besuchsnachweise aus Z-A verfügbar. Vollständige Formenliste und Saisonregeln mit Stand belegen. |
 | 11 · P2 · Preise und Coupons | Manuelle Preisstände, fällige Kosten und Coupon-Berechtigung nachvollziehbar auswerten. Unbekannte Preise ausdrücklich ausweisen. |
 | 12 · Optional · eShop-Kompass | Lose Schnittstelle. Der Planer funktioniert eigenständig. |
 

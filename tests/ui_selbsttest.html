@@ -108,6 +108,9 @@
         const vor = abrufe;
         const schalter = q('[data-ld-dlc="scarlet"]');
         prüfe(schalter.disabled, "DLC ohne Basis ist aktiv");
+        prüfe(q("#ld-modus").value === "erhalt" && !q("#ld-liste").open, "Solo-Erhalt oder eingeklappte Liste als Vorgabe fehlt");
+        q("#ld-modus").value = "dex";
+        q("#ld-modus").dispatchEvent(new win.Event("change",{bubbles:true}));
         wahl("scarlet");
         prüfe(zählt(basis), "Karmesin enthält falsche Basis-Menge");
         wahl("violet");
@@ -126,8 +129,7 @@
         prüfe(zählt(basis) && q("#ld-zahlen").textContent.includes("ungeklärt"), "Fehlender Dex gilt als Nein");
         wahl("colosseum");
         const besitz = q('[data-besitz="scarlet"]');
-        besitz.value = "Besessen";
-        besitz.dispatchEvent(new win.Event("change", {bubbles: true}));
+        besitz.click();
         prüfe(zählt(basis) && JSON.parse(localStorage.getItem("px.livingDexBesitz")).scarlet === "Besessen",
           "Besitz wird nicht getrennt von der Auswertung gespeichert");
         const modus = q("#ld-modus");
@@ -140,9 +142,14 @@
         prüfe(zählt(erhalt_x) && !q("#ld-schwestern").hidden, "Erhalt zählt den Spielgruppen-Dex anstelle der Edition");
         const eltern = {fang: [3], fang_pkhex: [], nester: [], starter: [], geschenke: [], belege: [],
           levelwege: [], zuchtwege: [{von: 3, art: 1}]};
+        const entwicklung = {von: 3, arten: [2], weg: "Nach einem Spielauftrag", titel: "Test", umfang: "Basisspiel"};
+        prüfe(win.livingDexSoloarten({...eltern, belege: [entwicklung]}).get(2)?.[0].bedingung === entwicklung.weg &&
+          !win.livingDexSoloarten({...eltern, fang: [], belege: [entwicklung]}).has(2),
+          "Bedingte Entwicklung zählt erst mit erreichbarer Vorstufe");
         const insel = {name: "Testinsel", fang: [132], nester: [], geschenke: [], belege: [], levelwege: [], zuchtwege: []};
         prüfe(!win.livingDexSoloarten(eltern).has(1) && win.livingDexSoloarten(eltern, insel).has(1) &&
           !win.livingDexSoloarten({...eltern, fang: []}, insel).has(1), "Zucht braucht beide Eltern im aktiven Umfang");
+        q("#ld-liste").open = true;
         const nachweis = [...q("tbody").rows].find((r) => r.cells[0].textContent === "3")?.querySelector("summary");
         nachweis?.click();
         prüfe(nachweis?.parentElement.open && nachweis.parentElement.textContent.includes("ab Level"),
@@ -162,6 +169,35 @@
         prüfe(zählt(erhalt_dlc), "Der Erhalt berücksichtigt den falschen DLC-Stand");
         wahl("sword");
         prüfe(zählt(0), "DLC-Begegnungen bleiben nach Abwahl der Basis aktiv");
+        const angebote = [
+          {name:"Basis",edition:"a",spiele:1,dlc:false,kosten:1,neu:[1,2]},
+          {name:"Paket",edition:"a",spiele:1,dlc:true,kosten:2,neu:[1,2,3]},
+          {name:"DLC",edition:"b",spiele:0,dlc:true,kosten:1,neu:[3]},
+        ];
+        const kauf = win.livingDexEinkauf(angebote, true);
+        prüfe(kauf.zusaetzlich === 3 && kauf.spiele === 1 && kauf.anzahl === 2 && kauf.minimum, "Kombi zählt überlappende Arten oder Käufe doppelt");
+        const darstellung = q("#ld-darstellung");
+        darstellung.value = "box"; darstellung.dispatchEvent(new win.Event("change", {bubbles:true}));
+        prüfe(!q(".ld-raster").hidden && q(".ld-raster a[href]"), "Theoretisches Boxenraster fehlt");
+        q("#ld-kombi").click();
+        prüfe(q("#ld-vorschlag").textContent.includes("belegte Arten"), "Kaufvergleich fehlt");
+        const verteilt = win.livingDexVerteilen(new Map([[1,[0,1]],[2,[0]],[3,[0]]]), [1,1]);
+        prüfe(verteilt.plaetze[1][0] === 1 && verteilt.fehlt.length === 1, "Kapazitätsengpass falsch zugeordnet");
+        const lagerfach = q("#ld-lager");
+        lagerfach.open = true;
+        await warte(40);
+        const stand = q("form[data-stand]");
+        stand.elements.edition.value = "home";
+        stand.elements.frei.value = "1"; stand.elements.reserve.value = "1";
+        stand.requestSubmit();
+        stand.elements.edition.value = "scarlet"; stand.elements.frei.value = "2";
+        stand.requestSubmit();
+        prüfe(q("[data-staende]").textContent.includes("1 reserviert") &&
+          q("[data-boxplan]").textContent.includes("wegen Platzmangel"), "Lagerstand oder HOME-Reserve fehlen");
+        const lagerZiel = q("[data-lagerziel]");
+        lagerZiel.value = "beide"; lagerZiel.dispatchEvent(new win.Event("change",{bubbles:true}));
+        prüfe(q("[data-boxplan]").textContent.includes(`von ${arten * 2}`), "Normal und Shiny teilen sich einen Zielplatz");
+        lagerfach.open = false;
         await warte(50);
         prüfe(abrufe === vor, "Auswahl löst Server-Abfragen aus");
         rahmen.style.width = "390px";
@@ -175,7 +211,7 @@
         const q = (sel) => main.querySelector(sel);
         const besitz = q('[data-besitz="scarlet"]');
         if (q('[data-wahl="scarlet"]').getAttribute("aria-pressed") !== "true" ||
-            besitz.value !== "Besessen" || besitz.selectedOptions[0].text !== "Vorhanden" ||
+            besitz.getAttribute("aria-pressed") !== "true" || besitz.textContent.trim() !== "Vorhanden" ||
             doc.querySelector('#nav a.on').getAttribute("href") !== "#home/planer") {
           melde(`${jetzt}: Auswahl, Besitz oder HOME-Unteransicht gingen verloren`);
         }

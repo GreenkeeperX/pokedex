@@ -14,7 +14,7 @@ import urllib.parse
 import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import abfragen, abruf, altissimo, aufgaben, db, fehler, jagd, leistung, nuzlocke, sources, statuskarte, store, wiederherstellung
+from . import abfragen, abruf, altissimo, aufgaben, db, fehler, jagd, leistung, livingformdex, nuzlocke, sources, statuskarte, store, wiederherstellung
 
 STATIC = os.path.join(os.path.dirname(__file__), "static")
 LOCAL_SUFFIXES = (".home.arpa", ".local", ".lan", ".internal", ".localhost")
@@ -425,6 +425,9 @@ def spieldaten():
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
         if db.has_data():
             z.write(os.path.join(db.data_dir(), "pokeapi.db"), "pokeapi.db")
+        export = os.path.join(db.data_dir(), livingformdex.DATEI)
+        if os.path.isfile(export):
+            z.write(export, livingformdex.DATEI)
         z.writestr("abgleich.json", json.dumps(store.load_json("sync.json", {}), ensure_ascii=False, indent=1))
         z.writestr("einstellungen.json", json.dumps(abruf.load_settings(), ensure_ascii=False, indent=1))
         z.writestr("medien.json", json.dumps(abruf.media_inventory(), ensure_ascii=False, indent=1))
@@ -436,6 +439,7 @@ def spieldaten():
 SPIELDATEN_TEXT = """Pokédex {version}, Spieldaten vom {tag}
 
 pokeapi.db          SQLite-Datenbank mit allen Spieldaten (PokéAPI, Showdown, PKHeX, Spawnpunkte, gepflegte Ergänzungen)
+living-form-dex.json   Editionsbelege des letzten erfolgreichen Exports (falls vorhanden)
 abgleich.json       Stand und Protokoll des letzten Abgleichs
 einstellungen.json  Zeitplan und Bilder-Schalter
 medien.json         je Bildart: erwartet, vorhanden, fehlende Nummern, bei der Quelle nicht vorhanden
@@ -818,8 +822,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, page, "text/html; charset=utf-8", {"Cache-Control": "no-cache", "ETag": etag}, gz=gz)
             elif re.fullmatch(r"/(style\.css|icon\.svg|js/[a-z-]+\.js)", path) and os.path.isfile(os.path.join(STATIC, path[1:])):
                 self._static(path[1:], q)
-            elif m := re.fullmatch(r"/cover/([a-z0-9-]{1,80})\.png", path):
-                f = os.path.join(db.data_dir(), "cover", m.group(1) + ".png")
+            elif m := re.fullmatch(r"/cover/([a-z0-9-]{1,80}\.(?:png|jpg))", path):
+                f = os.path.join(db.data_dir(), "cover", m.group(1))
                 if os.path.isfile(f):
                     self._file(f)
                 else:
@@ -904,6 +908,8 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/api/home":
                 d = abfragen.home_boxen(q)
                 self._send(200 if d else 404, d or {"error": "keine Spieldaten"})
+            elif path == "/api/livingdex/sammlung":
+                self._send(200, abfragen.livingdex_sammlung())
             elif path == "/api/livingdex":
                 if split.query:
                     self._send(400, {"error": "Der Katalog erwartet keine Auswahlparameter."})

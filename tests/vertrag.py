@@ -110,6 +110,7 @@ AUFRUFE = {
     "fortschritt": ("/api/fortschritt?spiel=emerald", None),
     "fehlt in HOME": ("/api/fehlt?spiel=pokemon-home", None),
     "home": ("/api/home", None),
+    "livingdex_sammlung": ("/api/livingdex/sammlung", None),
     "livingdex": ("/api/livingdex", None),
     "home mit Formen": ("/api/home?modus=formen&shiny=1", None),
     "gebiete": ("/api/gebiete?spiel=x-y", None),

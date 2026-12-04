@@ -44,6 +44,10 @@ DLC-Einstellung bis zur erneuten Auswahl. Persönliche App-Marken liegen außerh
 - `fang_pkhex`: Arten aus den parallel gespeicherten regulären Sinnoh-Fundorten. `belege`: redaktionell geprüfte
   positive Artbelege mit Titel, URL, Geltungsbereich und Erhaltsweg aus `extra/livingdex_belege.json`. Die belegten
   wilden Gruppen von Legenden: Arceus und Legenden: Z-A lassen sich direkt dem jeweiligen Basisspiel zuordnen.
+- Ein redaktioneller `belege`-Eintrag mit `von` ist eine Entwicklung. Die Vorstufe muss in der gewählten Edition
+  erreichbar sein. Die Bedingung steht im Weg. In Karmesin und Purpur führt der Fang von Gierspensts Truhenform
+  über 999 Münzen und einen Levelaufstieg zu Monetigo.
+  [Offizielle Pokémon-Quelle](https://press.pokemon.com/en/OVER-ONE-THOUSAND-POKEMON-ACROSS-THE-FRANCHISE-NOW-DISCOVERED).
 - `belege` in Basis und DLC enthält auch die Wege aus Living Form Dex, nach Edition, benanntem DLC-Teil
   und Methode gruppiert. In Orre wird bei Crypto-Pokémon die gespeicherte Form in eine Art aufgelöst.
   Die Crypto-Nummer bezeichnet den Begegnungseintrag. Sie ist keine Nationaldexnummer.
@@ -61,8 +65,10 @@ DLC-Einstellung bis zur erneuten Auswahl. Persönliche App-Marken liegen außerh
   und die Vollständigkeit einzelner importierter Dex-Listen gehen daraus nicht hervor.
 - `exportstand` und `exporthash` bezeichnen den letzten übernommenen Living-Form-Dex-Export (Abrufzeit in UTC,
   erste 16 Stellen des SHA-256). Vor dem ersten erfolgreichen Abruf sind beide leer.
-- `unbekannt`: Abdeckungsarten ohne Auswertung. Dazu zählen Shiny-Erhalt, Lagerung, Transfer, Champions und
-  persönliche Abdeckung.
+- `formen`, `home` und `sperren` liefern die vorhandenen Formen, HOME-Pläne und formgenauen Shiny-Sperren des Imports.
+  `regeln` enthält die getrennten Belege für garantierte Shiny-Wege, Transferrichtungen und Champions-Besuche.
+  `hinweise` der Edition gruppiert ausgeschlossene oder ungeprüfte Wege aus dem Export nach Basis und DLC.
+  `unbekannt` führt Dimensionen auf, deren vollständiger Belegbestand noch aussteht.
 
 Ergebnisse zählen jede Art mit wenigstens einem positiven Eintrag einmal. Fehlen aktive Dex-Daten ganz oder teilweise,
 bleiben Arten ohne Treffer ungeklärt. Bei vorhandenen Listen bedeutet „Kein Eintrag im Import“ das Fehlen in diesen
@@ -91,15 +97,51 @@ unbestätigte Wege und Hinweise auf einen bestimmten Port verhindern die direkte
 Celebi in Kristall. Einträge ohne Beleg bleiben ungeklärt. Sonderentwicklungen und weitere Ei-Kombinationen sind offen.
 [Quellen und Sonderfälle](livingdex-quellen.md) · [Zucht in Paldea](https://www.serebii.net/scarletviolet/breeding.shtml).
 
-Optional lassen sich lokal verwendbare PNG-Cover im Datenordner unter `cover/<editions-id>.png` ablegen.
-Der Server liefert vorhandene Bilder mit ETag aus. Die Editionskarte zeigt stets ihren Namen als Fallback.
-Cover und Markenabbildungen unterliegen den Rechten ihrer Herausgeber. Für die Verteilung mit dem Projekt ist noch
-keine freigegebene Quelle belegt. Darum verwendet der Katalog keine externen Cover-Adressen und enthält keine Packshots.
+### Editionswahl und Kaufvergleich
+
+Der Bilder-Abgleich lädt die 43 editionsspezifischen Cover einmal in den Datenordner. Die einzelnen URLs stehen in
+`extra/editionscover.json`. Die Dateien stammen für ältere Plattformen aus Libretro Thumbnails und für Switch aus
+GameTDB. Der Browser liest ausschließlich lokale Bilder. Bereits vorhandene PNG- oder JPEG-Dateien
+(`cover/<editions-id>.png` oder `.jpg`) haben Vorrang. Ohne Bild bleiben Farbe und Editionsname sichtbar.
+[Libretro Thumbnails](https://github.com/libretro-thumbnails) · [GameTDB](https://www.gametdb.com/Switch/Downloads)
+
+Der Standard ist der belegte Solo-Erhalt. Der Regionaldex ist unter „Datengrundlage und Regionaldex“ als
+Nachschlageansicht erreichbar. Besitz von Basisspiel und DLC, Kaufabsicht und aktive Vergleichsauswahl sind
+getrennt. Ein Klick auf einen gesetzten Besitzschalter nimmt die Marke zurück.
+
+Der Zusatznutzen ist die Menge der neuen Art-IDs gegenüber dem gesamten gewählten Ausgangspunkt. Ein DLC setzt
+sein Basisspiel voraus. Die Kombination maximiert zuerst die mit den zugelassenen Angeboten belegte Artenmenge.
+Für diese Menge minimiert sie wahlweise die Zahl der neuen Basisspiele (bei Gleichstand die Käufe insgesamt) oder
+die gesamte Zahl der Käufe. Die Suche verzweigt bei einer selten abdeckbaren Restart. Nach Ablauf des Zeitbudgets
+zeigt sie die beste gefundene Kombination an. Die Anzeige nennt das Minimum nur bei abgeschlossener Suche.
+Die Restliste umfasst auch Arten, für die kein verifizierter Solo-Weg bekannt ist.
+
+### Sammlung, Lager und Besuch
+
+`GET /api/livingdex/sammlung` liest die persönlichen Marken je Spiel und Form getrennt vom öffentlichen Katalog.
+Eine zusammen gesetzte Gefangen-/Shiny-Marke zählt als ein Shiny. Die Sammlung kann auf HOME und die lagerbaren
+Formen beschränkt werden. Die Zahl markierter Ziele ist keine Inventur physischer Exemplare.
+
+Der lokale Lagerplan verteilt Art-Ziele auf Spielstände mit selbst eingetragener freier Kapazität abzüglich Reserve.
+Bei zwei Exemplaren pro Art führt er Normal und Shiny als getrennte Ziele. Ein allgemeiner Artweg beweist keine
+bestimmte Farbe. Der Plan wertet belegte Shiny-Routen und für das einzelne Exemplar bestätigte Wege aus. Das
+kapazitierte bipartite Matching kann bereits zugewiesene Ziele umverteilen. Die Zuweisung gilt unter den eingegebenen
+Platz- und Wegannahmen. Starteralternativen können weitere Durchläufe und externe Zwischenlagerung benötigen.
+
+Das Basislager verwendet die HOME-Plangröße des Spielprofils. Direkte Transferbestätigungen gelten für Form,
+Farbe, Quell- und Zielspielstand. Zwischen zwei Switch-Spielständen muss ein freier HOME-Zwischenplatz außerhalb
+der Reserve vorhanden sein. Zuerst erfolgen Auslagerungen und Durchgänge, zuletzt die dauerhaften HOME-Einlagerungen.
+Belegte Sperren wie Pandir in SDLP oder der Weg aus Z-A in frühere Spiele greifen vor der persönlichen Bestätigung.
+Der Plan verändert keine Sammlungsmarken. Auswahl, Besitz, Lager und bestätigte Wege lassen sich separat als lokale
+Plandatei sichern und wieder einlesen.
+
+Für Champions zeigt der Planer die vier für den Besuch aus Z-A ausdrücklich bestätigten Formen und den
+Solo-Beleg auf Artebene separat. Saisonberechtigung, weitere Besucher und individuelle Herkunft benötigen eigene
+Belege. [Offizielle HOME-Kompatibilität](https://home.pokemon.com/en-us/move/)
 
 ## Prüffälle aus offiziellen Quellen
 
-Stand 03.12.2026. Diese Belege grenzen die Dimensionen ab. Die Einzelfälle fließen erst mit einem versionierten
-Belegbestand in Erhalts-, Lager- oder Transferberechnungen ein.
+Stand 03.12.2026. Diese Belege grenzen die Dimensionen ab. Die im Planer verwendeten Einzelfälle stehen in den versionierten Belegdateien unter `extra/`.
 
 - **Dex-Stichprobe**. Der Test mit echten Importdaten prüft unter anderem Dakuma. Die offizielle Spielseite ordnet
   Dakuma der Rüstungsinsel zu. Im Import erscheint es im Insel-Dex und fehlt im Basis-Dex.

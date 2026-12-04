@@ -1004,3 +1004,45 @@ details>summary{color:var(--ink-hi)}   /* 0.46: alle Klapp-Titel in derselben Fa
 .ld-gen .pbar{width:100%}
 .ld-gen span:last-child{text-align:right;font-variant-numeric:tabular-nums}
 @media(max-width:800px){.ld-layout{grid-template-columns:minmax(0,1fr)}}
+
+/* Der Farbsaum gehört zur Edition. Besitz, Auswahl und Erhalt behalten jeweils eine eigene Beschriftung. */
+.ld-kurz{background:var(--panel);padding:14px 18px;border-radius:8px;border:1px solid var(--line);margin:14px 0}
+.ld-kurz #ld-zahlen strong{font-size:1.28rem;color:var(--ink-hi)}
+#ld-balken .pbar{display:block;width:min(100%,38rem);margin:8px 0}
+.ld-layout{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
+.ld-covergrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,130px),1fr));gap:14px 10px}
+.ld-edition{align-content:start}
+.ld-cover{position:relative;display:grid;grid-template-rows:auto 1fr;gap:0;justify-items:stretch;padding:0;overflow:hidden;text-align:left;
+  border:1px solid var(--line);border-bottom:4px solid var(--edition);background:var(--card);border-radius:8px}
+.ld-cover[aria-pressed=true]{border-color:var(--edition);box-shadow:0 0 0 2px var(--edition);background:color-mix(in srgb,var(--edition) 11%,var(--card))}
+.ld-cover:focus-visible,.ld-marken button:focus-visible{outline:3px solid var(--info);outline-offset:3px}
+.ld-huelle{position:relative;display:grid;place-items:center;height:114px;background:linear-gradient(125deg,color-mix(in srgb,var(--edition) 65%,#202738),var(--edition))}
+.ld-huelle img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.ld-monogramm{font-weight:800;font-size:2.1rem;color:white;text-shadow:0 1px 5px #0008}
+.ld-titel{display:grid;grid-template-rows:1fr auto;gap:3px;padding:7px 9px;line-height:1.25}
+.ld-titel small{color:var(--muted);font-size:.74rem}
+.ld-cover[aria-pressed=true] small{color:var(--ink-hi);font-weight:650}
+.ld-marken{display:flex;flex-wrap:wrap;gap:3px}
+.ld-marken button{font-size:.73rem;min-height:26px;padding:2px 5px}
+.ld-marken button[aria-pressed=true]{background:var(--go-bg);color:var(--go);border-color:var(--go)}
+.ld-marken button[data-wert=Geplant][aria-pressed=true]{background:var(--info-bg);color:var(--info);border-color:var(--info)}
+.ld-kauf{padding:12px 14px;margin:0 0 12px;border-left:4px solid var(--info);background:var(--panel);border-radius:4px}
+.ld-kauf h3{margin-top:0}
+.ld-angebot{padding:4px 0}.ld-angebot b{color:var(--go);font-variant-numeric:tabular-nums}
+.ld-tabelle{overflow-wrap:normal}.ld-tabelle th:nth-child(2){width:25%;min-width:8em}
+.ld-tabelle td:nth-child(2){font-weight:600}.ld-tabelle details[open] summary{font-weight:600}
+.ld-form{align-items:end;margin:8px 0}.ld-form label{display:grid;gap:2px;font-size:.86rem}
+.ld-form input[type=number]{width:7em}.ld-form input,.ld-form select{max-width:100%}
+#ld-liste>summary,#ld-lager>summary,#ld-persoenlich>summary{font-weight:600}
+@media(max-width:800px){.ld-layout{grid-template-columns:minmax(0,1fr)}.ld-covergrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,115px),1fr))}}
+@media(max-width:480px){.ld-huelle{height:95px}.ld-tabelle th,.ld-tabelle td{padding:6px 3px}.ld-tabelle td:last-child{overflow-wrap:anywhere}.ld-tabelle th:nth-child(2){min-width:7.3em}.ld-form{align-items:start}}
+.ld-huelle:has(img:not([hidden])) .ld-monogramm{visibility:hidden}
+.ld-rang{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:7px 0;padding-left:8px;border-left:4px solid var(--edition)}
+.ld-rang b{flex:none;color:var(--go);font-size:.87rem;font-variant-numeric:tabular-nums}
+.ld-raster{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;max-width:44rem}
+.ld-raster .hp{height:auto;min-height:54px;display:grid;place-items:center;text-decoration:none}
+.ld-raster .hp span{max-width:100%;overflow-wrap:anywhere;color:var(--ink);font-size:.78rem;text-align:center}
+.ld-raster[hidden]{display:none}
+.ld-kauf>label{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:5px 0;font-size:.88rem}
+.ld-kauf select{max-width:100%}
+.ld-dlc-besitz{justify-self:start;font-size:.75rem}.ld-dlc-besitz[aria-pressed=true]{background:var(--go-bg);color:var(--go)}

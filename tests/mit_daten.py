@@ -727,7 +727,8 @@ class Vertrag(HttpMitDaten):
         self.assertNotIn("champions", e)
         self.assertNotEqual(e["red"]["name"], e["red-japan"]["name"])
         self.assertEqual([x["art"] for x in d["arten"]], sorted(minidb.ART))
-        self.assertIn("Lagerbarkeit", d["unbekannt"])
+        self.assertIn("Lagerbarkeit aller Formen je Spiel", d["unbekannt"])
+        self.assertIn({"form": 8, "shiny": True, "spiel": "pokemon-home"}, self.json("/api/livingdex/sammlung"))
         self.assertEqual(e["scarlet"]["cover"], "")
         from app import png
         cover = png.encode(1, 1, bytes((50, 80, 110, 255)))
@@ -859,7 +860,7 @@ class Selbsttest(HttpMitDaten):
             add("#sammeln", [])
             if spiel == "emerald":
                 add("#home", ["HOME-Boxen", "Box 1", "Plätzen belegt"])
-                add("#home/planer", ["Pokédex-Abdeckung", "Wähle mindestens eine Edition"], livingdex={
+                add("#home/planer", ["Belegter Solo-Erhalt", "Wähle mindestens eine Edition"], livingdex={
                     "basis": len(set(minidb.DEXE["paldea"])),
                     "dlc": len(set(minidb.DEXE["paldea"]) | set(minidb.DEXE["kitakami"])),
                     "kombiniert": len(set(minidb.DEXE["paldea"]) | set(minidb.DEXE["hoenn"])),

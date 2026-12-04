@@ -1677,6 +1677,36 @@ class Abgleich(TempData):
         self.assertTrue(any("es fehlen" in x for x in st["log"]))
 
 
+    def test_neubau_bewahrt_pkhex_bei_ausfall_und_erholt_sich(self):
+        from app.abruf import lauf
+        csvs = minidb.csvs()
+        crypto = {"_crypto": {"xd": "Shadow = [\nnew(1, 100, XD) { Species = 1, Level = 5 }, // Test\n];"}}
+        eingang = {"pkhex": crypto}
+        st = {"sources": {}, "rest": {}}
+        def abrufe(jobs):
+            return {k: eingang.get(k) for k in jobs}
+        with mock.patch.object(lauf, "_parallel", abrufe), mock.patch.object(lauf, "csv_list", return_value=(list(csvs), "abc")), \
+                mock.patch.object(lauf, "cached_csvs", return_value=csvs), \
+                mock.patch.multiple(importer, MIN_SPECIES=len(minidb.ARTEN), MIN_MOVES=len(minidb.ATTACKEN)):
+            def bauen(force=False):
+                return lauf._build(st, lambda _: None, force, abruf.now())
+            self.assertTrue(bauen())
+            vorher = Path(db.pokeapi_path()).read_bytes()
+            eingang.clear()
+            self.assertFalse(bauen(True))
+            self.assertEqual(Path(db.pokeapi_path()).read_bytes(), vorher)
+            # Ein Containerneustart kann nach dem Austausch der DB noch eine alte sync.json sehen.
+            st["stand"] = {}
+            st["stats"], st["built"] = {}, ""
+            eingang["pkhex"] = crypto
+            self.assertTrue(bauen())
+            self.assertTrue(st["built"])
+            self.assertGreater(st["stats"]["species"], 0)
+            self.assertTrue(st["stand"]["pkhex"])
+            with contextlib.closing(db.game()) as con:
+                self.assertEqual(con.execute("SELECT COUNT(*) FROM crypto").fetchone()[0], 1)
+            self.assertEqual(Path(db.pokeapi_path()).read_bytes(), vorher)
+
     def test_csv_zwischenspeicher(self):
         self.assertEqual(abruf.cached_csvs("abc"), {})
         abruf.save_csv_cache("abc", {"types": "id\n1\n"})
@@ -3334,6 +3364,16 @@ class MitDatenbank(TempData):
         self.assertNotIn(891, e["sword"]["geschenke"])
         self.assertIn("Hamanasu", offiziell("brilliant-diamond", 243)["umfang"])  # Raikou
         self.assertIn("Hamanasu", offiziell("shining-pearl", 144)["umfang"])      # Arktos
+
+    def test_livingdex_monetigo_bleibt_an_vorstufe_gebunden(self):
+        katalog = abfragen.livingdex_katalog()
+        entwicklungen = {e["id"]: b for e in katalog["editionen"] for b in e["belege"] if b.get("von") == 999}
+        self.assertEqual(set(entwicklungen), {"scarlet", "violet"})
+        for e in katalog["editionen"]:
+            if e["id"] in entwicklungen:
+                self.assertIn("999 Gierspenst-Münzen", entwicklungen[e["id"]]["weg"])
+                self.assertEqual(entwicklungen[e["id"]]["arten"], [1000])
+                self.assertTrue(any(999 in b["arten"] and b["weg"] == "Fang der Truhenform" for b in e["belege"]))
 
     def test_livingdex_sondereditionen_und_raidbedingungen(self):
         e = {x["id"]: x for x in abfragen.livingdex_katalog()["editionen"]}

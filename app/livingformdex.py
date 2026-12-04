@@ -88,7 +88,7 @@ def _methode(gruppe, zeile, weg):
     return None
 
 
-def belege(body):
+def auswerten(body):
     daten, editionen = lesen(body)
     if daten["meta"]["rows"] != len(daten["rows"]) or len({r["id"] for r in daten["rows"]}) != len(daten["rows"]):
         raise ValueError("Formzeilen im Export fehlen oder sind doppelt")
@@ -96,6 +96,7 @@ def belege(body):
         raise ValueError("Editionskatalog im Export unvollständig")
     funde = defaultdict(set)
     gesehen = set()
+    hinweise = defaultdict(lambda: defaultdict(lambda: defaultdict(set)))
     for zeile, gruppe, weg in wege(daten, editionen):
         codes = EDITIONEN.get(gruppe, {})
         versionen = [codes[code] for code in weg["versions"] if code in codes]
@@ -108,7 +109,20 @@ def belege(body):
             teil = DLC[gruppe][dlc] if dlc else ""
             for edition in versionen:
                 funde[edition, teil, methode].add(zeile["dex"])
+        else:
+            grund = ("Anderes Spiel erforderlich" if weg["needs_other_game"] else
+                     "Zeitgebundener Weg" if weg["ended"] or weg["until"] else
+                     "Tauschweg" if "trade" in weg["method"].lower() else
+                     "Unbestätigter Weg" if weg["unverified"] else "Voraussetzungen ungeprüft")
+            for edition in versionen:
+                hinweise[edition]["dlc" if dlc else "basis"][grund].add(zeile["dex"])
     if not funde or gesehen != {e for gruppe in EDITIONEN.values() for e in gruppe.values()}:
         raise ValueError("Erhaltswege für bekannte Editionen fehlen")
-    return [{"edition": e, "dlc": teil, "weg": methode, "arten": sorted(arten)}
+    positiv = [{"edition": e, "dlc": teil, "weg": methode, "arten": sorted(arten)}
             for (e, teil, methode), arten in sorted(funde.items())]
+    return positiv, {e: {teil: {k: sorted(ids) for k, ids in gruppen.items()} for teil, gruppen in teile.items()}
+                     for e, teile in hinweise.items()}
+
+
+def belege(body):
+    return auswerten(body)[0]
