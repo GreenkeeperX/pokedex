@@ -12,11 +12,17 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.82.0"
+VERSION = "0.83.0"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.83.0", "04.12.2026", [
+        "Die Editionsauswahl zeigt füllbare HOME-Plätze, Überschneidungen und den Beitrag jedes zusätzlichen Kaufs. "
+        "Neue Belege für Fossilien, Geschenke, Entwicklungen und legendäre Pokémon schließen Lücken.",
+        "Der Platzrechner zählt Regionalformen, Geschlechter, Shinys und Levelpaare. Eigene Exemplare lassen sich "
+        "auf bestätigte Lagerziele verteilen. HOME unterstützt Basis und Premium.",
+    ]),
     ("0.82.0", "04.12.2026", [
         "HOME verknüpft Boxen, Fortschritt und Planer. Editionscover, Besitzschalter und Kaufvergleich zeigen "
         "den zusätzlichen Solo-Erhalt. Persönliche Marken, Shiny-Wege und Lagerplanung sind getrennt einsehbar.",

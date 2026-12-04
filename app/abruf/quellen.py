@@ -19,8 +19,9 @@ def _livingformdex(st, log, at):
     body = src.get(livingformdex.EXPORT, raw=True)
     if body:
         try:
-            wege, hinweise = livingformdex.auswerten(body)
-            store.save_json(livingformdex.DATEI, {"stand": _iso(at), "hash": _hash(body), "wege": wege, "hinweise": hinweise})
+            wege, hinweise, varianten = livingformdex.auswerten(body)
+            store.save_json(livingformdex.DATEI, {"stand": _iso(at), "hash": _hash(body), "wege": wege,
+                                                 "hinweise": hinweise, "varianten": varianten})
             log(f"Living Form Dex: {len(wege)} Gruppen von Erhaltsbelegen gespeichert")
         except (ValueError, TypeError, KeyError, EOFError, OSError) as e:
             src.errors += 1

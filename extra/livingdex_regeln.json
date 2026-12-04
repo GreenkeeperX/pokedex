@@ -1,4 +1,21 @@
 {
+  "eigentausch": {
+    "gruppen": [
+      ["red", "blue", "yellow"], ["red-japan", "green-japan", "blue-japan"], ["gold", "silver", "crystal"],
+      ["ruby", "sapphire", "emerald"], ["firered", "leafgreen"], ["diamond", "pearl", "platinum"],
+      ["heartgold", "soulsilver"], ["black", "white"], ["black-2", "white-2"], ["x", "y"], ["omega-ruby", "alpha-sapphire"],
+      ["sun", "moon"], ["ultra-sun", "ultra-moon"], ["lets-go-pikachu", "lets-go-eevee"],
+      ["sword", "shield"], ["brilliant-diamond", "shining-pearl"], ["scarlet", "violet"]
+    ],
+    "wege": [
+      {"von": 64, "art": 65}, {"von": 67, "art": 68}, {"von": 75, "art": 76}, {"von": 93, "art": 94},
+      {"von": 525, "art": 526}, {"von": 533, "art": 534}, {"von": 588, "art": 589, "partner": 616},
+      {"von": 616, "art": 617, "partner": 588}, {"von": 708, "art": 709}, {"von": 710, "art": 711},
+      {"von": 682, "art": 683, "edition": "y", "item": "Duftbeutel aus Relievera City"},
+      {"von": 684, "art": 685, "edition": "x", "item": "Sahnehäubchen aus Relievera City"}
+    ],
+    "quelle": "https://github.com/PokeAPI/pokeapi/blob/master/data/v2/csv/pokemon_evolution.csv"
+  },
   "shiny": [
     {
       "editionen": [

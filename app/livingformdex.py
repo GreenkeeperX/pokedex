@@ -120,9 +120,39 @@ def auswerten(body):
         raise ValueError("Erhaltswege für bekannte Editionen fehlen")
     positiv = [{"edition": e, "dlc": teil, "weg": methode, "arten": sorted(arten)}
             for (e, teil, methode), arten in sorted(funde.items())]
+    # Die Formnamen bleiben Quellbezeichner. Ein Katalogeintrag allein belegt keinen Erhaltsweg.
+    varianten = defaultdict(list)
+    for zeile in daten["rows"]:
+        form = zeile["form"]
+        if not isinstance(form, str):
+            raise ValueError("Formbezeichnung erwartet")
+        varianten[str(zeile["dex"])].append(form)
     return positiv, {e: {teil: {k: sorted(ids) for k, ids in gruppen.items()} for teil, gruppen in teile.items()}
-                     for e, teile in hinweise.items()}
+                     for e, teile in hinweise.items()}, dict(varianten)
 
 
 def belege(body):
     return auswerten(body)[0]
+
+
+def platzbedarf(geschlechter, varianten):
+    """Je Sammelregel die Zahl einfacher Plätze. Erweiterte Ziele brauchen den vollständigen lokalen Formenkatalog."""
+    anzahl = len(geschlechter)
+    ziel = {"arten": anzahl}
+    if not anzahl or any(not varianten.get(str(art)) for art in geschlechter):
+        return ziel
+    regional, sichtbar, alle, katalog = 0, 0, 0, 0
+    for art, rate in geschlechter.items():
+        namen = varianten[str(art)]
+        # Die Pikachu-Kappe „Alola“ ist eine Kappe. Bei Hisui-Sniebel gehört das Geschlecht zur selben Regionalform.
+        regionen = {name.split(",")[0] for name in namen if (name == "Alola" and art != 25) or name == "Galar"
+                    or name.split(",")[0] == "Hisui" or name.split(" ")[0] == "Paldea"}
+        regional += len(regionen)
+        sichtbar += sum(name in ("Female", "Hisui, Female", "♀") for name in namen)
+        if rate is not None and 0 < rate < 8:
+            alle += 1 + len(regionen)
+        katalog += len(namen)
+    ziel.update(regional=anzahl + regional, sichtbar=anzahl + regional + sichtbar, katalog=katalog)
+    if all(rate is not None for rate in geschlechter.values()):
+        ziel["geschlechter"] = ziel["regional"] + alle
+    return ziel

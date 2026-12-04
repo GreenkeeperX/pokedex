@@ -1604,6 +1604,14 @@ class Abgleich(TempData):
         with self.assertRaisesRegex(ValueError, "unbekannter Edition"):
             abruf.living_form_dex_info(gzip.compress(json.dumps(export).encode()))
 
+    def test_platzbedarf_formen_geschlechter_und_alter_export(self):
+        raten = {25: 4, 128: 0, 215: 4}
+        namen = {"25": ["Male", "Female", "Alola"], "128": ["", "Paldea Combat", "Paldea Aqua"],
+                 "215": ["Male", "Female", "Hisui, Male", "Hisui, Female"]}
+        self.assertEqual(livingformdex.platzbedarf(raten, namen),
+                         {"arten": 3, "regional": 6, "sichtbar": 9, "geschlechter": 9, "katalog": 10})
+        self.assertEqual(livingformdex.platzbedarf(raten, {}), {"arten": 3})
+
     def test_livingformdex_abgleich_nur_editionsgenaue_wege(self):
         def weg(codes, methode="Wild", **bedingungen):
             return {"versions": list(codes), "method": methode, "place": "Testort", "dlc": None, "ended": False,
@@ -1612,8 +1620,8 @@ class Abgleich(TempData):
         gruppen = livingformdex.EDITIONEN
         export = {"groups": [{"id": g, "versions": [{"code": c} for c in codes]} for g, codes in gruppen.items()],
                   "meta": {"rows": 3}, "rows": [
-                      {"id": "0001-0", "dex": 1, "cells": {g: [weg(codes)] for g, codes in gruppen.items()}},
-                      {"id": "0002-0", "dex": 2, "cells": {"SV": [weg(["SL"], "Raid", dlc="The Teal Mask"),
+                      {"id": "0001-0", "dex": 1, "form": "", "cells": {g: [weg(codes)] for g, codes in gruppen.items()}},
+                      {"id": "0002-0", "dex": 2, "form": "", "cells": {"SV": [weg(["SL"], "Raid", dlc="The Teal Mask"),
                           weg(["VL"], ended=True), weg(["VL"], unverified=True), weg(["VL"], needs_other_game=True),
                           weg(["VL"], note="Nur ein bestimmter Port"), weg(["VL"], until="2099-01-01"),
                           weg(["VL"], dlc="Unbekannter Zusatz"), weg(["VL"], "In-game trade"), weg(["VL"], "Event")],
@@ -3364,6 +3372,20 @@ class MitDatenbank(TempData):
         self.assertNotIn(891, e["sword"]["geschenke"])
         self.assertIn("Hamanasu", offiziell("brilliant-diamond", 243)["umfang"])  # Raikou
         self.assertIn("Hamanasu", offiziell("shining-pearl", 144)["umfang"])      # Arktos
+
+    def test_livingdex_geschichte_und_dlc_belege(self):
+        katalog = abfragen.livingdex_katalog()
+        editionen = {e["id"]: e for e in katalog["editionen"]}
+        def arten(edition, dlc=False):
+            teil = editionen[edition]["dlc"] if dlc else editionen[edition]
+            return {art for weg in teil["belege"] for art in weg["arten"]}
+        self.assertIn(888, arten("sword"))
+        self.assertNotIn(888, arten("shield"))
+        self.assertIn(889, arten("shield"))
+        self.assertFalse({649, 808, 809} & arten("legends-za"))
+        self.assertTrue({649, 808, 809} <= arten("legends-za", True))
+        self.assertIn(490, arten("legends-arceus"))
+        self.assertNotIn(491, arten("legends-arceus"))
 
     def test_livingdex_monetigo_bleibt_an_vorstufe_gebunden(self):
         katalog = abfragen.livingdex_katalog()

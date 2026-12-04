@@ -156,7 +156,7 @@ def _livingdex_lesen(con):
             zusatz = {"id": dlc_id, "name": titel, "dex": sorted(dlc_dex) or None,
                       "luecke": any(not nach_dex.get(k) for k in dexe), "fang": sorted(dlc_fang & ziel),
                       "nester": sorted(dlc_nester & ziel), "geschenke": sorted(dlc_geschenke & ziel),
-                      "belege": zusatzbelege.get((edition, True), []),
+                      "belege": belege.get((edition, True), []) + zusatzbelege.get((edition, True), []),
                       "zuchtwege": zuchtwege.get((edition, True), []),
                       "levelwege": [weg for weg in level if weg["art"] in dlc_dex and weg["art"] not in basisdex]}
         grafik = editionscover.KATALOG.get(edition, {})
@@ -164,7 +164,7 @@ def _livingdex_lesen(con):
                           "name": name + spiele.PLANER_EDITIONSZUSATZ.get(spiel, ""), "dlc": zusatz,
                           "dex": sorted(basisdex) or None, "dex_luecke": spiel_id in regional_luecken,
                           "fang": sorted(fang.get(edition, set()) & ziel), "fang_pkhex": sorted(pkhex.get(edition, ())),
-                          "belege": belege.get(edition, []) + zusatzbelege.get((edition, False), []),
+                          "belege": belege.get((edition, False), []) + zusatzbelege.get((edition, False), []),
                           "levelwege": [weg for weg in level if weg["art"] in leveldex],
                           "zuchtwege": zuchtwege.get((edition, False), []),
                           "geschenke": sorted(geschenke.get(edition, {}).get("geschenke", set()) & ziel),
@@ -180,7 +180,9 @@ def _livingdex_lesen(con):
             sperren.setdefault(spiel, {}).setdefault(stufe, []).append(form)
     with LIVINGDEX_BELEGE.with_name("livingdex_regeln.json").open(encoding="utf-8") as datei:
         regeln = json.load(datei)
-    return {"regeln": regeln, "editionen": editionen, "arten": arten, "formen": formen, "sperren": sperren, "home": dict(spiele.HOME_PLAETZE), "unbekannt": list(LIVINGDEX_UNGEKLAERT),
+    platzbedarf = livingformdex.platzbedarf(dict(con.execute("SELECT id, gender_rate FROM pokemon_species")),
+                                           export.get("varianten", {}))
+    return {"platzbedarf": platzbedarf, "regeln": regeln, "editionen": editionen, "arten": arten, "formen": formen, "sperren": sperren, "home": dict(spiele.HOME_PLAETZE), "unbekannt": list(LIVINGDEX_UNGEKLAERT),
             "quelle": "PokéAPI und PKHeX · lokaler Import",
             "exportstand": export.get("stand", ""), "exporthash": export.get("hash", "")}
 
@@ -276,14 +278,14 @@ def _livingdex_belege(con, tabellen, ziel):
                      "arten": ids, "weg": quelle.get("weg", "Beleg im Spiel")}
             if vorstufe is not None:
                 beleg["von"] = vorstufe
-            belege.setdefault(edition, []).append(beleg)
+            belege.setdefault((edition, quelle.get("dlc", False)), []).append(beleg)
     if "crypto" in tabellen:
         crypto = {}
         for edition, art in con.execute("SELECT DISTINCT c.spiel, p.species_id FROM crypto c JOIN pokemon p ON p.id = c.form"):
             if art in ziel:
                 crypto.setdefault(edition, []).append(art)
         for edition, ids in crypto.items():
-            belege.setdefault(edition, []).append({"weg": "Crypto-Pokémon", "titel": "PKHeX",
+            belege.setdefault((edition, False), []).append({"weg": "Crypto-Pokémon", "titel": "PKHeX",
                 "url": "https://github.com/kwsch/PKHeX/tree/master/PKHeX.Core/Legality/Encounters/Data/Gen3",
                 "umfang": "Crypto-Begegnungen dieser Edition", "arten": sorted(ids)})
     return belege

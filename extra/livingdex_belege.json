@@ -197,5 +197,657 @@
       "brilliant-diamond": ["scyther"],
       "shining-pearl": ["bagon", "shelgon", "pinsir", "lotad", "lombre"]
     }
+  },
+  {
+    "titel": "Mewtu in der Azuria-Höhle",
+    "url": "https://github.com/kwsch/PKHeX/blob/master/PKHeX.Core/Legality/Encounters/Data/Gen1/Encounters1.cs",
+    "umfang": "Kanto nach der Liga",
+    "weg": "Feste Begegnung",
+    "editionen": {
+      "red": ["mewtwo"],
+      "blue": ["mewtwo"],
+      "yellow": ["mewtwo"],
+      "red-japan": ["mewtwo"],
+      "green-japan": ["mewtwo"],
+      "blue-japan": ["mewtwo"]
+    }
+  },
+  {
+    "titel": "Mewtu in der Azuria-Höhle",
+    "url": "https://github.com/kwsch/PKHeX/blob/master/PKHeX.Core/Legality/Encounters/Data/Gen7/Encounters7GG.cs",
+    "umfang": "Kanto nach der Liga",
+    "weg": "Feste Begegnung",
+    "editionen": {
+      "lets-go-pikachu": ["mewtwo"],
+      "lets-go-eevee": ["mewtwo"]
+    }
+  },
+  {
+    "titel": "Legendäre Pokémon in Hoenn",
+    "url": "https://github.com/kwsch/PKHeX/blob/master/PKHeX.Core/Legality/Encounters/Data/Gen6/Encounters6AO.cs",
+    "umfang": "Haupthandlung, Ruinen und Delta-Episode",
+    "weg": "Feste Begegnung",
+    "editionen": {
+      "omega-ruby": ["groudon", "rayquaza", "deoxys", "regirock", "regice", "registeel"],
+      "alpha-sapphire": ["kyogre", "rayquaza", "deoxys", "regirock", "regice", "registeel"]
+    }
+  },
+  {
+    "titel": "Die Seen und die legendären Pokémon in Sinnoh",
+    "url": "https://github.com/kwsch/PKHeX/blob/master/PKHeX.Core/Legality/Encounters/Data/Gen4/Encounters4DPPt.cs",
+    "umfang": "Basisspiel einschließlich Gebieten nach der Liga",
+    "weg": "Feste Begegnung oder Wanderpokémon",
+    "editionen": {
+      "diamond": ["uxie", "mesprit", "azelf", "heatran", "giratina", "cresselia"],
+      "pearl": ["uxie", "mesprit", "azelf", "heatran", "giratina", "cresselia"],
+      "platinum": ["uxie", "mesprit", "azelf", "heatran", "giratina", "cresselia"]
+    }
+  },
+  {
+    "titel": "Legendäre Pokémon in Einall",
+    "url": "https://github.com/kwsch/PKHeX/blob/master/PKHeX.Core/Legality/Encounters/Data/Gen5/Encounters5BW.cs",
+    "umfang": "Basisspiel und Gebiete nach der Liga",
+    "weg": "Feste Begegnung oder Wanderpokémon",
+    "editionen": {
+      "black": ["cobalion", "terrakion", "virizion", "tornadus", "reshiram", "kyurem"],
+      "white": ["cobalion", "terrakion", "virizion", "thundurus", "zekrom", "kyurem"]
+    }
+  },
+  {
+    "titel": "Legendäre Pokémon in Kalos",
+    "url": "https://github.com/kwsch/PKHeX/blob/master/PKHeX.Core/Legality/Encounters/Data/Gen6/Encounters6XY.cs",
+    "umfang": "Basisspiel einschließlich Geheimversteck und Höhlen",
+    "weg": "Feste Begegnung",
+    "editionen": {
+      "x": ["xerneas", "zygarde", "mewtwo"],
+      "y": ["yveltal", "zygarde", "mewtwo"]
+    }
+  },
+  {
+    "titel": "Legendäre Pokémon in Alola",
+    "url": "https://github.com/kwsch/PKHeX/blob/master/PKHeX.Core/Legality/Encounters/Data/Gen7/Encounters7SM.cs",
+    "umfang": "Basisspiel und Geschichte nach der Liga",
+    "weg": "Spielgeschenk oder feste Begegnung",
+    "editionen": {
+      "sun": ["cosmog", "necrozma", "tapu-koko", "tapu-lele", "tapu-bulu", "tapu-fini", "solgaleo"],
+      "moon": ["cosmog", "necrozma", "tapu-koko", "tapu-lele", "tapu-bulu", "tapu-fini", "lunala"]
+    }
+  },
+  {
+    "titel": "Legendäre Pokémon in Hisui",
+    "url": "https://github.com/kwsch/PKHeX/blob/master/PKHeX.Core/Legality/Encounters/Data/Gen8/Encounters8a.cs",
+    "umfang": "Handlung, Platten und Pokédex-Auftrag",
+    "weg": "Feste Begegnung oder Abschluss des Auftrags",
+    "editionen": {
+      "legends-arceus": ["uxie", "mesprit", "azelf", "heatran", "regigigas", "giratina", "cresselia", "dialga", "palkia", "arceus"]
+    }
+  },
+  {
+    "titel": "Das Seelegenden-Rätsel in Hisui",
+    "url": "https://github.com/kwsch/PKHeX/blob/master/PKHeX.Core/Legality/Encounters/Data/Gen8/Encounters8a.cs",
+    "umfang": "Nebenmission 66",
+    "weg": "Mit Bamelin, Mantirps und Myriador durch das Meerestor, dann die Küstenhöhle aufsuchen",
+    "editionen": {
+      "legends-arceus": ["phione", "manaphy"]
+    }
+  },
+  {
+    "titel": "Die Inkarnationen der Natur",
+    "url": "https://github.com/kwsch/PKHeX/blob/master/PKHeX.Core/Legality/Encounters/Data/Gen8/Encounters8a.cs",
+    "umfang": "Nebenmission 94 in Hisui",
+    "weg": "Begegnungen im Auftrag von Cogita, Cupidos nach Erforschung der ersten drei",
+    "editionen": {
+      "legends-arceus": ["tornadus", "thundurus", "landorus", "enamorus"]
+    }
+  },
+  {
+    "titel": "Legendäre Pokémon in Galar",
+    "url": "https://github.com/kwsch/PKHeX/blob/master/PKHeX.Core/Legality/Encounters/Data/Gen8/Encounters8.cs",
+    "umfang": "Haupthandlung und Nachspiel",
+    "weg": "Feste Begegnung",
+    "editionen": {
+      "sword": ["zacian", "eternatus"],
+      "shield": ["zamazenta", "eternatus"]
+    }
+  },
+  {
+    "titel": "Die Türme der Rüstungsinsel",
+    "url": "https://www.pokemon.com/us/features/remember-the-region-galar-spotlight",
+    "umfang": "Rüstungsinsel",
+    "weg": "Dakuma im Master-Dojo erhalten",
+    "dlc": true,
+    "editionen": {
+      "sword": ["kubfu"],
+      "shield": ["kubfu"]
+    }
+  },
+  {
+    "titel": "Die Türme der Rüstungsinsel",
+    "url": "https://www.pokemon.com/us/features/remember-the-region-galar-spotlight",
+    "umfang": "Rüstungsinsel",
+    "weg": "Einen der beiden Türme mit Dakuma meistern",
+    "dlc": true,
+    "von": "kubfu",
+    "editionen": {
+      "sword": ["urshifu"],
+      "shield": ["urshifu"]
+    }
+  },
+  {
+    "titel": "Die Ruinen und die Legende vom König",
+    "url": "https://github.com/kwsch/PKHeX/blob/master/PKHeX.Core/Legality/Encounters/Data/Gen8/Encounters8.cs",
+    "umfang": "Schneelande der Krone, alternative Entscheidungen über mehrere Durchläufe",
+    "weg": "Ruinen öffnen oder Coronospa mit seinem Ross fangen und trennen",
+    "dlc": true,
+    "editionen": {
+      "sword": ["regirock", "regice", "registeel", "regieleki", "regidrago", "calyrex", "glastrier", "spectrier"],
+      "shield": ["regirock", "regice", "registeel", "regieleki", "regidrago", "calyrex", "glastrier", "spectrier"]
+    }
+  },
+  {
+    "titel": "Die Ritter der Redlichkeit",
+    "url": "https://github.com/kwsch/PKHeX/blob/master/PKHeX.Core/Legality/Encounters/Data/Gen8/Encounters8.cs",
+    "umfang": "Schneelande der Krone",
+    "weg": "Spuren sammeln, die drei Ritter fangen und mit ihnen am Ballsee Curry kochen",
+    "dlc": true,
+    "editionen": {
+      "sword": ["cobalion", "terrakion", "virizion", "keldeo"],
+      "shield": ["cobalion", "terrakion", "virizion", "keldeo"]
+    }
+  },
+  {
+    "titel": "Die Geschichte von Kitakami",
+    "url": "https://github.com/kwsch/PKHeX/blob/master/PKHeX.Core/Legality/Encounters/Data/Gen9/Encounters9.cs",
+    "umfang": "Die Türkisgrüne Maske",
+    "weg": "Ogerpon im Verlauf der Handlung fangen, die drei Gefährten anschließend an ihren Fundorten",
+    "dlc": true,
+    "editionen": {
+      "scarlet": ["ogerpon", "okidogi", "munkidori", "fezandipiti"],
+      "violet": ["ogerpon", "okidogi", "munkidori", "fezandipiti"]
+    }
+  },
+  {
+    "titel": "Der Schatz von Zone Null",
+    "url": "https://github.com/kwsch/PKHeX/blob/master/PKHeX.Core/Legality/Encounters/Data/Gen9/Encounters9.cs",
+    "umfang": "Die Indigoblaue Scheibe",
+    "weg": "Fang am Ende der Handlung in Zone Null",
+    "dlc": true,
+    "editionen": {
+      "scarlet": ["terapagos"],
+      "violet": ["terapagos"]
+    }
+  },
+  {
+    "titel": "Meloetta im Küsten-Areal",
+    "url": "https://github.com/kwsch/PKHeX/blob/master/PKHeX.Core/Legality/Encounters/Data/Gen9/Encounters9.cs",
+    "umfang": "Die Indigoblaue Scheibe",
+    "weg": "Versteckte Begegnung im Küsten-Areal der Tera-Kuppel",
+    "dlc": true,
+    "editionen": {
+      "scarlet": ["meloetta"],
+      "violet": ["meloetta"]
+    }
+  },
+  {
+    "titel": "Nebenmissionen der Mega-Dimension",
+    "url": "https://www.bisafans.de/spiele/editionen/z-a/mega-dimension/nebenmissionen-dlc.php",
+    "umfang": "Mega-Dimension",
+    "weg": "Nebenmission 191 in Illumina abschließen",
+    "dlc": true,
+    "editionen": {
+      "legends-za": ["genesect"]
+    }
+  },
+  {
+    "titel": "Nebenmissionen der Mega-Dimension",
+    "url": "https://www.bisafans.de/spiele/editionen/z-a/mega-dimension/nebenmissionen-dlc.php",
+    "umfang": "Mega-Dimension",
+    "weg": "Nebenmission 192 in Illumina abschließen",
+    "dlc": true,
+    "editionen": {
+      "legends-za": ["marshadow"]
+    }
+  },
+  {
+    "titel": "Nebenmissionen der Mega-Dimension",
+    "url": "https://www.bisafans.de/spiele/editionen/z-a/mega-dimension/nebenmissionen-dlc.php",
+    "umfang": "Mega-Dimension",
+    "weg": "Nebenmission 193 in Illumina abschließen",
+    "dlc": true,
+    "editionen": {
+      "legends-za": ["meltan", "melmetal"]
+    }
+  },
+  {
+    "titel": "Nebenmissionen der Mega-Dimension",
+    "url": "https://www.bisafans.de/spiele/editionen/z-a/mega-dimension/nebenmissionen-dlc.php",
+    "umfang": "Mega-Dimension",
+    "weg": "Nebenmission 194 in Illumina abschließen",
+    "dlc": true,
+    "editionen": {
+      "legends-za": ["volcanion"]
+    }
+  },
+  {
+    "titel": "Nebenmissionen der Mega-Dimension",
+    "url": "https://www.bisafans.de/spiele/editionen/z-a/mega-dimension/nebenmissionen-dlc.php",
+    "umfang": "Mega-Dimension",
+    "weg": "Nebenmission 195 in Illumina abschließen",
+    "dlc": true,
+    "editionen": {
+      "legends-za": ["magearna"]
+    }
+  },
+  {
+    "titel": "Nebenmissionen der Mega-Dimension",
+    "url": "https://www.bisafans.de/spiele/editionen/z-a/mega-dimension/nebenmissionen-dlc.php",
+    "umfang": "Mega-Dimension",
+    "weg": "Nebenmission 196 in Illumina abschließen",
+    "dlc": true,
+    "editionen": {
+      "legends-za": ["hoopa"]
+    }
+  },
+  {
+    "titel": "Fossilienlabor auf der Zinnoberinsel",
+    "url": "https://github.com/pret/pokered/blob/master/scripts/CinnabarLabFossilRoom.asm",
+    "umfang": "Helix- und Domfossil alternativ im Mondberg, Altbernstein aus Marmoria City",
+    "weg": "Fossil im Labor wiederbeleben",
+    "editionen": {
+      "red": ["omanyte", "kabuto", "aerodactyl"],
+      "blue": ["omanyte", "kabuto", "aerodactyl"],
+      "yellow": ["omanyte", "kabuto", "aerodactyl"],
+      "red-japan": ["omanyte", "kabuto", "aerodactyl"],
+      "green-japan": ["omanyte", "kabuto", "aerodactyl"],
+      "blue-japan": ["omanyte", "kabuto", "aerodactyl"]
+    }
+  },
+  {
+    "titel": "Fossilien im Museum von Septerna City",
+    "url": "https://github.com/kwsch/PKHeX/blob/master/PKHeX.Core/Legality/Encounters/Data/Gen5/Encounters5BW.cs",
+    "umfang": "Schwarz und Weiß, Fossilwahl im Alten Palast",
+    "weg": "Schild- oder Federfossil wiederbeleben",
+    "editionen": {
+      "black": ["tirtouga", "archen"],
+      "white": ["tirtouga", "archen"]
+    }
+  },
+  {
+    "titel": "Fossilien im Küstenlabor",
+    "url": "https://github.com/kwsch/PKHeX/blob/master/PKHeX.Core/Legality/Encounters/Data/Gen6/Encounters6XY.cs",
+    "umfang": "Kiefer- oder Flossenfossil aus der Leuchthöhle",
+    "weg": "Fossil im Labor von Petrophia wiederbeleben",
+    "editionen": {
+      "x": ["tyrunt", "amaura"],
+      "y": ["tyrunt", "amaura"]
+    }
+  },
+  {
+    "titel": "Wurzel- und Klauenfossil in Hoenn",
+    "url": "https://github.com/kwsch/PKHeX/blob/master/PKHeX.Core/Legality/Encounters/Data/Gen6/Encounters6AO.cs",
+    "umfang": "Wüstenfossil auf Route 111, eine Wahl je Durchlauf",
+    "weg": "Im Devon-Gebäude wiederbeleben",
+    "editionen": {
+      "omega-ruby": ["lileep", "anorith"],
+      "alpha-sapphire": ["lileep", "anorith"]
+    }
+  },
+  {
+    "titel": "Sonne und Mond nach der Liga",
+    "url": "https://github.com/kwsch/PKHeX/blob/master/PKHeX.Core/Legality/Encounters/Data/Gen7/Encounters7SM.cs",
+    "umfang": "Nach der Liga im Æther-Paradies",
+    "weg": "Typ:Null als Geschenk annehmen",
+    "editionen": {
+      "sun": ["type-null"],
+      "moon": ["type-null"]
+    }
+  },
+  {
+    "titel": "Amigento in Alola",
+    "url": "https://github.com/PokeAPI/pokeapi/blob/master/data/v2/csv/pokemon_evolution.csv",
+    "umfang": "Basisspiel",
+    "weg": "Typ:Null bei hoher Freundschaft einen Level aufsteigen lassen",
+    "von": "type-null",
+    "editionen": {
+      "sun": ["silvally"],
+      "moon": ["silvally"]
+    }
+  },
+  {
+    "titel": "Geschenk des Ultraforschungsteams",
+    "url": "https://github.com/kwsch/PKHeX/blob/master/PKHeX.Core/Legality/Encounters/Data/Gen7/Encounters7USUM.cs",
+    "umfang": "Ultrametropolis nach dem Kampf gegen Ultra-Necrozma",
+    "weg": "Venicro als Geschenk annehmen",
+    "editionen": {
+      "ultra-sun": ["poipole"],
+      "ultra-moon": ["poipole"]
+    }
+  },
+  {
+    "titel": "Agoyon in Alola",
+    "url": "https://github.com/PokeAPI/pokeapi/blob/master/data/v2/csv/pokemon_evolution.csv",
+    "umfang": "UltraSonne und UltraMond",
+    "weg": "Levelaufstieg mit erlerntem Drachenpuls, bei Bedarf beim Attacken-Erinnerer",
+    "von": "poipole",
+    "editionen": {
+      "ultra-sun": ["naganadel"],
+      "ultra-moon": ["naganadel"]
+    }
+  },
+  {
+    "titel": "Sarzenia in Kanto",
+    "url": "https://github.com/pret/pokered/blob/master/data/pokemon/evos_moves.asm",
+    "umfang": "Blattstein im Kaufhaus von Prismania City",
+    "weg": "Blattstein auf Ultrigaria anwenden",
+    "von": "weepinbell",
+    "editionen": {
+      "red": ["victreebel"],
+      "blue": ["victreebel"],
+      "yellow": ["victreebel"],
+      "red-japan": ["victreebel"],
+      "green-japan": ["victreebel"],
+      "blue-japan": ["victreebel"]
+    }
+  },
+  {
+    "titel": "Blubella in Johto",
+    "url": "https://github.com/PokeAPI/pokeapi/blob/master/data/v2/csv/pokemon_evolution.csv",
+    "umfang": "Sonnenstein als erster Preis im Käferturnier",
+    "weg": "Sonnenstein auf Duflor anwenden",
+    "von": "gloom",
+    "editionen": {
+      "gold": ["bellossom"],
+      "silver": ["bellossom"],
+      "crystal": ["bellossom"]
+    }
+  },
+  {
+    "titel": "Kappalores in Hoenn",
+    "url": "https://github.com/pret/pokeemerald/blob/master/src/data/pokemon/evolution.h",
+    "umfang": "Wasserstein im Schiffswrack",
+    "weg": "Wasserstein auf Lombrero anwenden",
+    "von": "lombre",
+    "editionen": {
+      "sapphire": ["ludicolo"],
+      "emerald": ["ludicolo"]
+    }
+  },
+  {
+    "titel": "Ninjatom in Hoenn",
+    "url": "https://github.com/pret/pokeemerald/blob/master/src/data/pokemon/evolution.h",
+    "umfang": "Im Team einen Platz frei halten",
+    "weg": "Nincada ab Level 20 mit einem freien Platz im Team entwickeln",
+    "von": "nincada",
+    "editionen": {
+      "ruby": ["shedinja"],
+      "sapphire": ["shedinja"],
+      "emerald": ["shedinja"]
+    }
+  },
+  {
+    "titel": "Die drei Elementarsteine in Einall",
+    "url": "https://github.com/PokeAPI/pokeapi/blob/master/data/v2/csv/pokemon_evolution.csv",
+    "umfang": "Stratos City, am Pier den passenden Stein wählen",
+    "weg": "Blattstein auf die Vorstufe anwenden",
+    "von": "pansage",
+    "editionen": {
+      "black": ["simisage"],
+      "white": ["simisage"]
+    }
+  },
+  {
+    "titel": "Die drei Elementarsteine in Einall",
+    "url": "https://github.com/PokeAPI/pokeapi/blob/master/data/v2/csv/pokemon_evolution.csv",
+    "umfang": "Stratos City, am Pier den passenden Stein wählen",
+    "weg": "Feuerstein auf die Vorstufe anwenden",
+    "von": "pansear",
+    "editionen": {
+      "black": ["simisear"],
+      "white": ["simisear"]
+    }
+  },
+  {
+    "titel": "Die drei Elementarsteine in Einall",
+    "url": "https://github.com/PokeAPI/pokeapi/blob/master/data/v2/csv/pokemon_evolution.csv",
+    "umfang": "Stratos City, am Pier den passenden Stein wählen",
+    "weg": "Wasserstein auf die Vorstufe anwenden",
+    "von": "panpour",
+    "editionen": {
+      "black": ["simipour"],
+      "white": ["simipour"]
+    }
+  },
+  {
+    "titel": "Die Indigoblaue Scheibe",
+    "url": "https://github.com/PokeAPI/pokeapi/blob/master/data/v2/csv/pokemon_evolution.csv",
+    "umfang": "Liga-AG der Blaubeer-Akademie",
+    "weg": "Metalllegierung auf Duraludon anwenden",
+    "dlc": true,
+    "von": "duraludon",
+    "editionen": {
+      "scarlet": ["archaludon"],
+      "violet": ["archaludon"]
+    }
+  },
+  {
+    "titel": "Die Indigoblaue Scheibe",
+    "url": "https://github.com/PokeAPI/pokeapi/blob/master/data/v2/csv/pokemon_evolution.csv",
+    "umfang": "TM226 nach dem Kampf gegen Drayton",
+    "weg": "Sirapfel mit erlerntem Drachenschrei einen Level aufsteigen lassen",
+    "dlc": true,
+    "von": "dipplin",
+    "editionen": {
+      "scarlet": ["hydrapple"],
+      "violet": ["hydrapple"]
+    }
+  },
+  {
+    "titel": "Die Legendären Pokémon in Johto",
+    "url": "https://github.com/kwsch/PKHeX/blob/master/PKHeX.Core/Legality/Encounters/Data/Gen2/Encounters2.cs",
+    "umfang": "Turmruine, Strudelinseln und Zinnturm",
+    "weg": "Begegnungen in der Edition nach den jeweiligen Story- und Turmaufgaben",
+    "editionen": {
+      "gold": ["raikou", "entei", "suicune", "lugia", "ho-oh"],
+      "silver": ["raikou", "entei", "suicune", "lugia", "ho-oh"],
+      "crystal": ["raikou", "entei", "suicune", "lugia", "ho-oh"]
+    }
+  },
+  {
+    "titel": "Karatemeister auf dem Kesselberg",
+    "url": "https://github.com/kwsch/PKHeX/blob/master/PKHeX.Core/Legality/Encounters/Data/Gen2/Encounters2.cs",
+    "umfang": "Im Kesselberg den Karatemeister besiegen und einen Teamplatz freihalten",
+    "weg": "Rabauz als Geschenk erhalten",
+    "editionen": {
+      "gold": ["tyrogue"],
+      "silver": ["tyrogue"],
+      "crystal": ["tyrogue"]
+    }
+  },
+  {
+    "titel": "Kapoera in Johto",
+    "url": "https://github.com/pret/pokecrystal/blob/master/data/pokemon/evos_attacks.asm",
+    "umfang": "Rabauz aus dem Kesselberg",
+    "weg": "Ab Level 20 bei gleichem Angriff und Verteidigung entwickeln",
+    "von": "tyrogue",
+    "editionen": {
+      "gold": ["hitmontop"],
+      "silver": ["hitmontop"],
+      "crystal": ["hitmontop"]
+    }
+  },
+  {
+    "titel": "Die Dimensionsmissionen in Illumina",
+    "url": "https://github.com/kwsch/PKHeX/blob/master/PKHeX.Core/Legality/Encounters/Data/Gen9/Encounters9a.cs",
+    "umfang": "Mega-Dimension, Hauptgeschichte und anschließende Dimensionsmissionen",
+    "weg": "Feste Fänge in den Dimensionsgebieten",
+    "dlc": true,
+    "editionen": {
+      "legends-za": ["darkrai", "kyogre", "groudon", "rayquaza"]
+    }
+  },
+  {
+    "titel": "Entwicklungen in Einall",
+    "url": "https://github.com/PokeAPI/pokeapi/blob/master/data/v2/csv/pokemon_evolution.csv",
+    "umfang": "Basisspiel",
+    "weg": "Bei hoher Freundschaft einen Level aufsteigen",
+    "von": "woobat",
+    "editionen": {
+      "black": ["swoobat"],
+      "white": ["swoobat"]
+    }
+  },
+  {
+    "titel": "Entwicklungen in Einall",
+    "url": "https://github.com/PokeAPI/pokeapi/blob/master/data/v2/csv/pokemon_evolution.csv",
+    "umfang": "Basisspiel",
+    "weg": "Donnerstein aus der Elektrolithhöhle einsetzen",
+    "von": "eelektrik",
+    "editionen": {
+      "black": ["eelektross"],
+      "white": ["eelektross"]
+    }
+  },
+  {
+    "titel": "Entwicklungen in Einall",
+    "url": "https://github.com/PokeAPI/pokeapi/blob/master/data/v2/csv/pokemon_evolution.csv",
+    "umfang": "Basisspiel",
+    "weg": "Finsterstein aus der Panaero-Höhle einsetzen",
+    "von": "lampent",
+    "editionen": {
+      "black": ["chandelure"],
+      "white": ["chandelure"]
+    }
+  },
+  {
+    "titel": "Entwicklungen in Kalos",
+    "url": "https://github.com/PokeAPI/pokeapi/blob/master/data/v2/csv/pokemon_evolution.csv",
+    "umfang": "Basisspiel",
+    "weg": "Ab Level 12 entwickeln",
+    "von": "spewpa",
+    "editionen": {
+      "x": ["vivillon"],
+      "y": ["vivillon"]
+    }
+  },
+  {
+    "titel": "Entwicklungen in Kalos",
+    "url": "https://github.com/PokeAPI/pokeapi/blob/master/data/v2/csv/pokemon_evolution.csv",
+    "umfang": "Basisspiel",
+    "weg": "Ab Level 25 entwickeln",
+    "von": "espurr",
+    "editionen": {
+      "x": ["meowstic"],
+      "y": ["meowstic"]
+    }
+  },
+  {
+    "titel": "Entwicklungen in Kalos",
+    "url": "https://github.com/PokeAPI/pokeapi/blob/master/data/v2/csv/pokemon_evolution.csv",
+    "umfang": "Basisspiel",
+    "weg": "Finsterstein aus der Omega-Höhle einsetzen",
+    "von": "doublade",
+    "editionen": {
+      "x": ["aegislash"],
+      "y": ["aegislash"]
+    }
+  },
+  {
+    "titel": "Entwicklungen in Kalos",
+    "url": "https://github.com/PokeAPI/pokeapi/blob/master/data/v2/csv/pokemon_evolution.csv",
+    "umfang": "Basisspiel",
+    "weg": "Sonnenstein von der Route 13 einsetzen",
+    "von": "helioptile",
+    "editionen": {
+      "x": ["heliolisk"],
+      "y": ["heliolisk"]
+    }
+  },
+  {
+    "titel": "Entwicklungen in Kalos",
+    "url": "https://github.com/PokeAPI/pokeapi/blob/master/data/v2/csv/pokemon_evolution.csv",
+    "umfang": "Basisspiel",
+    "weg": "Leuchtstein von der Route 12 einsetzen",
+    "von": "floette",
+    "editionen": {
+      "x": ["florges"],
+      "y": ["florges"]
+    }
+  },
+  {
+    "titel": "Entwicklungen in Kalos",
+    "url": "https://github.com/PokeAPI/pokeapi/blob/master/data/v2/csv/pokemon_evolution.csv",
+    "umfang": "Basisspiel",
+    "weg": "Ab Level 30 beim Levelaufstieg den Nintendo 3DS umdrehen",
+    "von": "inkay",
+    "editionen": {
+      "x": ["malamar"],
+      "y": ["malamar"]
+    }
+  },
+  {
+    "titel": "Entwicklungen in Kalos",
+    "url": "https://github.com/PokeAPI/pokeapi/blob/master/data/v2/csv/pokemon_evolution.csv",
+    "umfang": "Basisspiel",
+    "weg": "Ab Level 39 am Tag entwickeln",
+    "von": "tyrunt",
+    "editionen": {
+      "x": ["tyrantrum"],
+      "y": ["tyrantrum"]
+    }
+  },
+  {
+    "titel": "Entwicklungen in Kalos",
+    "url": "https://github.com/PokeAPI/pokeapi/blob/master/data/v2/csv/pokemon_evolution.csv",
+    "umfang": "Basisspiel",
+    "weg": "Ab Level 39 in der Nacht entwickeln",
+    "von": "amaura",
+    "editionen": {
+      "x": ["aurorus"],
+      "y": ["aurorus"]
+    }
+  },
+  {
+    "titel": "Entwicklungen in Alola",
+    "url": "https://github.com/PokeAPI/pokeapi/blob/master/data/v2/csv/pokemon_evolution.csv",
+    "umfang": "Basisspiel",
+    "weg": "Auf dem Mount Lanakila einen Level aufsteigen",
+    "von": "crabrawler",
+    "editionen": {
+      "sun": ["crabominable"],
+      "moon": ["crabominable"]
+    }
+  },
+  {
+    "titel": "Entwicklungen in Alola",
+    "url": "https://github.com/PokeAPI/pokeapi/blob/master/data/v2/csv/pokemon_evolution.csv",
+    "umfang": "Basisspiel",
+    "weg": "Ab Level 34 am Tag entwickeln",
+    "von": "fomantis",
+    "editionen": {
+      "sun": ["lurantis"],
+      "moon": ["lurantis"]
+    }
+  },
+  {
+    "titel": "Entwicklungen in Alola",
+    "url": "https://github.com/PokeAPI/pokeapi/blob/master/data/v2/csv/pokemon_evolution.csv",
+    "umfang": "Basisspiel",
+    "weg": "Mit erlerntem Stampfer einen Level aufsteigen",
+    "von": "steenee",
+    "editionen": {
+      "sun": ["tsareena"],
+      "moon": ["tsareena"]
+    }
+  },
+  {
+    "titel": "Entwicklungen in Kalos",
+    "url": "https://github.com/PokeAPI/pokeapi/blob/master/data/v2/csv/pokemon_evolution.csv",
+    "umfang": "Basisspiel, reguläre Blütenfarben",
+    "weg": "Ab Level 19 entwickeln",
+    "von": "flabebe",
+    "editionen": {
+      "x": ["floette"],
+      "y": ["floette"]
+    }
   }
 ]

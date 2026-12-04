@@ -113,6 +113,9 @@
         q("#ld-modus").dispatchEvent(new win.Event("change",{bubbles:true}));
         wahl("scarlet");
         prüfe(zählt(basis), "Karmesin enthält falsche Basis-Menge");
+        const haken = q('[data-wahl="scarlet"] .m-team .ic-team');
+        prüfe(haken && haken.querySelector("path") && !q('[data-wahl="scarlet"]').textContent.includes("Im Vergleich"),
+          "Der Editionsstatus verwendet nicht das Team-Symbol");
         wahl("violet");
         prüfe(zählt(basis), "Schwesterversion verdoppelt die Artenmenge");
         schalter.click();
@@ -128,10 +131,8 @@
         wahl("colosseum");
         prüfe(zählt(basis) && q("#ld-zahlen").textContent.includes("ungeklärt"), "Fehlender Dex gilt als Nein");
         wahl("colosseum");
-        const besitz = q('[data-besitz="scarlet"]');
-        besitz.click();
-        prüfe(zählt(basis) && JSON.parse(localStorage.getItem("px.livingDexBesitz")).scarlet === "Besessen",
-          "Besitz wird nicht getrennt von der Auswertung gespeichert");
+        prüfe(!q("[data-besitz]") && JSON.parse(localStorage.getItem("px.livingDexWahl")).includes("scarlet"),
+          "Die Editionsauswahl ist nicht der gespeicherte Bestand");
         const modus = q("#ld-modus");
         const auswertung = (wert) => {
           modus.value = wert;
@@ -157,8 +158,9 @@
         const statusVon = (art) => [...q("tbody").rows].find((r) => r.cells[0].textContent === String(art))?.cells[3];
         const statusText = (art) => (statusVon(art)?.querySelector("summary") || statusVon(art))?.textContent.trim();
         prüfe(statusText(3) === "Belegt · X" && statusText(5) === "Ungeklärt", "Levelweg wird nicht je Edition berechnet");
-        prüfe(q("#ld-schwestern").textContent.includes("Glutli") && q("#ld-schwestern").textContent.includes("Keimling"),
-          "Der Vergleich zeigt keine editionsspezifischen Arten");
+        prüfe(q("#ld-schwestern .ld-bildgruppe") && q("#ld-schwestern").textContent.includes("Überschneidung"),
+          "Der Schwesterversionsvergleich zeigt keine Boxengruppen und Überschneidungen");
+        prüfe(q("#ld-generationen .ld-gesamt").textContent.includes("Insgesamt"), "Gesamtstand fehlt");
         wahl("y");
         prüfe(zählt(erhalt_xy), "Besondere und gemeinsame Begegnungen werden falsch vereinigt");
         wahl("x");
@@ -197,6 +199,25 @@
         const lagerZiel = q("[data-lagerziel]");
         lagerZiel.value = "beide"; lagerZiel.dispatchEvent(new win.Event("change",{bubbles:true}));
         prüfe(q("[data-boxplan]").textContent.includes(`von ${arten * 2}`), "Normal und Shiny teilen sich einen Zielplatz");
+        const exemplarFach = q("[data-exemplare]");
+        exemplarFach.open = true;
+        await warte(40);
+        const ex = exemplarFach.querySelector("form");
+        const formId = q("form[data-route]").elements.form.value;
+        ex.elements.form.value = formId;
+        ex.elements.von.selectedIndex = 0;
+        ex.elements.level.value = 100;
+        ex.elements.von.dispatchEvent(new win.Event("change", {bubbles:true}));
+        const ziel = ex.querySelector('[name="ziel"]');
+        prüfe(!!ziel, "Kein Exemplarziel aus HOME zum Spiel");
+        if (ziel) ziel.checked = true;
+        ex.requestSubmit();
+        prüfe(q("[data-verteilung]").textContent.includes("1 von 1") && q("[data-verteilung]").textContent.includes("Lv. 100"), "Exemplar nicht zugeordnet");
+        const regel = {gruppen:[["a","b"]], wege:[{von:1, art:2, partner:3}]};
+        const solo = new Map([["a",new Map([[1,true],[3,true]])], ["b",new Map()]]);
+        prüfe(!win.livingDexEigentausch(solo, regel).size, "Tauschpartner fehlt in der anderen Edition");
+        solo.get("b").set(3,true);
+        prüfe(win.livingDexEigentausch(solo, regel).has(2), "Belegter Eigentausch fehlt");
         lagerfach.open = false;
         await warte(50);
         prüfe(abrufe === vor, "Auswahl löst Server-Abfragen aus");
@@ -209,11 +230,9 @@
       }
       if (s.livingdex_gespeichert) {
         const q = (sel) => main.querySelector(sel);
-        const besitz = q('[data-besitz="scarlet"]');
         if (q('[data-wahl="scarlet"]').getAttribute("aria-pressed") !== "true" ||
-            besitz.getAttribute("aria-pressed") !== "true" || besitz.textContent.trim() !== "Vorhanden" ||
             doc.querySelector('#nav a.on').getAttribute("href") !== "#home/planer") {
-          melde(`${jetzt}: Auswahl, Besitz oder HOME-Unteransicht gingen verloren`);
+          melde(`${jetzt}: Auswahl oder HOME-Unteransicht gingen verloren`);
         }
       }
       out.schritte.push({spiel: s.spiel, ansicht: s.ansicht, ms: Date.now() - t0, zeichen: text.length, ok: out.probleme.length === vorher});

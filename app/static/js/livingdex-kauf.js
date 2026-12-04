@@ -60,3 +60,18 @@ function livingDexEinkauf(produkte, wenigeSpiele = false) {
   beste = beste.filter((p) => p.dlc || !pakete.has(p.edition));
   return {produkte: beste, spiele: beste.reduce((n, p) => n + p.spiele, 0), anzahl: beste.reduce((n, p) => n + p.kosten, 0), zusaetzlich: rest.size, minimum: !begrenzt};
 }
+
+function livingDexKaufschritte(produkte) {
+  const offen = [...produkte], gesehen = new Set(), schritte = [];
+  const anzahl = new Map();
+  for (const p of produkte) for (const id of p.neu) anzahl.set(id, (anzahl.get(id) || 0) + 1);
+  while (offen.length) {
+    const folge = offen.map((produkt) => ({produkt, neu: produkt.neu.filter((id) => !gesehen.has(id))}));
+    folge.sort((a, b) => b.neu.length - a.neu.length || a.produkt.kosten - b.produkt.kosten);
+    const {produkt, neu} = folge[0];
+    for (const id of neu) gesehen.add(id);
+    schritte.push({produkt, neu, exklusiv: neu.filter((id) => anzahl.get(id) === 1)});
+    offen.splice(offen.indexOf(produkt), 1);
+  }
+  return schritte;
+}

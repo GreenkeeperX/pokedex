@@ -27,7 +27,7 @@ Sinnoh-Begegnungen zusätzlich pro Edition. Für Paldea übernimmt der Abgleich 
 
 `GET /api/livingdex` liefert den Katalog aus einer lesenden SQLite-Sicht. Ohne Spieldaten antwortet die API mit 404.
 Auswahlparameter im Aufruf ergeben 400. Die Oberfläche erkennt Editionsschlüssel anhand des
-Katalogs. Besitz, Auswahl und DLC-Einstellung sind getrennte lokale Browserwerte. Beim Abwählen einer Edition ruht ihre
+Katalogs. Die Editions- und DLC-Auswahl bleibt im Browser. Beim Abwählen einer Edition ruht ihre
 DLC-Einstellung bis zur erneuten Auswahl. Persönliche App-Marken liegen außerhalb dieses Vertrags.
 
 - `editionen`: stabile `id`, Datenbankgruppe `spiel`, Name, Generation, optionale lokale `cover`-Adresse und
@@ -106,15 +106,23 @@ GameTDB. Der Browser liest ausschließlich lokale Bilder. Bereits vorhandene PNG
 [Libretro Thumbnails](https://github.com/libretro-thumbnails) · [GameTDB](https://www.gametdb.com/Switch/Downloads)
 
 Der Standard ist der belegte Solo-Erhalt. Der Regionaldex ist unter „Datengrundlage und Regionaldex“ als
-Nachschlageansicht erreichbar. Besitz von Basisspiel und DLC, Kaufabsicht und aktive Vergleichsauswahl sind
-getrennt. Ein Klick auf einen gesetzten Besitzschalter nimmt die Marke zurück.
+Nachschlageansicht erreichbar. Ein Klick auf ein Cover schaltet die Edition für alle Vergleiche um. Eine gespeicherte Auswahl hat Vorrang. Fehlt sie, übernimmt der Rechner beim ersten Start frühere Besitzmarken.
 
 Der Zusatznutzen ist die Menge der neuen Art-IDs gegenüber dem gesamten gewählten Ausgangspunkt. Ein DLC setzt
 sein Basisspiel voraus. Die Kombination maximiert zuerst die mit den zugelassenen Angeboten belegte Artenmenge.
 Für diese Menge minimiert sie wahlweise die Zahl der neuen Basisspiele (bei Gleichstand die Käufe insgesamt) oder
 die gesamte Zahl der Käufe. Die Suche verzweigt bei einer selten abdeckbaren Restart. Nach Ablauf des Zeitbudgets
 zeigt sie die beste gefundene Kombination an. Die Anzeige nennt das Minimum nur bei abgeschlossener Suche.
-Die Restliste umfasst auch Arten, für die kein verifizierter Solo-Weg bekannt ist.
+Die Kombination zeigt den zusätzlichen Beitrag jedes Kaufs nach Abzug der vorherigen Schritte.
+Die Restliste umfasst auch Arten, für die kein verifizierter Solo-Weg bekannt ist. In der gewählten
+Abdeckung führt der Planer Arten aus später eingeführten Generationen gesondert auf.
+Die Schwesterausgaben teilen ihre belegten Arten in disjunkte Gruppen auf. Eine Art mit drei
+Treffern erscheint genau einmal in der gemeinsamen Gruppe aller drei Ausgaben.
+
+Bei aktiviertem Eigentausch ergänzt die Abdeckung zehn bekannte Tauschentwicklungen ohne getragenes Item sowie Parfinesse und Sabbaione mit den jeweiligen Items aus Relievera City,
+wenn die Vorstufe in einer der ausgewählten kompatiblen Editionen belegt ist. Bei Laukaps und Schnuthelm
+muss der Partner in der Gegenausgabe erhältlich sein. Für die beiden Item-Wege sind Y bzw. X als Ursprung und das Gegenstück als Ziel erforderlich. Die Auswahl unterstellt zwei passende Geräte,
+kompatible Spielausgaben und einen echten Tausch im Spiel. Der Kaufvergleich verwendet weiterhin Solo-Wege.
 
 ### Sammlung, Lager und Besuch
 
@@ -128,12 +136,23 @@ bestimmte Farbe. Der Plan wertet belegte Shiny-Routen und für das einzelne Exem
 kapazitierte bipartite Matching kann bereits zugewiesene Ziele umverteilen. Die Zuweisung gilt unter den eingegebenen
 Platz- und Wegannahmen. Starteralternativen können weitere Durchläufe und externe Zwischenlagerung benötigen.
 
-Das Basislager verwendet die HOME-Plangröße des Spielprofils. Direkte Transferbestätigungen gelten für Form,
+Ein HOME-Lager verwendet die Basis- oder Premium-Plangröße des Spielprofils. Direkte Transferbestätigungen gelten für Form,
 Farbe, Quell- und Zielspielstand. Zwischen zwei Switch-Spielständen muss ein freier HOME-Zwischenplatz außerhalb
 der Reserve vorhanden sein. Zuerst erfolgen Auslagerungen und Durchgänge, zuletzt die dauerhaften HOME-Einlagerungen.
 Belegte Sperren wie Pandir in SDLP oder der Weg aus Z-A in frühere Spiele greifen vor der persönlichen Bestätigung.
-Der Plan verändert keine Sammlungsmarken. Auswahl, Besitz, Lager und bestätigte Wege lassen sich separat als lokale
+Der Plan verändert keine Sammlungsmarken. Auswahl, Lager, einzelne Exemplare und bestätigte Wege lassen sich separat als lokale
 Plandatei sichern und wieder einlesen.
+
+Der Platzrechner zählt Arten aus der lokalen Datenbank. Nach dem nächsten vollständigen Formenkatalog-Abgleich
+ergänzt er die Zahl regionaler Varianten, sichtbarer Geschlechtsformen, beider möglicher Geschlechter (PokéAPI
+`gender_rate`) oder aller Formzeilen der Quelle. Die Pikachu-Kappe „Alola“ zählt nur im breiten Formenkatalog.
+Shiny und ein zweites Exemplar auf Level 100 verdoppeln jeweils das Wunschziel. Der Rechner trifft keine Aussage
+über das legale Mindestlevel oder die Shiny-Erhältlichkeit jeder Variante.
+
+Unter „Eigene Exemplare verteilen“ ist jeder Eintrag ein eigenes Pokémon. Level, Geschlecht, Farbe und Form
+identifizieren es. Der Nutzer bestätigt für genau dieses Pokémon die erreichbaren Ziele in HOME.
+Der Vorschlag verteilt auf die heute freien Zielplätze. Frei werdende Ursprungsplätze werden für diese Runde
+nicht weiterverplant. Was keinen Platz bekommt, bleibt am Ausgangsort.
 
 Für Champions zeigt der Planer die vier für den Besuch aus Z-A ausdrücklich bestätigten Formen und den
 Solo-Beleg auf Artebene separat. Saisonberechtigung, weitere Besucher und individuelle Herkunft benötigen eigene
