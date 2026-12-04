@@ -137,9 +137,17 @@
           modus.value = wert;
           modus.dispatchEvent(new win.Event("change", {bubbles: true}));
         };
+        const events = q("#ld-events");
+        prüfe(events.checked && events.closest(".ld-kauf"), "Eventarchiv fehlt als aktive und umschaltbare Einstellung");
         auswertung("erhalt");
+        events.click();
         wahl("x");
         prüfe(zählt(erhalt_x) && !q("#ld-schwestern").hidden, "Erhalt zählt den Spielgruppen-Dex anstelle der Edition");
+        const kaufBasis = q("#ld-zaehlstand").textContent;
+        events.click();
+        prüfe(!zählt(erhalt_x) && q("#ld-zaehlstand").textContent !== kaufBasis && Number(q("#ld-eventplus").textContent) > 0, "Archiv ändert den Ausgangsbestand des Kaufvergleichs nicht");
+        events.click();
+        prüfe(zählt(erhalt_x), "Abwahl des Archivs stellt den Solo-Bestand nicht wieder her");
         const eltern = {fang: [3], fang_pkhex: [], nester: [], starter: [], geschenke: [], belege: [],
           levelwege: [], zuchtwege: [{von: 3, art: 1}]};
         const entwicklung = {von: 3, arten: [2], weg: "Nach einem Spielauftrag", titel: "Test", umfang: "Basisspiel"};
@@ -160,6 +168,19 @@
         prüfe(q("#ld-schwestern .ld-bildgruppe") && q("#ld-schwestern").textContent.includes("Überschneidung"),
           "Der Schwesterversionsvergleich zeigt keine Boxengruppen und Überschneidungen");
         prüfe(q("#ld-generationen .ld-gesamt").textContent.includes("Insgesamt"), "Gesamtstand fehlt");
+        const lücke = q("#ld-generationen details[data-ld-gen]");
+        q("#ld-generationen").open = true;
+        lücke.open = true;
+        await warte(50);
+        prüfe(lücke.querySelector(".ld-bildgruppe .hp"), "Fehlende Arten der Generation sind nicht im Raster einsehbar");
+        q("#ld-ueber").open = true;
+        await warte(50);
+        prüfe(q("#ld-ueber .ld-ueberbalken i.einzeln"), "Überschneidungsbalken für die Auswahl fehlt");
+        q("#ld-ueberwahl").value = "alle";
+        q("#ld-ueberwahl").dispatchEvent(new win.Event("change", {bubbles:true}));
+        prüfe(q("#ld-ueber .ld-ueberbalken i.mehrfach"), "Alle Editionen zeigen keine Mehrfachbelege");
+        q("#ld-ueber").open = false;
+        q("#ld-generationen").open = false;
         const generationen = [...main.querySelectorAll("#ld-generationen .ld-gen:not(.ld-gesamt)")].map(el => Number(el.firstElementChild.textContent.split(" ").pop()));
         prüfe(generationen.every((gen, i) => i === 0 || generationen[i-1] > gen), "Generationen stehen nicht absteigend");
         const vergleichsnamen = [...main.querySelectorAll("#ld-schwestern .ld-paar")].map(el => el.querySelector("summary").textContent);
@@ -181,6 +202,13 @@
         prüfe(zählt(erhalt_dlc), "Der Erhalt berücksichtigt den falschen DLC-Stand");
         wahl("sword");
         prüfe(zählt(0), "DLC-Begegnungen bleiben nach Abwahl der Basis aktiv");
+        const altbestand = q("#ld-altbestand");
+        altbestand.click();
+        prüfe(zählt(arten) && q("#ld-abdeckung").textContent.includes("3DS-Ausgangsbestand") &&
+          !q("#ld-liste").hidden && q("#ld-spitze").textContent.includes("keine belegte Art"),
+          "3DS-Ausgangsbestand zählt nicht in Abdeckung und Kaufvergleich");
+        altbestand.click();
+        prüfe(zählt(0), "Deaktivierter 3DS-Ausgangsbestand zählt weiter");
         const angebote = [
           {name:"Basis",edition:"a",spiele:1,dlc:false,kosten:1,neu:[1,2]},
           {name:"Paket",edition:"a",spiele:1,dlc:true,kosten:2,neu:[1,2,3]},
@@ -241,7 +269,7 @@
       if (s.livingdex_gespeichert) {
         const q = (sel) => main.querySelector(sel);
         if (q('[data-wahl="scarlet"]').getAttribute("aria-pressed") !== "true" ||
-            doc.querySelector('#nav a.on').getAttribute("href") !== "#home/planer") {
+            doc.querySelector('#nav a.on').getAttribute("href") !== "#home/planer" || q("#ld-events").checked) {
           melde(`${jetzt}: Auswahl oder HOME-Unteransicht gingen verloren`);
         }
       }

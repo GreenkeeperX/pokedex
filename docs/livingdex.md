@@ -30,13 +30,16 @@ Auswahlparameter im Aufruf ergeben 400. Die Oberfläche erkennt Editionsschlüss
 Katalogs. Die Editions- und DLC-Auswahl bleibt im Browser. Beim Abwählen einer Edition wird ihr DLC abgewählt. Persönliche App-Marken liegen außerhalb dieses Vertrags.
 
 „Nach Generation“, die Editionsauswahl und die Schwestergruppen beginnen mit der neuesten Generation.
-Die Kaufempfehlung rechnet mit regulären Solo-Wegen. Die Gesamtansicht kann zusätzlich Spielstand-Boni,
+Käufe ergänzen reguläre Solo-Wege zum Bestand aus gewählten Editionen und aktiven Zusatzwegen. Der
+optionale 3DS-Ausgangsbestand setzt die Nationaldex-Arten 1 bis 807 als vorhanden voraus. Meltan und
+Melmetal kamen erst danach hinzu. Die Annahme gilt für die Artenrechnung und trägt keine persönlichen
+Sammlungsmarken ein. Die Gesamtansicht kann zusätzlich Spielstand-Boni,
 Internet-Aktionen und frühere Eventverteilungen bis einschließlich 3DS berücksichtigen. Spielstand-Boni setzen
 die gewählte Partneredition auf derselben Konsole voraus. Datierte Aktionen gelten ab Beginn bis ausschließlich
 zum angegebenen UTC-Ende. Bei Geheimgeschenken ohne bekannte Frist wird der Empfang vorausgesetzt.
-Das Archiv steht nach einem erfolgreichen Living-Form-Dex-Abgleich mit 0.84.0 zur Verfügung und wird für die Planung standardmäßig eingerechnet.
+Das Eventarchiv wird standardmäßig eingerechnet und lässt sich neben den anderen Zähloptionen bei der Kaufempfehlung umschalten. Bis zum ersten erfolgreichen Archivabgleich gilt der mitgelieferte Stand.
 Es zählt bestätigte beendete Verteilungen mit passender Editionskennung. Regionen und einzelne damalige Teilnahmen
-werden nicht persönlich erfasst. Ein fehlender Eintrag lässt die Verfügbarkeit offen. Das Archiv erfasst Erhaltsbelege und verändert keine Spielstände.
+werden nicht persönlich erfasst. Mew zählt bei den belegten historischen Verteilungen in Rot, Blau, Gelb und den japanischen Originalausgaben. Ein fehlender Eintrag lässt die Verfügbarkeit offen. Das Archiv erfasst Erhaltsbelege. [Japanische Mew-Verteilung](https://www.nintendo.com/de-de/iwata_asks/interview_16288/16288.html) · [Archivierte Mew-Verteilungen](https://bulbapedia.bulbagarden.net/wiki/Mew_(Pok%C3%A9mon)#Event_distributions).
 
 Der Abgleich liest den PokéPortal-Index und die verlinkten englischen Ankündigungen für Windewoge und Eisenblatt.
 Die Veröffentlichungszeit im Index und das Fangfenster auf der jeweiligen Meldungsseite sind getrennt.
@@ -137,13 +140,14 @@ zeigt sie die beste gefundene Kombination an. Die Anzeige nennt das Minimum nur 
 Die Kombination zeigt den zusätzlichen Beitrag jedes Kaufs nach Abzug der vorherigen Schritte.
 Die Restliste umfasst auch Arten, für die kein verifizierter Solo-Weg bekannt ist. In der gewählten
 Abdeckung führt der Planer Arten aus später eingeführten Generationen gesondert auf.
+Die Gesamtüberschneidung zeigt Arten mit genau einem, mehreren oder ohne regulären Solo-Beleg. Die eigene Auswahl berücksichtigt die aktivierten DLCs und die Gesamtansicht alle DLCs. Die Generationenzeilen lassen sich für fehlende Arten aufklappen.
 Die Schwesterausgaben teilen ihre belegten Arten in disjunkte Gruppen auf. Eine Art mit drei
 Treffern erscheint genau einmal in der gemeinsamen Gruppe aller drei Ausgaben.
 
 Bei aktiviertem Eigentausch ergänzt die Abdeckung zehn bekannte Tauschentwicklungen ohne getragenes Item sowie Parfinesse und Sabbaione mit den jeweiligen Items aus Relievera City,
 wenn die Vorstufe in einer der ausgewählten kompatiblen Editionen belegt ist. Bei Laukaps und Schnuthelm
 muss der Partner in der Gegenausgabe erhältlich sein. Für die beiden Item-Wege sind Y bzw. X als Ursprung und das Gegenstück als Ziel erforderlich. Die Auswahl unterstellt zwei passende Geräte,
-kompatible Spielausgaben und einen echten Tausch im Spiel. Der Kaufvergleich verwendet weiterhin Solo-Wege.
+kompatible Spielausgaben und einen echten Tausch im Spiel. Neu vorgeschlagene Käufe bringen reguläre Solo-Wege mit.
 
 ### Sammlung, Lager und Besuch
 

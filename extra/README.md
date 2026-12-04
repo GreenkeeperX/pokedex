@@ -3,3 +3,9 @@
 Jede `*.json`-Datei hier landet beim nächsten Abgleich in der Tabelle `extra` von pokeapi.db (Name der Datei → Inhalt).
 Gedacht für Daten, die keine Quelle liefert oder die ein Mensch geprüft hat. Eine kaputte Datei bricht den Bau ab;
 die bisherige Datenbank bleibt dann.
+
+`livingdex_eventarchiv.json` enthält den mitgelieferten Stand der historischen Erhaltsbelege bis einschließlich
+Nintendo 3DS. Die Art-IDs je Edition stammen aus `app.livingformdex.auswerten`, Feld
+`hinweise[edition]["basis"]["Frühere Eventverteilung"]`. Quelle, Abrufdatum und SHA-256 des verwendeten Exports
+stehen in der Datei. Die Daten stammen aus [Living Form Dex](https://github.com/luff211/living-form-dex),
+GPL-3.0-or-later ([Lizenztext](livingdex_eventarchiv_LIZENZ.txt)). Spielgrafiken und Beschreibungen sind nicht enthalten.

@@ -96,7 +96,7 @@ function livingDexEigentausch(solo, regeln) {
   return extra;
 }
 
-// Zusatzannahmen gelten nur für die gewählten Editionen und verändern den Kaufvergleich nicht.
+// Zusatzwege gelten für die gewählten Editionen als Teil des Ausgangsbestands.
 function livingDexZusatzwege(editionen, wahl, dlc, regeln, mitSonderwegen, mitArchiv, jetzt = Date.now()) {
   const funde = new Map();
   for (const e of editionen) {
@@ -106,7 +106,7 @@ function livingDexZusatzwege(editionen, wahl, dlc, regeln, mitSonderwegen, mitAr
       funde.get(art).push({edition: e, weg, quelle});
     };
     if (mitArchiv) for (const art of e.hinweise?.basis?.["Frühere Eventverteilung"] || []) {
-      eintragen(art, "Historisch belegte Eventverteilung", "");
+      eintragen(art, "Historisch belegte Eventverteilung", "https://luff211.github.io/living-form-dex/");
     }
     if (mitSonderwegen) for (const r of regeln) {
       if (!r.editionen.includes(e.id) || (r.dlc && !dlc.has(e.id))) continue;
@@ -172,7 +172,7 @@ function livingDexSchwestern(editionen, wahl, gruppen) {
     const zeile = (i) => `<i class="ld-punkt" style="--edition:#${esc(es[i].farbe)}"></i>${esc(es[i].name)}`;
     const teile = es.map((e, i) => {
       const einzeln = schnitte.get(1 << i) || [];
-      return `<details class="ld-variant"><summary>${zeile(i)} · ${mengen[i].size} belegt · ${einzeln.length} nur bei ${esc(e.name)} innerhalb der Gruppe</summary>
+      return `<details class="ld-variant"><summary data-tip="Die zweite Zahl zählt Arten, für die unter diesen Schwesterversionen nur diese Ausgabe einen regulären Solo-Weg belegt.">${zeile(i)} · ${mengen[i].size} belegt${einzeln.length ? ` · ${einzeln.length} nur hier` : ""}</summary>
         ${livingDexBildgruppe(einzeln) || '<span class="hint">Jede belegte Art ist auch in einer Schwesteredition belegt.</span>'}</details>`;
     });
     const schnitt = [...schnitte].sort(([a], [b]) => a - b).map(([maske, arten]) => {
@@ -184,6 +184,17 @@ function livingDexSchwestern(editionen, wahl, gruppen) {
     return `<div class="ld-paar">${teile.join("")}<details class="ld-variant"><summary>Überschneidung · ${ids.length} verschiedene Arten</summary>
       <p class="hint">Jede Art steht in genau einer Gruppe.</p>${schnitt.join("")}</details></div>`;
   }).join("");
+}
+
+function livingDexUeberschneidung(arten, mengen) {
+  const proArt = new Map();
+  for (const menge of mengen) for (const art of menge.keys()) proArt.set(art, (proArt.get(art) || 0) + 1);
+  const ohne = [], einzeln = [], mehrfach = [];
+  for (const {art} of arten) {
+    const n = proArt.get(art) || 0;
+    (n === 0 ? ohne : n === 1 ? einzeln : mehrfach).push(art);
+  }
+  return {ohne, einzeln, mehrfach, proArt};
 }
 
 async function livingDexView() {
@@ -243,30 +254,39 @@ async function livingDexView() {
             reihen.get(e.reihe).push(e);
           }
           return `<details class="sub"${i < 2 || es.some((e) => wahl.has(e.id)) ? " open" : ""}>
-            <summary>Generation ${gen}</summary>${[...reihen].map(([titel, spiele]) =>
-              `${titel ? `<div class="hint">${esc(titel)}</div>` : ""}<div class="ld-covergrid">${spiele.map(karte).join("")}</div>`).join("")}</details>`;
+            <summary>Generation ${gen}</summary><div class="ld-regionen">${[...reihen].map(([titel, spiele]) =>
+              `<div class="ld-region" style="--ld-karten:${spiele.length}">${titel ? `<div class="hint">${esc(titel)}</div>` : ""}
+                <div class="ld-covergrid">${spiele.map(karte).join("")}</div></div>`).join("")}</div></details>`;
         }).join("") ||
           '<p class="hint">Der lokale Import enthält keine Editionen.</p>'}
       </section>
       <section class="ld-auswertung" aria-labelledby="ld-abdeckung">
         <details class="ld-kauf" open><summary>Welche Edition ergänzt meine Auswahl?</summary>
-          <p class="hint">Der einzelne Kauf mit den meisten zusätzlichen Solo-Arten steht zuerst.</p><label>Plattform <select id="ld-plattform"><option value="">Alle Plattformen</option>${[...new Set(d.editionen.map((e) => e.plattform).filter(Boolean))]
+          <p class="hint">Käufe ergänzen reguläre Solo-Wege zu deinem aktuellen Stand.</p>
+          <details class="sub" id="ld-zaehlweise"><summary data-tip="Die gewählten Zusatzwege ändern die Abdeckung und damit, welche Arten ein Kauf noch ergänzt.">Was zählt zur Auswahl? <span id="ld-zaehlstand"></span></summary>
+            <label data-tip="Setzt die Arten von Bisasam bis Zeraora als vorhanden voraus. Meltan und Melmetal bleiben Teil der weiteren Planung."><input type="checkbox" id="ld-altbestand"> Vollständige Sammlung bis 3DS voraussetzen <small class="ld-optionplus" id="ld-altplus"></small></label>
+            <label data-tip="Zählt Tauschentwicklungen, wenn zwei deiner gewählten Editionen dazu kompatibel sind und die Voraussetzungen erfüllt sind."><input type="checkbox" id="ld-tausch"> Eigentausch zwischen ausgewählten Editionen <small class="ld-optionplus" id="ld-tauschplus"></small></label>
+            <label data-tip="Zählt Spielstand-Boni, Geheimgeschenke und Event-Raids im Fangzeitraum. Ohne PokéPortal-Abgleich fehlen aktuelle Raid-Termine."><input type="checkbox" id="ld-sonder"> Spielstand-Boni und Internet-Aktionen <small class="ld-optionplus" id="ld-sonderplus"></small></label>
+            <label data-tip="Zählt frühere Verteilungen aus deinen gewählten Editionen bis 3DS. Für den vollständigen 3DS-Bestand sind diese Arten bereits enthalten."><input type="checkbox" id="ld-events"> Frühere Events bis einschließlich 3DS <small class="ld-optionplus" id="ld-eventplus"></small></label>
+            <details class="ld-varianteninfo"><summary>Voraussetzungen und Datenstand</summary><ul id="ld-tauschinfo" class="hint"></ul></details>
+          </details>
+          <label data-tip="Beschränkt die Kaufangebote. Deine bisherigen Editionen zählen auf jeder Plattform weiter.">Plattform <select id="ld-plattform"><option value="">Alle Plattformen</option>${[...new Set(d.editionen.map((e) => e.plattform).filter(Boolean))]
             .map((n) => `<option>${esc(n)}</option>`).join("")}</select></label>
           <div id="ld-spitze"></div>
           <details class="sub" id="ld-plus"><summary>Zusätzliche Arten je Kauf</summary><div></div></details>
-          <details class="sub"><summary>Kombination für alle regulären Solo-Arten</summary><label>Ziel <select id="ld-kaufziel"><option value="spiele">Möglichst wenige zusätzliche Editionen</option>
+          <details class="sub"><summary>Kombination für möglichst viele offene Arten</summary><label>Ziel <select id="ld-kaufziel"><option value="spiele">Möglichst wenige zusätzliche Editionen</option>
             <option value="kaeufe">Möglichst wenige Käufe einschließlich DLC</option></select></label>
           <button class="small" id="ld-kombi">Kombination berechnen</button><div id="ld-vorschlag" role="status"></div></details>
         </details>
-        <details class="sub" id="ld-generationen"><summary>Nach Generation</summary>
-          <label><input type="checkbox" id="ld-tausch"> Eigentausch zwischen ausgewählten Editionen</label>
-          <label><input type="checkbox" id="ld-sonder"> Spielstand-Boni und Internet-Aktionen einrechnen</label>
-          <label><input type="checkbox" id="ld-events"> Frühere Eventverteilungen bis einschließlich 3DS einrechnen</label>
-          <p class="hint" id="ld-tauschinfo"></p><div></div>
+        <details class="sub" id="ld-generationen"><summary data-tip="Klappe eine Generation auf, um die darin noch fehlenden Pokémon zu sehen.">Nach Generation</summary><div></div></details>
+        <details class="sub" id="ld-ueber">
+          <summary data-tip="Zeigt, wie viele Arten in genau einer und wie viele in mehreren Editionen regulär solo belegt sind.">Überschneidungen zwischen Editionen</summary>
+          <label data-tip="In deiner Auswahl gelten die gewählten DLCs. Die Gesamtansicht berücksichtigt alle DLCs.">Umfang <select id="ld-ueberwahl">
+            <option value="auswahl">Meine Auswahl</option><option value="alle">Alle Editionen mit DLC</option></select></label>
+          <div></div>
         </details>
         <details class="sub" id="ld-schwestern" hidden>
           <summary>Schwesterversionen im Vergleich</summary>
-          <p class="hint">Jede Gruppe vergleicht die regulären Solo-Wege ihrer Basisspiele. Eine Art kann auch in anderen Generationen, Editionen oder einem DLC erhältlich sein.</p>
           <div></div>
         </details>
       </section>
@@ -305,6 +325,7 @@ async function livingDexView() {
       <p class="hint">${esc(d.quelle)} · ${esc(d.datenstand)} (UTC). Spielpatch unbekannt.
         ${d.exportstand ? `Living Form Dex · ${esc(deTime(d.exportstand))} · ${esc(d.exporthash)}` : "Der Formenkatalog fehlt im letzten Abgleich."}</p>
       <ul class="hint">${[...quellen.values()].map((b) => `<li><a href="${esc(b.url)}" target="_blank" rel="noopener">${esc(b.titel)}</a></li>`).join("")}</ul>
+      <p class="hint">Die historische Mew-Verteilung in Kanto ist im <a href="https://bulbapedia.bulbagarden.net/wiki/Mew_(Pok%C3%A9mon)#Event_distributions" target="_blank" rel="noopener">Verteilungsarchiv</a> dokumentiert.</p>
       <p class="hint">Kristall auf der 3DS Virtual Console bietet Celebi nach der Liga. Der reguläre Kristall-Zähler gilt für das Game-Boy-Spiel.
         Für Victini gibt es eine <a href="https://pokemongo.com/news/sept-content-update?hl=en" target="_blank" rel="noopener">GO-Spezialforschung</a>.
         Die <a href="https://pokemongo.com/news/verdant-wonders-2024" target="_blank" rel="noopener">Zarude-Forschung von 2024</a> setzt die damalige Freischaltung voraus. GO fließt bisher nicht in den Editionszähler ein.</p>
@@ -322,7 +343,10 @@ async function livingDexView() {
     mengen.get(art.gen).push(art.art);
   }
   const zusammen = [...mengen].sort(([a], [b]) => b - a);
-  $("#ld-events", plan).checked = true;
+  for (const id of ["altbestand", "tausch", "sonder", "events"]) {
+    $(`#ld-${id}`, plan).checked = store.get(`livingDexOption-${id}`, id === "events");
+  }
+  const altbestand = d.arten.filter((a) => a.art <= d.regeln.nationaldex_bis_3ds).map((a) => a.art);
   const seitenlaenge = 30;
   let seite = 0;
   const format = new Intl.NumberFormat("de-DE");
@@ -330,6 +354,7 @@ async function livingDexView() {
   const zahlen = $("#ld-zahlen", plan), lueckenEl = $("#ld-luecken", plan), liste = $("#ld-liste", plan);
   const nachGen = $("#ld-generationen", plan), tbody = $("tbody", liste);
   const filter = $("#ld-filter", liste), sort = $("#ld-sort", liste), modus = $("#ld-modus", plan);
+  const vergleichsfach = $("#ld-ueber", plan), vergleichswahl = $("#ld-ueberwahl", plan);
   const schwestern = $("#ld-schwestern", plan), istErhalt = () => modus.value === "erhalt";
   const [zurueck, weiter] = $$("[data-ld-seite]", liste);
   modus.value = store.get("livingDexAnsicht", "erhalt") === "dex" ? "dex" : "erhalt";
@@ -354,6 +379,35 @@ async function livingDexView() {
     }
   }
   for (const fach of [lagerfach, sammlungsfach]) fach.addEventListener("toggle", zusatzZeichnen);
+  function ueberschneidungZeichnen() {
+    if (!vergleichsfach.open) return;
+    const alle = vergleichswahl.value === "alle";
+    const editionen = alle ? d.editionen : d.editionen.filter((e) => wahl.has(e.id));
+    const ziel = $("div", vergleichsfach);
+    if (!editionen.length) {
+      ziel.innerHTML = '<p class="hint">Wähle mindestens eine Edition aus oder vergleiche alle Editionen.</p>';
+      return;
+    }
+    const {ohne, einzeln, mehrfach, proArt} = livingDexUeberschneidung(d.arten,
+      editionen.map((e) => wege(e, alle ? !!e.dlc : erweiterungen.has(e.id))));
+    const zeilen = [
+      {titel: "In mehreren Editionen", ids: mehrfach, klasse: "mehrfach"},
+      {titel: "In genau einer Edition", ids: einzeln, klasse: "einzeln"},
+      {titel: "Ohne Solo-Beleg", ids: ohne, klasse: "offen"},
+    ];
+    const segmente = zeilen.filter((z) => z.ids.length).map((z) =>
+      `<i class="${z.klasse}" style="flex:${z.ids.length}"></i>`).join("");
+    ziel.innerHTML = `<p class="hint">${editionen.length} Editionen · regulärer Solo-Erhalt</p>
+      <div class="ld-ueberbalken" aria-hidden="true">${segmente}</div>${zeilen.map((z) => z.ids.length ?
+        `<details class="ld-ueberzeile" data-ueber="${z.klasse}"><summary><i class="ld-ueberpunkt ${z.klasse}"></i>${z.titel} · ${format.format(z.ids.length)}</summary>
+          ${z.klasse === "mehrfach" ? `<p class="hint">In bis zu ${Math.max(...proArt.values())} Editionen belegt.</p>` : ""}
+          ${livingDexBildgruppe(z.ids)}</details>` :
+        `<p class="hint ld-ueberzeile"><i class="ld-ueberpunkt ${z.klasse}"></i>${z.titel} · 0</p>`).join("")}`;
+    bilderZeigen();
+  }
+  vergleichsfach.addEventListener("toggle", ueberschneidungZeichnen);
+  vergleichswahl.addEventListener("change", ueberschneidungZeichnen);
+
   function kaufZeichnen(basis) {
     angebote = livingDexAngebote(d.editionen, wahl, erweiterungen, basis, wege, $("#ld-plattform", plan).value);
     const erreichbar = new Set([...basis.keys(), ...angebote.flatMap((p) => p.neu)]);
@@ -391,7 +445,7 @@ async function livingDexView() {
     const {treffer, luecken, anzahl, solo} = livingDexAbdeckung(d.editionen, wahl, erweiterungen, istErhalt());
     const soloBasis = istErhalt() ? treffer : livingDexAbdeckung(d.editionen, wahl, erweiterungen, true).treffer;
     if (auswahlNeu) {
-      kaufZeichnen(soloBasis);
+      ueberschneidungZeichnen();
       zusatzZeichnen();
       const c = d.regeln.champions, besucher = d.formen.filter((f) => c.formen.includes(f.id));
       const ursprung = d.editionen.find((e) => e.id === c.edition);
@@ -408,35 +462,58 @@ async function livingDexView() {
     const handel = $("#ld-tausch", plan);
     handel.disabled = !istErhalt();
     const mitTausch = istErhalt() && handel.checked;
+    const sonder = $("#ld-sonder", plan), archiv = $("#ld-events", plan);
+    sonder.disabled = !istErhalt();
+    archiv.disabled = !istErhalt();
+    const mitSonder = sonder.checked && !sonder.disabled, mitArchiv = archiv.checked && !archiv.disabled;
+    const alt = $("#ld-altbestand", plan);
+    alt.disabled = !istErhalt();
+    const mitAltbestand = alt.checked && !alt.disabled;
+    const ausgangspunkt = anzahl > 0 || mitAltbestand;
+    const ausAltbestand = new Set(mitAltbestand ? altbestand.filter((art) => !treffer.has(art)) : []);
+    for (const art of ausAltbestand) treffer.set(art, []);
+    const events = livingDexZusatzwege(d.editionen, wahl, erweiterungen, d.regeln.sonderwege, false, mitArchiv);
+    const boni = livingDexZusatzwege(d.editionen, wahl, erweiterungen, d.regeln.sonderwege, mitSonder, false);
+    const zusatz = new Map();
+    const einrechnen = (wege) => {
+      let plus = 0;
+      for (const [art, belege] of wege) {
+        if (!artenNachId.has(art)) continue;
+        if (!treffer.has(art)) plus++;
+        treffer.set(art, [...new Set([...(treffer.get(art) || []), ...belege.map((b) => b.edition)])]);
+        zusatz.set(art, [...(zusatz.get(art) || []), ...belege]);
+      }
+      return plus;
+    };
+    const eventPlus = einrechnen(events), sonderPlus = einrechnen(boni);
     let hinzu = 0;
     for (const [art, weg] of paar) if (artenNachId.has(art) && !treffer.has(art)) {
       hinzu++;
       if (mitTausch) treffer.set(art, [d.editionen.find((e) => e.id === weg.nach)]);
     }
-    tauschinfo.textContent = istErhalt() ? `Mit zwei kompatiblen Geräten und lokalem Tausch sind ${hinzu} weitere Arten belegt. Gezählt werden belegte Tauschentwicklungen mit erfüllbaren Voraussetzungen. Der Kaufvergleich zählt Solo-Wege.` : "Eigentausch gehört zur Erhaltsansicht.";
-    const sonder = $("#ld-sonder", plan), archiv = $("#ld-events", plan);
-    sonder.disabled = !istErhalt();
-    archiv.disabled = !istErhalt() || !d.eventarchiv;
-    const mitSonder = sonder.checked && !sonder.disabled, mitArchiv = archiv.checked && !archiv.disabled;
-    const zusatz = livingDexZusatzwege(d.editionen, wahl, erweiterungen, d.regeln.sonderwege, mitSonder, mitArchiv);
-    const vorher = treffer.size;
-    for (const [art, belege] of zusatz) {
-      if (!artenNachId.has(art)) continue;
-      treffer.set(art, [...new Set([...(treffer.get(art) || []), ...belege.map((b) => b.edition)])]);
-    }
-    if (istErhalt()) {
-      if (mitSonder) tauschinfo.textContent += d.raidstand ? ` PokéPortal-Stand ${deTime(d.raidstand)}.` : " Die Raid-Termine erscheinen nach dem ersten PokéPortal-Abgleich.";
-      if (!d.eventarchiv) tauschinfo.textContent += " Das Eventarchiv wird beim nächsten erfolgreichen Living-Form-Dex-Abgleich eingelesen.";
-      if (mitSonder || mitArchiv) tauschinfo.textContent +=
-        ` Die Zusatzwege ergänzen ${treffer.size - vorher} Arten.${mitSonder ? " Vorausgesetzt sind die angegebenen Spielstände bzw. empfangbaren Geheimgeschenke." : ""}${mitArchiv ? " Frühere 3DS- und ältere Verteilungen zählen als verfügbar für die Planung. Einzelne Verteilungen waren regional begrenzt." : ""}`;
-      $("#ld-abdeckung", plan).textContent = mitSonder || mitArchiv ? "Erhalt mit Zusatzwegen" : mitTausch ? "Erhalt mit Eigentausch" : "Belegter Solo-Erhalt";
-    }
+    for (const [id, aktiv, plus] of [
+      ["alt", mitAltbestand, ausAltbestand.size], ["event", mitArchiv, eventPlus],
+      ["sonder", mitSonder, sonderPlus], ["tausch", mitTausch, hinzu],
+    ]) $(`#ld-${id}plus`, plan).textContent = aktiv && ausgangspunkt ? `+${format.format(plus)}` : "";
+    const info = istErhalt() ? [
+      ...(mitAltbestand ? [`Ausgangsbestand bis 3DS: ${format.format(altbestand.length)} Arten vorausgesetzt.`] : []),
+      `Eigentausch: ${hinzu} zusätzliche Arten mit zwei kompatiblen Geräten und lokalem Tausch.`,
+      `Eventarchiv: ${d.eventarchiv.quelle} · ${d.eventarchiv.datum}. Einzelne frühere Verteilungen waren regional begrenzt.`,
+      d.raidstand ? `PokéPortal-Stand ${deTime(d.raidstand)}.` : "Raid-Termine erscheinen nach dem ersten PokéPortal-Abgleich.",
+      "Spielstand-Boni und Geheimgeschenke setzen die jeweils angegebenen Voraussetzungen voraus.",
+      "Jede zusätzliche Art zählt einmal. Bei mehreren Wegen erhält der erste passende Weg den Zuschlag in der Reihenfolge 3DS-Bestand, frühere Events, Boni und Eigentausch.",
+    ] : ["Die Zusatzwege gehören zur Erhaltsansicht."];
+    tauschinfo.innerHTML = info.map((text) => `<li>${esc(text)}</li>`).join("");
+    $("#ld-zaehlstand", plan).textContent = istErhalt() && ausgangspunkt ? ` · ${format.format(treffer.size)} Arten` : "";
+    if (istErhalt()) $("#ld-abdeckung", plan).textContent =
+      mitAltbestand ? "Planung mit 3DS-Ausgangsbestand" : (mitSonder || mitArchiv) && anzahl ? "Erhalt mit Zusatzwegen" : mitTausch ? "Erhalt mit Eigentausch" : "Belegter Solo-Erhalt";
+    if (auswahlNeu) kaufZeichnen(istErhalt() ? treffer : soloBasis);
     const nenner = d.arten.length;
     const letzteGen = Math.max(0, ...d.editionen.filter((e) => wahl.has(e.id)).map((e) => e.gen));
     const spaeter = (a) => istErhalt() && a.gen > letzteGen && !treffer.has(a.art);
-    zeichneSummen(treffer, nenner, luecken, anzahl, spaeter);
+    zeichneSummen(treffer, nenner, luecken, ausgangspunkt, spaeter, mitAltbestand);
     bilderZeigen();
-    if (!anzahl || !nenner) return;
+    if (!ausgangspunkt || !nenner) return;
     const ohneEintrag = istErhalt() || luecken.length ? "unbekannt" : "nein";
     const zeilen = d.arten.filter((a) => !filter.value || filter.value === (treffer.has(a.art) ? "ja" : spaeter(a) ? "spaeter" : ohneEintrag));
     if (sort.value === "name") zeilen.sort((a, b) => kollator.compare(a.name, b.name) || a.art - b.art);
@@ -452,6 +529,7 @@ async function livingDexView() {
       if (treffer.has(a.art)) {
         status = istErhalt() ? "Erhalt belegt" : "Im Regionaldex";
         if (zusatz.has(a.art)) status = "Mit Zusatzweg belegt";
+        if (ausAltbestand.has(a.art)) status = "Im angenommenen 3DS-Bestand";
       }
       return `<${tag} class="hp${treffer.has(a.art) ? " hat" : ""}" ${a.id ? `href="#pokemon/${a.id}"` : ""}
         aria-label="${esc(a.name)} · ${status}" data-tip="${esc(a.name)} · ${status}">
@@ -459,10 +537,10 @@ async function livingDexView() {
     }).join("");
     tbody.innerHTML = seitenarten.map((a) => {
       const editionen = treffer.get(a.art);
-      const status = editionen ? `${istErhalt() ? "Belegt" : "Im Dex"} · ${editionen.map((e) => esc(e.name)).join(", ")}` :
+      const status = ausAltbestand.has(a.art) ? "3DS-Bestand vorausgesetzt" : editionen ? `${istErhalt() ? "Belegt" : "Im Dex"} · ${editionen.map((e) => esc(e.name)).join(", ")}` :
         spaeter(a) ? "Erst später eingeführt" : ohneEintrag === "unbekannt" ? "Ungeklärt" : "Kein Eintrag im Import";
       const tausch = mitTausch && paar.get(a.art);
-      const nurTausch = tausch && ![...solo.values()].some((m) => m.has(a.art));
+      const nurTausch = tausch && !ausAltbestand.has(a.art) && !zusatz.has(a.art) && ![...solo.values()].some((m) => m.has(a.art));
       const belege = nurTausch ? [`<li>Eigentausch · ${esc(artenNachId.get(tausch.weg.von)?.name)} von
         ${esc(d.editionen.find((e) => e.id === tausch.von).name)} nach ${esc(editionen[0].name)}${tausch.weg.item ? ` mit ${esc(tausch.weg.item)}` : ""}${tausch.weg.partner ? ` gegen ${esc(artenNachId.get(tausch.weg.partner)?.name)}` : ""}</li>`] :
         istErhalt() && editionen?.flatMap((e) => (solo.get(e.id).get(a.art) || []).map((w) => {
@@ -471,6 +549,7 @@ async function livingDexView() {
           w.level ? `aus ${elternteil} ab Level ${w.level}` : `Ei von ${elternteil} mit Ditto`;
         return `<li>${esc(e.name)} · ${esc(weg)}</li>`;
       }));
+      if (ausAltbestand.has(a.art)) belege.push("<li>Als Teil einer vollständigen Sammlung bis einschließlich 3DS vorausgesetzt.</li>");
       for (const b of zusatz.get(a.art) || []) {
         belege.push(`<li>${esc(b.edition.name)} · ${esc(b.weg)}${b.quelle ? ` <a href="${esc(b.quelle)}" target="_blank" rel="noopener">Quelle</a>` : ""}</li>`);
       }
@@ -492,7 +571,7 @@ async function livingDexView() {
     $("#ld-seitenstand", liste).textContent = zeilen.length ? `${start + 1}–${Math.min(start + seitenlaenge, zeilen.length)} von ${format.format(zeilen.length)}` : "0 Arten";
   }
 
-  function zeichneSummen(treffer, nenner, luecken, anzahl, spaeter) {
+  function zeichneSummen(treffer, nenner, luecken, anzahl, spaeter, mitAltbestand) {
     $("#ld-balken", plan).innerHTML = anzahl && nenner ? pbar(treffer.size, nenner) : "";
     liste.hidden = nachGen.hidden = !anzahl || !nenner;
     $("#ld-zu-boxen", plan).hidden = liste.hidden;
@@ -503,15 +582,20 @@ async function livingDexView() {
     }
     const danach = d.arten.filter(spaeter).length;
     const offen = nenner - treffer.size - danach;
-    const status = istErhalt() ? "mit Erhaltsbeleg" : `im Dex${luecken.length ? "" : ` (${anteil(treffer.size, nenner)})`}`;
+    const status = istErhalt() ? mitAltbestand ? "im Plan" : "mit Erhaltsbeleg" : `im Dex${luecken.length ? "" : ` (${anteil(treffer.size, nenner)})`}`;
     zahlen.innerHTML = `<strong>${format.format(treffer.size)} von ${format.format(nenner)} Arten</strong> ${status} ·
       ${format.format(offen)} ${istErhalt() || luecken.length ? "ungeklärt" : "ohne Eintrag im Import"}${danach ? ` · ${format.format(danach)} erst später eingeführt` : ""}`;
-    lueckenEl.textContent = istErhalt() ? `Ohne Beleg bleibt der Erhalt offen. Die Boxen zeigen, für welche Arten ein Weg vorliegt.${luecken.length ?
+    lueckenEl.textContent = istErhalt() ? `${mitAltbestand ? "Der 3DS-Bestand zählt als vorhanden. Die Boxen zeigen auch die belegten Erhaltswege deiner Editionen." : "Die Boxen zeigen, für welche Arten ein Weg vorliegt."}${luecken.length ?
       ` Für ${luecken.join(", ")} fehlen Erhaltsbelege.` : ""}` :
       luecken.length ? `Dex-Daten fehlen ganz oder teilweise für ${luecken.join(", ")}.` : "";
+    const offenGen = new Set($$("details[data-ld-gen][open]", nachGen).map((fach) => fach.dataset.ldGen));
     $("div", nachGen).innerHTML = `<div class="ld-gen ld-gesamt"><span>Insgesamt</span>${pbar(treffer.size, nenner)}<span>${treffer.size} / ${nenner}</span></div>` + zusammen.map(([gen, ids]) => {
-      const n = ids.filter((id) => treffer.has(id)).length;
-      return `<div class="ld-gen"><span>Generation ${gen}</span>${pbar(n, ids.length)}<span>${n} / ${ids.length}</span></div>`;
+      const fehlt = ids.filter((id) => !treffer.has(id));
+      const n = ids.length - fehlt.length;
+      const zeile = `<span>Generation ${gen}</span>${pbar(n, ids.length)}<span>${n} / ${ids.length}</span>`;
+      return fehlt.length ? `<details data-ld-gen="${gen}"${offenGen.has(String(gen)) ? " open" : ""}>
+        <summary class="ld-gen" data-tip="${fehlt.length} Arten fehlen in dieser Auswertung.">${zeile}</summary>
+        ${livingDexBildgruppe(fehlt)}</details>` : `<div class="ld-gen ld-voll">${zeile}</div>`;
     }).join("");
   }
 
@@ -538,7 +622,7 @@ async function livingDexView() {
         ${schritte.map(({produkt, neu, exklusiv}) => `<details class="ld-angebot"><summary>${esc(produkt.name)} · +${neu.length} weitere Arten</summary>
           <p class="hint">${exklusiv.length} davon deckt in dieser Kombination nur dieser Kauf ab.</p>${livingDexBildgruppe(neu)}</details>`).join("")}<p class="hint">${r.minimum ? "Minimum für das gewählte Kaufziel und die belegten Arten." : "Beste gefundene Kombination im Suchzeitraum."}
         Basisspiel und DLC zählen je einmal. Die Rechnung gilt für den gewählten Ausgangspunkt und Plattformfilter.</p>
-        <details><summary>${restarten.length} Arten ohne regulären Solo-Beleg in dieser Kombination</summary>
+        <details><summary>${restarten.length} offene Arten nach diesen Käufen</summary>
         ${livingDexBildgruppe(restarten) || "Für jede Art ist mindestens ein Weg belegt."}</details>`;
       return;
     }
@@ -563,7 +647,10 @@ async function livingDexView() {
 
   plan.addEventListener("change", (ev) => {
     const feld = ev.target;
-    if (feld.closest("#ld-persoenlich, #ld-lager, #ld-sicherung, #ld-bedarf")) return;
+    if (feld === vergleichswahl || feld.closest("#ld-persoenlich, #ld-lager, #ld-sicherung, #ld-bedarf")) return;
+    if (feld.matches("#ld-altbestand, #ld-tausch, #ld-sonder, #ld-events")) {
+      store.set(`livingDexOption-${feld.id.slice(3)}`, feld.checked);
+    }
     if (feld === modus) {
       store.set("livingDexAnsicht", modus.value);
       modusZeichnen();

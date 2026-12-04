@@ -119,6 +119,7 @@ def _livingdex_lesen(con):
                 pkhex.setdefault(spiel, set()).add(art)
     belege = _livingdex_belege(con, tabellen, ziel)
     export = store.load_json(livingformdex.DATEI, {})
+    archiv, archivstand = _livingdex_eventarchiv(export)
     zusatzbelege, zuchtwege = _livingdex_export(con, tabellen, ziel, export)
     versionen = con.execute(
         "SELECT s.id, s.kennung, s.gen, v.identifier, COALESCE(n.name, v.identifier), s.reihenfolge FROM spiel s "
@@ -159,6 +160,12 @@ def _livingdex_lesen(con):
                       "belege": belege.get((edition, True), []) + zusatzbelege.get((edition, True), []),
                       "zuchtwege": zuchtwege.get((edition, True), []),
                       "levelwege": [weg for weg in level if weg["art"] in dlc_dex and weg["art"] not in basisdex]}
+        hinweise = dict(export.get("hinweise", {}).get(edition, {}))
+        basis_hinweise = dict(hinweise.get("basis", {}))
+        eventarten = sorted(ziel.intersection(archiv.get(edition, ())))
+        if eventarten:
+            basis_hinweise[livingformdex.EVENTBELEG] = eventarten
+            hinweise["basis"] = basis_hinweise
         grafik = editionscover.KATALOG.get(edition, {})
         editionen.append({"id": edition, "spiel": spiel, "gen": gen,
                           "reihe": spiele.PLANER_COVERREIHE.get(spiel, ""),
@@ -172,7 +179,7 @@ def _livingdex_lesen(con):
                           "nester": sorted(nester.get(edition, set()) & ziel),
                           "starter": sorted(geschenke.get(edition, {}).get("starter", set()) & ziel),
                           "cover": editionscover.bild(edition), "farbe": grafik.get("farbe", "637788"),
-                          "plattform": grafik.get("plattform", ""), "hinweise": export.get("hinweise", {}).get(edition, {})})
+                          "plattform": grafik.get("plattform", ""), "hinweise": hinweise})
     formen = [{"id": f["id"], "art": f["art"], "name": f["name"], "home": lagerbar(f)} for f in con.execute(
         "SELECT * FROM form WHERE relevant = 1 ORDER BY art, standard DESC, id")]
     sperren = {}
@@ -187,8 +194,24 @@ def _livingdex_lesen(con):
                                            export.get("varianten", {}))
     return {"platzbedarf": platzbedarf, "regeln": regeln, "editionen": editionen, "arten": arten, "formen": formen, "sperren": sperren, "home": dict(spiele.HOME_PLAETZE), "unbekannt": list(LIVINGDEX_UNGEKLAERT),
             "quelle": "PokéAPI und PKHeX · lokaler Import",
-            "eventarchiv": export.get("eventarchiv", False), "raidstand": raidkalender.get("stand", ""),
+            "eventarchiv": archivstand, "raidstand": raidkalender.get("stand", ""),
             "exportstand": export.get("stand", ""), "exporthash": export.get("hash", "")}
+
+
+def _livingdex_eventarchiv(export):
+    """Frühere Verteilungen sind schon vor dem ersten erfolgreichen Abgleich verfügbar."""
+    if export.get("eventarchiv"):
+        archiv = {e: set(t.get("basis", {}).get(livingformdex.EVENTBELEG, ()))
+                  for e, t in export.get("hinweise", {}).items()}
+        stand = {"quelle": "Living Form Dex · Abgleich", "datum": export.get("stand", "")[:10]}
+    else:
+        basis = json.loads(LIVINGDEX_BELEGE.with_name("livingdex_eventarchiv.json").read_text(encoding="utf-8"))
+        archiv = {e: set(ids) for e, ids in basis["editionen"].items()}
+        stand = {"quelle": "Living Form Dex · mitgelieferter Stand", "datum": basis["stand"]}
+    # Mew wurde auch für Gelb und die japanischen Ausgaben verteilt (Quellen in docs/livingdex.md).
+    for edition in ("red", "blue", "yellow", "red-japan", "green-japan", "blue-japan"):
+        archiv.setdefault(edition, set()).add(151)
+    return archiv, stand
 
 
 def _livingdex_bedingungen(tabellen, erlaubt):

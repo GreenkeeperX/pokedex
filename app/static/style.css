@@ -996,7 +996,6 @@ details>summary{color:var(--ink-hi)}   /* 0.46: alle Klapp-Titel in derselben Fa
 .ld-filter,.ld-seiten{margin:10px 0}
 .ld-tabelle{width:100%;overflow-wrap:anywhere}
 .ld-tabelle th,.ld-tabelle td{text-align:left}
-#ld-generationen>label{display:block;margin:.3em 0}
 .ld-gen{display:grid;grid-template-columns:8em minmax(2em,1fr) 5em;gap:8px;align-items:center;padding:3px 0}
 .ld-gen .pbar{width:100%}
 .ld-gen span:last-child{text-align:right;font-variant-numeric:tabular-nums}
@@ -1006,8 +1005,10 @@ details>summary{color:var(--ink-hi)}   /* 0.46: alle Klapp-Titel in derselben Fa
 .ld-kurz{background:var(--panel);padding:14px 18px;border-radius:8px;border:1px solid var(--line);margin:14px 0}
 .ld-kurz #ld-zahlen strong{font-size:1.28rem;color:var(--ink-hi)}
 #ld-balken .pbar{display:block;width:min(100%,38rem);margin:8px 0}
-.ld-layout{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
-.ld-covergrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,130px),1fr));gap:14px 10px}
+.ld-layout{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+.ld-regionen{display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px 16px;--ld-kartenbreite:130px}
+.ld-region{width:min(100%,calc(var(--ld-karten) * (var(--ld-kartenbreite) + 10px) - 10px))}
+.ld-covergrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--ld-kartenbreite)),1fr));gap:14px 10px}
 .ld-edition{align-content:start}
 .ld-cover{position:relative;display:grid;grid-template-rows:auto 1fr;gap:0;justify-items:stretch;padding:0;overflow:hidden;text-align:left;
   border:1px solid var(--line);border-bottom:4px solid var(--edition);background:var(--card);border-radius:8px}
@@ -1024,7 +1025,7 @@ details>summary{color:var(--ink-hi)}   /* 0.46: alle Klapp-Titel in derselben Fa
 .ld-form{align-items:end;margin:8px 0}.ld-form label{display:grid;gap:2px;font-size:.86rem}
 .ld-form input[type=number]{width:7em}.ld-form input,.ld-form select{max-width:100%}
 #ld-liste>summary,#ld-lager>summary,#ld-persoenlich>summary{font-weight:600}
-@media(max-width:800px){.ld-layout{grid-template-columns:minmax(0,1fr)}.ld-covergrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,115px),1fr))}}
+@media(max-width:800px){.ld-layout{grid-template-columns:minmax(0,1fr)}.ld-regionen{--ld-kartenbreite:115px}}
 @media(max-width:480px){.ld-huelle{height:95px}.ld-tabelle th,.ld-tabelle td{padding:6px 3px}.ld-tabelle td:last-child{overflow-wrap:anywhere}.ld-tabelle th:nth-child(2){min-width:7.3em}.ld-form{align-items:start}}
 .ld-huelle:has(img:not([hidden])) .ld-monogramm{visibility:hidden}
 .ld-rang{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:7px 0;padding-left:8px;border-left:4px solid var(--edition)}
@@ -1036,10 +1037,10 @@ details>summary{color:var(--ink-hi)}   /* 0.46: alle Klapp-Titel in derselben Fa
 .ld-kauf>label{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:5px 0;font-size:.88rem}
 .ld-kauf select{max-width:100%}
 
-.ld-cover[aria-pressed=true]{border-color:var(--edition);box-shadow:inset 0 0 0 1px var(--edition),0 0 0 1px var(--card),0 0 0 3px var(--brand);background:color-mix(in srgb,var(--edition) 16%,var(--card))}
+.ld-cover[aria-pressed=true]{border-color:var(--edition);box-shadow:inset 0 0 0 1px var(--edition);background:color-mix(in srgb,var(--edition) 16%,var(--card))}
 .ld-cover .ld-gewaehlt{display:none;position:absolute;top:5px;right:5px;left:auto;padding:3px;border:1px solid var(--line);border-radius:50%;background:var(--card)}
 .ld-cover[aria-pressed=true] .ld-gewaehlt{display:inline-flex}
-.ld-cover[aria-pressed=false] .ld-huelle{filter:saturate(.48) brightness(.88)}
+.ld-cover[aria-pressed=false] .ld-huelle{filter:saturate(.45) brightness(.85)}
 .ld-paar summary,.ld-kauf .ld-angebot summary{font-weight:400}
 .ld-punkt{display:inline-block;width:.7em;height:.7em;margin-right:.45em;border-radius:50%;background:var(--edition);border:1px solid var(--muted)}
 .ld-variant details{margin-left:12px}.ld-anteil{display:block;margin:3px 0 7px 1em;background:var(--line);height:5px;border-radius:3px}
@@ -1050,3 +1051,24 @@ details>summary{color:var(--ink-hi)}   /* 0.46: alle Klapp-Titel in derselben Fa
 .ld-bildgruppe{margin:8px 0}.ld-bildgruppe .hp span{font-size:.72rem}
 .ld-form fieldset{min-width:0;margin:8px 0;border:1px solid var(--line)}.ld-form fieldset label{display:inline-flex;align-items:center;margin:4px 8px 4px 0}
 @media(min-width:801px){.ld-auswertung{position:sticky;align-self:start;top:min(calc(var(--stick,0px) + 8px),calc(100dvh - var(--ld-hoehe,0px) - 12px))}}
+
+/* Vergleich und fehlende Arten im Living-Dex-Planer. Die Texte tragen dieselbe Aussage wie die Balken. */
+#ld-zaehlweise>label{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:.45em;align-items:start;margin:.35em 0}
+#ld-zaehlweise input{margin:.28em 0 0}
+#ld-zaehlstand{color:var(--muted);font-weight:400}
+.ld-optionplus{color:var(--go);font-variant-numeric:tabular-nums}
+.ld-varianteninfo{margin:.55em 0;font-size:.88rem}
+.ld-varianteninfo ul{padding-inline-start:1.55em}
+.ld-varianteninfo li+li{margin-top:.4em}
+#ld-generationen .ld-gen:not(.ld-gesamt){padding-inline-start:1em}
+#ld-generationen summary.ld-gen{position:relative;cursor:pointer}
+#ld-generationen summary.ld-gen::before{content:"▸";position:absolute;inset-inline-start:0;color:var(--muted)}
+#ld-generationen details[open]>summary.ld-gen::before{content:"▾"}
+#ld-ueber>label{display:flex;align-items:baseline;gap:.45em;flex-wrap:wrap}
+.ld-ueberbalken{display:flex;overflow:hidden;height:.55rem;border-radius:.3rem;margin:.5rem 0}
+.ld-ueberbalken .mehrfach,.ld-ueberpunkt.mehrfach{background:var(--go)}
+.ld-ueberbalken .einzeln,.ld-ueberpunkt.einzeln{background:var(--info)}
+.ld-ueberbalken .offen,.ld-ueberpunkt.offen{background:var(--line)}
+.ld-ueberpunkt{display:inline-block;width:.65em;height:.65em;margin-inline-end:.45em;border-radius:50%}
+.ld-ueberzeile{margin:.35em 0;font-size:.9rem}
+.ld-ueberzeile summary{font-weight:400}

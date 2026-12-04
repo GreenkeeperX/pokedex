@@ -3422,6 +3422,22 @@ class MitDatenbank(TempData):
         self.assertIn("Hamanasu", offiziell("brilliant-diamond", 243)["umfang"])  # Raikou
         self.assertIn("Hamanasu", offiziell("shining-pearl", 144)["umfang"])      # Arktos
 
+    def test_livingdex_eventarchiv_ohne_export_und_mit_altem_cache(self):
+        for alt in ({}, {"hinweise": {"red": {"basis": {"Zeitgebundener Weg": [151]}}}}):
+            store.save_json(livingformdex.DATEI, alt)
+            d = abfragen.livingdex_katalog()
+            self.assertIn("mitgelieferter Stand", d["eventarchiv"]["quelle"])
+            e = {x["id"]: x for x in d["editionen"]}
+            for edition in ("red", "blue", "yellow", "red-japan", "green-japan", "blue-japan"):
+                self.assertIn(151, e[edition]["hinweise"]["basis"][livingformdex.EVENTBELEG])
+            self.assertNotIn(livingformdex.EVENTBELEG, e["scarlet"]["hinweise"].get("basis", {}))
+            self.assertIn(494, e["black"]["hinweise"]["basis"][livingformdex.EVENTBELEG])
+        store.save_json(livingformdex.DATEI, {"eventarchiv": True, "stand": "2026-12-04T20:00:00+00:00",
+            "hinweise": {"black": {"basis": {livingformdex.EVENTBELEG: [494]}}}})
+        d = abfragen.livingdex_katalog()
+        self.assertIn("Abgleich", d["eventarchiv"]["quelle"])
+        self.assertEqual(next(e for e in d["editionen"] if e["id"] == "black")["hinweise"]["basis"][livingformdex.EVENTBELEG], [494])
+
     def test_livingdex_geschichte_und_dlc_belege(self):
         katalog = abfragen.livingdex_katalog()
         editionen = {e["id"]: e for e in katalog["editionen"]}

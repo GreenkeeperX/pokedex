@@ -10,6 +10,7 @@ from . import sources
 PROJEKT = "https://github.com/luff211/living-form-dex"
 EXPORT = "https://raw.githubusercontent.com/luff211/living-form-dex/gh-pages/data/dex.json.gz"
 DATEI = "living-form-dex.json"
+EVENTBELEG = "Frühere Eventverteilung"
 
 # Quellcodes innerhalb ihrer Gruppe. GN bezeichnet hier das internationale Blau.
 EDITIONEN = {
@@ -108,7 +109,7 @@ def auswerten(body):
         if (gruppe in EVENTARCHIV and weg["method"] == "Event" and weg["ended"] and not dlc
                 and not any(weg[k] for k in ("unverified", "needs_other_game", "note"))):
             for edition in versionen:
-                hinweise[edition]["basis"]["Frühere Eventverteilung"].add(zeile["dex"])
+                hinweise[edition]["basis"][EVENTBELEG].add(zeile["dex"])
             continue
         methode = _methode(gruppe, zeile, weg)
         if methode:

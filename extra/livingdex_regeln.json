@@ -1,4 +1,5 @@
 {
+  "nationaldex_bis_3ds": 807,
   "sonderwege": [
     {"art": 151, "editionen": ["brilliant-diamond", "shining-pearl"], "weg": "Geschenk in Flori mit einem Let’s-Go-Spielstand auf derselben Konsole.", "quelle": "https://diamondpearl.pokemon.com/en-us/shop/other-games-bonus/", "spielstand": ["lets-go-pikachu", "lets-go-eevee"]},
     {"art": 385, "editionen": ["brilliant-diamond", "shining-pearl"], "weg": "Geschenk in Flori mit einem Schwert- oder Schild-Spielstand auf derselben Konsole.", "quelle": "https://diamondpearl.pokemon.com/en-us/shop/other-games-bonus/", "spielstand": ["sword", "shield"]},

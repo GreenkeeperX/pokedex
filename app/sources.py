@@ -12,11 +12,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.84.0"
+VERSION = "0.85.0"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.85.0", "04.12.2026", [
+        "Der Living-Dex-Planer zeigt die Regionen der Editionen, offene Arten je Generation und die Überschneidungen der eigenen Auswahl oder aller Editionen.",
+        "Frühere Events sind mit einem mitgelieferten Archiv sofort verfügbar. Bei den Kaufangeboten lässt sich außerdem eine vollständige Sammlung bis 3DS als Ausgangspunkt voraussetzen.",
+    ]),
     ("0.84.0", "04.12.2026", [
         "Der Living-Dex-Planer zeigt die neuesten Generationen zuerst. Editionen tragen ihre Farbe und einen Haken oben rechts. Beim erneuten Auswählen bleibt der DLC aus.",
         "Tausche mit Spielfiguren zählen entsprechend der Edition und erreichbaren Gegenleistung. Frühere Eventverteilungen bis zum 3DS zählen in der Planung. Der Abgleich übernimmt die offiziellen Termine für Windewoge und Eisenblatt.",

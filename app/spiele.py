@@ -83,10 +83,17 @@ PLANER_DLC = {
 PLANER_OHNE_EDITIONEN = {"champions", "pokopia"} | {teil for _, _, teile in PLANER_DLC.values() for teil, _ in teile}
 PLANER_EDITIONSZUSATZ = {"red-green-japan": " (Japan)", "blue-japan": " (Japan)"}
 PLANER_COVERREIHE = {
-    "red-green-japan": "Japanische Ausgaben", "blue-japan": "Japanische Ausgaben",
+    "red-blue": "Kanto", "yellow": "Kanto",
+    "red-green-japan": "Kanto · Japanische Ausgaben", "blue-japan": "Kanto · Japanische Ausgaben",
+    "gold-silver": "Johto und Kanto", "crystal": "Johto und Kanto",
     "ruby-sapphire": "Hoenn", "emerald": "Hoenn", "firered-leafgreen": "Kanto",
-    "colosseum": "GameCube", "xd": "GameCube", "sun-moon": "Alola",
-    "ultra-sun-ultra-moon": "Ultrasonne und Ultramond", "lets-go-pikachu-lets-go-eevee": "Let’s Go",
+    "colosseum": "Orre · GameCube", "xd": "Orre · GameCube",
+    "diamond-pearl": "Sinnoh", "platinum": "Sinnoh", "heartgold-soulsilver": "Johto und Kanto",
+    "black-white": "Einall", "black-2-white-2": "Einall",
+    "x-y": "Kalos", "omega-ruby-alpha-sapphire": "Hoenn", "sun-moon": "Alola",
+    "ultra-sun-ultra-moon": "Alola · Ultrasonne und Ultramond", "lets-go-pikachu-lets-go-eevee": "Kanto · Let’s Go",
+    "sword-shield": "Galar", "brilliant-diamond-shining-pearl": "Sinnoh", "legends-arceus": "Hisui",
+    "scarlet-violet": "Paldea", "legends-za": "Kalos",
 }
 # Die japanischen Ausgaben haben dieselben einfachen Levelregeln (Gegenprüfung in docs/livingdex-quellen.md).
 PLANER_LEVELREFERENZ = {"red-green-japan": "red-blue", "blue-japan": "red-blue"}
