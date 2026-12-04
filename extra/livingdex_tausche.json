@@ -1,0 +1,229 @@
+[
+  {"editionen": ["red-japan", "green-japan"], "angebote": [
+    ["abra", "mr-mime", "Route 2"],
+    ["nidorino", "nidorina", "Route 11"],
+    ["slowbro", "lickitung", "Route 18"],
+    ["poliwhirl", "jynx", "Azuria City"],
+    ["spearow", "farfetchd", "Orania City"],
+    ["raichu", "electrode", "Pokémon-Labor auf der Zinnoberinsel"],
+    ["venonat", "tangela", "Pokémon-Labor auf der Zinnoberinsel"],
+    ["ponyta", "seel", "Pokémon-Labor auf der Zinnoberinsel"]
+  ]},
+  {"editionen": ["green-japan"], "angebote": [
+    ["nidoran-f", "nidoran-m", "Unterführung zwischen Route 5 und 6"]
+  ]},
+  {"editionen": ["red-japan"], "angebote": [
+    ["nidoran-m", "nidoran-f", "Unterführung zwischen Route 5 und 6"]
+  ]},
+  {"editionen": ["blue-japan"], "angebote": [
+    ["jigglypuff", "mr-mime", "Route 2"],
+    ["rattata", "poliwag", "Unterführung zwischen Route 5 und 6"],
+    ["rhydon", "kangaskhan", "Route 11"],
+    ["persian", "tauros", "Route 18"],
+    ["machoke", "gengar", "Azuria City · Entwicklung beim Tausch"],
+    ["pidgey", "farfetchd", "Orania City"],
+    ["kadabra", "golem", "Pokémon-Labor auf der Zinnoberinsel · Entwicklung beim Tausch"],
+    ["seel", "slowpoke", "Pokémon-Labor auf der Zinnoberinsel"],
+    ["growlithe", "krabby", "Pokémon-Labor auf der Zinnoberinsel"]
+  ]},
+  {"editionen": ["gold", "silver", "crystal"], "angebote": [
+    ["bellsprout", "onix", "Viola City"],
+    ["krabby", "voltorb", "Oliviana City"],
+    ["chansey", "aerodactyl", "Route 14"]
+  ]},
+  {"editionen": ["gold", "silver"], "angebote": [
+    ["drowzee", "machop", "Kaufhaus in Dukatia City"],
+    ["dragonair", "rhydon", "Ebenholz City · weibliches Dragonir"],
+    ["gloom", "rapidash", "Marmoria City"]
+  ]},
+  {"editionen": ["crystal"], "angebote": [
+    ["haunter", "xatu", "Marmoria City"],
+    ["dugtrio", "magneton", "Kraftwerk in Kanto"],
+    ["abra", "machop", "Kaufhaus in Dukatia City"],
+    ["dragonair", "dodrio", "Ebenholz City · weibliches Dragonir"]
+  ]},
+  {"editionen": ["ruby", "sapphire"], "angebote": [
+    ["slakoth", "makuhita", "Metarost City"],
+    ["pikachu", "skitty", "Baumhausen City"],
+    ["bellossom", "corsola", "Floßbrunn"]
+  ]},
+  {"editionen": ["firered", "leafgreen"], "angebote": [
+    ["abra", "mr-mime", "Route 2"],
+    ["poliwhirl", "jynx", "Azuria City"],
+    ["spearow", "farfetchd", "Orania City"],
+    ["raichu", "electrode", "Pokémon-Labor auf der Zinnoberinsel"],
+    ["venonat", "tangela", "Pokémon-Labor auf der Zinnoberinsel"],
+    ["ponyta", "seel", "Pokémon-Labor auf der Zinnoberinsel"]
+  ]},
+  {"editionen": ["firered"], "angebote": [
+    ["nidoran-m", "nidoran-f", "Unterführung zwischen Route 5 und 6"],
+    ["nidorino", "nidorina", "Route 11"],
+    ["golduck", "lickitung", "Route 18"]
+  ]},
+  {"editionen": ["leafgreen"], "angebote": [
+    ["nidoran-f", "nidoran-m", "Unterführung zwischen Route 5 und 6"],
+    ["nidorina", "nidorino", "Route 11"],
+    ["slowbro", "lickitung", "Durchgangshaus auf Route 18"]
+  ]},
+  {"editionen": ["emerald"], "angebote": [
+    ["ralts", "seedot", "Metarost City"],
+    ["volbeat", "plusle", "Baumhausen City"],
+    ["bagon", "horsea", "Floßbrunn"],
+    ["skitty", "meowth", "Kampfzone"]
+  ]},
+  {"editionen": ["xd"], "angebote": [
+    ["togepi", "elekid", "Outskirt Stand · Togepi erlösen"],
+    ["trapinch", "meditite", "Orkus"],
+    ["surskit", "shuckle", "Orkus"],
+    ["wooper", "larvitar", "Orkus"],
+    ["togetic", "elekid", "Wüstenbar · erlöstes Togetic"]
+  ]},
+  {"editionen": ["diamond", "pearl", "platinum"], "angebote": [
+    ["machop", "abra", "Erzelingen"],
+    ["buizel", "chatot", "Wohnhaus in Ewigenau"],
+    ["medicham", "haunter", "Blizzach"],
+    ["finneon", "magikarp", "Route 226"]
+  ]},
+  {"editionen": ["heartgold", "soulsilver"], "angebote": [
+    ["bellsprout", "onix", "Viola City"],
+    ["drowzee", "machop", "Kaufhaus in Dukatia City"],
+    ["krabby", "voltorb", "Oliviana City"],
+    ["dragonair", "dodrio", "Ebenholz City · weibliches Dragonir"],
+    ["dugtrio", "magneton", "Kraftwerk in Kanto"],
+    ["haunter", "xatu", "Marmoria City"],
+    ["forretress", "beldum", "Silph Co."],
+    ["bonsly", "rhyhorn", "Diglett's Cave"],
+    [null, "steelix", "Oliviana City · nach dem Rückkampf gegen Jasmin im Karate-Dojo"]
+  ]},
+  {"editionen": ["black"], "angebote": [
+    ["cottonee", "petilil", "Septerna City"],
+    ["minccino", "basculin", "Marea City"]
+  ]},
+  {"editionen": ["white"], "angebote": [
+    ["petilil", "cottonee", "Septerna City"],
+    ["minccino", "basculin", "Marea City"]
+  ]},
+  {"editionen": ["black", "white"], "angebote": [
+    ["boldore", "emolga", "Route 7"],
+    ["ditto", "rotom", "Route 15"],
+    ["cinccino", "munchlax", "Ondula · im Sommer"]
+  ]},
+  {"editionen": ["black-2"], "angebote": [
+    ["cottonee", "petilil", "Route 4"]
+  ]},
+  {"editionen": ["white-2"], "angebote": [
+    ["petilil", "cottonee", "Route 4"]
+  ]},
+  {"editionen": ["black-2", "white-2"], "angebote": [
+    ["emolga", "gigalith", "Route 7"],
+    ["mantine", "tangrowth", "Abidaya City"],
+    ["ditto", "rotom", "Route 15"],
+    [null, "meowth", "Rayono City · Fundstück zurückgeben und weitere Anrufe mit Rosy oder Markus"],
+    [null, "mankey", "Rayono City · Fundstück zurückgeben und weitere Anrufe mit Rosy oder Markus"],
+    [null, "wobbuffet", "Rayono City · Fundstück zurückgeben und weitere Anrufe mit Rosy oder Markus"],
+    [null, "ralts", "Rayono City · Fundstück zurückgeben und weitere Anrufe mit Rosy oder Markus"],
+    [null, "shieldon", "Rayono City · Fundstück zurückgeben und weitere Anrufe mit Rosy oder Markus"],
+    [null, "cranidos", "Rayono City · Fundstück zurückgeben und weitere Anrufe mit Rosy oder Markus"],
+    [null, "rhyhorn", "Rayono City · Fundstück zurückgeben und weitere Anrufe mit Rosy oder Markus"],
+    [null, "shellos", "Rayono City · Fundstück zurückgeben und weitere Anrufe mit Rosy oder Markus"],
+    [null, "mawile", "Rayono City · Fundstück zurückgeben und weitere Anrufe mit Rosy oder Markus"],
+    [null, "sableye", "Rayono City · Fundstück zurückgeben und weitere Anrufe mit Rosy oder Markus"],
+    [null, "spiritomb", "Rayono City · Fundstück zurückgeben und weitere Anrufe mit Rosy oder Markus"],
+    [null, "snorlax", "Rayono City · Fundstück zurückgeben und weitere Anrufe mit Rosy oder Markus"],
+    [null, "teddiursa", "Rayono City · Fundstück zurückgeben und weitere Anrufe mit Rosy oder Markus"],
+    [null, "phanpy", "Rayono City · Fundstück zurückgeben und weitere Anrufe mit Rosy oder Markus"],
+    [null, "spinda", "Rayono City · Fundstück zurückgeben und weitere Anrufe mit Rosy oder Markus"],
+    [null, "togepi", "Rayono City · Fundstück zurückgeben und weitere Anrufe mit Rosy oder Markus"],
+    ["excadrill", "ambipom", "Gavina · Tausch mit Diana"],
+    ["hippowdon", "alakazam", "Gavina · nach dem ersten Tausch und einem Sieg gegen Diana", "excadrill"]
+  ]},
+  {"editionen": ["x", "y"], "angebote": [
+    ["bunnelby", "farfetchd", "Nouvaria City"],
+    ["luvdisc", "steelix", "Relievera City"],
+    ["jigglypuff", "bisharp", "Fractalia City"],
+    ["gyarados", "magikarp", "Hotels in Kalos"],
+    [null, "ralts", "Illumina City · nach der Liga mit Diantha"],
+    [null, "eevee", "Hotel · nach mehreren Arbeitstagen mit derselben Rezeptionistin"]
+  ]},
+  {"editionen": ["omega-ruby", "alpha-sapphire"], "angebote": [
+    ["slakoth", "makuhita", "Metarost City"],
+    ["spinda", "skitty", "Baumhausen City"],
+    ["bellossom", "corsola", "Floßbrunn"]
+  ]},
+  {"editionen": ["sun", "moon"], "angebote": [
+    ["spearow", "machop", "Route 2"],
+    ["lillipup", "bounsweet", "Route 5"],
+    ["zubat", "poliwhirl", "Konikoni City"],
+    ["pancham", "happiny", "Malie City"],
+    ["haunter", "golem", "Dorf des Kapu · Entwicklung beim Tausch"],
+    ["granbull", "steenee", "Dorf des Seevolkes"],
+    ["bewear", "talonflame", "Weg zum Kampfbaum auf Poni"]
+  ]},
+  {"editionen": ["ultra-sun", "ultra-moon"], "angebote": [
+    ["spearow", "hawlucha", "Route 2"],
+    ["lillipup", "noibat", "Route 5"],
+    ["tentacool", "barboach", "Royal Avenue"],
+    ["trumbeak", "arbok", "Route 8"],
+    ["phantump", "trevenant", "Dorf des Kapu · Entwicklung beim Tausch"],
+    ["granbull", "shellos", "Dorf des Seevolkes"],
+    ["bewear", "tauros", "Weg zum Kampfbaum auf Poni"]
+  ]},
+  {"editionen": ["sword", "shield"], "angebote": [
+    ["bunnelby", "skwovet", "Engine City"],
+    ["minccino", "cottonee", "Keelton"],
+    ["toxel", "togepi", "Claw City"],
+    ["obstagoon", "mr-mime", "Spikeford"],
+    ["frosmoth", "duraludon", "Score City"]
+  ]},
+  {"editionen": ["sword"], "angebote": [
+    ["maractus", "hatenna", "Passbeck"],
+    ["vanillish", "throh", "Chichester"]
+  ]},
+  {"editionen": ["scarlet", "violet"], "angebote": [
+    ["flabebe", "snom", "Moldrid"],
+    ["pincurchin", "gengar", "Levincia · Entwicklung beim Tausch"]
+  ]},
+  {"editionen": ["legends-za"], "angebote": [
+    ["pikachu", "heracross", "Passage du Palais"],
+    ["abra", "riolu", "Académie Étoile"]
+  ]},
+  {"editionen": ["legends-za"], "dlc": true, "angebote": [
+    ["porygon", "porygon2", "Blaues Viertel, Sektor 6 · Entwicklung beim Tausch"]
+  ]},
+  {"editionen": ["shield"], "angebote": [
+    ["impidimp", "hatenna", "Passbeck"],
+    ["vanillish", "sawk", "Chichester"]
+  ]},
+  {"editionen": ["scarlet", "violet"], "dlc": true, "angebote": [
+    [null, "magby", "Liga-AG · nach mehreren Einladungen der zuständigen Spezialsprecher"],
+    [null, "dudunsparce", "Liga-AG · nach mehreren Einladungen der zuständigen Spezialsprecher"],
+    [null, "wooper", "Liga-AG · nach mehreren Einladungen der zuständigen Spezialsprecher"],
+    [null, "pawmo", "Liga-AG · nach mehreren Einladungen der zuständigen Spezialsprecher"],
+    [null, "cetoddle", "Liga-AG · nach mehreren Einladungen der zuständigen Spezialsprecher"],
+    [null, "veluza", "Liga-AG · nach mehreren Einladungen der zuständigen Spezialsprecher"],
+    [null, "arctibax", "Liga-AG · nach mehreren Einladungen der zuständigen Spezialsprecher"],
+    [null, "combee", "Liga-AG · nach mehreren Einladungen der zuständigen Spezialsprecher"],
+    [null, "duraludon", "Liga-AG · nach mehreren Einladungen der zuständigen Spezialsprecher"],
+    [null, "meditite", "Liga-AG · nach mehreren Einladungen der zuständigen Spezialsprecher"],
+    [null, "sunflora", "Liga-AG · nach mehreren Einladungen der zuständigen Spezialsprecher"],
+    [null, "mareanie", "Liga-AG · nach mehreren Einladungen der zuständigen Spezialsprecher"],
+    [null, "magnemite", "Liga-AG · nach mehreren Einladungen der zuständigen Spezialsprecher"],
+    [null, "skarmory", "Liga-AG · nach mehreren Einladungen der zuständigen Spezialsprecher"],
+    [null, "glimmet", "Liga-AG · nach mehreren Einladungen der zuständigen Spezialsprecher"],
+    [null, "tinkatuff", "Liga-AG · nach mehreren Einladungen der zuständigen Spezialsprecher"],
+    [null, "greavard", "Liga-AG · nach mehreren Einladungen der zuständigen Spezialsprecher"],
+    [null, "gimmighoul", "Liga-AG · nach mehreren Einladungen der zuständigen Spezialsprecher"],
+    [null, "flittle", "Liga-AG · nach mehreren Einladungen der zuständigen Spezialsprecher"],
+    [null, "hattrem", "Liga-AG · nach mehreren Einladungen der zuständigen Spezialsprecher"],
+    [null, "meowth", "Liga-AG · nach mehreren Einladungen der zuständigen Spezialsprecher"],
+    [null, "blitzle", "Liga-AG · nach mehreren Einladungen der zuständigen Spezialsprecher"],
+    [null, "snubbull", "Liga-AG · nach mehreren Einladungen der zuständigen Spezialsprecher"],
+    [null, "rockruff", "Liga-AG · nach mehreren Einladungen der zuständigen Spezialsprecher"],
+    [null, "gulpin", "Liga-AG · nach mehreren Einladungen der zuständigen Spezialsprecher"],
+    [null, "tauros", "Liga-AG · nach mehreren Einladungen der zuständigen Spezialsprecher"],
+    [null, "skwovet", "Liga-AG · nach mehreren Einladungen der zuständigen Spezialsprecher"],
+    [null, "eevee", "Liga-AG · nach mehreren Einladungen der zuständigen Spezialsprecher"],
+    [null, "poltchageist", "Liga-AG · nach mehreren Einladungen der zuständigen Spezialsprecher"],
+    [null, "applin", "Liga-AG · nach mehreren Einladungen der zuständigen Spezialsprecher"]
+  ]}
+]

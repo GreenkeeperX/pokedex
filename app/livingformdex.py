@@ -26,6 +26,7 @@ EDITIONEN = {
     "BDSP": {"BD": "brilliant-diamond", "SP": "shining-pearl"}, "PLA": {"PLA": "legends-arceus"},
     "SV": {"SL": "scarlet", "VL": "violet"}, "ZA": {"ZA": "legends-za"},
 }
+EVENTARCHIV = {"RBY", "GSC", "RSE", "FRLG", "DPPt", "HGSS", "BW", "B2W2", "XY", "ORAS", "SM", "USUM"}
 DLC = {"SwSh": {"Isle of Armor": "Rüstungsinsel", "Crown Tundra": "Schneelande der Krone"},
        "SV": {"The Teal Mask": "Die Türkisgrüne Maske", "The Indigo Disk": "Die Indigoblaue Scheibe"},
        "ZA": {"Mega Dimension": "Mega-Dimension"}}
@@ -104,6 +105,11 @@ def auswerten(body):
         dlc = weg["dlc"]
         if dlc is not None and dlc not in DLC.get(gruppe, {}):
             continue
+        if (gruppe in EVENTARCHIV and weg["method"] == "Event" and weg["ended"] and not dlc
+                and not any(weg[k] for k in ("unverified", "needs_other_game", "note"))):
+            for edition in versionen:
+                hinweise[edition]["basis"]["Frühere Eventverteilung"].add(zeile["dex"])
+            continue
         methode = _methode(gruppe, zeile, weg)
         if methode:
             teil = DLC[gruppe][dlc] if dlc else ""
@@ -112,6 +118,7 @@ def auswerten(body):
         else:
             grund = ("Anderes Spiel erforderlich" if weg["needs_other_game"] else
                      "Zeitgebundener Weg" if weg["ended"] or weg["until"] else
+                     "Tausch mit Spielfigur · Gegenleistung ungeprüft" if weg["method"] == "In-game trade" else
                      "Tauschweg" if "trade" in weg["method"].lower() else
                      "Unbestätigter Weg" if weg["unverified"] else "Voraussetzungen ungeprüft")
             for edition in versionen:

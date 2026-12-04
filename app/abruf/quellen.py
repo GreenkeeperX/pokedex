@@ -5,7 +5,7 @@ Teil des Pakets app.abruf; alle Namen sind auch dort erreichbar.
 import os
 from datetime import timedelta
 
-from .. import altissimo, companion, db, fehler, importer, livingformdex, store
+from .. import altissimo, companion, db, eventraids, fehler, importer, livingformdex, store
 
 from .grundlage import (PKHEX_GAMES, PKHEX_ITEMS, PKHEX_RAW, PKHEX_SRC, PLA_MAPS, REST_H, SPAWN_POINTS, SPAWN_SLOTS,
     STATE, _Source, _hash, _iso, _resting, now, rest_until, server_rest)
@@ -21,7 +21,7 @@ def _livingformdex(st, log, at):
         try:
             wege, hinweise, varianten = livingformdex.auswerten(body)
             store.save_json(livingformdex.DATEI, {"stand": _iso(at), "hash": _hash(body), "wege": wege,
-                                                 "hinweise": hinweise, "varianten": varianten})
+                                                 "hinweise": hinweise, "varianten": varianten, "eventarchiv": True})
             log(f"Living Form Dex: {len(wege)} Gruppen von Erhaltsbelegen gespeichert")
         except (ValueError, TypeError, KeyError, EOFError, OSError) as e:
             src.errors += 1
@@ -33,6 +33,34 @@ def _livingformdex(st, log, at):
     st["sources"]["livingformdex"] = src.result()
     if src.blocked:
         st["rest"]["livingformdex"] = _iso(now() + timedelta(hours=REST_H))
+
+
+def _eventraids(st, log, at):
+    if _resting(st, "eventraids", at) or rest_until(server_rest(eventraids.INDEX), at):
+        return
+    src = _Source("eventraids", log)
+    index = src.get(eventraids.INDEX)
+    if index:
+        try:
+            wege = []
+            for url in eventraids.ankuendigungen(index, at)[:2]:
+                meldung = src.get(url)
+                if not meldung:
+                    raise ValueError("Raid-Meldung fehlt")
+                wege.extend(eventraids.raidwege(meldung, url))
+                if any(w["ab"] <= _iso(at) < w["bis"] for w in wege):
+                    break
+            store.save_json(eventraids.DATEI, {"stand": _iso(at), "wege": wege})
+            log(f"PokéPortal: {len(wege)} editionsgenaue Eventraid-Zeitfenster")
+        except (ValueError, KeyError, TypeError, OSError) as e:
+            src.errors += 1
+            if not src.stopped:
+                src.stopped = "Raid-Kalender nicht übernommen"
+            fehler.melden(e, "PokéPortal", "abgleich")
+            log(f"PokéPortal: {e}; bisherige Raid-Termine bleiben")
+    elif not src.stopped:
+        src.stopped = "PokéPortal-Nachrichten fehlen"
+    st["sources"]["eventraids"] = src.result()
 
 
 def _pkhex(st, log, at):

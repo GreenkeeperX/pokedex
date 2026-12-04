@@ -1569,6 +1569,7 @@ class Abgleich(TempData):
             {"dex": 371, "cells": {"SV": [fang("VL"), fang("SL", dlc="Erfunden", needs_other_game=True)]}},
         ]}
         antworten = (
+            '{"data":[{"title":"Walking Wake","kindTxt":"Tera Raid Battles","stAt":"1","link":"page/1.html"}]}',
             gzip.compress(json.dumps(export).encode()),
             '{"games":["colosseum","xd","scarlet","violet"],"species":[246]}',
             '{"id":246,"forms":{"0":{"rows":[{"k":"wild","g":[2]},{"k":"outbreak","g":[3]}]}}}',
@@ -1588,6 +1589,7 @@ class Abgleich(TempData):
         with mock.patch.object(sources, "request", fake), im_paket(abruf, "sleep", lambda s: None):
             zeilen = abruf.diagnose()
         for titel, befund in zip((p[0] for p in abruf.SOLO_QUELLPROBEN), (
+                "1 veröffentlichte Raid-Meldungen für Windewoge oder Eisenblatt",
                 "(1 DLC, 1 mit Fremdspiel/Mehrspieler); Wildfänge im Basisspiel: Larvitar SL, Kindwurm VL",
                 "colosseum (Index 0), xd (Index 1), scarlet (Index 2), violet (Index 3)",
                 "Wildfänge bei Spielindizes 2",
@@ -1612,6 +1614,35 @@ class Abgleich(TempData):
                          {"arten": 3, "regional": 6, "sichtbar": 9, "geschlechter": 9, "katalog": 10})
         self.assertEqual(livingformdex.platzbedarf(raten, {}), {"arten": 3})
 
+    def test_eventraid_abgleich_liest_offizielle_fenster_und_behaelt_daten(self):
+        from app import eventraids
+        from app.abruf import quellen
+
+        at = datetime.fromisoformat("2026-12-04T12:00:00+00:00")
+        index = json.dumps({"data": [
+            {"title": "Challenge Walking Wake and Iron Leaves Now!", "kindTxt": "Tera Raid Battles",
+             "stAt": "1796342400", "link": "page/491.html"},
+            {"title": "A later Iron Leaves announcement", "kindTxt": "Tera Raid Battles",
+             "stAt": "1896342400", "link": "page/492.html"},
+        ]})
+        meldung = """<h1>Event Schedule</h1>
+          Friday, December 4, 2026, at 00:00 UTC to Thursday, January 7, 2027, at 23:59 UTC
+          <h1>Featured Pokémon</h1>
+          <h2>Pokémon Scarlet</h2>5-star Tera Raid Battles: Walking Wake
+          <h2>Pokémon Violet</h2>5-star Tera Raid Battles: Iron Leaves
+          <h1>What Is a Tera Raid Battle?</h1>"""
+        st = {"sources": {}, "rest": {}}
+        with mock.patch.object(sources, "fetch", side_effect=[index, meldung]) as netz, im_paket(abruf, "sleep", lambda _: None):
+            quellen._eventraids(st, lambda _: None, at)
+        self.assertEqual(netz.call_count, 2)
+        daten = store.load_json(eventraids.DATEI, {})
+        self.assertEqual([(w["art"], w["editionen"]) for w in daten["wege"]], [(1009, ["scarlet"]), (1010, ["violet"])])
+        self.assertEqual(daten["wege"][0]["bis"], "2027-01-08T00:00:00+00:00")
+        with mock.patch.object(sources, "fetch", side_effect=[index, "Anzeige ohne Raid-Termine"]), im_paket(abruf, "sleep", lambda _: None):
+            quellen._eventraids(st, lambda _: None, at)
+        self.assertFalse(st["sources"]["eventraids"]["ok"])
+        self.assertEqual(store.load_json(eventraids.DATEI, {}), daten)
+
     def test_livingformdex_abgleich_nur_editionsgenaue_wege(self):
         def weg(codes, methode="Wild", **bedingungen):
             return {"versions": list(codes), "method": methode, "place": "Testort", "dlc": None, "ended": False,
@@ -1625,6 +1656,8 @@ class Abgleich(TempData):
                           weg(["VL"], ended=True), weg(["VL"], unverified=True), weg(["VL"], needs_other_game=True),
                           weg(["VL"], note="Nur ein bestimmter Port"), weg(["VL"], until="2099-01-01"),
                           weg(["VL"], dlc="Unbekannter Zusatz"), weg(["VL"], "In-game trade"), weg(["VL"], "Event")],
+                          "XY": [weg(["X"], "Event", ended=True), weg(["Y"], "Event", ended=True, unverified=True)],
+                          "LGPE": [weg(["GP"], "Event", ended=True)],
                           "GSC": [weg(["C"], "Static", note="Virtual Console")], "SwSh": [weg(["SH"], "Raid")]}},
                       {"id": "0003-0", "dex": 3, "name": "Testart", "form": "", "cells": {
                           "SV": [weg(["VL"], "Breed", place="Testart")]}},
@@ -1639,6 +1672,10 @@ class Abgleich(TempData):
         daten = {(r["edition"], r["dlc"], r["weg"]): r["arten"] for r in vorher["wege"]}
         self.assertEqual([k for k, arten in daten.items() if 2 in arten], [("scarlet", "Die Türkisgrüne Maske", "Regulärer Tera-Raid")])
         self.assertEqual([k for k, arten in daten.items() if 3 in arten], [("violet", "", "Zucht")])
+        self.assertTrue(vorher["eventarchiv"])
+        archiv = {e: teile["basis"]["Frühere Eventverteilung"] for e, teile in vorher["hinweise"].items()
+                  if "Frühere Eventverteilung" in teile.get("basis", {})}
+        self.assertEqual(archiv, {"x": [2]})
         self.assertIn(("blue", "", "Wildfang"), daten)
         self.assertNotIn(("green-japan", "", "Wildfang"), daten)
         self.assertNotIn(("diamond", "", "Wildfang"), daten)  # Slot-2-Bedingungen fehlen im Export
@@ -3358,6 +3395,18 @@ class MitDatenbank(TempData):
         def offiziell(edition, art):
             return next((b for b in e[edition]["belege"] if art in b["arten"]), None)
 
+        for id in ("red", "blue"):
+            schlurp = offiziell(id, 108)
+            self.assertEqual(schlurp["von"], 80)  # Lahmus gegen Schlurp im Durchgangshaus.
+            self.assertIn("Route 18", schlurp["weg"])
+        self.assertNotIn(151, {art for b in e["yellow"]["belege"] if "Spielfigur" in b["weg"] for art in b["arten"]})
+        self.assertEqual(offiziell("blue-japan", 94)["von"], 67)  # Maschock gegen ein sich entwickelndes Alpollo.
+        self.assertEqual(offiziell("black-2", 526)["von"], 587)  # Emolga gegen Brockoloss.
+        self.assertEqual(offiziell("white-2", 65)["braucht"], [530])
+        self.assertEqual(offiziell("ultra-moon", 709)["von"], 708)
+        self.assertEqual(offiziell("platinum", 93)["von"], 308)
+        self.assertIsNone(offiziell("platinum", 94))
+        self.assertEqual(offiziell("violet", 94)["von"], 871)
         self.assertIn("pokemon.com", offiziell("scarlet", 246)["url"])  # Larvitar
         self.assertIn("pokemon.com", offiziell("violet", 371)["url"])   # Kindwurm
         self.assertIsNone(offiziell("violet", 246))  # Ohne positiven Beleg bleibt Erhalt ungeklärt.

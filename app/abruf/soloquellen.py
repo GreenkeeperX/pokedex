@@ -4,8 +4,9 @@ import json
 import re
 from collections import Counter
 from html import unescape
+from datetime import datetime, timezone
 
-from .. import livingformdex
+from .. import eventraids, livingformdex
 
 
 def living_form_dex_info(body):
@@ -86,7 +87,13 @@ def scotts_rotblau_info(text):
     return f"JavaScript-Modul mit ausdrücklich versionierten Slots: Rot {editionen['Red']}, Blau {editionen['Blue']}"
 
 
+def pokeportal_info(text):
+    links = eventraids.ankuendigungen(text, datetime.now(timezone.utc))
+    return f"{len(links)} veröffentlichte Raid-Meldungen für Windewoge oder Eisenblatt"
+
+
 SOLO_QUELLPROBEN = (
+    ("PokéPortal, Eventraid-Index", eventraids.INDEX, pokeportal_info, False),
     ("Living Form Dex, Editions- und DLC-Export",
      livingformdex.EXPORT, living_form_dex_info, True),
     ("Pelagix, Spielindex einschließlich Orre",

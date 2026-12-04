@@ -27,8 +27,23 @@ Sinnoh-Begegnungen zusätzlich pro Edition. Für Paldea übernimmt der Abgleich 
 
 `GET /api/livingdex` liefert den Katalog aus einer lesenden SQLite-Sicht. Ohne Spieldaten antwortet die API mit 404.
 Auswahlparameter im Aufruf ergeben 400. Die Oberfläche erkennt Editionsschlüssel anhand des
-Katalogs. Die Editions- und DLC-Auswahl bleibt im Browser. Beim Abwählen einer Edition ruht ihre
-DLC-Einstellung bis zur erneuten Auswahl. Persönliche App-Marken liegen außerhalb dieses Vertrags.
+Katalogs. Die Editions- und DLC-Auswahl bleibt im Browser. Beim Abwählen einer Edition wird ihr DLC abgewählt. Persönliche App-Marken liegen außerhalb dieses Vertrags.
+
+„Nach Generation“, die Editionsauswahl und die Schwestergruppen beginnen mit der neuesten Generation.
+Die Kaufempfehlung rechnet mit regulären Solo-Wegen. Die Gesamtansicht kann zusätzlich Spielstand-Boni,
+Internet-Aktionen und frühere Eventverteilungen bis einschließlich 3DS berücksichtigen. Spielstand-Boni setzen
+die gewählte Partneredition auf derselben Konsole voraus. Datierte Aktionen gelten ab Beginn bis ausschließlich
+zum angegebenen UTC-Ende. Bei Geheimgeschenken ohne bekannte Frist wird der Empfang vorausgesetzt.
+Das Archiv steht nach einem erfolgreichen Living-Form-Dex-Abgleich mit 0.84.0 zur Verfügung und wird für die Planung standardmäßig eingerechnet.
+Es zählt bestätigte beendete Verteilungen mit passender Editionskennung. Regionen und einzelne damalige Teilnahmen
+werden nicht persönlich erfasst. Ein fehlender Eintrag lässt die Verfügbarkeit offen. Das Archiv erfasst Erhaltsbelege und verändert keine Spielstände.
+
+Der Abgleich liest den PokéPortal-Index und die verlinkten englischen Ankündigungen für Windewoge und Eisenblatt.
+Die Veröffentlichungszeit im Index und das Fangfenster auf der jeweiligen Meldungsseite sind getrennt.
+Das Ende der veröffentlichten letzten Minute ist die exklusive UTC-Grenze. Eine angekündigte Neuauflage braucht
+kein Update des Planers. Bei einem Ausfall bleibt der frühere Stand mitsamt den ursprünglichen Zeitgrenzen erhalten.
+Redaktionelle Spielstand-Boni und Geheimgeschenke stehen weiterhin in `extra/livingdex_regeln.json`.
+[PokéPortal-Nachrichten](https://sv-news.pokemon.co.jp/en/list).
 
 - `editionen`: stabile `id`, Datenbankgruppe `spiel`, Name, Generation, optionale lokale `cover`-Adresse und
   `dex` als sortierte Art-IDs. `dex_luecke` zeigt fehlende Zeilen eines zugeordneten Basis-Dexes an. Ohne verwertbare
@@ -44,7 +59,7 @@ DLC-Einstellung bis zur erneuten Auswahl. Persönliche App-Marken liegen außerh
 - `fang_pkhex`: Arten aus den parallel gespeicherten regulären Sinnoh-Fundorten. `belege`: redaktionell geprüfte
   positive Artbelege mit Titel, URL, Geltungsbereich und Erhaltsweg aus `extra/livingdex_belege.json`. Die belegten
   wilden Gruppen von Legenden: Arceus und Legenden: Z-A lassen sich direkt dem jeweiligen Basisspiel zuordnen.
-- Ein redaktioneller `belege`-Eintrag mit `von` ist eine Entwicklung. Die Vorstufe muss in der gewählten Edition
+- Ein redaktioneller `belege`-Eintrag mit `von` setzt eine Ausgangsart für eine Entwicklung oder einen Tausch mit einer Spielfigur voraus. Diese Art muss in der gewählten Edition
   erreichbar sein. Die Bedingung steht im Weg. In Karmesin und Purpur führt der Fang von Gierspensts Truhenform
   über 999 Münzen und einen Levelaufstieg zu Monetigo.
   [Offizielle Pokémon-Quelle](https://press.pokemon.com/en/OVER-ONE-THOUSAND-POKEMON-ACROSS-THE-FRANCHISE-NOW-DISCOVERED).
@@ -83,7 +98,13 @@ derselben Edition. Die Rechnung modelliert die Erreichbarkeit von Arten im Spiel
 tatsächliche Besitz mehrerer Exemplare sind eigene Fragen.
 
 Arten ohne Beleg bleiben ungeklärt. Der Schwesterversionsvergleich stellt die Basisspiele nebeneinander,
-einschließlich geprüfter kostenloser Updates. „Nur hier belegt“ bezeichnet den Unterschied im Belegbestand.
+einschließlich geprüfter kostenloser Updates. Eine einzeln ausgewiesene Art hat ihren Nachweis innerhalb der angezeigten Schwestergruppe nur in dieser Edition.
+Schlurp zählt in Rot und Blau über den Tausch gegen Lahmus auf Route 18. Gelb hat einen Wildfang.
+Die hinterlegten Tauschangebote verwenden die tatsächlichen Editionen, die geforderte Art und gegebenenfalls den
+DLC. Sie lassen ungenutzte Einträge der Originalspiele aus. Eine Tauschentwicklung zählt sofort, wenn sie bei der
+Übergabe wirklich ausgelöst wird. Mindys Alpollo in Sinnoh trägt einen Ewigstein und bleibt Alpollo.
+`extra/livingdex_tausche.json` enthält weitere Artenwege aus dem [Tauschkatalog](https://bulbapedia.bulbagarden.net/wiki/In-game_trade).
+[Rot und Blau](https://github.com/pret/pokered/blob/master/data/events/trades.asm) · [Gelb](https://github.com/pret/pokeyellow/blob/master/data/events/trades.asm).
 Der Abgleich prüft den komprimierten Export einmal und speichert die zugeordneten Arten als
 `living-form-dex.json` im Datenordner. Die Ansicht liest den letzten erfolgreichen Stand. Ein unlesbarer Export,
 fehlende Editionsgruppen oder eine Sperre lassen dessen Datum und Daten bestehen. Unter „Datengrundlage“ steht

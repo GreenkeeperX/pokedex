@@ -1,5 +1,14 @@
 [
   {
+    "titel": "Magearna über den QR-Scanner",
+    "url": "https://www.nintendo.com/de-de/News/2016/November/Neue-Details-zu-Z-Attacken-und-neue-Pokemon-aus-Pokemon-Sonne-und-Pokemon-Mond-wurden-enthullt--1155629.html",
+    "umfang": "Alola",
+    "weg": "Nach der Liga den Magearna-QR-Code der eigenen Region scannen und das Geschenk im Einkaufszentrum von Hauholi City abholen",
+    "editionen": {
+      "sun": ["magearna"], "moon": ["magearna"], "ultra-sun": ["magearna"], "ultra-moon": ["magearna"]
+    }
+  },
+  {
     "titel": "Gierspenst in Karmesin und Purpur",
     "url": "https://scarletviolet.pokemon.com/en-us/pokemon/gimmighoul/",
     "umfang": "Basisspiel in Paldea",
@@ -848,6 +857,175 @@
     "editionen": {
       "x": ["floette"],
       "y": ["floette"]
+    }
+  },
+  {
+    "titel": "Tauschangebote in Rot und Blau",
+    "url": "https://github.com/pret/pokered/blob/master/data/events/trades.asm",
+    "umfang": "Basisspiel",
+    "weg": "Tausch mit einer Spielfigur · Route 11",
+    "von": "nidorino",
+    "editionen": {
+      "red": ["nidorina"],
+      "blue": ["nidorina"]
+    }
+  },
+  {
+    "titel": "Tauschangebote in Rot und Blau",
+    "url": "https://github.com/pret/pokered/blob/master/data/events/trades.asm",
+    "umfang": "Basisspiel",
+    "weg": "Tausch mit einer Spielfigur · Route 2",
+    "von": "abra",
+    "editionen": {
+      "red": ["mr-mime"],
+      "blue": ["mr-mime"]
+    }
+  },
+  {
+    "titel": "Tauschangebote in Rot und Blau",
+    "url": "https://github.com/pret/pokered/blob/master/data/events/trades.asm",
+    "umfang": "Basisspiel",
+    "weg": "Tausch mit einer Spielfigur · Zinnoberinsel",
+    "von": "ponyta",
+    "editionen": {
+      "red": ["seel"],
+      "blue": ["seel"]
+    }
+  },
+  {
+    "titel": "Tauschangebote in Rot und Blau",
+    "url": "https://github.com/pret/pokered/blob/master/data/events/trades.asm",
+    "umfang": "Basisspiel",
+    "weg": "Tausch mit einer Spielfigur · Orania City",
+    "von": "spearow",
+    "editionen": {
+      "red": ["farfetchd"],
+      "blue": ["farfetchd"]
+    }
+  },
+  {
+    "titel": "Tauschangebote in Rot und Blau",
+    "url": "https://github.com/pret/pokered/blob/master/data/events/trades.asm",
+    "umfang": "Basisspiel",
+    "weg": "Tausch mit einer Spielfigur · Durchgangshaus auf Route 18",
+    "von": "slowbro",
+    "editionen": {
+      "red": ["lickitung"],
+      "blue": ["lickitung"]
+    }
+  },
+  {
+    "titel": "Tauschangebote in Rot und Blau",
+    "url": "https://github.com/pret/pokered/blob/master/data/events/trades.asm",
+    "umfang": "Basisspiel",
+    "weg": "Tausch mit einer Spielfigur · Azuria City",
+    "von": "poliwhirl",
+    "editionen": {
+      "red": ["jynx"],
+      "blue": ["jynx"]
+    }
+  },
+  {
+    "titel": "Tauschangebote in Rot und Blau",
+    "url": "https://github.com/pret/pokered/blob/master/data/events/trades.asm",
+    "umfang": "Basisspiel",
+    "weg": "Tausch mit einer Spielfigur · Zinnoberinsel",
+    "von": "raichu",
+    "editionen": {
+      "red": ["electrode"],
+      "blue": ["electrode"]
+    }
+  },
+  {
+    "titel": "Tauschangebote in Rot und Blau",
+    "url": "https://github.com/pret/pokered/blob/master/data/events/trades.asm",
+    "umfang": "Basisspiel",
+    "weg": "Tausch mit einer Spielfigur · Zinnoberinsel",
+    "von": "venonat",
+    "editionen": {
+      "red": ["tangela"],
+      "blue": ["tangela"]
+    }
+  },
+  {
+    "titel": "Tauschangebote in Rot und Blau",
+    "url": "https://github.com/pret/pokered/blob/master/data/events/trades.asm",
+    "umfang": "Basisspiel",
+    "weg": "Tausch mit einer Spielfigur · Route 5",
+    "von": "nidoran-m",
+    "editionen": {
+      "red": ["nidoran-f"],
+      "blue": ["nidoran-f"]
+    }
+  },
+  {
+    "titel": "Tauschangebote in Gelb",
+    "url": "https://github.com/pret/pokeyellow/blob/master/data/events/trades.asm",
+    "umfang": "Basisspiel",
+    "weg": "Tausch mit einer Spielfigur · Route 11",
+    "von": "lickitung",
+    "editionen": {
+      "yellow": ["dugtrio"]
+    }
+  },
+  {
+    "titel": "Tauschangebote in Gelb",
+    "url": "https://github.com/pret/pokeyellow/blob/master/data/events/trades.asm",
+    "umfang": "Basisspiel",
+    "weg": "Tausch mit einer Spielfigur · Route 2",
+    "von": "clefairy",
+    "editionen": {
+      "yellow": ["mr-mime"]
+    }
+  },
+  {
+    "titel": "Tauschangebote in Gelb",
+    "url": "https://github.com/pret/pokeyellow/blob/master/data/events/trades.asm",
+    "umfang": "Basisspiel",
+    "weg": "Tausch mit einer Spielfigur · Zinnoberinsel",
+    "von": "kangaskhan",
+    "editionen": {
+      "yellow": ["muk"]
+    }
+  },
+  {
+    "titel": "Tauschangebote in Gelb",
+    "url": "https://github.com/pret/pokeyellow/blob/master/data/events/trades.asm",
+    "umfang": "Basisspiel",
+    "weg": "Tausch mit einer Spielfigur · Route 18",
+    "von": "tangela",
+    "editionen": {
+      "yellow": ["parasect"]
+    }
+  },
+  {
+    "titel": "Tauschangebote in Gelb",
+    "url": "https://github.com/pret/pokeyellow/blob/master/data/events/trades.asm",
+    "umfang": "Basisspiel",
+    "weg": "Tausch mit einer Spielfigur · Zinnoberinsel",
+    "von": "golduck",
+    "editionen": {
+      "yellow": ["rhydon"]
+    }
+  },
+  {
+    "titel": "Tauschangebote in Gelb",
+    "url": "https://github.com/pret/pokeyellow/blob/master/data/events/trades.asm",
+    "umfang": "Basisspiel",
+    "weg": "Tausch mit einer Spielfigur · Zinnoberinsel",
+    "von": "growlithe",
+    "editionen": {
+      "yellow": ["dewgong"]
+    }
+  },
+  {
+    "titel": "Tauschangebote in Gelb",
+    "url": "https://github.com/pret/pokeyellow/blob/master/data/events/trades.asm",
+    "umfang": "Basisspiel",
+    "weg": "Tausch mit einer Spielfigur · Route 5, Maschock entwickelt sich beim Tausch",
+    "von": "cubone",
+    "editionen": {
+      "yellow": ["machamp"]
     }
   }
 ]

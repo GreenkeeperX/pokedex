@@ -1,4 +1,12 @@
 {
+  "sonderwege": [
+    {"art": 151, "editionen": ["brilliant-diamond", "shining-pearl"], "weg": "Geschenk in Flori mit einem Let’s-Go-Spielstand auf derselben Konsole.", "quelle": "https://diamondpearl.pokemon.com/en-us/shop/other-games-bonus/", "spielstand": ["lets-go-pikachu", "lets-go-eevee"]},
+    {"art": 385, "editionen": ["brilliant-diamond", "shining-pearl"], "weg": "Geschenk in Flori mit einem Schwert- oder Schild-Spielstand auf derselben Konsole.", "quelle": "https://diamondpearl.pokemon.com/en-us/shop/other-games-bonus/", "spielstand": ["sword", "shield"]},
+    {"art": 492, "editionen": ["legends-arceus"], "weg": "Auftrag nach dem Abspann mit einem Schwert- oder Schild-Spielstand auf derselben Konsole.", "quelle": "https://legends.arceus.pokemon.com/en-gb/shop/bonus-3/", "spielstand": ["sword", "shield"]},
+    {"art": 719, "editionen": ["legends-za"], "weg": "Diancienit per Geheimgeschenk empfangen und nach der Hauptgeschichte die Zusatzmission spielen.", "quelle": "https://legends.pokemon.com/en-us/news/get-diancie"},
+    {"art": 807, "editionen": ["legends-za"], "weg": "Mega-Dimension abschließen und die Zusatzmissionen für Diancie und Mewtu über ihre Geheimgeschenke freischalten und abschließen. Anschließend Zeraora in Mission EX3 fangen.", "quelle": "https://www.serebii.net/legendsz-a/sidemissions/raginglightning.shtml", "dlc": true},
+    {"art": 1025, "editionen": ["scarlet", "violet"], "weg": "Die Mysteriöse Pirsifbeere per Geheimgeschenk empfangen. Nach dem Schulturnier und beiden Teilen des DLC den Epilog spielen.", "quelle": "https://press.pokemon.com/en-NZ/Mythical-Pokemon-from-Kitakami-Discovered", "dlc": true}
+  ],
   "eigentausch": {
     "gruppen": [
       ["red", "blue", "yellow"], ["red-japan", "green-japan", "blue-japan"], ["gold", "silver", "crystal"],

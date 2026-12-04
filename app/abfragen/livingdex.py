@@ -4,7 +4,7 @@ import os
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .. import db, editionscover, livingformdex, spiele, store
+from .. import db, editionscover, eventraids, livingformdex, spiele, store
 from .home import lagerbar
 from .eikette import DITTO, NO_EGGS
 
@@ -161,6 +161,7 @@ def _livingdex_lesen(con):
                       "levelwege": [weg for weg in level if weg["art"] in dlc_dex and weg["art"] not in basisdex]}
         grafik = editionscover.KATALOG.get(edition, {})
         editionen.append({"id": edition, "spiel": spiel, "gen": gen,
+                          "reihe": spiele.PLANER_COVERREIHE.get(spiel, ""),
                           "name": name + spiele.PLANER_EDITIONSZUSATZ.get(spiel, ""), "dlc": zusatz,
                           "dex": sorted(basisdex) or None, "dex_luecke": spiel_id in regional_luecken,
                           "fang": sorted(fang.get(edition, set()) & ziel), "fang_pkhex": sorted(pkhex.get(edition, ())),
@@ -180,10 +181,13 @@ def _livingdex_lesen(con):
             sperren.setdefault(spiel, {}).setdefault(stufe, []).append(form)
     with LIVINGDEX_BELEGE.with_name("livingdex_regeln.json").open(encoding="utf-8") as datei:
         regeln = json.load(datei)
+    raidkalender = store.load_json(eventraids.DATEI, {})
+    regeln["sonderwege"].extend(raidkalender.get("wege", []))
     platzbedarf = livingformdex.platzbedarf(dict(con.execute("SELECT id, gender_rate FROM pokemon_species")),
                                            export.get("varianten", {}))
     return {"platzbedarf": platzbedarf, "regeln": regeln, "editionen": editionen, "arten": arten, "formen": formen, "sperren": sperren, "home": dict(spiele.HOME_PLAETZE), "unbekannt": list(LIVINGDEX_UNGEKLAERT),
             "quelle": "PokéAPI und PKHeX · lokaler Import",
+            "eventarchiv": export.get("eventarchiv", False), "raidstand": raidkalender.get("stand", ""),
             "exportstand": export.get("stand", ""), "exporthash": export.get("hash", "")}
 
 
@@ -279,6 +283,20 @@ def _livingdex_belege(con, tabellen, ziel):
             if vorstufe is not None:
                 beleg["von"] = vorstufe
             belege.setdefault((edition, quelle.get("dlc", False)), []).append(beleg)
+    for gruppe in json.loads(LIVINGDEX_BELEGE.with_name("livingdex_tausche.json").read_text(encoding="utf-8")):
+        dlc = gruppe.get("dlc", False)
+        for von, art, ort, *voraussetzung in gruppe["angebote"]:
+            if arten.get(art) not in ziel or (von and von not in arten) or any(k not in arten for k in voraussetzung):
+                continue
+            beleg = {"titel": "Tausche mit Spielfiguren", "url": "https://bulbapedia.bulbagarden.net/wiki/In-game_trade",
+                     "umfang": "DLC" if dlc else "Basisspiel", "weg": f"Tausch mit einer Spielfigur · {ort}",
+                     "arten": [arten[art]]}
+            if von:
+                beleg["von"] = arten[von]
+            if voraussetzung:
+                beleg["braucht"] = [arten[k] for k in voraussetzung]
+            for edition in gruppe["editionen"]:
+                belege.setdefault((edition, dlc), []).append(beleg)
     if "crypto" in tabellen:
         crypto = {}
         for edition, art in con.execute("SELECT DISTINCT c.spiel, p.species_id FROM crypto c JOIN pokemon p ON p.id = c.form"):

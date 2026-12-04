@@ -72,7 +72,7 @@ dem Vorbild von VR-Navigator und eShopKompass.
   Editions- und DLC-Belege aus Living Form Dex. Dazu kommen Crypto-Pokémon in Orre, die japanischen Kanto-Ausgaben,
   reguläre eigene Raids in Galar und Paldea sowie belegte Eier mit Ditto in Paldea. Bedingte Entwicklungen mit
   redaktionellem Nachweis zeigen ihre Voraussetzung, etwa 999 Gierspenst-Münzen für Monetigo.
-  Starter zählen über mehrere Durchläufe. Die Auswertung funktioniert nach dem Abgleich offline.
+  Starter zählen über mehrere Durchläufe. Unter „Nach Generation“ lassen sich Eigentausch und Zusatzwege einstellen. Frühere Eventverteilungen bis zum 3DS zählen nach dem Abgleich standardmäßig für die Planung. Die Termine für Windewoge und Eisenblatt kommen vom PokéPortal. Die Auswertung funktioniert nach dem Abgleich offline.
   Der [Datenvertrag](docs/livingdex.md) beschreibt Quellen, Datenlücken und lokale Cover. Der
   [Verbindungstest](docs/abrufe.md#verbindungstest) untersucht zusätzliche Datenquellen für die Editionsabdeckung.
 - **Fortschritt** (Knopf in der Liste, `#fortschritt`): gefangene Arten je Spiel und in Pokémon HOME, für das gewählte

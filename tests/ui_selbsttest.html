@@ -123,8 +123,7 @@
         wahl("scarlet");
         prüfe(zählt(basis) && schalter.disabled && !schalter.checked, "DLC bleibt nach Abwahl der Basis aktiv");
         wahl("scarlet");
-        prüfe(zählt(dlc) && schalter.checked, "DLC-Einstellung geht verloren");
-        schalter.click();
+        prüfe(zählt(basis) && !schalter.checked, "Erneute Auswahl aktiviert den DLC von selbst");
         wahl("emerald");
         prüfe(zählt(kombiniert), "Überlappende Regional-Dexe werden addiert");
         wahl("emerald");
@@ -161,6 +160,17 @@
         prüfe(q("#ld-schwestern .ld-bildgruppe") && q("#ld-schwestern").textContent.includes("Überschneidung"),
           "Der Schwesterversionsvergleich zeigt keine Boxengruppen und Überschneidungen");
         prüfe(q("#ld-generationen .ld-gesamt").textContent.includes("Insgesamt"), "Gesamtstand fehlt");
+        const generationen = [...main.querySelectorAll("#ld-generationen .ld-gen:not(.ld-gesamt)")].map(el => Number(el.firstElementChild.textContent.split(" ").pop()));
+        prüfe(generationen.every((gen, i) => i === 0 || generationen[i-1] > gen), "Generationen stehen nicht absteigend");
+        const vergleichsnamen = [...main.querySelectorAll("#ld-schwestern .ld-paar")].map(el => el.querySelector("summary").textContent);
+        prüfe(vergleichsnamen[0].includes("Karmesin") && vergleichsnamen.some(n => n.includes("X")), "Neueste Schwestergruppe fehlt oben");
+        const erw = [{id:"a", hinweise:{basis:{"Frühere Eventverteilung":[3]}}}, {id:"b"}];
+        const zeit = "2026-12-01T00:00:00Z", ende = "2026-12-03T00:00:00Z";
+        const sonderwege = [{art:1, editionen:["a"], dlc:true, spielstand:["b"], ab:zeit, bis:ende, weg:"Sonderweg"}];
+        const extra = (auswahl, zusatz, wann, historisch) => win.livingDexZusatzwege(erw, new Set(auswahl), new Set(zusatz), sonderwege, true, historisch, Date.parse(wann));
+        prüfe(extra(["a","b"],["a"],zeit,false).has(1) && !extra(["a","b"],["a"],ende,false).has(1) &&
+          !extra(["a"],["a"],zeit,true).has(1) && !extra(["a","b"],[],zeit,true).has(1), "Sonderweg missachtet Spielstand, DLC oder Frist");
+        prüfe(extra(["a"],[],zeit,true).has(3) && !extra(["b"],[],zeit,true).has(3) && !extra(["a"],[],zeit,false).has(3), "Früheres Event zählt außerhalb seiner Edition oder ohne Auswahl");
         wahl("y");
         prüfe(zählt(erhalt_xy), "Besondere und gemeinsame Begegnungen werden falsch vereinigt");
         wahl("x");

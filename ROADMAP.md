@@ -29,7 +29,8 @@ Soul-Link (0.73.0, 0.74.0) sind erledigt.
 
 Der Planer vergleicht Regionaldexe und belegte Erhaltswege nach Einzeleditionen. Dateninventar, Quellen und offene
 Kompatibilitätsfragen stehen in [Living-Dex-Planer](docs/livingdex.md).
-Für eine vollständige Artenmatrix fehlen unter anderem bedingte Entwicklungen, Zuchtwege früherer Generationen
+Für eine vollständige Artenmatrix fehlen unter anderem bedingte Entwicklungen, Zuchtwege früherer Generationen,
+verbleibende Sonderbedingungen bei Spielfiguren und weitere statische Geschenke
 und getrennte Nachweise für Wiederveröffentlichungen (etwa Kristall auf der Virtual Console).
 
 | Phase | Stand und Abnahme |
@@ -38,10 +39,10 @@ und getrennte Nachweise für Wiederveröffentlichungen (etwa Kristall auf der Vi
 | 2 · P0 · Einzeleditionen, Cover, DLC | Editionen getrennt wählbar, DLC je Basis, Cover-Abgleich und lokaler Namensfallback. Patchdaten bleiben offen. |
 | 3 · P0 · HOME und lesende API | Unteransicht und Katalog umgesetzt. Boxen bleiben bedienbar, die Auswahl bleibt im Browser, die Sammlung bleibt unverändert. |
 | 4 · P0 · Artenabdeckung | Vereinigung, Generationen, sortierbare Artenliste, fehlende Dex-Daten und positiver Schwesterversionsvergleich umgesetzt. Eine vollständige Per-Edition-Matrix mit belastbaren Ausschlüssen steht aus. |
-| 5 · P0 · Formen, Erhalt und Shinys | Editionsgenaue Fänge, ausgewählte Spielgeschenke und einfache Level-Entwicklungen zählen solo. Belegte Starter sind über mehrere Durchläufe erreichbar. Offen sind vollständige Basis-/DLC-Daten je Edition, weitere Entwicklungsbedingungen und Ei-Kombinationen, Item-Tausch und Eventregeln, lagerbare Formen und Normal-/Shiny-Ziele mit belegten Sperren. |
+| 5 · P0 · Formen, Erhalt und Shinys | Editionsgenaue Fänge, ausgewählte Spielgeschenke und einfache Level-Entwicklungen zählen solo. Belegte Starter sind über mehrere Durchläufe erreichbar. Offen sind vollständige Basis-/DLC-Daten je Edition, weitere Entwicklungsbedingungen und Ei-Kombinationen, Item-Tausch zwischen Spielständen und weitere Eventquellen, lagerbare Formen und Normal-/Shiny-Ziele mit belegten Sperren. |
 | 6 · P1 · Persönliche Sammlung | Marken je Form und Spiel lesend verfügbar. Einzeln erfasste Exemplare mit aktuellem Spielstand, Geschlecht, Farbe, Level und geprüften Zielen werden im Browserplan gespeichert. Eine automatische Inventarübernahme und Herkunftshistorie bleiben offen. |
 | 7 · P1 · Grenznutzen und Kombinationssuche | Kombinationen für Solo-Erhalt, Basisspiele und DLC, Plattformfilter und Restarten verfügbar. Weitere Kaufziele für Formen, Preise und Transfernutzen bleiben offen. |
-| 8 · P1 · Kapazität und Max-Flow | Zuordnung und Engpässe für freie Plätze und Reserven je Spielstand verfügbar. Automatisch belegte Kapazitäten und Freischaltungen je Spiel fehlen. Ungeklärte Kanten getrennt auswerten. |
+| 8 · P1 · Kapazität und Max-Flow | Zuordnung und Engpässe für freie Plätze und Reserven je Spielstand verfügbar. Eine optionale HOME-Herkunft aus Pokémon GO sowie automatisch belegte Kapazitäten und Freischaltungen je Spiel stehen aus. Ungeklärte Kanten getrennt auswerten. |
 | 9 · P1 · Boxen- und Transferplan | Bestätigte Einzelwege über HOME und bekannte Sperren verfügbar. Weitere Herkunfts-, Port- und Dienstregeln belegen. Optional die Zuweisung nach Transferaufwand verbessern. Markenübernahme separat mit Vorschau und Bestätigung entwerfen. |
 | 10 · P1 · Champions | Vier Besuchsnachweise aus Z-A verfügbar. Vollständige Formenliste und Saisonregeln mit Stand belegen. |
 | 11 · P2 · Preise und Coupons | Manuelle Preisstände, fällige Kosten und Coupon-Berechtigung nachvollziehbar auswerten. Unbekannte Preise ausdrücklich ausweisen. |
