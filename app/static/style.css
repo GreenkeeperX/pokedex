@@ -986,11 +986,12 @@ details>summary{color:var(--ink-hi)}   /* 0.46: alle Klapp-Titel in derselben Fa
 .ld-layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(16px,3vw,36px)}
 .ld-layout>section{min-width:0}
 .ld-layout h3{margin:6px 0 10px}
-.ld-covergrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,145px),1fr));gap:10px;padding:8px 0}
+.ld-covergrid{display:flex;flex-wrap:wrap;gap:14px 10px;padding:8px 0}
 .ld-edition{display:grid;align-content:start;gap:5px;min-width:0}
 .ld-cover{display:grid;align-content:center;justify-items:center;gap:5px;min-height:84px;white-space:normal;overflow-wrap:anywhere}
 .ld-cover img{height:92px;width:100%;object-fit:contain}
 .ld-dlc{column-gap:.45em;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start}
+.ld-dlc span{overflow-wrap:anywhere;hyphens:auto}
 .ld-dlc input{margin:3px 0 0}
 .ld-dlc:has(input:disabled){opacity:.7}
 .ld-filter,.ld-seiten{margin:10px 0}
@@ -1008,7 +1009,14 @@ details>summary{color:var(--ink-hi)}   /* 0.46: alle Klapp-Titel in derselben Fa
 .ld-layout{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
 .ld-regionen{display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px 16px;--ld-kartenbreite:130px}
 .ld-region{width:min(100%,calc(var(--ld-karten) * (var(--ld-kartenbreite) + 10px) - 10px))}
-.ld-covergrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--ld-kartenbreite)),1fr));gap:14px 10px}
+.ld-coverpaar{display:grid;grid-template-columns:repeat(var(--ld-paar),minmax(0,1fr));gap:10px;
+  width:min(100%,calc(var(--ld-paar) * (var(--ld-kartenbreite) + 10px) - 10px))}
+@media(min-width:1200px){
+  .ld-regionen{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));column-gap:10px;max-width:740px}
+  .ld-region{grid-column:span var(--ld-karten);width:auto;min-width:0}
+  .ld-covergrid{display:grid;grid-template-columns:repeat(var(--ld-karten),minmax(0,1fr))}
+  .ld-coverpaar{grid-column:span var(--ld-paar);width:auto;min-width:0}
+}
 .ld-edition{align-content:start}
 .ld-cover{position:relative;display:grid;grid-template-rows:auto 1fr;gap:0;justify-items:stretch;padding:0;overflow:hidden;text-align:left;
   border:1px solid var(--line);border-bottom:4px solid var(--edition);background:var(--card);border-radius:8px}
@@ -1040,7 +1048,7 @@ details>summary{color:var(--ink-hi)}   /* 0.46: alle Klapp-Titel in derselben Fa
 .ld-cover[aria-pressed=true]{border-color:var(--edition);box-shadow:inset 0 0 0 1px var(--edition);background:color-mix(in srgb,var(--edition) 16%,var(--card))}
 .ld-cover .ld-gewaehlt{display:none;position:absolute;top:5px;right:5px;left:auto;padding:3px;border:1px solid var(--line);border-radius:50%;background:var(--card)}
 .ld-cover[aria-pressed=true] .ld-gewaehlt{display:inline-flex}
-.ld-cover[aria-pressed=false] .ld-huelle{filter:saturate(.45) brightness(.85)}
+.ld-cover[aria-pressed=false] .ld-huelle{filter:saturate(.32) brightness(.85)}
 .ld-paar summary,.ld-kauf .ld-angebot summary{font-weight:400}
 .ld-punkt{display:inline-block;width:.7em;height:.7em;margin-right:.45em;border-radius:50%;background:var(--edition);border:1px solid var(--muted)}
 .ld-variant details{margin-left:12px}.ld-anteil{display:block;margin:3px 0 7px 1em;background:var(--line);height:5px;border-radius:3px}
@@ -1060,10 +1068,8 @@ details>summary{color:var(--ink-hi)}   /* 0.46: alle Klapp-Titel in derselben Fa
 .ld-varianteninfo{margin:.55em 0;font-size:.88rem}
 .ld-varianteninfo ul{padding-inline-start:1.55em}
 .ld-varianteninfo li+li{margin-top:.4em}
-#ld-generationen .ld-gen:not(.ld-gesamt){padding-inline-start:1em}
-#ld-generationen summary.ld-gen{position:relative;cursor:pointer}
-#ld-generationen summary.ld-gen::before{content:"▸";position:absolute;inset-inline-start:0;color:var(--muted)}
-#ld-generationen details[open]>summary.ld-gen::before{content:"▾"}
+#ld-generationen summary.ld-gen{grid-template-columns:auto minmax(6em,auto) minmax(1em,1fr) max-content}
+#ld-generationen summary.ld-gen::before{margin-right:0}
 #ld-ueber>label{display:flex;align-items:baseline;gap:.45em;flex-wrap:wrap}
 .ld-ueberbalken{display:flex;overflow:hidden;height:.55rem;border-radius:.3rem;margin:.5rem 0}
 .ld-ueberbalken .mehrfach,.ld-ueberpunkt.mehrfach{background:var(--go)}

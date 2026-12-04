@@ -107,6 +107,11 @@
         const zählt = (n) => q("#ld-zahlen").textContent.includes(`${n} von ${arten} Arten`);
         const vor = abrufe;
         const schalter = q('[data-ld-dlc="scarlet"]');
+        const gen8 = [...q('[data-wahl="sword"]').closest("details").querySelectorAll("[data-wahl]")];
+        prüfe(gen8.length === 5 && new Set(gen8.map((karte) => karte.getBoundingClientRect().top)).size === 1,
+          "Generation 8 zeigt ihre fünf Editionen nicht in einer gemeinsamen Reihe");
+        const pass = q('[data-ld-dlc="sword"]').nextElementSibling;
+        prüfe(pass.scrollWidth <= pass.clientWidth + 1, "Erweiterungspass läuft aus der Editionskarte");
         prüfe(schalter.disabled, "DLC ohne Basis ist aktiv");
         prüfe(q("#ld-modus").value === "erhalt" && !q("#ld-liste").open, "Solo-Erhalt oder eingeklappte Liste als Vorgabe fehlt");
         q("#ld-modus").value = "dex";
@@ -207,6 +212,14 @@
         prüfe(zählt(arten) && q("#ld-abdeckung").textContent.includes("3DS-Ausgangsbestand") &&
           !q("#ld-liste").hidden && q("#ld-spitze").textContent.includes("keine belegte Art"),
           "3DS-Ausgangsbestand zählt nicht in Abdeckung und Kaufvergleich");
+        const vollständig = q("#ld-generationen details[data-ld-gen]");
+        q("#ld-generationen").open = true;
+        vollständig.open = false;
+        vollständig.querySelector("summary").click();
+        prüfe(vollständig.open && vollständig.querySelector("p")?.textContent.includes("Alle Arten") &&
+          win.getComputedStyle(vollständig.querySelector("summary"), "::before").content === '""',
+          "Vollständige Generation lässt sich nicht mit dem üblichen Klapppfeil öffnen");
+        q("#ld-generationen").open = false;
         altbestand.click();
         prüfe(zählt(0), "Deaktivierter 3DS-Ausgangsbestand zählt weiter");
         const angebote = [
@@ -262,6 +275,8 @@
         rahmen.style.width = "390px";
         await warte(50);
         prüfe(doc.documentElement.scrollWidth - doc.documentElement.clientWidth <= 1, "Erhalt läuft auf 390 px über");
+        prüfe(q('[data-wahl="sword"]').getBoundingClientRect().top === q('[data-wahl="shield"]').getBoundingClientRect().top,
+          "Schwert und Schild werden bei 390 px auf unterschiedliche Reihen verteilt");
         auswertung("dex");
         prüfe(doc.documentElement.scrollWidth - doc.documentElement.clientWidth <= 1, "Dex-Abdeckung läuft auf 390 px über");
         rahmen.style.width = plan.breite + "px";

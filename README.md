@@ -65,6 +65,7 @@ dem Vorbild von VR-Navigator und eShopKompass.
   fehlende Pokémon die Spiele, in denen du es hast, und „Wo gehört … hin?“ mit Box, Reihe und Spalte. Klick auf einen
   Platz setzt die Marke in HOME. Welche Formen HOME lagert, mit Quellen in `docs/formeln.md`.
 - **Living-Dex-Planer** (Reiter HOME, `#home/planer`): Editionen und DLC über die Cover auswählen. Die Auswahl bleibt im Browser gespeichert.
+  Auf breiten Bildschirmen stehen bis zu fünf Editionen nebeneinander. Schwesterversionen bleiben in derselben Reihe.
   Der Kaufvergleich zeigt zusätzliche Arten pro Edition oder DLC, Kombinationen für die gewählte Plattform und die
   verbleibenden Lücken. Jeder Schritt zeigt seinen zusätzlichen Beitrag im Boxenraster.
   Boxenraster und Belegliste lassen sich aufklappen. Der Lagerplan berücksichtigt freie Plätze, Reserven,

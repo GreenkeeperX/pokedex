@@ -140,7 +140,7 @@ zeigt sie die beste gefundene Kombination an. Die Anzeige nennt das Minimum nur 
 Die Kombination zeigt den zusätzlichen Beitrag jedes Kaufs nach Abzug der vorherigen Schritte.
 Die Restliste umfasst auch Arten, für die kein verifizierter Solo-Weg bekannt ist. In der gewählten
 Abdeckung führt der Planer Arten aus später eingeführten Generationen gesondert auf.
-Die Gesamtüberschneidung zeigt Arten mit genau einem, mehreren oder ohne regulären Solo-Beleg. Die eigene Auswahl berücksichtigt die aktivierten DLCs und die Gesamtansicht alle DLCs. Die Generationenzeilen lassen sich für fehlende Arten aufklappen.
+Die Gesamtüberschneidung zeigt Arten mit genau einem, mehreren oder ohne regulären Solo-Beleg. Die eigene Auswahl berücksichtigt die aktivierten DLCs und die Gesamtansicht alle DLCs. Jede Generationenzeile lässt sich aufklappen und zeigt die fehlenden Arten oder die vollständige Abdeckung.
 Die Schwesterausgaben teilen ihre belegten Arten in disjunkte Gruppen auf. Eine Art mit drei
 Treffern erscheint genau einmal in der gemeinsamen Gruppe aller drei Ausgaben.
 

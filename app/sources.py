@@ -12,11 +12,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.85.0"
+VERSION = "0.85.1"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.85.1", "05.12.2026", [
+        "Die Editionsauswahl zeigt bis zu fünf Cover pro Reihe. Schwesterversionen bleiben zusammen.",
+        "Alle Generationenzeilen lassen sich mit einem einheitlichen Pfeil öffnen. Der Überschneidungsvergleich nennt den gewählten Umfang direkt am Ergebnis.",
+    ]),
     ("0.85.0", "04.12.2026", [
         "Der Living-Dex-Planer zeigt die Regionen der Editionen, offene Arten je Generation und die Überschneidungen der eigenen Auswahl oder aller Editionen.",
         "Frühere Events sind mit einem mitgelieferten Archiv sofort verfügbar. Bei den Kaufangeboten lässt sich außerdem eine vollständige Sammlung bis 3DS als Ausgangspunkt voraussetzen.",

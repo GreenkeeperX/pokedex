@@ -217,6 +217,7 @@ async function livingDexView() {
     store.set("livingDexDlc", [...erweiterungen]);
   }
   const gruppen = new Map(), quellen = new Map();
+  const schwestergruppe = new Map(d.regeln.eigentausch.gruppen.flatMap((ids) => ids.map((id) => [id, ids[0]])));
   for (const e of d.editionen) {
     if (!gruppen.has(e.gen)) gruppen.set(e.gen, []);
     gruppen.get(e.gen).push(e);
@@ -254,9 +255,18 @@ async function livingDexView() {
             reihen.get(e.reihe).push(e);
           }
           return `<details class="sub"${i < 2 || es.some((e) => wahl.has(e.id)) ? " open" : ""}>
-            <summary>Generation ${gen}</summary><div class="ld-regionen">${[...reihen].map(([titel, spiele]) =>
-              `<div class="ld-region" style="--ld-karten:${spiele.length}">${titel ? `<div class="hint">${esc(titel)}</div>` : ""}
-                <div class="ld-covergrid">${spiele.map(karte).join("")}</div></div>`).join("")}</div></details>`;
+            <summary>Generation ${gen}</summary><div class="ld-regionen">${[...reihen].map(([titel, spiele]) => {
+              const paare = new Map();
+              for (const e of spiele) {
+                const gruppe = schwestergruppe.get(e.id) || e.id;
+                if (!paare.has(gruppe)) paare.set(gruppe, []);
+                paare.get(gruppe).push(e);
+              }
+              const karten = [...paare.values()].map((es) =>
+                `<div class="ld-coverpaar" style="--ld-paar:${es.length}">${es.map(karte).join("")}</div>`).join("");
+              return `<div class="ld-region" style="--ld-karten:${Math.min(spiele.length, 5)}">${titel ? `<div class="hint">${esc(titel)}</div>` : ""}
+                <div class="ld-covergrid">${karten}</div></div>`;
+            }).join("")}</div></details>`;
         }).join("") ||
           '<p class="hint">Der lokale Import enthält keine Editionen.</p>'}
       </section>
@@ -393,13 +403,15 @@ async function livingDexView() {
     const zeilen = [
       {titel: "In mehreren Editionen", ids: mehrfach, klasse: "mehrfach"},
       {titel: "In genau einer Edition", ids: einzeln, klasse: "einzeln"},
-      {titel: "Ohne Solo-Beleg", ids: ohne, klasse: "offen"},
+      {titel: "Fehlen im Vergleich", ids: ohne, klasse: "offen",
+        hinweis: "Der Vergleich prüft reguläre Wege wie Fang, Spielgeschenk, Entwicklung und Tausch mit Spielfiguren in den angezeigten Editionen und DLCs. Andere Editionen, Eigentausch, Spielstand-Boni und Events können weitere Wege bieten."},
     ];
     const segmente = zeilen.filter((z) => z.ids.length).map((z) =>
       `<i class="${z.klasse}" style="flex:${z.ids.length}"></i>`).join("");
-    ziel.innerHTML = `<p class="hint">${editionen.length} Editionen · regulärer Solo-Erhalt</p>
+    const umfang = alle ? "Gesamter Katalog" : "Deine Auswahl";
+    ziel.innerHTML = `<p class="hint"><strong>${umfang}</strong> · ${editionen.length} Editionen · regulärer Solo-Erhalt</p>
       <div class="ld-ueberbalken" aria-hidden="true">${segmente}</div>${zeilen.map((z) => z.ids.length ?
-        `<details class="ld-ueberzeile" data-ueber="${z.klasse}"><summary><i class="ld-ueberpunkt ${z.klasse}"></i>${z.titel} · ${format.format(z.ids.length)}</summary>
+        `<details class="ld-ueberzeile" data-ueber="${z.klasse}"><summary${z.hinweis ? ` data-tip="${esc(z.hinweis)}"` : ""}><i class="ld-ueberpunkt ${z.klasse}"></i>${z.titel} · ${format.format(z.ids.length)}</summary>
           ${z.klasse === "mehrfach" ? `<p class="hint">In bis zu ${Math.max(...proArt.values())} Editionen belegt.</p>` : ""}
           ${livingDexBildgruppe(z.ids)}</details>` :
         `<p class="hint ld-ueberzeile"><i class="ld-ueberpunkt ${z.klasse}"></i>${z.titel} · 0</p>`).join("")}`;
@@ -593,9 +605,10 @@ async function livingDexView() {
       const fehlt = ids.filter((id) => !treffer.has(id));
       const n = ids.length - fehlt.length;
       const zeile = `<span>Generation ${gen}</span>${pbar(n, ids.length)}<span>${n} / ${ids.length}</span>`;
-      return fehlt.length ? `<details data-ld-gen="${gen}"${offenGen.has(String(gen)) ? " open" : ""}>
-        <summary class="ld-gen" data-tip="${fehlt.length} Arten fehlen in dieser Auswertung.">${zeile}</summary>
-        ${livingDexBildgruppe(fehlt)}</details>` : `<div class="ld-gen ld-voll">${zeile}</div>`;
+      const hinweis = fehlt.length ? `${fehlt.length} Arten fehlen in dieser Auswertung.` : "Alle Arten dieser Generation zählen zur Abdeckung.";
+      return `<details data-ld-gen="${gen}"${offenGen.has(String(gen)) ? " open" : ""}>
+        <summary class="ld-gen" data-tip="${hinweis}">${zeile}</summary>
+        ${livingDexBildgruppe(fehlt) || `<p class="hint">${hinweis}</p>`}</details>`;
     }).join("");
   }
 
