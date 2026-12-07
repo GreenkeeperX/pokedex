@@ -143,6 +143,18 @@ function livingDexAktionen(d, jetzt = Date.now()) {
   return zeilen.length ? `<ul class="ld-aktionen" aria-label="Zeitlich begrenzte Erhaltswege">${zeilen.join("")}</ul>` : "";
 }
 
+// Was gerade in GO in Raids, Eiern und Forschung steckt und in der Auswahl noch fehlt (nur ein Hinweis).
+function livingDexGoAktuell(d, fehlt) {
+  const namen = new Map(d.arten.map((a) => [a.art, a.name]));
+  const wege = new Map();
+  for (const w of d.go?.aktuell || []) if (fehlt(w.art)) wege.set(w.art, [...(wege.get(w.art) || []), w.weg]);
+  if (!wege.size) return "";
+  const arten = [...wege.keys()].sort((a, b) => a - b);
+  return `<details class="ld-goaktuell"><summary data-tip="Raids, Eier und Feldforschung in Pokémon GO laut Leek Duck (über ScrapedDuck), Stand ${esc(deTime(d.go.aktuell_stand))}. Wildfänge sind nicht erfasst. Über HOME in die Sammlung übertragbar.">Gerade in GO: ${arten.length} ${arten.length === 1 ? "Art" : "Arten"} ohne anderen Weg in deiner Auswahl</summary>
+    ${livingDexBildgruppe(arten)}<ul class="hint">${arten.map((a) => `<li>${esc(namen.get(a) || String(a))} · ${esc([...new Set(wege.get(a))].join(", "))}</li>`).join("")}</ul>
+    <p class="hint"><a href="${esc(d.go.aktuell_quelle)}" target="_blank" rel="noopener">ScrapedDuck</a> liest Leek Duck aus, eine inoffizielle Quelle.</p></details>`;
+}
+
 function livingDexBildgruppe(ids, quelle = "arten") {
   if (!ids.length) return "";
   return `<div class="ld-bildgruppe" data-quelle="${quelle}" data-bilder="${ids.join(",")}"></div>`;
@@ -270,6 +282,7 @@ async function livingDexView() {
       <div id="ld-balken"></div><button type="button" class="link" id="ld-zu-boxen" hidden>Füllbare Plätze im HOME-Boxenraster ansehen</button>
       <p id="ld-luecken" class="hint"></p>
       ${livingDexAktionen(d)}
+      <div id="ld-go-aktuell"></div>
     </div>
     <div class="ld-layout">
       <section aria-labelledby="ld-editionen" class="ld-auswahl">
@@ -305,6 +318,7 @@ async function livingDexView() {
             <label data-tip="Zählt Tauschentwicklungen wie Simsala oder Stahlos, wenn du zwei Editionen derselben Generation gewählt hast (etwa Diamant und HeartGold) und die Vorstufe in einer davon erhältlich ist."><input type="checkbox" id="ld-tausch"> Eigentausch zwischen ausgewählten Editionen <small class="ld-optionplus" id="ld-tauschplus"></small></label>
             <label data-tip="Zählt Spielstand-Boni, Geheimgeschenke und Event-Raids im Fangzeitraum. Ohne PokéPortal-Abgleich fehlen aktuelle Raid-Termine."><input type="checkbox" id="ld-sonder"> Spielstand-Boni und Internet-Aktionen <small class="ld-optionplus" id="ld-sonderplus"></small></label>
             <label data-tip="Zählt frühere Verteilungen aus deinen gewählten Editionen bis 3DS, zum Beispiel Mew oder Celebi."><input type="checkbox" id="ld-events"> Frühere Events bis einschließlich 3DS <small class="ld-optionplus" id="ld-eventplus"></small></label>
+            <label data-tip="Zählt Arten, die in Pokémon GO veröffentlicht sind (Spieldaten von PvPoke) und sich über HOME übertragen lassen. Viele gibt es in GO nur zeitweise in Events, Raids oder Forschung."><input type="checkbox" id="ld-go"> Pokémon GO (über HOME) <small class="ld-optionplus" id="ld-goplus"></small></label>
             <details class="ld-varianteninfo"><summary data-tip="Annahmen hinter den Zusatzwegen und Stand der Event- und Raid-Daten.">Voraussetzungen und Datenstand</summary><ul id="ld-tauschinfo" class="hint"></ul></details>
           </details>
           <label data-tip="Beschränkt die Kaufangebote. Deine bisherigen Editionen zählen auf jeder Plattform weiter.">Plattform <select id="ld-plattform"><option value="">Alle Plattformen</option>${[...new Set(d.editionen.map((e) => e.plattform).filter(Boolean))]
@@ -377,7 +391,7 @@ async function livingDexView() {
     mengen.get(art.gen).push(art.art);
   }
   const zusammen = [...mengen].sort(([a], [b]) => b - a);
-  for (const id of ["altbestand", "tausch", "sonder", "events"]) {
+  for (const id of ["altbestand", "tausch", "sonder", "events", "go"]) {
     $(`#ld-${id}`, plan).checked = store.get(`livingDexOption-${id}`, id === "events");
   }
   const altbestand = d.arten.filter((a) => a.art <= d.regeln.nationaldex_bis_3ds).map((a) => a.art);
@@ -531,13 +545,25 @@ async function livingDexView() {
       hinzu++;
       if (mitTausch) treffer.set(art, [d.editionen.find((e) => e.id === weg.nach)]);
     }
+    // Pokémon GO zählt zuletzt: nur Arten, die kein anderer Weg schon bringt.
+    const goFeld = $("#ld-go", plan);
+    goFeld.disabled = !istErhalt() || !d.go?.arten.length;
+    goFeld.closest("label").classList.toggle("hint", goFeld.disabled);
+    const mitGo = goFeld.checked && !goFeld.disabled, goArten = new Set(d.go?.arten || []);
+    const goEdition = {id: "go", name: "Pokémon GO"};
+    let goPlus = 0;
+    for (const art of goArten) if (artenNachId.has(art) && !treffer.has(art)) {
+      goPlus++;
+      if (mitGo) treffer.set(art, [goEdition]);
+    }
     for (const [id, aktiv, plus] of [
       ["alt", mitAltbestand, ausAltbestand.size], ["event", mitArchiv && !mitAltbestand, eventPlus],
-      ["sonder", mitSonder, sonderPlus], ["tausch", mitTausch, hinzu],
+      ["sonder", mitSonder, sonderPlus], ["tausch", mitTausch, hinzu], ["go", mitGo, goPlus],
     ]) $(`#ld-${id}plus`, plan).textContent = aktiv && ausgangspunkt ? `+${format.format(plus)}` : "";
     const info = istErhalt() ? [
       ...(mitAltbestand ? [`Ausgangsbestand bis 3DS: ${format.format(altbestand.length)} Arten vorausgesetzt.`] : []),
       `Eigentausch: ${hinzu} zusätzliche Arten mit zwei kompatiblen Geräten und lokalem Tausch.`,
+      d.go?.stand ? `Pokémon GO: ${d.go.arten.length} veröffentlichte Arten laut PvPoke, Stand ${deTime(d.go.stand)}. Ob eine Art gerade erscheint, wechselt.` : "Pokémon GO: Die Liste erscheint nach dem nächsten Abgleich.",
       `Eventarchiv: ${d.eventarchiv.quelle} · ${d.eventarchiv.datum}. Einzelne frühere Verteilungen waren regional begrenzt.`,
       d.raidstand ? `PokéPortal-Stand ${deTime(d.raidstand)}.` : "Raid-Termine erscheinen nach dem ersten PokéPortal-Abgleich.",
       "Spielstand-Boni und Geheimgeschenke setzen die jeweils angegebenen Voraussetzungen voraus.",
@@ -546,12 +572,13 @@ async function livingDexView() {
     tauschinfo.innerHTML = info.map((text) => `<li>${esc(text)}</li>`).join("");
     $("#ld-zaehlstand", plan).textContent = istErhalt() && ausgangspunkt ? ` · ${format.format(treffer.size)} Arten` : "";
     if (istErhalt()) $("#ld-abdeckung", plan).textContent =
-      livingDexUeberschrift(mitAltbestand, ausgangspunkt ? [mitArchiv && !mitAltbestand && "Events", mitSonder && "Boni", mitTausch && "Eigentausch"] : []);
+      livingDexUeberschrift(mitAltbestand, ausgangspunkt ? [mitArchiv && !mitAltbestand && "Events", mitSonder && "Boni", mitTausch && "Eigentausch", mitGo && "GO"] : []);
     if (auswahlNeu) kaufZeichnen(istErhalt() ? treffer : soloBasis);
     const nenner = d.arten.length;
     const letzteGen = Math.max(0, ...d.editionen.filter((e) => wahl.has(e.id)).map((e) => e.gen));
     const spaeter = (a) => istErhalt() && a.gen > letzteGen && !treffer.has(a.art);
     zeichneSummen(treffer, nenner, luecken, ausgangspunkt, spaeter, mitAltbestand);
+    $("#ld-go-aktuell", plan).innerHTML = istErhalt() && ausgangspunkt ? livingDexGoAktuell(d, (art) => !treffer.has(art) || treffer.get(art)?.[0]?.id === "go") : "";
     bilderZeigen();
     if (!ausgangspunkt || !nenner) return;
     const ohneEintrag = istErhalt() || luecken.length ? "unbekannt" : "nein";
@@ -579,14 +606,15 @@ async function livingDexView() {
       const editionen = treffer.get(a.art);
       // Kommt eine Art nur über einen Zusatzweg dazu, sagt der Status welchen.
       const eigen = [...solo.values()].some((m) => m.has(a.art));
-      const herkunft = !istErhalt() ? "Im Dex" : eigen ? "Belegt" : events.has(a.art) ? "Per Event" : boni.has(a.art) ? "Per Bonus" : "Per Eigentausch";
+      const herkunft = !istErhalt() ? "Im Dex" : eigen ? "Belegt" : events.has(a.art) ? "Per Event" : boni.has(a.art) ? "Per Bonus" : editionen?.[0]?.id === "go" ? "Per GO" : "Per Eigentausch";
       const status = ausAltbestand.has(a.art) ? "3DS-Bestand vorausgesetzt" : editionen ? `${herkunft} · ${editionen.map((e) => esc(e.name)).join(", ")}` :
         spaeter(a) ? "Erst später eingeführt" : ohneEintrag === "unbekannt" ? "Ungeklärt" : "Kein Eintrag im Import";
       const tausch = mitTausch && paar.get(a.art);
       const nurTausch = tausch && !ausAltbestand.has(a.art) && !zusatz.has(a.art) && !eigen;
       const belege = nurTausch ? [`<li>Eigentausch · ${esc(artenNachId.get(tausch.weg.von)?.name)} von
         ${esc(d.editionen.find((e) => e.id === tausch.von).name)} nach ${esc(editionen[0].name)}${tausch.weg.item ? ` mit ${esc(tausch.weg.item)}` : ""}${tausch.weg.partner ? ` gegen ${esc(artenNachId.get(tausch.weg.partner)?.name)}` : ""}</li>`] :
-        istErhalt() && editionen?.flatMap((e) => (solo.get(e.id).get(a.art) || []).map((w) => {
+        herkunft === "Per GO" ? ["<li>Pokémon GO · in GO veröffentlicht, über HOME übertragbar; ob die Art gerade erscheint, wechselt.</li>"] :
+        istErhalt() && editionen?.flatMap((e) => (solo.get(e.id)?.get(a.art) || []).map((w) => {
         const elternteil = artenNachId.get(w.von)?.name;
         const weg = typeof w === "string" ? w : w.bedingung ? `${w.bedingung} · benötigt ${elternteil}` :
           w.level ? `aus ${elternteil} ab Level ${w.level}` : `Ei von ${elternteil} mit Ditto`;
@@ -692,7 +720,7 @@ async function livingDexView() {
   plan.addEventListener("change", (ev) => {
     const feld = ev.target;
     if (feld === vergleichswahl || feld.closest("#ld-persoenlich, #ld-lager, #ld-sicherung, #ld-bedarf")) return;
-    if (feld.matches("#ld-altbestand, #ld-tausch, #ld-sonder, #ld-events")) {
+    if (feld.matches("#ld-altbestand, #ld-tausch, #ld-sonder, #ld-events, #ld-go")) {
       store.set(`livingDexOption-${feld.id.slice(3)}`, feld.checked);
     }
     if (feld === modus) {

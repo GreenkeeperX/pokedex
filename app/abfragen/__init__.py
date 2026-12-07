@@ -53,7 +53,7 @@ from .raids import _raids, raid_list, _crypto
 from .fortschritt import vertreter, _gefangen_alle, fortschritt
 from .livingdex import (livingdex_sammlung, LIVINGDEX_UNGEKLAERT, LIVINGDEX_BELEGE, LIVINGDEX_FANGMETHODEN, _livingdex_lesen, _livingdex_fang,
     LIVINGDEX_STARTERORTE, LIVINGDEX_SPIELGESCHENKE, LIVINGDEX_LEVELFELDER, LIVINGDEX_FORMFELDER, _livingdex_belege, _livingdex_geschenke,
-    _livingdex_bedingungen, _livingdex_eventarchiv, _livingdex_export, _livingdex_nester, _livingdex_zuchteltern, _livingdex_levelregeln, _livingdex_nur_slot2, livingdex_katalog)
+    _livingdex_bedingungen, _livingdex_eventarchiv, _livingdex_export, _livingdex_nester, _livingdex_zuchteltern, _livingdex_levelregeln, _livingdex_nur_slot2, _livingdex_go, livingdex_katalog)
 from .detailseite import (_evolutions, evo_text, _more, _extras, detail, WISSEN, _WISSEN, knowledge, _optik, _held,
     _pokopia)
 from .teams import (slot_details, _members, improvements, foreign_moves, team_view, tera_effect, _pool, team_suggest,

@@ -69,6 +69,7 @@ Feste Regeln (wie im VR-Navigator und im eShopKompass):
   siehe `docs/oberflaeche.md`
 - `extra/`: gepflegte Ergänzungen als JSON (`spielwissen.json`: Spielwissen für die Detailseite, `shiny_quoten.json`: Quoten
   der Shiny-Jagd; beide liest der Server direkt)
+- `app/pokemongo.py`: in Pokémon GO veröffentlichte Arten (PvPoke) und was gerade in Raids, Eiern und Forschung steckt (ScrapedDuck), ohne Netz
 - `app/mapgenie.py`: Karten von Map Genie lesen, eigene Punkte ausrichten und mit ihnen zu einer Datenbank zusammenführen
 - `app/pkcompletion.py`, `app/ign.py`, `app/dittobase.py`: weitere Kartenquellen in derselben Form wie Map Genie
   (DittoBase: Kacheln selbst gezeichnet mit `app/png.py`, PNG lesen und schreiben ohne Abhängigkeit)

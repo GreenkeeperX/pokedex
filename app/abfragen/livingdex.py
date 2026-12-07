@@ -4,7 +4,7 @@ import os
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .. import db, editionscover, eventraids, livingformdex, spiele, store
+from .. import db, editionscover, eventraids, livingformdex, pokemongo, spiele, store
 from .home import lagerbar
 from .eikette import DITTO, NO_EGGS
 
@@ -201,7 +201,16 @@ def _livingdex_lesen(con):
     return {"platzbedarf": platzbedarf, "regeln": regeln, "editionen": editionen, "arten": arten, "formen": formen, "sperren": sperren, "home": dict(spiele.HOME_PLAETZE), "unbekannt": list(LIVINGDEX_UNGEKLAERT),
             "quelle": "PokéAPI und PKHeX · lokaler Import",
             "eventarchiv": archivstand, "raidstand": raidkalender.get("stand", ""),
-            "exportstand": export.get("stand", ""), "exporthash": export.get("hash", "")}
+            "exportstand": export.get("stand", ""), "exporthash": export.get("hash", ""),
+            "go": _livingdex_go(ziel)}
+
+
+def _livingdex_go(ziel):
+    """In Pokémon GO veröffentlichte Arten (über HOME übertragbar). Vor dem ersten Abgleich leer."""
+    go = store.load_json(pokemongo.DATEI, {})
+    return {"arten": sorted(ziel.intersection(go.get("arten", ()))), "stand": go.get("stand", ""),
+            "quelle": pokemongo.PROJEKT, "aktuell": [w for w in go.get("aktuell", []) if w["art"] in ziel],
+            "aktuell_stand": go.get("aktuell_stand", ""), "aktuell_quelle": pokemongo.AKTUELL_PROJEKT}
 
 
 def _livingdex_eventarchiv(export):

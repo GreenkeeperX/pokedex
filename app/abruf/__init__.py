@@ -47,7 +47,7 @@ from .grundlage import (PAUSE, REST_H, NET_RETRY, MAX_ERRORS, BOOT_WAIT_S, LOG_L
 from .medien import (_editionscover, IMAGES, EXTRAS, ITEM_HQ, ITEM_HQ_MAX, MEDIA_LABEL, miss_name, serebii_key, media_ids, DISK_LABEL,
     DISK_TILES, DISK_CACHE_S, _disk, _du, disk_known, disk_usage, media_inventory, file_kind, _images, SEREBII, GAMERGUIDES,
     POKEBIP, MAP_TILES, MAP_ZOOM, map_tiles, _tiles, _sprites)
-from .quellen import _eventraids, _livingformdex, _pkhex, _spawns, _altissimo, _companion
+from .quellen import _eventraids, _livingformdex, _pokemongo, _pkhex, _spawns, _altissimo, _companion
 from .wiki import wiki_titles, _pokewiki, WIKI_TEXT_KINDS, _WIKI_SUFFIX, wiki_text_titles, _wiki_page, _wiki_texts
 from .seiten import (SEREBII_PAUSE, _serebii, BISA_PAUSE, _bisafans, SHINY_DAYS, SHINY_PAGE, _shiny, TRAINER_DAYS,
     _trainer)
