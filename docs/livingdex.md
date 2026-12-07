@@ -113,23 +113,33 @@ Eine Entweder-oder-Wahl gibt in einem Durchgang nur eine ihrer Arten. Jede Editi
 - Starter aus der PokéAPI (`gift` am Starterort, `LIVINGDEX_STARTERORTE`), getrennt nach Region
   (`LIVINGDEX_STARTERREGIONEN`); nur zwei oder mehr Starter derselben Region an einem Ort sind eine Wahl. Psiana und
   Nachtara in Colosseum sind keine.
-- gepflegte Wahlen in `extra/livingdex_wahlen.json`, je mit Bulbapedia-Seite und wörtlichem Beleg: Fossil im Mondberg
-  (Rot, Grün, Blau, Gelb, Feuerrot, Blattgrün), auf Route 111 (Rubin, Saphir), im Wüstenpalast (Schwarz, Weiß), von Aloe
-  (Schwarz 2, Weiß 2) und in der Glanzgrotte (X, Y), die Kanto-Starter von Platan (X, Y), die Hoenn-Starter von Troy
-  (HeartGold, SoulSilver), Regieleki oder Regidrago und Polarross oder Phantoross (Krone-Schneefelder).
-  Nicht aufgenommen, weil das andere Fossil später doch erhältlich oder die Ausgabe fest ist: Smaragd, Diamant/Perl/Platin,
-  Strahlender Diamant/Leuchtende Perle, HeartGold/SoulSilver, Omega Rubin/Alpha Saphir, Sonne/Mond, Let's Go.
+- gepflegte Wahlen in `extra/livingdex_wahlen.json`, je mit Quelle (Bulbapedia, „Gift Pokémon“ und Einzelseiten; Serebii)
+  und wörtlichem Beleg, Zeitpunkt (`zeit`: start, story, liga) und Ort (`wann`): Fossil im Mondberg (Rot, Grün, Blau, Gelb,
+  Feuerrot, Blattgrün), auf Route 111 (Rubin, Saphir), im Wüstenpalast (Schwarz, Weiß), von Aloe (Schwarz 2, Weiß 2) und in
+  der Glanzgrotte (X, Y); Kicklee oder Nockchan (Generation 1, Feuerrot, Blattgrün); Starter mit Affe im Traumhof als
+  Bündel (Schwarz, Weiß: der Affe hängt am Starter); Johto-Starter von Birch (Smaragd, Omega Rubin, Alpha Saphir), Einall-
+  und Sinnoh-Starter von Birch (Omega Rubin, Alpha Saphir); Kanto-Starter von Platan (X, Y); Kanto-Starter von Eich und
+  Hoenn-Starter von Troy (HeartGold, SoulSilver, nach Red); Starter in Strahlender Diamant/Leuchtende Perle und
+  Karmesin/Purpur (die PokéAPI hat dort keine Begegnungen); Bisasam oder Schiggy im Meisterdojo, Regieleki oder Regidrago,
+  Polarross oder Phantoross (Erweiterungspass von Schwert/Schild). Eine gepflegte Wahl ersetzt dieselbe Starterwahl der
+  PokéAPI, ein Bündel die Starterwahl seiner Edition. Die Arten der Wahlen zählen als Erhaltsweg.
+  Nicht aufgenommen, weil die anderen Optionen später doch erhältlich sind oder die Edition sie festlegt: Fossil in Smaragd
+  (nach der Liga in der Wüstenunterführung), Kicklee/Nockchan in Let's Go (Siegesstraße), Starter in Legenden: Arceus
+  (von Laventon nach dem Abspann) und Legenden: Z-A (Wildzone 20 nach dem Abspann), Fossilien in Diamant/Perl/Platin,
+  Strahlender Diamant/Leuchtende Perle, Omega Rubin/Alpha Saphir, Sonne/Mond; Latios/Latias, Koraidon/Miraidon.
 
 `livingDexDurchgaenge` rechnet so: Eine Art braucht keinen Durchgang, wenn eine gewählte Edition sie ohne Wahl bietet
 (Rechnung je Edition ohne alle Wahlarten). Die übrigen Arten verteilt der Plan auf die Durchgänge der Editionen, die sie
 anbieten, zuerst die Arten mit den wenigsten Angeboten, zuerst in freie Plätze vorhandener Durchgänge, sonst mit einem
 weiteren. Das ist eine Näherung; bei den heutigen Wahlen (gleiche Arten in Schwesterausgaben) trifft sie die kleinste
-Zahl. Ohne „Mehrere Durchgänge je Edition“ zählt je Edition nur, was der erste Durchgang wählt; die Linie der übrigen
+Zahl. Ein Durchgang endet nach seiner spätesten Wahl (`zeit`), Durchgang 1 wird ganz gespielt; „allein“ ist dieselbe
+Rechnung nur mit dieser Edition. Ohne „Mehrere Durchgänge je Edition“ zählt je Edition nur, was der erste Durchgang wählt; die Linie der übrigen
 Arten fehlt dann mit (`ausschluss`). Die Kaufhilfe zählt weiter alle Wahlen.
 
-Offen: Kicklee oder Nockchan im Kampfdojo von Saffronia und die Affen in Schwarz/Weiß (keine lesbare Quelle), Formen
-(Wulaosu Fokussierter oder Fließender Stil hängt am einzigen Dakuma); Starter von Strahlender Diamant/Leuchtende Perle,
-Legenden: Arceus, Karmesin/Purpur und Legenden: Z-A fehlen in den Begegnungsdaten der PokéAPI. Die Rechnung modelliert die Erreichbarkeit von Arten im Spiel; HOME-Übertragbarkeit und der
+Offen: Formen (Wulaosu Fokussierter oder Fließender Stil hängt am einzigen Dakuma), das Geschenk der Digda-Suche auf der
+Insel der Rüstung (Bauz, Flamiau oder Robball je nach Starter; nur aus einer Zusammenfassung belegt), Kicklee/Nockchan in
+HeartGold/SoulSilver (keine Quelle gefunden) und ab wann ein abgebrochener Durchgang seine Pokémon abgeben kann (Tausch,
+Bank, HOME; je Spiel verschieden). Die Rechnung modelliert die Erreichbarkeit von Arten im Spiel; HOME-Übertragbarkeit und der
 tatsächliche Besitz mehrerer Exemplare sind eigene Fragen.
 
 Arten ohne Beleg bleiben ungeklärt. Der Schwesterversionsvergleich stellt die Basisspiele nebeneinander,
