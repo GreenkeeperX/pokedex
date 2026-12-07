@@ -95,7 +95,11 @@ berücksichtigt keine Besitzmarke bei der theoretischen Auswahl. Die Tabelle nen
 Sortierung, Statusfilter, Seitennavigation und Links zu vorhandenen Detailseiten.
 
 „Solo-Erhalt je Edition“ berechnet erst jede gewählte Edition für sich. Belegte Fänge und Spielgeschenke sind
-Startpunkte für einfache Level-Entwicklungen, deren Ergebnisse wieder als Vorstufen dienen können. Danach werden
+Startpunkte für einfache Level-Entwicklungen, deren Ergebnisse wieder als Vorstufen dienen können. Zeilen der PokéAPI
+für eine Regionalform (`required_pokemon_form_id`, `evolved_pokemon_form_id`, `region_id`) gelten nur für diese Form
+und bleiben bei der Artregel außen vor. Editionsgebundene Level-Entwicklungen ohne Kennung in der PokéAPI
+(Solgaleo und Lunala) und Gebiete, die nur nach einer Verteilung erreichbar sind (Veränderungshöhle in
+Feuerrot/Blattgrün), stehen im Spielprofil (`PLANER_LEVEL_EDITIONEN`, `PLANER_EVENTGEBIETE`). Danach werden
 die Artenmengen der gewählten Editionen vereinigt. Belegte Starteralternativen zählen über mehrere Durchläufe
 derselben Edition. Die Rechnung modelliert die Erreichbarkeit von Arten im Spiel; HOME-Übertragbarkeit und der
 tatsächliche Besitz mehrerer Exemplare sind eigene Fragen.
@@ -110,7 +114,7 @@ DLC. Sie lassen ungenutzte Einträge der Originalspiele aus. Eine Tauschentwickl
 [Rot und Blau](https://github.com/pret/pokered/blob/master/data/events/trades.asm) · [Gelb](https://github.com/pret/pokeyellow/blob/master/data/events/trades.asm).
 Der Abgleich prüft den komprimierten Export einmal und speichert die zugeordneten Arten als
 `living-form-dex.json` im Datenordner. Die Ansicht liest den letzten erfolgreichen Stand. Ein unlesbarer Export,
-fehlende Editionsgruppen oder eine Sperre lassen dessen Datum und Daten bestehen. Unter „Datengrundlage“ steht
+fehlende Editionsgruppen oder eine Sperre lassen dessen Datum und Daten bestehen. Unter „Quellen und Datenstand“ steht
 dieser Stand getrennt vom Datum der Spieldatenbank. Über die Statuszelle einer Art lassen sich die Wege aufklappen.
 
 Aus Living Form Dex zählen Wildfänge ohne zusätzliche Hinweise. Für Diamant, Perl und Platin fehlen im Export
@@ -129,7 +133,7 @@ GameTDB. Der Browser liest ausschließlich lokale Bilder. Bereits vorhandene PNG
 (`cover/<editions-id>.png` oder `.jpg`) haben Vorrang. Ohne Bild bleiben Farbe und Editionsname sichtbar.
 [Libretro Thumbnails](https://github.com/libretro-thumbnails) · [GameTDB](https://www.gametdb.com/Switch/Downloads)
 
-Der Standard ist der belegte Solo-Erhalt. Der Regionaldex ist unter „Datengrundlage und Regionaldex“ als
+Der Standard ist der belegte Solo-Erhalt. Der Regionaldex ist über „Zählen nach“ oben bei der Abdeckung als
 Nachschlageansicht erreichbar. Ein Klick auf ein Cover schaltet die Edition für alle Vergleiche um. Eine gespeicherte Auswahl hat Vorrang. Fehlt sie, übernimmt der Rechner beim ersten Start frühere Besitzmarken.
 
 Der Zusatznutzen ist die Menge der neuen Art-IDs gegenüber dem gesamten gewählten Ausgangspunkt. Ein DLC setzt

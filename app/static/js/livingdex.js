@@ -119,6 +119,22 @@ function livingDexZusatzwege(editionen, wahl, dlc, regeln, mitSonderwegen, mitAr
   return funde;
 }
 
+// Zeitlich begrenzte Wege (z. B. PokéPortal-Eventraids) unabhängig von der Auswahl ankündigen.
+function livingDexAktionen(d, jetzt = Date.now()) {
+  const arten = new Map(d.arten.map((a) => [a.art, a.name])), editionen = new Map(d.editionen.map((e) => [e.id, e.name]));
+  const tag = 24 * 3600 * 1000;
+  const zeilen = d.regeln.sonderwege.filter((r) => r.bis && Date.parse(r.bis) > jetzt && (!r.ab || Date.parse(r.ab) - jetzt < 14 * tag))
+    .sort((a, b) => Date.parse(a.bis) - Date.parse(b.bis)).map((r) => {
+      const ende = new Date(Date.parse(r.bis) - 60000).toLocaleString("de-DE", {dateStyle: "long", timeStyle: "short"});
+      const beginn = r.ab && Date.parse(r.ab) > jetzt ? new Date(Date.parse(r.ab)).toLocaleString("de-DE", {dateStyle: "long", timeStyle: "short"}) : "";
+      const knapp = !beginn && Date.parse(r.bis) - jetzt < 7 * tag;
+      return `<li class="${knapp ? "knapp" : ""}" data-tip="${esc(r.weg)}"><strong>${beginn ? "Angekündigt" : knapp ? "Endet bald" : "Läuft gerade"}:</strong>
+        ${esc(arten.get(r.art) || String(r.art))} in ${esc(r.editionen.map((id) => editionen.get(id) || id).join(", "))}
+        ${beginn ? `ab ${esc(beginn)} ` : ""}bis ${esc(ende)}${r.quelle ? ` · <a href="${esc(r.quelle)}" target="_blank" rel="noopener">Meldung</a>` : ""}</li>`;
+    });
+  return zeilen.length ? `<ul class="ld-aktionen" aria-label="Zeitlich begrenzte Erhaltswege">${zeilen.join("")}</ul>` : "";
+}
+
 function livingDexBildgruppe(ids, quelle = "arten") {
   if (!ids.length) return "";
   return `<div class="ld-bildgruppe" data-quelle="${quelle}" data-bilder="${ids.join(",")}"></div>`;
@@ -239,10 +255,13 @@ async function livingDexView() {
   main.innerHTML = `<section class="box ld">
     <div class="bar ld-kopf"><h2>Living-Dex-Planer</h2><span class="grow"></span>${homeUnteransichten("planer")}</div>
     <div class="ld-kurz">
-      <h3 id="ld-abdeckung">Pokédex-Abdeckung</h3>
+      <div class="bar ld-kurzkopf"><h3 id="ld-abdeckung">Pokédex-Abdeckung</h3><span class="grow"></span>
+        <label class="ld-modus" data-tip="Solo-Erhalt: Arten, die du in den gewählten Editionen selbst bekommen kannst (Fang, Geschenk, Entwicklung, Tausch mit Spielfiguren). Regionaldex: Arten, die nur im Pokédex der Region gelistet sind, egal ob erhältlich.">Zählen nach
+          <select id="ld-modus"><option value="erhalt">Solo-Erhalt je Edition</option><option value="dex">Einträge im Regionaldex</option></select></label></div>
       <p id="ld-zahlen" role="status"></p>
       <div id="ld-balken"></div><button type="button" class="link" id="ld-zu-boxen" hidden>Füllbare Plätze im HOME-Boxenraster ansehen</button>
       <p id="ld-luecken" class="hint"></p>
+      ${livingDexAktionen(d)}
     </div>
     <div class="ld-layout">
       <section aria-labelledby="ld-editionen" class="ld-auswahl">
@@ -277,14 +296,14 @@ async function livingDexView() {
             <label data-tip="Setzt die Arten von Bisasam bis Zeraora als vorhanden voraus. Meltan und Melmetal bleiben Teil der weiteren Planung."><input type="checkbox" id="ld-altbestand"> Vollständige Sammlung bis 3DS voraussetzen <small class="ld-optionplus" id="ld-altplus"></small></label>
             <label data-tip="Zählt Tauschentwicklungen, wenn zwei deiner gewählten Editionen dazu kompatibel sind und die Voraussetzungen erfüllt sind."><input type="checkbox" id="ld-tausch"> Eigentausch zwischen ausgewählten Editionen <small class="ld-optionplus" id="ld-tauschplus"></small></label>
             <label data-tip="Zählt Spielstand-Boni, Geheimgeschenke und Event-Raids im Fangzeitraum. Ohne PokéPortal-Abgleich fehlen aktuelle Raid-Termine."><input type="checkbox" id="ld-sonder"> Spielstand-Boni und Internet-Aktionen <small class="ld-optionplus" id="ld-sonderplus"></small></label>
-            <label data-tip="Zählt frühere Verteilungen aus deinen gewählten Editionen bis 3DS. Für den vollständigen 3DS-Bestand sind diese Arten bereits enthalten."><input type="checkbox" id="ld-events"> Frühere Events bis einschließlich 3DS <small class="ld-optionplus" id="ld-eventplus"></small></label>
-            <details class="ld-varianteninfo"><summary>Voraussetzungen und Datenstand</summary><ul id="ld-tauschinfo" class="hint"></ul></details>
+            <label data-tip="Zählt frühere Verteilungen aus deinen gewählten Editionen bis 3DS, zum Beispiel Mew oder Celebi."><input type="checkbox" id="ld-events"> Frühere Events bis einschließlich 3DS <small class="ld-optionplus" id="ld-eventplus"></small></label>
+            <details class="ld-varianteninfo"><summary data-tip="Annahmen hinter den Zusatzwegen und Stand der Event- und Raid-Daten.">Voraussetzungen und Datenstand</summary><ul id="ld-tauschinfo" class="hint"></ul></details>
           </details>
           <label data-tip="Beschränkt die Kaufangebote. Deine bisherigen Editionen zählen auf jeder Plattform weiter.">Plattform <select id="ld-plattform"><option value="">Alle Plattformen</option>${[...new Set(d.editionen.map((e) => e.plattform).filter(Boolean))]
             .map((n) => `<option>${esc(n)}</option>`).join("")}</select></label>
           <div id="ld-spitze"></div>
-          <details class="sub" id="ld-plus"><summary>Zusätzliche Arten je Kauf</summary><div></div></details>
-          <details class="sub"><summary>Kombination für möglichst viele offene Arten</summary><label>Ziel <select id="ld-kaufziel"><option value="spiele">Möglichst wenige zusätzliche Editionen</option>
+          <details class="sub" id="ld-plus"><summary data-tip="Jede noch nicht gewählte Edition und jeder DLC mit der Zahl der Arten, die er zu deinem Stand ergänzen würde.">Zusätzliche Arten je Kauf</summary><div></div></details>
+          <details class="sub"><summary data-tip="Sucht die kleinste Zahl an Käufen, die alle über Käufe erreichbaren Arten bringt. Nach kurzer Rechenzeit zeigt sie die beste gefundene Lösung.">Kombination für möglichst viele offene Arten</summary><label>Ziel <select id="ld-kaufziel"><option value="spiele">Möglichst wenige zusätzliche Editionen</option>
             <option value="kaeufe">Möglichst wenige Käufe einschließlich DLC</option></select></label>
           <button class="small" id="ld-kombi">Kombination berechnen</button><div id="ld-vorschlag" role="status"></div></details>
         </details>
@@ -296,14 +315,14 @@ async function livingDexView() {
           <div></div>
         </details>
         <details class="sub" id="ld-schwestern" hidden>
-          <summary>Schwesterversionen im Vergleich</summary>
+          <summary data-tip="Stellt die Editionen einer Generation nebeneinander, zum Beispiel Rot, Blau und Gelb, und zeigt, was nur eine davon bietet.">Schwesterversionen im Vergleich</summary>
           <div></div>
         </details>
       </section>
     </div>
-    <details class="sub" id="ld-liste" hidden><summary>Pokémon im Vergleich</summary>
+    <details class="sub" id="ld-liste" hidden><summary data-tip="Alle Arten mit ihrem Status in deiner Auswahl. In der Ansicht „Erhaltswege“ lässt sich je Art aufklappen, woher sie kommt oder warum sie fehlt.">Pokémon im Vergleich</summary>
           <div class="bar ld-filter">
-            <label>Zeigen <select id="ld-filter"><option value="">Alle Arten</option><option value="ja">Im Dex</option>
+            <label data-tip="Belegt: mindestens ein Weg in deiner Auswahl. Ungeklärt: bis zur neuesten gewählten Generation kein Weg belegt, entweder nicht erhältlich oder ohne Daten. Erst später eingeführt: stammt aus einer jüngeren Generation als deine Editionen.">Zeigen <select id="ld-filter"><option value="">Alle Arten</option><option value="ja">Im Dex</option>
               <option value="nein">Kein Eintrag im Import</option><option value="unbekannt">Ungeklärt</option><option value="spaeter">Erst später eingeführt</option></select></label>
             <label>Ansicht <select id="ld-darstellung"><option value="box">HOME-Boxenraster</option><option value="beleg">Erhaltswege</option></select></label>
             <label>Sortieren <select id="ld-sort"><option value="art">Nationaldex</option><option value="name">Name</option>
@@ -316,20 +335,17 @@ async function livingDexView() {
           <div class="bar ld-seiten"><button type="button" class="small" data-ld-seite="-1">Zurück</button>
             <span class="hint" id="ld-seitenstand" aria-live="polite"></span><button type="button" class="small" data-ld-seite="1">Weiter</button></div>
     </details>
-    <details class="sub" id="ld-bedarf"><summary>Platzbedarf meiner Sammelidee</summary><div></div></details>
-    <details class="sub" id="ld-persoenlich"><summary>Meine Sammlung und Shiny-Ziele</summary><div></div></details>
-    <details class="sub" id="ld-lager"><summary>Boxen- und Transferplan</summary><div></div></details>
-    <details class="sub"><summary>Pokémon Champions</summary><p>Besucher können von HOME nach Champions und zurück.
+    <details class="sub" id="ld-bedarf"><summary data-tip="Wie viele Boxplätze eine Sammlung braucht, je nachdem ob du Formen, Geschlechter, Shinys oder zweite Exemplare mitzählst.">Platzbedarf meiner Sammelidee</summary><div></div></details>
+    <details class="sub" id="ld-persoenlich"><summary data-tip="Deine Gefangen- und Shiny-Marken aus dem Pokédex im Vergleich mit dem Living-Dex-Ziel, dazu belegte Shiny-Wege und Shiny-Sperren je gewählter Edition.">Meine Sammlung und Shiny-Ziele</summary><div></div></details>
+    <details class="sub" id="ld-lager"><summary data-tip="Verteilt die Ziele auf deine Spielstände und HOME nach freien Plätzen und bestätigten Transferwegen. Ändert keine Marken.">Boxen- und Transferplan</summary><div></div></details>
+    <details class="sub"><summary data-tip="Welche Formen aus HOME in Pokémon Champions zu Besuch kommen können. In Champions rekrutierte Pokémon können nicht nach HOME.">Pokémon Champions</summary><p>Besucher können von HOME nach Champions und zurück.
       In Champions rekrutierte Pokémon bleiben dort. Für die Besuchsfähigkeit zählt die konkrete Form. Das Kampfreglement gilt je Saison.</p>
       <p><a href="https://champions.pokemon.com/de-de/pokemon/" target="_blank" rel="noopener">Offizielle Besuchsregeln</a>
       · <a href="https://champions.pokemon.com/de-de/gameplay/" target="_blank" rel="noopener">Kampfregeln</a></p><div id="ld-champions"></div></details>
-    <details class="sub" id="ld-sicherung"><summary>Plan sichern und einlesen</summary><div></div></details>
+    <details class="sub" id="ld-sicherung"><summary data-tip="Auswahl, Lager und Exemplare liegen nur in diesem Browser. Hier lassen sie sich als Datei sichern und wieder einlesen.">Plan sichern und einlesen</summary><div></div></details>
     <details class="sub">
-      <summary>Datengrundlage und Regionaldex</summary>
-      <label class="ld-modus">Ansicht <select id="ld-modus"><option value="erhalt">Solo-Erhalt je Edition</option>
-        <option value="dex">Einträge im Regionaldex</option></select></label>
-      <p>Solo-Erhalt zeigt, welche Arten du in einem gewählten Spiel selbst bekommen kannst. Der Regionaldex zeigt, welche Arten in der Region gelistet sind.</p>
-      <details><summary>Quellen und Zählweise</summary>
+      <summary data-tip="Woher die Erhaltswege stammen, wie gezählt wird und welcher Datenstand gilt.">Quellen und Datenstand</summary>
+      <div>
       <p class="hint">Fänge, Starterwahl, Geschenke und belegte Entwicklungen zählen. Alternative Entscheidungen sind über mehrere Durchläufe möglich.
         Beim Tausch mit einer Spielfigur muss die verlangte Art in derselben Edition erreichbar sein. Die Kaufempfehlung zählt reguläre Solo-Wege.</p>
       <p class="hint">${esc(d.quelle)} · ${esc(d.datenstand)} (UTC). Spielpatch unbekannt.
@@ -339,7 +355,7 @@ async function livingDexView() {
       <p class="hint">Kristall auf der 3DS Virtual Console bietet Celebi nach der Liga. Der reguläre Kristall-Zähler gilt für das Game-Boy-Spiel.
         Für Victini gibt es eine <a href="https://pokemongo.com/news/sept-content-update?hl=en" target="_blank" rel="noopener">GO-Spezialforschung</a>.
         Die <a href="https://pokemongo.com/news/verdant-wonders-2024" target="_blank" rel="noopener">Zarude-Forschung von 2024</a> setzt die damalige Freischaltung voraus. GO fließt bisher nicht in den Editionszähler ein.</p>
-      <p class="hint">Noch lückenhaft: ${d.unbekannt.map(esc).join(", ")}.</p></details>
+      <p class="hint">Noch lückenhaft: ${d.unbekannt.map(esc).join(", ")}.</p></div>
     </details>
   </section>`;
   const plan = $(".ld", main);
@@ -384,7 +400,7 @@ async function livingDexView() {
       lager(wahl, erweiterungen);
     }
     if (sammlungsfach.open) {
-      sammlung ||= livingDexSammlung($("div", sammlungsfach), d, marken);
+      sammlung ||= livingDexSammlung($("div", sammlungsfach), d, marken, bilderZeigen);
       sammlung(wahl);
     }
   }
@@ -475,12 +491,16 @@ async function livingDexView() {
     handel.disabled = !istErhalt();
     const mitTausch = istErhalt() && handel.checked;
     const sonder = $("#ld-sonder", plan), archiv = $("#ld-events", plan);
-    sonder.disabled = !istErhalt();
-    archiv.disabled = !istErhalt();
-    const mitSonder = sonder.checked && !sonder.disabled, mitArchiv = archiv.checked && !archiv.disabled;
     const alt = $("#ld-altbestand", plan);
     alt.disabled = !istErhalt();
     const mitAltbestand = alt.checked && !alt.disabled;
+    sonder.disabled = !istErhalt();
+    // Die früheren Events stecken im 3DS-Bestand. Abgewählt kehrt die eigene Einstellung zurück.
+    archiv.disabled = !istErhalt() || mitAltbestand;
+    archiv.checked = mitAltbestand || store.get("livingDexOption-events", true);
+    archiv.closest("label").dataset.tip = mitAltbestand ? "In der vollständigen Sammlung bis 3DS bereits enthalten." :
+      "Zählt frühere Verteilungen aus deinen gewählten Editionen bis 3DS, zum Beispiel Mew oder Celebi.";
+    const mitSonder = sonder.checked && !sonder.disabled, mitArchiv = archiv.checked && istErhalt();
     const ausgangspunkt = anzahl > 0 || mitAltbestand;
     const ausAltbestand = new Set(mitAltbestand ? altbestand.filter((art) => !treffer.has(art)) : []);
     for (const art of ausAltbestand) treffer.set(art, []);
@@ -504,7 +524,7 @@ async function livingDexView() {
       if (mitTausch) treffer.set(art, [d.editionen.find((e) => e.id === weg.nach)]);
     }
     for (const [id, aktiv, plus] of [
-      ["alt", mitAltbestand, ausAltbestand.size], ["event", mitArchiv, eventPlus],
+      ["alt", mitAltbestand, ausAltbestand.size], ["event", mitArchiv && !mitAltbestand, eventPlus],
       ["sonder", mitSonder, sonderPlus], ["tausch", mitTausch, hinzu],
     ]) $(`#ld-${id}plus`, plan).textContent = aktiv && ausgangspunkt ? `+${format.format(plus)}` : "";
     const info = istErhalt() ? [

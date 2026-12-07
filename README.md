@@ -69,11 +69,11 @@ dem Vorbild von VR-Navigator und eShopKompass.
   Der Kaufvergleich zeigt zusätzliche Arten pro Edition oder DLC, Kombinationen für die gewählte Plattform und die
   verbleibenden Lücken. Jeder Schritt zeigt seinen zusätzlichen Beitrag im Boxenraster.
   Boxenraster und Belegliste lassen sich aufklappen. Der Lagerplan berücksichtigt freie Plätze, Reserven,
-  bestätigte Transferrichtungen, einzelne Exemplare und HOME Basis oder Premium. Der Platzrechner vergleicht Sammelideen mit Regionalformen, Geschlechtern, Shinys und Levelpaaren. „Solo-Erhalt je Edition“ zeigt pro Art, wie sie in dieser Edition erhältlich ist. Der Abgleich ergänzt
+  bestätigte Transferrichtungen, einzelne Exemplare und HOME Basis oder Premium. Der Platzrechner vergleicht Sammelideen mit Regionalformen, Geschlechtern, Shinys und Levelpaaren. Oben bei der Abdeckung wird zwischen „Solo-Erhalt je Edition“ und „Einträge im Regionaldex“ umgeschaltet. „Solo-Erhalt je Edition“ zeigt pro Art, wie sie in dieser Edition erhältlich ist. Der Abgleich ergänzt
   Editions- und DLC-Belege aus Living Form Dex. Dazu kommen Crypto-Pokémon in Orre, die japanischen Kanto-Ausgaben,
   reguläre eigene Raids in Galar und Paldea sowie belegte Eier mit Ditto in Paldea. Bedingte Entwicklungen mit
   redaktionellem Nachweis zeigen ihre Voraussetzung, etwa 999 Gierspenst-Münzen für Monetigo.
-  Starter zählen über mehrere Durchläufe. Bei der Kaufempfehlung lassen sich 3DS-Ausgangsbestand, Eigentausch und Zusatzwege einstellen. Historische Events bis zum 3DS zählen standardmäßig und sind auch vor dem ersten Abgleich verfügbar. Offene Arten je Generation und Überschneidungen zwischen Editionen sind im Boxenraster sichtbar. Die Termine für Windewoge und Eisenblatt kommen vom PokéPortal. Die Auswertung funktioniert nach dem Abgleich offline.
+  Starter zählen über mehrere Durchläufe. Bei der Kaufempfehlung lassen sich 3DS-Ausgangsbestand, Eigentausch und Zusatzwege einstellen; der 3DS-Bestand schließt die früheren Events ein. „Meine Sammlung und Shiny-Ziele“ zeigt die Ziele als Bilder. Historische Events bis zum 3DS zählen standardmäßig und sind auch vor dem ersten Abgleich verfügbar. Offene Arten je Generation und Überschneidungen zwischen Editionen sind im Boxenraster sichtbar. Die Termine für Windewoge und Eisenblatt kommen vom PokéPortal; laufende oder angekündigte Fenster stehen oben im Planer. Die Auswertung funktioniert nach dem Abgleich offline.
   Der [Datenvertrag](docs/livingdex.md) beschreibt Quellen, Datenlücken und lokale Cover. Der
   [Verbindungstest](docs/abrufe.md#verbindungstest) untersucht zusätzliche Datenquellen für die Editionsabdeckung.
 - **Fortschritt** (Knopf in der Liste, `#fortschritt`): gefangene Arten je Spiel und in Pokémon HOME, für das gewählte
