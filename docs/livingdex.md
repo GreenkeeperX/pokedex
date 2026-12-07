@@ -157,6 +157,11 @@ Cover gedämpft.
 Die Restliste umfasst auch Arten, für die kein verifizierter eigener Weg bekannt ist. In der gewählten
 Abdeckung führt der Planer Arten aus später eingeführten Generationen gesondert auf.
 Die Gesamtüberschneidung zeigt Arten mit genau einem, mehreren oder ohne eigenen Beleg. Die eigene Auswahl berücksichtigt die aktivierten DLCs und die Gesamtansicht alle DLCs. Jede Generationenzeile lässt sich aufklappen und zeigt die fehlenden Arten oder die vollständige Abdeckung.
+Seit 0.96.0 (Wunsch User 07.12.2026) steht „Was zählt zur Auswahl?“ offen bei der Abdeckung oben (vorher eingeklappt in
+der Kaufhilfe), „Überschneidungen“ und „Schwesterversionen“ stehen in der linken Spalte unter den Editionen, Matrix und
+Gruppen sind einzeln klappbar. Die Bildgruppen nennen im Tooltip die Editionen, in denen eine Art erhältlich ist (mit
+Editionsfarbe; ohne Events und Tausch). Der Katalog (`/api/livingdex`) bleibt im Speicher, bis sich pokeapi.db, eine
+Datei aus dem Abgleich oder `extra/*.json` ändert.
 Darunter stehen seit 0.89.0 (Entscheidung 07.12.2026) zwei Darstellungen: eine Matrix je Paar von Editionen
 (gemeinsame Arten; die Farbe zeigt den Anteil an der kleineren Edition, eine Farbe von hell bis kräftig) für die
 Auswahl und für alle Editionen, und für die Auswahl ein UpSet-Diagramm mit den 20 größten Gruppen von Arten, die es

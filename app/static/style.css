@@ -511,6 +511,8 @@ details.sub>summary .slinks{margin-left:auto;font-size:12.5px;white-space:nowrap
 .badge.bad{background:color-mix(in srgb,var(--stop) 22%,transparent);color:var(--stop)}
 .badge.warn{background:color-mix(in srgb,var(--warn) 22%,transparent);color:var(--warn)}
 #s-status .rows th{text-align:left;font-weight:600;white-space:nowrap}#s-status .kv th{width:1%;padding-right:28px}
+/* 0.96.0: die Statuskarte ist eine Tabelle; .kv (Raster für Paare an anderer Stelle) ließ lange Zeilen über den Rand laufen */
+#s-status table.kv{display:table;width:100%}#s-status .kv td{overflow-wrap:anywhere}
 .bar.acts{margin-top:16px}
 .plan{margin:6px 0 4px}.plan h3{margin-top:4px}
 .pbar{display:inline-block;width:120px;height:8px;border-radius:4px;background:var(--line);overflow:hidden;vertical-align:middle}.pbar i{display:block;height:100%;background:var(--go)}
@@ -526,7 +528,7 @@ table.prog tr.click{cursor:pointer}
 .hp:hover{background:var(--hov)}.hp .spr{width:36px;height:36px;opacity:.28;filter:grayscale(1)}.hp.hat .spr{opacity:1;filter:none}
 .hp.woanders:not(.hat){border:1px dashed var(--info)}.hp.such{outline:2px solid var(--warn);outline-offset:1px}
 .hboxen .hp{user-select:none}.hbx{padding:0 6px;font-size:.75rem}
-.hlegende{gap:12px}.hxfer{gap:8px;flex-wrap:wrap}.hp.xon{outline:3px solid var(--info);outline-offset:-1px}.hl{display:inline-block;width:14px;height:14px;vertical-align:-2px;border:1px solid var(--line);border-radius:4px;background:var(--card);opacity:.5}
+.hlegende{gap:12px}.hxfer{gap:8px;flex-wrap:wrap}.hp.xon{outline:3px solid var(--info);outline-offset:-1px}.hzurueck{margin-left:10px}.hl{display:inline-block;width:14px;height:14px;vertical-align:-2px;border:1px solid var(--line);border-radius:4px;background:var(--card);opacity:.5}
 .hl.hat{background:var(--go);opacity:1;border-color:transparent}.hl.woanders{border:1px dashed var(--info);opacity:1}
 .nzks{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.nzk{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:3px 8px 3px 3px;border:1px solid var(--line);border-radius:8px;font-size:14px}
 .nzk .spr,.nzw .spr{width:40px;height:40px}.nzk.tot{opacity:.6}.nzk.ueber{border-color:var(--warn)}.nzw{display:flex;align-items:center;gap:6px}
@@ -1048,8 +1050,7 @@ details>summary{color:var(--ink-hi)}   /* 0.46: alle Klapp-Titel in derselben Fa
 .ld-huelle:has(img:not([hidden])) .ld-monogramm{visibility:hidden}
 .ld-rang{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:7px 0;padding-left:8px;border-left:4px solid var(--edition)}
 .ld-rang .ld-zahl{flex:none;font-size:.87rem}
-b.ld-zahl{display:inline-block;min-width:3.2em;padding:0 6px;border-radius:9px;text-align:right;color:var(--ink);font-variant-numeric:tabular-nums;
-  background:color-mix(in srgb,var(--go) var(--anteil,12%),var(--card))}
+b.ld-zahl{color:var(--go);font-variant-numeric:tabular-nums}.ld-nurhier{color:var(--stop)}
 .ld-raster{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;max-width:44rem}
 .ld-raster .hp{height:auto;min-height:54px;display:grid;place-items:center;text-decoration:none}
 .ld-raster .hp span{max-width:100%;overflow-wrap:anywhere;color:var(--ink);font-size:.78rem;text-align:center}
@@ -1091,7 +1092,7 @@ b.ld-zahl{display:inline-block;min-width:3.2em;padding:0 6px;border-radius:9px;t
 .ld-ueberpunkt{display:inline-block;width:.65em;height:.65em;margin-inline-end:.45em;border-radius:50%}
 .ld-ueberzeile{margin:.35em 0;font-size:.9rem}
 .ld-ueberzeile summary{font-weight:400}
-#ld-ueber h4{margin:1.1em 0 .2em;font-size:.95rem}
+#ld-ueber h4{margin:1.1em 0 .2em;font-size:.95rem}#ld-ueber .ld-ueberteil{margin-top:.8em}#ld-ueber .ld-ueberteil>summary{font-size:.95rem;font-weight:600}.ld-auswahl>#ld-ueber,.ld-auswahl>#ld-schwestern{margin-top:12px}
 .ld-matrixrahmen{overflow:auto;max-height:70vh}
 .ld-matrix{border-collapse:separate;border-spacing:2px;font-size:.78rem;font-variant-numeric:tabular-nums}
 .ld-matrix th{font-weight:400;color:var(--muted);white-space:nowrap;text-align:left;position:sticky;background:var(--card)}
@@ -1117,3 +1118,4 @@ b.ld-zahl{display:inline-block;min-width:3.2em;padding:0 6px;border-radius:9px;t
 .ld-upspalte:hover .balken,.ld-upspalte.gewaehlt .balken{background:var(--ink)}
 .ld-upspalte:focus-visible{outline:2px solid var(--ink);border-radius:4px}
 .ld-ueberauswahl{margin-top:.6em}
+.ld-tiped{display:inline-block;white-space:nowrap;margin-right:6px}

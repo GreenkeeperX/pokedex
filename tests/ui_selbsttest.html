@@ -143,7 +143,7 @@
           modus.dispatchEvent(new win.Event("change", {bubbles: true}));
         };
         const events = q("#ld-events");
-        prüfe(events.checked && events.closest(".ld-kauf"), "Eventarchiv fehlt als aktive und umschaltbare Einstellung");
+        prüfe(events.checked && events.closest("#ld-zaehlweise") && events.closest(".ld-kurz"), "Eventarchiv fehlt als aktive und umschaltbare Einstellung");
         auswertung("erhalt");
         events.click();
         wahl("x");
@@ -248,9 +248,7 @@
           win.herkunftName("#home/planer") === "Living-Dex-Planer" && win.herkunftName("#home") === "HOME-Boxen", "Unterseiten-Leiste falsch");
         // 0.92.0: keine Käufe mit +0 in der Liste; die Plakette der Zahl wird mit der Zahl kräftiger
         prüfe(![...main.querySelectorAll("#ld-plus .ld-angebot summary")].some((x) => /(^|\s)\+0(\s|$)/.test(x.textContent.trim())), "Kauf mit +0 steht in der Liste");
-        const anteil = (h) => +h.match(/--anteil:(\d+)%/)[1];
-        prüfe(anteil(win.livingDexZahl(2, 157)) < anteil(win.livingDexZahl(40, 157)) && anteil(win.livingDexZahl(157, 157)) === 70 &&
-          win.livingDexZahl(12, 157).includes("+12"), "Farbstufe der Zahlen falsch");
+        prüfe(win.livingDexZahl(12, 157).includes("+12") && win.livingDexZahl(12, 157).includes('class="ld-zahl"'), "Zahl der Kaufhilfe falsch");
         const verteilt = win.livingDexVerteilen(new Map([[1,[0,1]],[2,[0]],[3,[0]]]), [1,1]);
         prüfe(verteilt.plaetze[1][0] === 1 && verteilt.fehlt.length === 1, "Kapazitätsengpass falsch zugeordnet");
         const lagerfach = q("#ld-lager");
