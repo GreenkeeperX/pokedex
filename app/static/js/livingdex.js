@@ -399,9 +399,7 @@ async function livingDexView() {
             <option value="kaeufe">Möglichst wenige Käufe einschließlich DLC</option></select></label>
           <button class="small" id="ld-kombi">Kombination berechnen</button><div id="ld-vorschlag" role="status"></div></details>
         </details>
-        <details class="sub" id="ld-generationen"><summary data-tip="Klappe eine Generation auf, um die darin noch fehlenden Pokémon zu sehen.">Nach Generation</summary><div></div></details>
-      </section>
-    </div>
+        <details class="sub" id="ld-generationen"><summary data-tip="Je Generation, wie viele Arten deine Auswahl abdeckt. Klappe eine Generation auf, um die fehlenden Pokémon zu sehen; darunter stehen alle Arten mit Status und Erhaltsweg.">Arten nach Generation</summary><div></div>
     <details class="sub" id="ld-liste" hidden><summary data-tip="Alle Arten mit ihrem Status in deiner Auswahl. In der Ansicht „Erhaltswege“ lässt sich je Art aufklappen, woher sie kommt oder warum sie fehlt.">Alle Arten: Status und Erhaltswege</summary>
           <div class="bar ld-filter">
             <label data-tip="Belegt: mindestens ein Weg in deiner Auswahl. Ungeklärt: bis zur neuesten gewählten Generation kein Weg belegt, entweder nicht erhältlich oder ohne Daten. Erst später eingeführt: stammt aus einer jüngeren Generation als deine Editionen.">Zeigen <select id="ld-filter"><option value="">Alle Arten</option><option value="ja">Im Dex</option>
@@ -417,13 +415,14 @@ async function livingDexView() {
           <div class="bar ld-seiten"><button type="button" class="small" data-ld-seite="-1">Zurück</button>
             <span class="hint" id="ld-seitenstand" aria-live="polite"></span><button type="button" class="small" data-ld-seite="1">Weiter</button></div>
     </details>
-    <details class="sub" id="ld-bedarf"><summary data-tip="Wie viele Boxplätze eine Sammlung braucht, je nachdem ob du Formen, Geschlechter, Shinys oder zweite Exemplare mitzählst.">Platzbedarf meiner Sammelidee</summary><div></div></details>
-    <details class="sub" id="ld-persoenlich"><summary data-tip="Deine Gefangen- und Shiny-Marken aus dem Pokédex im Vergleich mit dem Living-Dex-Ziel, dazu belegte Shiny-Wege und Shiny-Sperren je gewählter Edition.">Meine Sammlung und Shiny-Ziele</summary><div></div></details>
-    <details class="sub" id="ld-lager"><summary data-tip="Verteilt die Ziele auf deine Spielstände und HOME nach freien Plätzen und bestätigten Transferwegen. Ändert keine Marken.">Boxen- und Transferplan</summary><div></div></details>
-    <details class="sub"><summary data-tip="Welche Formen aus HOME in Pokémon Champions zu Besuch kommen können. In Champions rekrutierte Pokémon können nicht nach HOME.">Pokémon Champions</summary><p>Besucher können von HOME nach Champions und zurück.
-      In Champions rekrutierte Pokémon bleiben dort. Für die Besuchsfähigkeit zählt die konkrete Form. Das Kampfreglement gilt je Saison.</p>
-      <p><a href="https://champions.pokemon.com/de-de/pokemon/" target="_blank" rel="noopener">Offizielle Besuchsregeln</a>
-      · <a href="https://champions.pokemon.com/de-de/gameplay/" target="_blank" rel="noopener">Kampfregeln</a></p><div id="ld-champions"></div></details>
+        </details>
+      </section>
+    </div>
+    <details class="sub ld-lagern" id="ld-lagern"><summary data-tip="Wie viel Platz deine Sammlung braucht und wie sie sich auf Spielstände und HOME verteilt.">Lagern</summary>
+      <details class="sub" id="ld-bedarf"><summary data-tip="Wie viele Boxplätze eine Sammlung braucht, je nachdem ob du Formen, Geschlechter, Shinys oder zweite Exemplare mitzählst.">Platzbedarf</summary><div></div></details>
+      <details class="sub" id="ld-lager"><summary data-tip="Verteilt die Ziele auf deine Spielstände und HOME nach freien Plätzen und bestätigten Transferwegen. Ändert keine Marken.">Boxen- und Transferplan</summary><div></div></details>
+    </details>
+    <details class="sub" id="ld-persoenlich"><summary data-tip="Belegte Shiny-Wege und Shiny-Sperren je gewählter Edition, dazu der Stand deiner Shiny-Marken.">Shiny-Ziele je Edition</summary><div></div></details>
     <details class="sub" id="ld-sicherung"><summary data-tip="Auswahl, Lager und Exemplare liegen nur in diesem Browser. Hier lassen sie sich als Datei sichern und wieder einlesen.">Plan sichern und einlesen</summary><div></div></details>
     <details class="sub">
       <summary data-tip="Woher die Erhaltswege stammen, wie gezählt wird und welcher Datenstand gilt.">Quellen und Datenstand</summary>
@@ -438,6 +437,10 @@ async function livingDexView() {
         Für Victini gibt es eine <a href="https://pokemongo.com/news/sept-content-update?hl=en" target="_blank" rel="noopener">GO-Spezialforschung</a>.
         Die <a href="https://pokemongo.com/news/verdant-wonders-2024" target="_blank" rel="noopener">Zarude-Forschung von 2024</a> setzt die damalige Freischaltung voraus. GO fließt bisher nicht in den Editionszähler ein.</p>
       <p class="hint">Noch lückenhaft: ${d.unbekannt.map(esc).join(", ")}.</p></div>
+      <details class="sub"><summary data-tip="Welche Formen aus HOME in Pokémon Champions zu Besuch kommen können. In Champions rekrutierte Pokémon können nicht nach HOME.">Besuch in Pokémon Champions</summary><p>Besucher können von HOME nach Champions und zurück.
+      In Champions rekrutierte Pokémon bleiben dort. Für die Besuchsfähigkeit zählt die konkrete Form. Das Kampfreglement gilt je Saison.</p>
+      <p><a href="https://champions.pokemon.com/de-de/pokemon/" target="_blank" rel="noopener">Offizielle Besuchsregeln</a>
+      · <a href="https://champions.pokemon.com/de-de/gameplay/" target="_blank" rel="noopener">Kampfregeln</a></p><div id="ld-champions"></div></details>
     </details>
   </section>`;
   const plan = $(".ld", main);
@@ -774,7 +777,7 @@ async function livingDexView() {
 
   plan.addEventListener("click", (ev) => {
     if (ev.target.closest("#ld-zu-boxen")) {
-      liste.open = true;
+      nachGen.open = liste.open = true;
       $("#ld-darstellung", liste).value = "box";
       zeichnen(false);
       $("summary", liste).focus();

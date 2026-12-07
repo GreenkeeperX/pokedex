@@ -12,11 +12,16 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.96.0"
+VERSION = "0.97.0"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.97.0", "07.12.2026", [
+        "Living-Dex-Planer aufgeräumt: „Alle Arten: Status und Erhaltswege“ steht jetzt in „Arten nach Generation“, Platzbedarf und Boxen- und Transferplan stehen unter „Lagern“, der Besuch in Pokémon Champions bei den Quellen.",
+        "„Meine Sammlung und Shiny-Ziele“ heißt „Shiny-Ziele je Edition“: Shiny-Wege und -Sperren je gewählter Edition, der Markenstand nur noch als eine Zeile mit Links zu den Boxen und zum Fortschritt.",
+        "Kästen wie „Was zählt zur Auswahl?“, die Kaufhilfe und die HOME-Boxen haben jetzt genau die Farbe der Hover-Karte.",
+    ]),
     ("0.96.0", "07.12.2026", [
         "HOME-Boxen: „Rückgängig“ steht jetzt oben neben dem Titel und nimmt bis zu 30 Schritte zurück, auch einzelne Klicks. Weggenommene Marken kommen mit Shiny und Alpha zurück.",
         "„alle an“ und „alle aus“ fragen vorher nach und fehlen im Auswahlmodus. Im Auswahlmodus wählt Ziehen den ganzen Bereich, auch über leere Plätze.",

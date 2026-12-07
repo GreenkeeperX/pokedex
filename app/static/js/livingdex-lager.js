@@ -16,18 +16,9 @@ function livingDexSammlung(el, d, marken, bilderZeigen = () => {}) {
       const k = formModus ? f.id : f.art;
       if (ziel.has(k)) (m.shiny ? shiny : normal).add(k);
     }
-    const quelle = formModus ? "formen" : "arten";
-    const gruppe = (titel, tipp, ids) => `<details class="ld-ueberzeile"><summary data-tip="${esc(tipp)}">${titel} · ${ids.length}</summary>
-      ${livingDexBildgruppe(ids, quelle) || '<p class="hint">Keine.</p>'}</details>`;
-    const offen = [...ziel].filter((k) => !normal.has(k) && !shiny.has(k));
     $("[data-bilanz]", el).innerHTML = marken === null ? '<p class="hint">Sammlungsmarken nicht verfügbar.</p>' :
-      `<p><b>${normal.size} / ${ziel.size}</b> normal markiert · <b>${shiny.size} / ${ziel.size}</b> schillernd markiert.
-        Bei ${[...normal].filter((k) => shiny.has(k)).length} Zielen sind beide Marken getrennt belegt.</p>
-       ${gruppe("Normal markiert", "Ziele mit einer Gefangen-Marke ohne Shiny.", [...normal])}
-       ${gruppe("Schillernd markiert", "Ziele mit einer Shiny-Marke, mit ✦ gekennzeichnet.", [...shiny].map((k) => -k))}
-       ${gruppe("Noch ohne Marke", "Ziele ohne Gefangen- und ohne Shiny-Marke.", offen)}
-       <p class="hint">Eine Shiny-Marke zählt nur zum Shiny-Ziel. Marken je Spiel und Form geben keine Stückzahl an.
-       <a href="#home">In den HOME-Boxen ansehen</a></p>`;
+      `<p><b>${shiny.size} / ${ziel.size}</b> schillernd markiert · ${normal.size} nur normal.
+        <a href="#home">Einzeln in den HOME-Boxen</a> · <a href="#fortschritt">Fortschritt</a></p>`;
     const es = d.editionen.filter((e) => auswahl.has(e.id));
     $("[data-shiny]", el).innerHTML = es.map((e) => {
       const sperre = d.sperren[e.spiel] || {};
