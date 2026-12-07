@@ -453,6 +453,11 @@ class Welt(MitMiniDatenbank):
         self.assertEqual(abfragen.search({"spiel": "scarlet-violet", "nur": "schill"})["rows"], [])     # 0.93.0: gefangen ist nicht schillernd
         server.set_mark("schillernd", {"spiel": "scarlet-violet", "id": [1]})
         self.assertEqual([x["name"] for x in abfragen.search({"spiel": "scarlet-violet", "nur": "schill"})["rows"]], ["Keimling"])
+        alle = abfragen.search({"spiel": "scarlet-violet", "limit": 500})["n"]                   # 0.95.0: als Shiny erhältlich
+        self.assertEqual(abfragen.search({"spiel": "scarlet-violet", "nur": "shinyok", "limit": 500})["n"], alle)
+        with im_paket(abfragen, "shiny_locks", return_value={"tausch": [], "nie": [1], "gen1": False}):
+            ok = abfragen.search({"spiel": "scarlet-violet", "nur": "shinyok", "limit": 500})
+        self.assertEqual((ok["n"], 1 in [r["id"] for r in ok["rows"]]), (alle - 1, False))
         r = abfragen.team_caught({"spiel": "scarlet-violet", "ids": [5, 7]})
         self.assertEqual(r["gefangen"], 1)
         self.assertTrue(r["alternativen"] or r["potential"])

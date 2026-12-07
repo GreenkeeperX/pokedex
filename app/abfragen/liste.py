@@ -6,6 +6,7 @@ from .. import db, fehler, typen
 
 from .basis import data, form_types, game_of, profil, row
 from .auftraege import research_open
+from .karten import shiny_locks
 
 
 SORTS = {"nr": lambda r: (r.get("dex", 0), r["nr"] or 99999, r["id"]), "nat": lambda r: (r["art"], r["id"]), "name": lambda r: (r["name"].lower(), r["id"]),
@@ -70,6 +71,8 @@ def candidates(D, p):
     nur = {"fav": "favorit", "gef": "gefangen", "schill": "schillernd"}.get(p.get("nur"))
     area = D.areas.get(g["kennung"] if g else "", {}).get(str(p.get("gebiet") or ""))
     mine = own_marks(nur, p.get("spiel")) if nur else None
+    # 0.95.0: „als Shiny erhältlich“: alle des Spiels ohne Shiny-Sperre „nie“ (nur per Tausch zählt mit)
+    nie = set(shiny_locks(p.get("spiel"))["nie"]) if p.get("nur") == "shinyok" else set()
     mn = _int(p.get("min")) or 0
     formen = p.get("formen") or "relevant"
     out = []
@@ -83,6 +86,8 @@ def candidates(D, p):
         if not p.get("kampf") and f["kampfform"] and formen != "alle":
             continue
         if mine is not None and f["id"] not in mine:
+            continue
+        if f["id"] in nie:
             continue
         if area is not None and f["id"] not in area:
             continue
