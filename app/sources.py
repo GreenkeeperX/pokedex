@@ -12,11 +12,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.88.0"
+VERSION = "0.89.0"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.89.0", "07.12.2026", [
+        "„Überschneidungen zwischen Editionen“ im Living-Dex-Planer zeigt eine Matrix: je Paar von Editionen die gemeinsamen Arten, je kräftiger, desto mehr Überschneidung. Das geht für deine Auswahl und für alle Editionen.",
+        "Dazu für deine Auswahl ein UpSet-Diagramm: Säulen für die größten Gruppen von Arten, die es genau in bestimmten Editionen gibt, darunter Punkte für die Editionen. Ein Klick auf eine Zelle oder Säule zeigt die Arten.",
+    ]),
     ("0.88.0", "07.12.2026", [
         "Im Living-Dex-Planer lässt sich Pokémon GO dazunehmen (standardmäßig aus): Es zählen Arten, die in GO veröffentlicht sind und sich über HOME übertragen lassen. Kommt eine Art nur so dazu, steht bei ihr „Per GO“.",
         "„Gerade in GO“ zeigt oben, welche fehlenden Arten aktuell in Raids, Eiern oder Feldforschung stecken. Beides kommt mit dem nächsten Abgleich.",

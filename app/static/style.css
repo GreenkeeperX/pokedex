@@ -1084,3 +1084,29 @@ details>summary{color:var(--ink-hi)}   /* 0.46: alle Klapp-Titel in derselben Fa
 .ld-ueberpunkt{display:inline-block;width:.65em;height:.65em;margin-inline-end:.45em;border-radius:50%}
 .ld-ueberzeile{margin:.35em 0;font-size:.9rem}
 .ld-ueberzeile summary{font-weight:400}
+#ld-ueber h4{margin:1.1em 0 .2em;font-size:.95rem}
+.ld-matrixrahmen{overflow:auto;max-height:70vh}
+.ld-matrix{border-collapse:separate;border-spacing:2px;font-size:.78rem;font-variant-numeric:tabular-nums}
+.ld-matrix th{font-weight:400;color:var(--muted);white-space:nowrap;text-align:left;position:sticky;background:var(--card)}
+.ld-matrix thead th{top:0;text-align:center;z-index:1}
+.ld-matrix tbody th{left:0;max-width:14em;overflow:hidden;text-overflow:ellipsis}
+.ld-matrix tbody th span{display:inline-block;min-width:1.6em;color:var(--ink)}
+.ld-matrix td{min-width:2.6em;padding:.25em .3em;text-align:right;border-radius:4px;cursor:pointer;color:var(--ink);
+  background:color-mix(in srgb,var(--info) var(--anteil),var(--card))}
+.ld-matrix td.diag{font-weight:600;background:var(--chip)}
+.ld-matrix td:hover,.ld-matrix td.gewaehlt{outline:2px solid var(--ink);outline-offset:-1px}
+.ld-upset{display:flex;gap:.6em;align-items:flex-end;overflow-x:auto;padding-bottom:.3em}
+.ld-upnamen{display:grid;grid-template-rows:repeat(var(--zeilen),1.3rem);font-size:.8rem;white-space:nowrap;color:var(--muted)}
+.ld-upnamen span{display:flex;align-items:center}
+.ld-upspalten{display:flex;gap:4px}
+.ld-upspalte{all:unset;display:grid;grid-template-rows:auto 8rem auto;justify-items:center;width:1.6rem;cursor:pointer;font-size:.72rem;
+  font-variant-numeric:tabular-nums;color:var(--muted)}
+.ld-upspalte .balken{align-self:end;width:.9rem;height:var(--hoehe);min-height:2px;background:var(--info);border-radius:4px 4px 0 0}
+.ld-upspalte .punkte{display:grid;grid-template-rows:repeat(var(--zeilen),1.3rem);place-items:center;position:relative}
+.ld-upspalte .punkte::before{content:"";position:absolute;left:50%;width:2px;margin-left:-1px;background:var(--ink);
+  top:calc(var(--von) * 1.3rem + .65rem);height:calc((var(--bis) - var(--von)) * 1.3rem)}
+.ld-upspalte .punkte i{width:.6rem;height:.6rem;border-radius:50%;background:var(--line);position:relative}
+.ld-upspalte .punkte i.an{background:var(--ink)}
+.ld-upspalte:hover .balken,.ld-upspalte.gewaehlt .balken{background:var(--ink)}
+.ld-upspalte:focus-visible{outline:2px solid var(--ink);border-radius:4px}
+.ld-ueberauswahl{margin-top:.6em}

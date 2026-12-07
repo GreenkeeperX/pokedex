@@ -287,6 +287,14 @@
         prüfe(goHinweis.includes("1 Art ohne anderen Weg") && goHinweis.includes("Zwei · Ei · 2 km") && !goHinweis.includes("Eins"),
           "GO-Hinweis zeigt nicht nur fehlende Arten");
         prüfe(win.livingDexGoAktuell(goDaten, () => false) === "", "GO-Hinweis ohne Lücke nicht leer");
+        // 0.89.0: Gruppen für das UpSet-Diagramm, jede Art genau einmal, die größte zuerst.
+        const m = (...ids) => new Map(ids.map((i) => [i, true]));
+        const gruppen = win.livingDexGruppen([m(1, 2, 3, 4), m(3, 4, 5), m(4, 6)]);
+        prüfe(JSON.stringify(gruppen[0]) === JSON.stringify({editionen: [0], arten: [1, 2]}) &&
+          gruppen.reduce((n, g) => n + g.arten.length, 0) === 6 && gruppen.some((g) => g.editionen.join() === "0,1,2" && g.arten.join() === "4"),
+          "Gruppen der Überschneidung falsch");
+        const matrix = win.livingDexMatrix([{name: "A", farbe: "000000"}, {name: "B", farbe: "ffffff"}], [m(1, 2, 3), m(3, 4)]);
+        prüfe(matrix.includes('data-paar="0,1"') && matrix.includes("A und B teilen 1 Arten (50 % der kleineren)"), "Matrix zählt Paare falsch");
         // 0.87.0: Tauschgruppen reichen über Schwesterausgaben hinaus; ein Weg mit Edition gilt nur ab dieser Edition.
         const generation = {gruppen:[["a"],["c"]], tauschgruppen:[["a","c"]], wege:[{von:1, art:4, edition:"c"}, {von:1, art:5, edition:"a"}]};
         const quer = new Map([["a",new Map([[1,true]])], ["c",new Map()]]);
