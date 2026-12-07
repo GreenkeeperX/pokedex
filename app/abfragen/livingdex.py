@@ -48,6 +48,8 @@ LIVINGDEX_SPIELGESCHENKE = {
 }
 LIVINGDEX_LEVELFELDER = {"id", "evolved_species_id", "evolution_trigger_id", "version_group_id",
                        "is_default", "minimum_level", "vorstufe", "ab"}
+# Zeilen für eine Regionalform (z. B. Galar-Gallopa, Hisui-Tornupto). Sie beschreiben die Form, nicht die Art.
+LIVINGDEX_FORMFELDER = ("required_pokemon_form_id", "evolved_pokemon_form_id", "region_id")
 
 
 def livingdex_sammlung():
@@ -140,7 +142,8 @@ def _livingdex_lesen(con):
         regel_id, regel_ab = regelstand.get(spiele.PLANER_LEVELREFERENZ.get(spiel), (spiel_id, reihenfolge))
         leveldex = regional.get(regel_id, set())
         level = [weg for ab, varianten_ab, weg in levelregeln
-                 if ab <= regel_ab and (varianten_ab is None or gen < varianten_ab)]
+                 if ab <= regel_ab and (varianten_ab is None or gen < varianten_ab)
+                 and edition in spiele.PLANER_LEVEL_EDITIONEN.get(weg["art"], (edition,))]
         zusatz = None
         if dlc:
             dlc_id, titel, teile = dlc
@@ -238,6 +241,13 @@ def _livingdex_fang(con, tabellen):
     if "location_areas" in tabellen:
         snag += " OR e.location_area_id IN (SELECT id FROM location_areas WHERE COALESCE(identifier, '') <> 'card-e-room')"
     methoden = ",".join("?" for _ in LIVINGDEX_FANGMETHODEN)
+    parameter = list(LIVINGDEX_FANGMETHODEN)
+    eventgebiete = "1"
+    if {"location_areas", "locations"} <= tabellen and spiele.PLANER_EVENTGEBIETE:
+        paare = " OR ".join("(l.identifier = ? AND a.identifier = ?)" for ort, gebiete in spiele.PLANER_EVENTGEBIETE.items() for _ in gebiete)
+        parameter += [x for ort, gebiete in spiele.PLANER_EVENTGEBIETE.items() for g in gebiete for x in (ort, g)]
+        eventgebiete = ("e.location_area_id NOT IN (SELECT a.id FROM location_areas a JOIN locations l ON l.id = a.location_id "
+                        f"WHERE {paare})")
     fang = {}
     for edition, art in con.execute(
         "SELECT DISTINCT v.identifier, p.species_id FROM encounters e "
@@ -245,7 +255,7 @@ def _livingdex_fang(con, tabellen):
         "JOIN encounter_slots s ON s.id = e.encounter_slot_id AND s.version_group_id = v.version_group_id "
         "JOIN encounter_methods m ON m.id = s.encounter_method_id "
         f"WHERE m.identifier IN ({methoden}) AND s.rarity > 0 "
-        f"AND ({snag}) AND {bedingungen}", LIVINGDEX_FANGMETHODEN
+        f"AND ({snag}) AND {bedingungen} AND {eventgebiete}", parameter
     ):
         fang.setdefault(edition, set()).add(art)
     return fang
@@ -392,6 +402,10 @@ def _livingdex_levelregeln(con, tabellen):
         regeln.setdefault(r["evolved_species_id"], []).append(r)
     wege = []
     for art, gruppe in regeln.items():
+        # 0.85.2: Eine Formzeile verwarf früher die ganze Art, etwa Gallopa in Rot (21 Arten).
+        gruppe = [r for r in gruppe if not any(r.get(k) for k in LIVINGDEX_FORMFELDER)]
+        if not gruppe:
+            continue
         if any(r["ab"] is None or r["evolution_trigger_id"] != 1 or not r["minimum_level"]
                or any(wert not in (None, "", 0) for k, wert in r.items() if k not in LIVINGDEX_LEVELFELDER)
                or r.get("relative_physical_stats") not in (None, "") for r in gruppe):

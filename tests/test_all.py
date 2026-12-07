@@ -8,6 +8,7 @@ import json
 import os
 import re
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -3462,6 +3463,16 @@ class MitDatenbank(TempData):
                 self.assertEqual(entwicklungen[e["id"]]["arten"], [1000])
                 self.assertTrue(any(999 in b["arten"] and b["weg"] == "Fang der Truhenform" for b in e["belege"]))
 
+    def test_livingdex_review_2026_12_07(self):
+        """0.85.2: Gallopa und Igelavar über Level, Solgaleo nur in Sonne, Veränderungshöhle nur Gebiet a."""
+        e = {x["id"]: x for x in abfragen.livingdex_katalog()["editionen"]}
+        self.assertIn({"von": 77, "art": 78, "level": 40}, e["red"]["levelwege"])
+        self.assertIn({"von": 155, "art": 156, "level": 14}, e["gold"]["levelwege"])
+        self.assertEqual({w["art"] for w in e["sun"]["levelwege"]} & {791, 792}, {791})
+        self.assertEqual({w["art"] for w in e["moon"]["levelwege"]} & {791, 792}, {792})
+        self.assertNotIn(179, e["firered"]["fang"])  # Voltilamm nur nach Mystery Gift
+        self.assertIn(41, e["firered"]["fang"])
+
     def test_livingdex_sondereditionen_und_raidbedingungen(self):
         e = {x["id"]: x for x in abfragen.livingdex_katalog()["editionen"]}
         def arten(edition, weg):
@@ -3964,6 +3975,61 @@ class Pakete(unittest.TestCase):
                         if re.search(r"patch\.object\((?:(?:abruf|abfragen), |\*)|\b(?:abruf|abfragen)\.[A-Za-z_]+ = ", z):
                             falsch.append(f"{datei}:{i}")
         self.assertEqual(falsch, [])
+
+
+class LivingDexRegeln(unittest.TestCase):
+    """0.85.2: Fehler aus dem Review vom 07.12.2026 an einer kleinen Datenbank ohne Netz."""
+
+    def setUp(self):
+        self.con = sqlite3.connect(":memory:")
+        self.con.row_factory = sqlite3.Row
+        self.con.executescript("""
+            CREATE TABLE pokemon_species (id INTEGER, evolves_from_species_id INTEGER);
+            CREATE TABLE version_groups (id INTEGER, "order" INTEGER);
+            CREATE TABLE form (id INTEGER, art INTEGER, gen INTEGER, standard INTEGER, kampfform INTEGER);
+            CREATE TABLE pokemon_evolution (id INTEGER, evolved_species_id INTEGER, evolution_trigger_id INTEGER,
+                version_group_id INTEGER, is_default INTEGER, minimum_level INTEGER, time_of_day TEXT,
+                required_pokemon_form_id INTEGER, evolved_pokemon_form_id INTEGER, region_id INTEGER);
+            INSERT INTO version_groups VALUES (1, 1), (20, 20), (24, 24);
+            INSERT INTO pokemon_species VALUES (77, NULL), (78, 77), (155, NULL), (156, 155), (790, NULL), (791, 790), (792, 790);
+            -- Gallopa: Grundregel und eine Zeile nur für Galar-Gallopa; Igelavar: Hisui-Zeile mit eigenem Level.
+            INSERT INTO pokemon_evolution VALUES (49, 78, 1, 1, 1, 40, NULL, NULL, NULL, NULL),
+                (535, 78, 1, 20, 1, 40, NULL, 10321, 10322, NULL), (86, 156, 1, 1, 1, 14, NULL, NULL, NULL, NULL),
+                (525, 156, 1, 24, 0, 17, NULL, NULL, NULL, 9), (403, 791, 1, 1, 1, 53, NULL, NULL, NULL, NULL),
+                (404, 792, 1, 1, 1, 53, NULL, NULL, NULL, NULL);
+        """)
+        self.tabellen = {"pokemon_evolution", "pokemon_species", "version_groups", "form"}
+
+    def test_formzeile_verwirft_die_art_nicht(self):
+        wege = {w["art"]: w for _, _, w in abfragen._livingdex_levelregeln(self.con, self.tabellen)}
+        self.assertEqual(wege[78], {"von": 77, "art": 78, "level": 40})   # Gallopa aus Ponyta
+        self.assertEqual(wege[156]["level"], 14)                           # Igelavar, nicht die Hisui-Zeile
+
+    def test_editionsgebundene_entwicklung_im_spielprofil(self):
+        self.assertEqual(spiele.PLANER_LEVEL_EDITIONEN[791], ("sun", "ultra-sun"))
+        self.assertEqual(spiele.PLANER_LEVEL_EDITIONEN[792], ("moon", "ultra-moon"))
+
+    def test_veraenderungshoehle_nur_ohne_event(self):
+        con = sqlite3.connect(":memory:")
+        con.executescript("""
+            CREATE TABLE versions (id INTEGER, identifier TEXT, version_group_id INTEGER);
+            CREATE TABLE pokemon (id INTEGER, species_id INTEGER);
+            CREATE TABLE encounter_methods (id INTEGER, identifier TEXT);
+            CREATE TABLE encounter_slots (id INTEGER, version_group_id INTEGER, encounter_method_id INTEGER, rarity INTEGER);
+            CREATE TABLE encounters (id INTEGER, version_id INTEGER, location_area_id INTEGER, encounter_slot_id INTEGER, pokemon_id INTEGER);
+            CREATE TABLE encounter_condition_value_map (encounter_id INTEGER, encounter_condition_value_id INTEGER);
+            CREATE TABLE locations (id INTEGER, identifier TEXT);
+            CREATE TABLE location_areas (id INTEGER, location_id INTEGER, identifier TEXT);
+            INSERT INTO versions VALUES (10, 'firered', 7);
+            INSERT INTO pokemon VALUES (41, 41), (179, 179);
+            INSERT INTO encounter_methods VALUES (1, 'walk');
+            INSERT INTO encounter_slots VALUES (1, 7, 1, 100);
+            INSERT INTO locations VALUES (1, 'kanto-altering-cave');
+            INSERT INTO location_areas VALUES (1, 1, 'a'), (2, 1, 'b');
+            INSERT INTO encounters VALUES (1, 10, 1, 1, 41), (2, 10, 2, 1, 179);
+        """)
+        tabellen = {r[0] for r in con.execute("SELECT name FROM sqlite_master")}
+        self.assertEqual(abfragen._livingdex_fang(con, tabellen)["firered"], {41})   # Zubat ja, Voltilamm nur per Event
 
 
 class Spiele(unittest.TestCase):

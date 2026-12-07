@@ -1,7 +1,7 @@
 /* Persönliche Marken sind Lesehilfe. Lagerinstanzen und einzeln geprüfte Wege gehören zum lokalen Plan. */
 "use strict";
 
-function livingDexSammlung(el, d, marken) {
+function livingDexSammlung(el, d, marken, bilderZeigen = () => {}) {
   el.innerHTML = `<div class="bar"><label>Ziele <select data-ziel><option>Arten</option><option>HOME-Lagerformen</option></select></label>
     <label><input type="checkbox" data-home> Nur Marken in HOME</label></div><div data-bilanz></div><div data-shiny></div>`;
   const formen = new Map(d.formen.map((f) => [f.id, f]));
@@ -16,9 +16,16 @@ function livingDexSammlung(el, d, marken) {
       const k = formModus ? f.id : f.art;
       if (ziel.has(k)) (m.shiny ? shiny : normal).add(k);
     }
+    const quelle = formModus ? "formen" : "arten";
+    const gruppe = (titel, tipp, ids) => `<details class="ld-ueberzeile"><summary data-tip="${esc(tipp)}">${titel} · ${ids.length}</summary>
+      ${livingDexBildgruppe(ids, quelle) || '<p class="hint">Keine.</p>'}</details>`;
+    const offen = [...ziel].filter((k) => !normal.has(k) && !shiny.has(k));
     $("[data-bilanz]", el).innerHTML = marken === null ? '<p class="hint">Sammlungsmarken nicht verfügbar.</p>' :
       `<p><b>${normal.size} / ${ziel.size}</b> normal markiert · <b>${shiny.size} / ${ziel.size}</b> schillernd markiert.
         Bei ${[...normal].filter((k) => shiny.has(k)).length} Zielen sind beide Marken getrennt belegt.</p>
+       ${gruppe("Normal markiert", "Ziele mit einer Gefangen-Marke ohne Shiny.", [...normal])}
+       ${gruppe("Schillernd markiert", "Ziele mit einer Shiny-Marke, mit ✦ gekennzeichnet.", [...shiny].map((k) => -k))}
+       ${gruppe("Noch ohne Marke", "Ziele ohne Gefangen- und ohne Shiny-Marke.", offen)}
        <p class="hint">Eine Shiny-Marke zählt nur zum Shiny-Ziel. Marken je Spiel und Form geben keine Stückzahl an.
        <a href="#home">In den HOME-Boxen ansehen</a></p>`;
     const es = d.editionen.filter((e) => auswahl.has(e.id));
@@ -28,13 +35,14 @@ function livingDexSammlung(el, d, marken) {
       const anzahl = sperrgruppen.reduce((n, [, ids]) => n + ids.length, 0);
       const positiv = d.regeln.shiny.filter((b) => b.editionen.includes(e.id) && formen.has(b.form));
       return `<details><summary>${esc(e.name)} · ${positiv.length} geprüfte Shiny-Wege · ${anzahl} Formsperren</summary>
-        ${positiv.map((b) => `<p>${esc(b.weg)} · <a href="${esc(b.quelle)}" target="_blank" rel="noopener">Beleg</a></p>`).join("")}
+        ${positiv.map((b) => `<div class="ld-shinyweg">${livingDexBildgruppe([-b.form], "formen")}<p>${esc(b.weg)} · <a href="${esc(b.quelle)}" target="_blank" rel="noopener">Beleg</a></p></div>`).join("")}
         <p class="hint">${e.gen === 1 ? "Generation I zeigt keine schillernden Pokémon. " : ""}${anzahl ? "" : "Keine Formsperre im Import."}
           Weitere Shiny-Wege sind ungeklärt.</p>${sperrgruppen.map(([stufe, ids]) => `<details><summary>${stufe === "tausch" ? "Nur per Tausch" : "Nie schillernd"} · ${ids.length}</summary>${livingDexBildgruppe(ids, "formen")}</details>`).join("")}</details>`;
     }).join("");
   }
-  el.addEventListener("change", zeichnen);
-  return (wahl) => { auswahl = wahl; zeichnen(); };
+  const neu = () => { zeichnen(); bilderZeigen(); };
+  el.addEventListener("change", neu);
+  return (wahl) => { auswahl = wahl; neu(); };
 }
 
 // Kapazitiertes bipartites Matching. Ein belegter Platz kann entlang eines Wechselpfads frei werden.
@@ -76,7 +84,7 @@ function livingDexLager(el, d, solo) {
       <label>Freie Plätze <input name="frei" type="number" min="0" max="9999" required></label>
       <label>Davon reserviert <input name="reserve" type="number" min="0" max="9999" value="0" required></label>
       <button class="small">Lager hinzufügen</button></form>
-    <div data-staende></div><details class="sub"><summary>Einzelnen HOME-Weg prüfen</summary>
+    <div data-staende></div><details class="sub"><summary data-tip="Merkt einen von dir in HOME bestätigten Weg für eine Form zwischen zwei Lagern. Der Plan nutzt ihn dann für die Verteilung.">Einzelnen HOME-Weg prüfen</summary>
       <p class="hint">Wähle die konkrete Form und Richtung. Bestätige den Weg nur, wenn HOME ihn für dieses Exemplar,
         seine Herkunft und den gewählten Spielstand zulässt. Zwischen zwei Spielen müssen beide Schritte über HOME möglich sein.</p>
       <form class="bar ld-form" data-route><label>Form <select name="form">${optionen(d.formen.filter((f) => f.home === true).map((f) => [f.id, f.name]))}</select></label>
@@ -86,7 +94,7 @@ function livingDexLager(el, d, solo) {
         <button class="small">Weg merken</button></form><p data-regel></p><div data-routen></div></details>
     <label>Planungsziel <select data-lagerziel><option value="art">Je Art ein Platz</option><option value="shiny">Je Art ein Shiny</option><option value="beide">Normal und Shiny separat</option></select></label>
     <div data-boxplan></div>
-    <details class="sub" data-exemplare><summary>Eigene Exemplare verteilen</summary><div></div></details>`;
+    <details class="sub" data-exemplare><summary data-tip="Trage einzelne Pokémon mit Level, Geschlecht, Farbe und Form ein. Der Vorschlag verteilt sie auf die heute freien Zielplätze.">Eigene Exemplare verteilen</summary><div></div></details>`;
   const stand = $("[data-stand]", el), route = $("[data-route]", el);
   const feld = (f, key) => f.elements.namedItem(key);
   const exemplarFach = $("[data-exemplare]", el);

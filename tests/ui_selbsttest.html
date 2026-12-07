@@ -212,6 +212,7 @@
         prüfe(zählt(arten) && q("#ld-abdeckung").textContent.includes("3DS-Ausgangsbestand") &&
           !q("#ld-liste").hidden && q("#ld-spitze").textContent.includes("keine belegte Art"),
           "3DS-Ausgangsbestand zählt nicht in Abdeckung und Kaufvergleich");
+        prüfe(events.checked && events.disabled, "0.85.2: Mit dem 3DS-Bestand sind die früheren Events nicht angehakt und gesperrt");
         const vollständig = q("#ld-generationen details[data-ld-gen]");
         q("#ld-generationen").open = true;
         vollständig.open = false;
@@ -222,12 +223,19 @@
         q("#ld-generationen").open = false;
         altbestand.click();
         prüfe(zählt(0), "Deaktivierter 3DS-Ausgangsbestand zählt weiter");
+        prüfe(!events.checked && !events.disabled, "0.85.2: Ohne 3DS-Bestand kehrt die eigene Event-Einstellung nicht zurück");
         const angebote = [
           {name:"Basis",edition:"a",spiele:1,dlc:false,kosten:1,neu:[1,2]},
           {name:"Paket",edition:"a",spiele:1,dlc:true,kosten:2,neu:[1,2,3]},
           {name:"DLC",edition:"b",spiele:0,dlc:true,kosten:1,neu:[3]},
         ];
         const kauf = win.livingDexEinkauf(angebote, true);
+        const aktion = (ab, bis) => win.livingDexAktionen({arten: [{art: 1009, name: "Windewoge"}], editionen: [{id: "scarlet", name: "Karmesin"}],
+          regeln: {sonderwege: [{art: 1009, editionen: ["scarlet"], weg: "Eventraid", ab, bis}]}}, Date.parse("2026-12-07T12:00:00Z"));
+        prüfe(aktion("2026-12-04T00:00:00Z", "2027-01-08T00:00:00Z").includes("Läuft gerade") &&
+          aktion("2026-12-04T00:00:00Z", "2026-12-09T00:00:00Z").includes("Endet bald") &&
+          aktion("2026-12-10T00:00:00Z", "2026-12-20T00:00:00Z").includes("Angekündigt") &&
+          aktion("2026-11-01T00:00:00Z", "2026-12-01T00:00:00Z") === "", "0.85.2: Hinweis auf zeitlich begrenzte Wege stimmt nicht");
         prüfe(kauf.zusaetzlich === 3 && kauf.spiele === 1 && kauf.anzahl === 2 && kauf.minimum, "Kombi zählt überlappende Arten oder Käufe doppelt");
         const darstellung = q("#ld-darstellung");
         darstellung.value = "box"; darstellung.dispatchEvent(new win.Event("change", {bubbles:true}));

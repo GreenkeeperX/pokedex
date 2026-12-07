@@ -97,6 +97,12 @@ PLANER_COVERREIHE = {
 }
 # Die japanischen Ausgaben haben dieselben einfachen Levelregeln (Gegenprüfung in docs/livingdex-quellen.md).
 PLANER_LEVELREFERENZ = {"red-green-japan": "red-blue", "blue-japan": "red-blue"}
+# Level-Entwicklungen, die nur in bestimmten Editionen eintreten. Die PokéAPI bindet sie an keine Edition:
+# Cosmovum wird in Sonne und Ultrasonne zu Solgaleo, in Mond und Ultramond zu Lunala.
+PLANER_LEVEL_EDITIONEN = {791: ("sun", "ultra-sun"), 792: ("moon", "ultra-moon")}
+# Gebiete, deren Pokémon nur nach einer Verteilung erscheinen. Die PokéAPI führt sie ohne Bedingung.
+# Veränderungshöhle in Feuerrot/Blattgrün: nur Gebiet a (Zubat) ist ohne Mystery Gift erreichbar.
+PLANER_EVENTGEBIETE = {"kanto-altering-cave": ("b", "c", "d", "e", "f", "g", "h", "i")}
 # Diese PKHeX-Basisdateien stammen jeweils aus genau einem Spiel.
 PLANER_EINZELSPIEL_FUNDORTE = {"legends-arceus", "legends-za"}
 

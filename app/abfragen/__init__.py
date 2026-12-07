@@ -52,7 +52,7 @@ from .lernen import (pick_text, text_rows, joined, move_view, learn_game, learns
 from .raids import _raids, raid_list, _crypto
 from .fortschritt import vertreter, _gefangen_alle, fortschritt
 from .livingdex import (livingdex_sammlung, LIVINGDEX_UNGEKLAERT, LIVINGDEX_BELEGE, LIVINGDEX_FANGMETHODEN, _livingdex_lesen, _livingdex_fang,
-    LIVINGDEX_STARTERORTE, LIVINGDEX_SPIELGESCHENKE, LIVINGDEX_LEVELFELDER, _livingdex_belege, _livingdex_geschenke,
+    LIVINGDEX_STARTERORTE, LIVINGDEX_SPIELGESCHENKE, LIVINGDEX_LEVELFELDER, LIVINGDEX_FORMFELDER, _livingdex_belege, _livingdex_geschenke,
     _livingdex_bedingungen, _livingdex_eventarchiv, _livingdex_export, _livingdex_nester, _livingdex_zuchteltern, _livingdex_levelregeln, livingdex_katalog)
 from .detailseite import (_evolutions, evo_text, _more, _extras, detail, WISSEN, _WISSEN, knowledge, _optik, _held,
     _pokopia)

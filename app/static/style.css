@@ -979,7 +979,13 @@ details>summary{color:var(--ink-hi)}   /* 0.46: alle Klapp-Titel in derselben Fa
 .ld-kurz{padding:8px 0 12px;border-bottom:1px solid var(--line);margin-bottom:10px}
 .ld-kurz h3,.ld-kurz p{margin:0}
 .ld-kurz p:not(:empty){margin-top:5px}
-.ld-modus{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:10px}
+.ld-modus{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.ld-kurzkopf{margin:0;align-items:center}
+.ld-aktionen{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px}
+.ld-aktionen li{padding:5px 9px;border-left:3px solid var(--accent);background:var(--panel)}
+.ld-aktionen li.knapp{border-left-color:var(--brand)}
+.ld-shinyweg{display:flex;gap:10px;align-items:center}
+.ld-shinyweg .ld-raster{grid-template-columns:repeat(1,92px)}
 .ld-paar{border-top:1px solid var(--line);padding:4px 0}
 .ld-variant{padding:4px 0}
 .ld-variant p{margin:5px 0 5px 15px}

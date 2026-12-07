@@ -12,11 +12,17 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.85.1"
+VERSION = "0.85.2"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.85.2", "07.12.2026", [
+        "Der Living-Dex-Planer zählt Level-Entwicklungen wieder, deren Art auch eine Regionalform hat, etwa Gallopa in Rot oder Igelavar in Gold. Die Veränderungshöhle in Feuerrot und Blattgrün zählt nur noch ohne Event. Solgaleo zählt nur in Sonne, Lunala nur in Mond.",
+        "Mit „Vollständige Sammlung bis 3DS“ ist „Frühere Events“ automatisch angehakt und gesperrt. Der Schalter zwischen Solo-Erhalt und Regionaldex steht jetzt oben bei der Abdeckung.",
+        "Oben im Planer steht, welche zeitlich begrenzten Wege gerade laufen oder angekündigt sind, etwa die PokéPortal-Eventraids mit Windewoge und Eisenblatt. Kurz vor dem Ende wird der Hinweis hervorgehoben.",
+        "„Meine Sammlung und Shiny-Ziele“ zeigt markierte, schillernde und offene Ziele sowie die Shiny-Wege mit Bildern. Weitere Abschnitte haben Tooltips.",
+    ]),
     ("0.85.1", "05.12.2026", [
         "Die Editionsauswahl zeigt bis zu fünf Cover pro Reihe. Schwesterversionen bleiben zusammen.",
         "Alle Generationenzeilen lassen sich mit einem einheitlichen Pfeil öffnen. Der Überschneidungsvergleich nennt den gewählten Umfang direkt am Ergebnis.",
