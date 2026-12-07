@@ -12,11 +12,16 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.98.0"
+VERSION = "0.99.0"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.0", "07.12.2026", [
+        "Living-Dex-Planer: „Durchgänge je Edition“ zeigt, wie oft du jede gewählte Edition spielen musst, um alle Arten aus Entweder-oder-Wahlen zu bekommen (Starter, Fossilien, einige Geschenke), und was du in welchem Durchgang wählst.",
+        "Was eine andere gewählte Edition ohne Wahl bietet, braucht keinen eigenen Durchgang. Starter wie Bisasam in X und HeartGold verteilt der Plan auf die Editionen.",
+        "Neue Einstellung „Mehrere Durchgänge je Edition“ unter „Was zählt zur Auswahl?“: ohne Haken zählt je Edition nur der erste Durchgang.",
+    ]),
     ("0.98.0", "07.12.2026", [
         "Pokémon GO steht als Spiel in der Auswahl. Der Pokédex zeigt, was in GO erschienen ist (Spieldaten von PvPoke, ab dem nächsten Abgleich).",
         "Die Detailseite zeigt in GO die GO-Werte, die höchsten WP auf Level 40, 50 und 51, die WP beim Fang aus Raids und Forschung, Kumpel-Distanz, Crypto und die Sofort- und Lade-Attacken mit Top-TM-Markierung.",

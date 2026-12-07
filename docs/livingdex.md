@@ -104,7 +104,32 @@ und bleiben bei der Artregel außen vor. Editionsgebundene Level-Entwicklungen o
 (Solgaleo und Lunala) und Gebiete, die nur nach einer Verteilung erreichbar sind (Veränderungshöhle in
 Feuerrot/Blattgrün), stehen im Spielprofil (`PLANER_LEVEL_EDITIONEN`, `PLANER_EVENTGEBIETE`). Danach werden
 die Artenmengen der gewählten Editionen vereinigt. Belegte Starteralternativen zählen über mehrere Durchläufe
-derselben Edition. Die Rechnung modelliert die Erreichbarkeit von Arten im Spiel; HOME-Übertragbarkeit und der
+derselben Edition, solange „Mehrere Durchgänge je Edition“ gewählt ist (Standard).
+
+### Durchgänge (seit 0.99.0)
+
+Eine Entweder-oder-Wahl gibt in einem Durchgang nur eine ihrer Arten. Jede Edition liefert ihre Wahlen in `wahlen`:
+
+- Starter aus der PokéAPI (`gift` am Starterort, `LIVINGDEX_STARTERORTE`), getrennt nach Region
+  (`LIVINGDEX_STARTERREGIONEN`); nur zwei oder mehr Starter derselben Region an einem Ort sind eine Wahl. Psiana und
+  Nachtara in Colosseum sind keine.
+- gepflegte Wahlen in `extra/livingdex_wahlen.json`, je mit Bulbapedia-Seite und wörtlichem Beleg: Fossil im Mondberg
+  (Rot, Grün, Blau, Gelb, Feuerrot, Blattgrün), auf Route 111 (Rubin, Saphir), im Wüstenpalast (Schwarz, Weiß), von Aloe
+  (Schwarz 2, Weiß 2) und in der Glanzgrotte (X, Y), die Kanto-Starter von Platan (X, Y), die Hoenn-Starter von Troy
+  (HeartGold, SoulSilver), Regieleki oder Regidrago und Polarross oder Phantoross (Krone-Schneefelder).
+  Nicht aufgenommen, weil das andere Fossil später doch erhältlich oder die Ausgabe fest ist: Smaragd, Diamant/Perl/Platin,
+  Strahlender Diamant/Leuchtende Perle, HeartGold/SoulSilver, Omega Rubin/Alpha Saphir, Sonne/Mond, Let's Go.
+
+`livingDexDurchgaenge` rechnet so: Eine Art braucht keinen Durchgang, wenn eine gewählte Edition sie ohne Wahl bietet
+(Rechnung je Edition ohne alle Wahlarten). Die übrigen Arten verteilt der Plan auf die Durchgänge der Editionen, die sie
+anbieten, zuerst die Arten mit den wenigsten Angeboten, zuerst in freie Plätze vorhandener Durchgänge, sonst mit einem
+weiteren. Das ist eine Näherung; bei den heutigen Wahlen (gleiche Arten in Schwesterausgaben) trifft sie die kleinste
+Zahl. Ohne „Mehrere Durchgänge je Edition“ zählt je Edition nur, was der erste Durchgang wählt; die Linie der übrigen
+Arten fehlt dann mit (`ausschluss`). Die Kaufhilfe zählt weiter alle Wahlen.
+
+Offen: Kicklee oder Nockchan im Kampfdojo von Saffronia und die Affen in Schwarz/Weiß (keine lesbare Quelle), Formen
+(Wulaosu Fokussierter oder Fließender Stil hängt am einzigen Dakuma); Starter von Strahlender Diamant/Leuchtende Perle,
+Legenden: Arceus, Karmesin/Purpur und Legenden: Z-A fehlen in den Begegnungsdaten der PokéAPI. Die Rechnung modelliert die Erreichbarkeit von Arten im Spiel; HOME-Übertragbarkeit und der
 tatsächliche Besitz mehrerer Exemplare sind eigene Fragen.
 
 Arten ohne Beleg bleiben ungeklärt. Der Schwesterversionsvergleich stellt die Basisspiele nebeneinander,
@@ -199,7 +224,8 @@ Der lokale Lagerplan verteilt Art-Ziele auf Spielstände mit selbst eingetragene
 Bei zwei Exemplaren pro Art führt er Normal und Shiny als getrennte Ziele. Ein allgemeiner Artweg beweist keine
 bestimmte Farbe. Der Plan wertet belegte Shiny-Routen und für das einzelne Exemplar bestätigte Wege aus. Das
 kapazitierte bipartite Matching kann bereits zugewiesene Ziele umverteilen. Die Zuweisung gilt unter den eingegebenen
-Platz- und Wegannahmen. Starteralternativen können weitere Durchläufe und externe Zwischenlagerung benötigen.
+Platz- und Wegannahmen. Starteralternativen können weitere Durchläufe und externe Zwischenlagerung benötigen
+(siehe „Durchgänge“).
 
 Ein HOME-Lager verwendet die Basis- oder Premium-Plangröße des Spielprofils. Direkte Transferbestätigungen gelten für Form,
 Farbe, Quell- und Zielspielstand. Zwischen zwei Switch-Spielständen muss ein freier HOME-Zwischenplatz außerhalb
