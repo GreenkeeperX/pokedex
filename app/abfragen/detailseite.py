@@ -16,6 +16,7 @@ from .liste import _int
 from .karten import _enc
 from .lernen import joined, pick_text, ranked_moves, text_rows
 from .raids import _crypto, _raids
+from .go import go_form
 
 
 # ------------------------------------------------------------------ Detailseite
@@ -228,6 +229,7 @@ def detail(fid, p):
                     wiki=WIKI + _wiki_title(D, f), getragen=_held(con, g, f), optik=_optik(con, f), pokopia=_pokopia(con, g, f),
                     raids=_raids(con, D, g, form=fid) if pr["raids"] else [],
                     crypto=_crypto(con, D, g, fid) if pr["crypto"] else [],
+                    go=go_form(con, fid) if pr["go"] else None,
                     spielwissen=knowledge(con, g["kennung"] if g else "", fid))
     finally:
         con.close()

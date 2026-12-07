@@ -56,7 +56,7 @@ async function detailView(id, slot = null) {
       <button data-act="fav" data-id="${d.id}" data-markbtn="fav" class="mark${isFav(d.id) ? " on" : ""}">${markLabel("fav", isFav(d.id))}</button>
       <button data-act="caught" data-id="${d.id}" data-markbtn="gef" class="mark${isCaught(d.id) ? " on" : ""}" data-tip="${ballTip(d.id)}">${markLabel("gef", isCaught(d.id), d.id)}</button>
       ${S.alphaOk.has(d.id) || isAlpha(d.id) ? `<button data-act="alpha" data-id="${d.id}" data-markbtn="alpha" class="mark${isAlpha(d.id) ? " on" : ""}">${markLabel("alpha", isAlpha(d.id), d.id)}</button>` : ""}
-      ${PROFIL().kampf ? "" : `<a class="btn" href="#jagd/neu/${d.id}" data-tip="Zähler für die Suche nach dem schillernden Pokémon in diesem Spiel">✨ Shiny-Jagd</a>`}
+      ${PROFIL().kampf || GO() ? "" : `<a class="btn" href="#jagd/neu/${d.id}" data-tip="Zähler für die Suche nach dem schillernden Pokémon in diesem Spiel">✨ Shiny-Jagd</a>`}
       <a class="btn" href="${esc(d.wiki)}" target="_blank" rel="noopener noreferrer" data-tip="Seite im PokéWiki in einem neuen Tab">PokéWiki ↗</a>
       <span class="seg"><a class="btn mark" href="#vergleich/${d.id}/-" data-tip="Neben ein anderes Pokémon stellen: Werte, Typwirkung, Fähigkeiten, Attacken">⚖ Vergleichen</a>
       <button data-act="cmpmark" data-id="${d.id}" data-markbtn="cmp" class="mark${cmpMarked(d.id) ? " on" : ""}" data-tip="Merkt das Pokémon für den Vergleich (bis zu 8). Im Vergleich stehen gemerkte und Favoriten zur schnellen Wahl bereit">${markLabel("cmp", cmpMarked(d.id))}</button></span>
@@ -68,7 +68,7 @@ async function detailView(id, slot = null) {
     <div class="dgrid">
       <div class="box"><div class="head"><div class="pic">${img(d.id, "big", true)}${extrasHtml(d)}</div><div><h2>${esc(d.name)}</h2><div class="muted">#${d.nr ?? d.art} · ${esc(d.kategorie)}</div>
         <div style="margin-top:4px">${tchips(d.typen)}</div><span data-tip-stats="${d.werte.join(",")}">${radar(d.werte, 220, true)}</span></div></div>
-        ${dexTextHtml(d)}<div class="stats">${stats}<span><b>Summe</b></span><span class="num" data-tip="${esc(statTip("summe", d.summe))}"><b style="color:${sumColor(d.summe)}">${d.summe}</b></span><span></span></div>
+        ${dexTextHtml(d)}${d.go ? goWerteHtml(d.go) : `<div class="stats">${stats}<span><b>Summe</b></span><span class="num" data-tip="${esc(statTip("summe", d.summe))}"><b style="color:${sumColor(d.summe)}">${d.summe}</b></span><span></span></div>`}
         ${d.werte_alt ? `<p class="hint">Basiswerte wie in Generation ${GEN()}; später wurden sie geändert (Quelle: Pokémon Showdown).</p>` : ""}
         ${moreHtml(d)}
         ${LA() ? `<div id="elbox"></div>` : STATS_OK() ? `<div id="stbox"></div>` : ""}
@@ -77,6 +77,7 @@ async function detailView(id, slot = null) {
         ${GEN() <= 3 ? `<p class="hint">Bis Generation 3 hängt physisch oder speziell am Typ der Attacke: Normal, Kampf, Flug, Gift, Boden, Gestein, Käfer, Geist und Stahl sind physisch, die übrigen speziell.${GEN() === 1 ? " In Generation 1 gab es statt Sp.-Angriff und Sp.-Verteidigung einen gemeinsamen Spezial-Wert." : ""}</p>` : ""}
       </div>
       <div class="stack">
+        ${goHtml(d)}
         <div class="box"><h2 data-fold="def" data-tip="Verteidigung: so stark treffen Attacken eines Typs ${esc(d.name)}">Verteidigung: Typwirkung gegen ${esc(d.name)}</h2>
           ${d.faehigkeit_wirkt ? `<p class="hint">Mit Fähigkeit eingerechnet.</p>` : ""}
           ${defHtml(Object.fromEntries(Object.entries(d.wirkung).map(([t, f]) => [t, f])))}
@@ -94,10 +95,10 @@ async function detailView(id, slot = null) {
         ${optikHtml(d)}
       </div>
     </div>
-    <div class="box" style="margin-top:12px"><h2 data-fold="enc">Fundorte in ${esc(gameName())}</h2>${encHtml(d)}</div>
-    <div class="box" id="mbox"></div>`;
+    ${GO() ? "" : `<div class="box" style="margin-top:12px"><h2 data-fold="enc">Fundorte in ${esc(gameName())}</h2>${encHtml(d)}</div>
+    <div class="box" id="mbox"></div>`}`;
   header();
-  renderMoves(d.attacken, level);
+  if (!GO()) renderMoves(d.attacken, level);
   if (LA()) elBox(d, inTeam ? DSLOT : null);
   else if (STATS_OK()) statBox(d, inTeam ? DSLOT : null);
   wireExtras(d);
@@ -262,6 +263,56 @@ function optikHtml(d) {
     <div class="optik">${xs.map((x) => `<figure>${x.id == null ? img(d.id) : x.bild ? `<img class="spr" src="formen/${x.id}" alt="" loading="lazy">` : `<img class="spr none" src="icon.svg" alt="">`}
       <figcaption>${esc(x.name)}</figcaption></figure>`).join("")}</div>
     ${xs.some((x) => !x.bild) ? `<p class="hint">Fehlende Bilder lädt der nächste Abgleich.</p>` : ""}</details>`;
+}
+/* Pokémon GO (PvPoke): Werte statt der Basiswerte der Hauptreihe, WP, Attacken im Kampf gegen Trainer */
+const GO_WERTE = [["ang", "Angriff", 414], ["vert", "Verteidigung", 396], ["ausd", "Ausdauer", 496]];
+const deZahl = (n) => Number(n).toLocaleString("de-DE");
+function goWerteHtml(g) {
+  return `<div class="stats">${GO_WERTE.map(([k, n, max]) => `<span>${n}</span><span class="num">${g[k]}</span><span class="sbar" data-tip="${n} in Pokémon GO (Höchstwert aller Pokémon etwa ${max})"><i style="width:${Math.min(100, g[k] / max * 100)}%;background:${statColor(g[k] / 2.4)}"></i></span>`).join("")}</div>
+    <p class="hint">Werte in Pokémon GO (aus den Spieldaten von PvPoke). Sie folgen aus den Basiswerten der Hauptreihe, sind aber eigene Zahlen.</p>`;
+}
+function goAttackenHtml(schnell, lade) {
+  const teil = (xs, istSchnell) => xs.length ? `<tr><th colspan="5">${istSchnell ? "Sofort-Attacken" : "Lade-Attacken"}</th></tr>` + xs.map((m) => goAttackeZeile(m, istSchnell)).join("") : "";
+  return schnell.length || lade.length ? `<table class="rows goatt"><thead><tr><th>Attacke</th><th class="c">Typ</th><th class="c" data-tip="Stärke im Kampf gegen Trainer">Stärke</th>
+    <th class="c" data-tip="Sofort-Attacken laden Energie auf (+), Lade-Attacken verbrauchen sie">Energie</th><th class="c" data-tip="Dauer einer Sofort-Attacke in Runden zu 0,5 Sekunden">Runden</th></tr></thead>
+    <tbody>${teil(schnell, true)}${teil(lade, false)}</tbody></table>` : "";
+}
+function goAttackeZeile(m, schnell) {
+  return `<tr><td>${esc(m.name)}${m.top ? ` <span class="cls" data-tip="Nur mit Top-TM oder aus Events (Elite-Attacke)">Top-TM</span>` : ""}${m.effekt ? ` <span class="hint" data-tip="Ändert ${m.effekt.ziel === "self" ? "die eigenen" : "die gegnerischen"} Werte (Angriff ${m.effekt.werte[0]}, Verteidigung ${m.effekt.werte[1]}) mit ${Math.round((+m.effekt.chance || 0) * 100)} %">± Werte</span>` : ""}</td>
+      <td class="c">${m.typ ? tchip(m.typ) : ""}</td><td class="c num">${m.staerke ?? ""}</td><td class="c num">${schnell ? (m.gewinn != null ? "+" + m.gewinn : "") : m.energie ?? ""}</td><td class="c num">${schnell ? m.runden ?? "" : ""}</td></tr>`;
+}
+function goHtml(d) {
+  const g = d.go;
+  if (!g) return GO() ? `<div class="box"><h2>Pokémon GO</h2><p class="hint">${d.im_spiel ? "Keine GO-Daten zu dieser Form." : "In Pokémon GO (noch) nicht erschienen."}</p></div>` : "";
+  const marke = {legendary: "Legendär", mythical: "Mysteriös", ultrabeast: "Ultrabestie", mega: "Mega", regional: "Regional", untradeable: "nicht tauschbar"};
+  return `<div class="box"><h2 data-fold="go">Pokémon GO</h2>
+    <table class="kv"><tr><th data-tip="Mit besten Werten (15/15/15)">Höchste WP</th><td>${g.wp.filter((w) => w.level >= 40).map((w) => `Level ${w.level}: <b>${deZahl(w.wp)}</b>`).join(" · ")}</td></tr>
+      ${g.fang.map((f) => `<tr><th data-tip="Level ${f.level}, Werte von 10/10/10 bis 15/15/15">${esc(f.text)}</th><td>WP ${deZahl(f.von)} bis ${deZahl(f.bis)}</td></tr>`).join("")}
+      <tr><th>Kumpel</th><td>${g.kumpel ? `${String(g.kumpel).replace(".", ",")} km je Bonbon` : "–"}</td></tr>
+      ${g.dritte ? `<tr><th data-tip="Sternenstaub für eine zweite Lade-Attacke (dazu Bonbons)">Zweite Lade-Attacke</th><td>${deZahl(g.dritte)} Sternenstaub</td></tr>` : ""}
+      <tr><th>Crypto</th><td>${g.crypto ? "gibt es als Crypto-Pokémon" : "nicht als Crypto-Pokémon"}</td></tr>
+      ${g.marken.length ? `<tr><th>Merkmale</th><td>${g.marken.map((m) => esc(marke[m] || m)).join(", ")}</td></tr>` : ""}</table>
+    ${g.aktuell.length ? `<p><b>Gerade in GO:</b> ${g.aktuell.map((e) => esc({raids: "Raid", eggs: "Ei", research: "Feldforschung"}[e.teil] + (e.gruppe && e.teil !== "research" ? " · " + e.gruppe : ""))).join(", ")} · <a href="#aktuell">Aktuell</a></p>` : ""}
+    ${goAttackenHtml(g.schnell, g.lade)}
+    <p class="hint">Attackenwerte für Kämpfe gegen Trainer (PvP). In Raids und Arenen gelten andere Werte.</p></div>`;
+}
+/* Reiter „Aktuell“ (Pokémon GO): Raids, Eier, Feldforschung und Events von Leek Duck (über ScrapedDuck), Stand des Abgleichs */
+async function goAktuellView() {
+  const rid = RID;
+  main.innerHTML = `<div class="box"><div class="bar"><h2 style="margin:0">Gerade in Pokémon GO</h2><span class="grow"></span><select class="gamesel"></select></div><div id="goakt"><p class="hint">Lädt …</p></div></div>`;
+  header();
+  const r = await api("/api/go/aktuell?" + qs({spiel: S.game})).catch(teil("Aktuell in GO", null));
+  if (rid !== RID || !r) return;
+  const mon = (p) => `<div class="goakt-mon" data-hc="${p.id}">${img(p.id, "sm")}<a href="#pokemon/${p.id}">${esc(p.name)}</a>${p.shiny ? ` <span data-tip="Kann schillernd sein">✨</span>` : ""}
+    ${p.wp ? `<span class="hint">WP ${deZahl(p.wp[0])}${p.wp[1] !== p.wp[0] ? "–" + deZahl(p.wp[1]) : ""}</span>` : ""}</div>`;
+  const teile = r.teile.filter((t) => t.gruppen.length);
+  const datum = (s) => s ? new Date(s).toLocaleString("de-DE", {dateStyle: "medium", timeStyle: "short"}) : "";
+  $("#goakt").innerHTML = (teile.length ? teile.map((t) => `<details class="sub" open><summary>${esc(t.name)} · ${t.gruppen.reduce((n, g) => n + g.pokemon.length, 0)}</summary>
+      ${t.gruppen.map((g) => `<h3>${esc(g.name || t.name)}</h3><div class="goakt-gruppe">${g.pokemon.map(mon).join("")}</div>`).join("")}</details>`).join("")
+    : `<p class="hint">Noch nichts geladen. Der nächste Abgleich holt Raids, Eier und Forschung von Leek Duck.</p>`)
+    + (r.events.length ? `<details class="sub" open><summary>Events · ${r.events.length}</summary><table class="rows"><thead><tr><th>Event</th><th>Art</th><th>Beginn</th><th>Ende</th></tr></thead>
+      <tbody>${r.events.map((e) => `<tr><td>${e.link ? `<a href="${esc(e.link)}" target="_blank" rel="noopener">${esc(e.name)}</a>` : esc(e.name)}</td><td class="hint">${esc(e.art)}</td><td class="nw">${esc(datum(e.ab))}</td><td class="nw">${esc(datum(e.bis))}</td></tr>`).join("")}</tbody></table></details>` : "")
+    + `<p class="hint">Quelle: <a href="https://leekduck.com/" target="_blank" rel="noopener">Leek Duck</a> über <a href="${esc(r.quelle)}" target="_blank" rel="noopener">ScrapedDuck</a>${r.stand ? `, Stand ${esc(deTime(r.stand))}` : ""}. Namen der Events englisch.</p>`;
 }
 /* Tera-Raids in Karmesin/Purpur (PKHeX): Sterne, Level, Tera-Typ und Attacken des Raid-Gegners */
 const stars = (n) => `<span class="stars" data-tip="${n} ${n === 1 ? "Stern" : "Sterne"}">${"★".repeat(Math.min(n, 7))}</span>`;

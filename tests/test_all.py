@@ -1659,13 +1659,17 @@ class Abgleich(TempData):
 
     def test_pokemongo_abgleich(self):
         """0.88.0: Veröffentlichte Arten aus PvPoke (Ditto und Ninjatom ergänzt), dazu was gerade in GO läuft."""
-        liste = [{"dex": art, "released": art != 3} for art in range(1, 601)] + [{"dex": 132, "released": False}]
+        werte = {"atk": 100, "def": 100, "hp": 100}
+        liste = ([{"dex": art, "speciesId": f"art{art}", "baseStats": werte, "released": art != 3} for art in range(1, 601)]
+                 + [{"dex": 132, "speciesId": "ditto", "baseStats": werte, "released": False}])
+        attacken = [{"moveId": f"ATT{i}", "type": "normal", "power": 3, "energy": 0, "energyGain": 6, "turns": 1} for i in range(200)]
+        events = [{"name": "Testtag", "heading": "Event", "start": "2026-12-01T10:00:00.000", "end": None, "link": "https://example.com/x"}]
         raids = [{"name": "Alolan Diglett", "tier": "1-Star Raids", "image": "https://cdn.example/pokemon_icons/pm50.fALOLA.icon.png"}]
         eier = [{"name": "Bulbasaur", "eggType": "1 km", "image": "https://cdn.example/pm1.icon.png"}]
         forschung = [{"text": "x", "rewards": [{"name": "Tangela", "image": "https://cdn.example/pm114.icon.png"},
                                                {"name": "Stardust", "image": "https://cdn.example/stardust.png"},
                                                {"name": "Meltan", "image": "https://cdn.example/poke_capture_0808_000_mf_n_00000000_f_n.png"}]}]
-        bodies = [json.dumps(x).encode() for x in (liste, raids, eier, forschung)]
+        bodies = [json.dumps(x).encode() for x in (liste, attacken, raids, eier, forschung, events)]
         at, st = abruf.now(), {"sources": {}, "rest": {}}
         with mock.patch.object(sources, "fetch", side_effect=bodies), im_paket(abruf, "sleep", lambda _: None):
             abruf._pokemongo(st, lambda _: None, at)
@@ -1676,12 +1680,43 @@ class Abgleich(TempData):
         self.assertNotIn(3, daten["arten"])
         self.assertEqual(daten["aktuell"], [{"art": 50, "weg": "Raid · 1-Star Raids"}, {"art": 1, "weg": "Ei · 1 km"},
                                             {"art": 114, "weg": "Feldforschung"}, {"art": 808, "weg": "Feldforschung"}])
+        # 0.98.0: Formen und Attacken für das Spiel „Pokémon GO“, Einträge und Events für den Reiter „Aktuell“
+        self.assertEqual(len(daten["formen"]), 599)
+        self.assertEqual(len(daten["attacken"]), 200)
+        self.assertEqual(daten["liste"][0], {"teil": "raids", "art": 50, "form": "alola", "name": "Alolan Diglett",
+                                             "gruppe": "1-Star Raids", "shiny": False, "wp": None})
+        self.assertEqual([e["gruppe"] for e in daten["liste"] if e["teil"] == "research"], ["x", "x"])
+        self.assertEqual(daten["events"], [{"name": "Testtag", "art": "Event", "ab": "2026-12-01T10:00:00.000", "bis": "", "link": ""}])
         # Eine zu kurze Liste ersetzt den letzten Stand nicht.
         with mock.patch.object(sources, "fetch", side_effect=[json.dumps(liste[:10]).encode()]), im_paket(abruf, "sleep", lambda _: None):
             abruf._pokemongo(st, lambda _: None, at)
         self.assertFalse(st["sources"]["pokemongo"]["ok"])
         self.assertEqual(store.load_json(pokemongo.DATEI, {}), daten)
         self.assertRaises(ValueError, pokemongo.auswerten, json.dumps([{"dex": "1", "released": True}]))
+
+    def test_pokemongo_werte(self):
+        """0.98.0: WP nach der Formel von PvPoke, Kennungen von PvPoke zu Formen und Attacken der PokéAPI, Crypto-Formen."""
+        # Vergleichswerte: Bisaknosp (151/143/155) hat bei PvPoke level25CP 1002 (Level 25, Werte 0/0/0);
+        # Mewtu (300/182/214) mit 15/15/15: 4178 auf Level 40, 4724 auf Level 50, im Raid 2294 bis 2387 (Level 20, ab 10/10/10)
+        self.assertEqual(pokemongo.wp(151, 143, 155, 25, (0, 0, 0)), 1002)
+        self.assertEqual([pokemongo.wp(300, 182, 214, lv) for lv in (40, 50)], [4178, 4724])
+        self.assertEqual((pokemongo.wp(300, 182, 214, 20, (10, 10, 10)), pokemongo.wp(300, 182, 214, 20)), (2294, 2387))
+        self.assertEqual(pokemongo.wp(1, 1, 1, 1), 10)                                       # mindestens 10
+        self.assertRaises(ValueError, pokemongo.cpm, 56)
+        self.assertRaises(ValueError, pokemongo.cpm, 1.25)
+        self.assertEqual([pokemongo.kennung(k) for k in ("raichu_alolan", "nidoran_female", "charizard_mega_x", "typhlosion_hisuian")],
+                         ["raichu-alola", "nidoran-f", "charizard-mega-x", "typhlosion-hisui"])
+        self.assertEqual(pokemongo.attacke_kennung("HIDDEN_POWER_FIRE"), ["hidden-power-fire", "hidden-power", "hidden"])
+        self.assertEqual(pokemongo.attacke_kennung("LOCK_ON_FAST")[0], "lock-on")
+        self.assertEqual(pokemongo.attacke_kennung("SUPER_POWER"), ["superpower"])
+        werte = {"atk": 10, "def": 10, "hp": 10}
+        liste = [{"dex": a, "speciesId": f"a{a}", "baseStats": werte, "released": True, "tags": ["legendary"] if a == 1 else []}
+                 for a in range(1, 501)] + [{"dex": 2, "speciesId": "a2_shadow", "baseStats": werte, "released": True}]
+        formen = {f["id"]: f for f in pokemongo.formen(json.dumps(liste))}
+        self.assertNotIn("a2_shadow", formen)
+        self.assertEqual((formen["a2"]["crypto"], formen["a3"]["crypto"], formen["a1"]["marken"]), (True, False, ["legendary"]))
+        self.assertRaises(ValueError, pokemongo.formen, json.dumps(liste[:10]))
+        self.assertRaises(ValueError, pokemongo.formen, json.dumps([{"dex": 1, "speciesId": "x", "baseStats": {}, "released": True}]))
 
     def test_livingformdex_abgleich_nur_editionsgenaue_wege(self):
         def weg(codes, methode="Wild", **bedingungen):
@@ -4157,13 +4192,14 @@ class Spiele(unittest.TestCase):
                   "blue-japan": "red-blue"}                                                    # TEXT_BASE und TRAINER_SHARE
     LEARN_PARENT = {"the-isle-of-armor": "sword-shield", "the-crown-tundra": "sword-shield",
                     "the-teal-mask": "scarlet-violet", "the-indigo-disk": "scarlet-violet"}
-    NO_ABILITIES = {"legends-arceus", "lets-go-pikachu-lets-go-eevee"}                         # dazu Generation 1 und 2
+    # 0.98.0: Pokémon GO kam nach den alten Listen dazu (ohne Fähigkeiten, Zucht und EVs)
+    NO_ABILITIES = {"legends-arceus", "lets-go-pikachu-lets-go-eevee", "pokemon-go"}           # dazu Generation 1 und 2
     NO_BREEDING = {"red-green-japan", "blue-japan", "red-blue", "yellow", "colosseum", "xd", "lets-go-pikachu-lets-go-eevee",
-                   "legends-arceus", "legends-za", "mega-dimension", "champions"}              # dazu Generation 1
+                   "legends-arceus", "legends-za", "mega-dimension", "champions", "pokemon-go"}  # dazu Generation 1
     QUEST_GAMES = {"legends-arceus": "legends-arceus", "legends-za": "legends-za", "mega-dimension": "legends-za"}
     REQ_GAMES = {**QUEST_GAMES, "scarlet-violet": "the-indigo-disk", "the-teal-mask": "the-indigo-disk",
                  "the-indigo-disk": "the-indigo-disk"}                                         # app.js
-    STATS_OTHER = {"legends-arceus", "champions", "pokopia"}
+    STATS_OTHER = {"legends-arceus", "champions", "pokopia", "pokemon-go"}
     LGPE, LA = "lets-go-pikachu-lets-go-eevee", "legends-arceus"
 
     def setUp(self):
@@ -4206,11 +4242,11 @@ class Spiele(unittest.TestCase):
         for feld, wer in (("forschung", {self.LA}), ("spawnkarten", {self.LA}), ("crypto", {"colosseum", "xd"}),
                           ("kampf", {"champions"}), ("eigene_dexe", {"pokopia"})):
             self.assertEqual(self.wo(lambda p: p[feld]), wer, feld)
-        self.assertEqual(self.wo(lambda p: p["fangformel"] == "keine"), {"champions"})
+        self.assertEqual(self.wo(lambda p: p["fangformel"] == "keine"), {"champions", "pokemon-go"})
         # Richtwert statt genauer Fangchance: wie bisher, dazu Mega-Dimension (erbt von Legenden: Z-A; fehlte bis 0.59.0)
         grob = {k for k in gen if gen[k] <= 2 or (k.startswith("legends-") and k != self.LA) or k.startswith("lets-go")}
         self.assertEqual(self.wo(lambda p: p["fangformel"] in spiele.FANG_GROB), grob | {"mega-dimension"})
-        self.assertEqual(spiele.EIGENE, (("pokopia", "Pokopia", 9),))
+        self.assertEqual(spiele.EIGENE, (("pokopia", "Pokopia", 9), ("pokemon-go", "Pokémon GO", 9)))
         self.assertIs(importer.EIGENE_SPIELE, spiele.EIGENE)
         self.assertEqual((abfragen.HOME, spiele.HOME), ("pokemon-home", "pokemon-home"))
 

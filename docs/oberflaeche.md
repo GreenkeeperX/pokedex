@@ -18,7 +18,7 @@ je Reiter zum Nachschlagen.
 | `basis.js` | Grundlagen: Zustand `S`, `store`, `api`, Hinweise (`hinweis`, `teil`, `ungespeichert`), Spielprofil (`PROFIL`), Bausteine (Karten, Netzdiagramm, Typwirkung), Tooltips, Kreuz- und sortierbare Tabellen |
 | `kopf.js` | Kopf, Reiter, Adresse (`route`), Spielwahl (`setGame`), Favoriten und Haken, `refreshMeta`, Filter |
 | `liste.js` | Pokémon-Liste, Team-Leiste (`dock`), Speichern des Teams, Showdown-Export |
-| `detail.js` | Detailseite (Werte, Effort Levels, Fangchance, Entwicklung, Attacken), Ei-Attacken-Kette, Raids, Aufträge, Forschung |
+| `detail.js` | Detailseite (Werte, Effort Levels, Fangchance, Entwicklung, Attacken, Pokémon GO), Ei-Attacken-Kette, Raids, Aufträge, Forschung, Reiter Aktuell (GO) |
 | `team.js` | Team, Gegner und Trainer, Attacken, Nuzlocke |
 | `karte.js` | Karten, Sammelobjekte, Fortschritt, Shiny-Jagd, Tauschliste, Was fehlt mir noch, Gebiete |
 | `livingdex.js` | HOME-Unteransichten, Editionsauswahl und Regionaldex-Abdeckung |

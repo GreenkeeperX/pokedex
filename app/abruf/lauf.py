@@ -13,7 +13,7 @@ import threading
 import time
 from datetime import timedelta
 
-from .. import db, fehler, importer, smogon, sources, store, wiederherstellung
+from .. import db, fehler, importer, pokemongo, smogon, sources, store, wiederherstellung
 
 from .grundlage import (BOOT_WAIT_S, CSV_RAW, EXTRA_DIR, LOG_LINES, NAMES, REST_H, SD_RAW, STATE, _Source, _hash, _iso,
     _parallel, _resting, _running, csv_list, due, load_settings, now, rests)
@@ -92,11 +92,12 @@ def _run(by_hand, force):
         name = db.backup()
         if name:
             log(f"Sicherung deiner Daten: sicherung/{name}")
+        STATE["step"] = "Pokémon GO (PvPoke, ScrapedDuck)"
+        _pokemongo(st, log, at)                  # vor dem Bau: das Spiel „Pokémon GO“ braucht die Formen
         ok = _build(st, log, force, at)
         save()                                  # neue Datenbank und ihr Stand
         STATE["step"] = "Bilder, Karten, Living Form Dex und weitere Quellen (parallel)"
         res = _parallel({"livingformdex": lambda: _livingformdex(st, log, at), "eventraids": lambda: _eventraids(st, log, at),
-                         "pokemongo": lambda: _pokemongo(st, log, at),
                          "bilder": lambda: _media(st, log, settings, at), "karten": lambda: _media_tiles(st, log, settings, at),
                          "mapgenie": lambda: _media_mg(st, log, at), "itemhq": lambda: _media_itemhq(st, log, settings, at),
                          "smogon": lambda: _smogon(st, log, at)})
@@ -295,13 +296,15 @@ def _build(st, log, force, at):
     if comp:
         alt.setdefault("legends-arceus", {})["companion"] = comp
     extra = importer.load_extra(EXTRA_DIR)
+    go = {k: v for k, v in store.load_json(pokemongo.DATEI, {}).items() if k in ("formen", "attacken") and v}
     stand = {"csv": sha, "showdown": _hash(*(sd_texts.get(k, "") for k in sorted(sd_texts))) if "pokedex" in sd_texts and "moves" in sd_texts else "",
              "pkhex": _hash(*(v for src in pkhex.values() for v in src.values())) if pkhex else "",
              "spawns": _hash(json.dumps(spawns, sort_keys=True)) if spawns else "",
              "sets": _hash(json.dumps(sets, sort_keys=True)) if sets else "",
              "wiki": _hash(json.dumps(wiki, sort_keys=True)) if wiki else "",
              "alt": _hash(json.dumps(alt, sort_keys=True)) if alt else "",
-             "extra": _hash(json.dumps(extra, sort_keys=True)), "importer": importer.VERSION}
+             "extra": _hash(json.dumps(extra, sort_keys=True)), "importer": importer.VERSION,
+             "go": _hash(json.dumps(go, sort_keys=True)) if go else ""}
     # Dateien bzw. Teilquellen, die tatsächlich in den Import fließen. Die SQL-Datei trägt ihren eigenen Stand,
     # damit auch ein Neustart unmittelbar nach os.replace keine alten Prüfsummen auf einen Neubau überträgt.
     teile = {"showdown": sorted(sd_texts), "sets": sorted(sets),
@@ -361,7 +364,7 @@ def _build(st, log, force, at):
     tmp = db.pokeapi_path() + ".neu"
     stand["csv_dateien"] = sorted(csvs)
     try:
-        stats = importer.build(tmp, csvs, sd_texts, extra, pkhex=pkhex, spawns=spawns, sets=sets, wiki=wiki, alt=alt)
+        stats = importer.build(tmp, csvs, sd_texts, extra, pkhex=pkhex, spawns=spawns, sets=sets, wiki=wiki, alt=alt, go=go)
         with closing(sqlite3.connect(tmp)) as con:
             gebaut = _iso(now())
             con.execute("CREATE TABLE bauquellen (stand TEXT NOT NULL, statistik TEXT NOT NULL, gebaut TEXT NOT NULL)")

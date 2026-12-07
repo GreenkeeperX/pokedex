@@ -114,12 +114,14 @@ const gameName = (k = S.game) => (S.meta?.spiele || []).find((g) => g.kennung ==
 
 /* ------------------------------------------------------------------ Bausteine */
 const tname = (t) => S.types[t] || String(t);
-const fl = (f) => ({0: "0", 0.25: "¼", 0.4: "0,4", 0.5: "½", 1: "1", 2: "2", 2.5: "2,5", 4: "4"}[f] ?? String(f));
+const fl = (f) => ({0: "0", 0.25: "¼", 0.4: "0,4", 0.5: "½", 1: "1", 2: "2", 2.5: "2,5", 4: "4", 0.625: "0,625"}[f] ?? String(Math.round(f * 100) / 100).replace(".", ","));
+/* Stufen der Wirkung, die in den Werten vorkommen (stärkste zuerst): so passen auch die Faktoren von Pokémon GO (×1,6, ×0,625 …) */
+const stufen = (werte, test) => [...new Set(werte.filter(test))].sort((a, b) => b - a);
 // doppelte Schwäche oder Resistenz: ×4 und ×¼, in Legenden: Arceus ×2,5 und ×0,4 (darum „über 2“ und „unter ½“)
 const fcls = (f) => f === 0 ? "f0" : f > 2 ? "f4" : f > 1 ? "f2" : f < 0.5 ? "f025" : f < 1 ? "f05" : "f1";
 /* Wirkung gegen mehrere Typen: das Produkt, außer das Spiel hat eine eigene Regel (S.chartDoppelt vom Server:
    [doppelt sehr effektiv, doppelt nicht sehr effektiv], in Legenden: Arceus [2,5, 0,4]). Die einzige Stelle, die multipliziert */
-const effMul = (fs) => { const f = fs.reduce((a, b) => a * b, 1), dd = S.chartDoppelt; return dd && f > 2 ? dd[0] : dd && f > 0 && f < 0.5 ? dd[1] : f; };
+const effMul = (fs) => { const f = Math.round(fs.reduce((a, b) => a * b, 1) * 1e6) / 1e6, dd = S.chartDoppelt; return dd && f > 2 ? dd[0] : dd && f > 0 && f < 0.5 ? dd[1] : f; };
 const statHue = (v) => Math.min(v, 150) * 0.85;
 const statColor = (v) => `hsl(${statHue(v)} 62% 44%)`;
 /* Zeile im Werte- und Effort-Diagramm wie bei den Basiswerten: Name, Wert, Balken in der Farbe des Basiswerts (die Teile
@@ -294,6 +296,8 @@ const isFav = (id) => S.favs.some((f) => f.id === id);
 const PROFIL = () => S.meta?.spiele?.find((g) => g.kennung === S.game)?.profil || {};
 /* Kampfspiel (Champions): „im Kader“ statt gefangen, kein Schillernd, keine Fangchance, „Kampf“ statt „Karte“ */
 const BATTLE = () => !!PROFIL().kampf;
+/* Pokémon GO: GO-Werte und WP auf der Detailseite, Reiter „Aktuell“ statt „Karte“, keine Fundorte und Lernlisten */
+const GO = () => !!PROFIL().go;
 const TERA = () => !!PROFIL().tera;          // Tera-Typ je Team-Platz
 const RAIDS = () => !!PROFIL().raids;        // Reiter Raids (Tera-Raids)
 const GEN = () => S.meta?.spiele?.find((g) => g.kennung === S.game)?.gen || 9;
@@ -385,7 +389,8 @@ function defRows(d, factors) {
 }
 function defHtml(d, short = false) {
   const sec = (title, factors) => { const body = defRows(d, factors); return body ? (short ? `<div class="et">${title}</div>` : `<h3>${title}</h3>`) + body : ""; };
-  return sec("Schwach gegen", [4, 2.5, 2]) + sec("Resistent gegen", [0.5, 0.4, 0.25]) + sec("Immun gegen (keine Wirkung)", [0])
+  const ws = Object.values(d);
+  return sec("Schwach gegen", stufen(ws, (f) => f > 1)) + sec("Resistent gegen", stufen(ws, (f) => f > 0 && f < 1)) + sec("Immun gegen (keine Wirkung)", [0])
     || `<p class="hint">Keine Schwäche, keine Resistenz.</p>`;
 }
 /* Hover-Karte: auf einen Blick, was die eigenen Typen austeilen (bester eigener Typ je Ziel), was sie einstecken
@@ -397,8 +402,9 @@ function glanceHtml(own, d) {
   const rows = (pairs, factors, cls) => factors.map((f) => { const ts = pairs.filter(([, x]) => x === f).map(([t]) => t);
     return ts.length ? erow(`<span class="f ${cls(f)}">×${fl(f)}</span>`, ts.map(tchip).join("")) : ""; }).join("");
   const off = all.map((t) => [t, best(t)]), def = all.map((t) => [t, d[t] ?? 1]);
-  const offBody = rows(off, [4, 2.5, 2, 0.5, 0.4, 0.25, 0], acls);
-  const weak = rows(def, [4, 2.5, 2], fcls), tough = rows(def, [0.5, 0.4, 0.25, 0], fcls);
+  const offBody = rows(off, stufen(off.map(([, f]) => f), (f) => f !== 1), acls);
+  const dws = def.map(([, f]) => f);
+  const weak = rows(def, stufen(dws, (f) => f > 1), fcls), tough = rows(def, stufen(dws, (f) => f < 1), fcls);
   const ideal = all.filter((t) => best(t) > 1 && (ch[t] ? effMul(own.map((x) => ch[t][x] ?? 1)) : 1) <= 0.5);
   const blk = (cls, title, sub, body) => `<div class="hc-blk ${cls}"><h4>${title} <span class="muted">${sub}</span></h4>${body}</div>`;
   return blk("off", "Angriff", "mit Attacken der eigenen Typen", offBody || `<div class="muted">überall normal</div>`)

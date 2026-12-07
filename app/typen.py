@@ -27,6 +27,12 @@ DOPPELT_LA = (2.5, 0.4)
 STAB_LA = 1.25
 
 
+# Pokémon GO: sehr effektiv ×1,6, nicht sehr effektiv ×0,625, keine Wirkung ×0,390625; mehrere Typen als Produkt,
+# Eigentyp ×1,2 (Quelle: PvPoke, src/js/battle/DamageCalculator.js; docs/formeln.md).
+GO_FAKTOR = {2.0: 1.6, 0.5: 0.625, 0.0: 0.390625}
+STAB_GO = 1.2
+
+
 class Chart(dict):
     """Typtabelle {Angreifer: {Verteidiger: Faktor}} mit den Regeln des Spiels: doppelt = (Faktor für doppelt sehr
     effektiv, Faktor für doppelt nicht sehr effektiv) oder None (Hauptreihe: das Produkt), stab = Eigentyp-Bonus."""
@@ -38,6 +44,13 @@ def for_la(ch):
     """Dieselbe Tabelle mit den Regeln von Legenden: Arceus."""
     out = Chart(ch)
     out.doppelt, out.stab = DOPPELT_LA, STAB_LA
+    return out
+
+
+def for_go(ch):
+    """Dieselbe Tabelle mit den Faktoren von Pokémon GO."""
+    out = Chart((a, {d: GO_FAKTOR.get(f, f) for d, f in zeile.items()}) for a, zeile in ch.items())
+    out.stab = STAB_GO
     return out
 
 
@@ -56,7 +69,7 @@ def product(ch, move_type, types):
     f = 1.0
     for d in types:
         f *= (ch.get(move_type) or {}).get(d, 1.0)
-    return combine(ch, f)
+    return combine(ch, round(f, 6))
 
 
 def chart(efficacy, past, type_gen, gen):

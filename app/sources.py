@@ -12,11 +12,17 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.97.0"
+VERSION = "0.98.0"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.98.0", "07.12.2026", [
+        "Pokémon GO steht als Spiel in der Auswahl. Der Pokédex zeigt, was in GO erschienen ist (Spieldaten von PvPoke, ab dem nächsten Abgleich).",
+        "Die Detailseite zeigt in GO die GO-Werte, die höchsten WP auf Level 40, 50 und 51, die WP beim Fang aus Raids und Forschung, Kumpel-Distanz, Crypto und die Sofort- und Lade-Attacken mit Top-TM-Markierung.",
+        "Typwirkung und Typtabelle rechnen in GO mit ×1,6, ×0,625 und ×0,39 (statt keiner Wirkung).",
+        "Statt „Karte“ hat GO den Reiter „Aktuell“: Raids nach Stufe, Eier nach Distanz, Feldforschung und Events von Leek Duck.",
+    ]),
     ("0.97.0", "07.12.2026", [
         "Living-Dex-Planer aufgeräumt: „Alle Arten: Status und Erhaltswege“ steht jetzt in „Arten nach Generation“, Platzbedarf und Boxen- und Transferplan stehen unter „Lagern“, der Besuch in Pokémon Champions bei den Quellen.",
         "„Meine Sammlung und Shiny-Ziele“ heißt „Shiny-Ziele je Edition“: Shiny-Wege und -Sperren je gewählter Edition, der Markenstand nur noch als eine Zeile mit Links zu den Boxen und zum Fortschritt.",

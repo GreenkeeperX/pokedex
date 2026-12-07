@@ -18,9 +18,9 @@ import os
 import re
 import sqlite3
 
-from . import altissimo, companion, fehler, pokewiki, serebii, shiny, showdown, spiele
+from . import altissimo, companion, fehler, pokemongo, pokewiki, serebii, shiny, showdown, spiele
 
-VERSION = "29"                 # erhöhen, wenn sich die aufbereiteten Tabellen ändern: dann baut der nächste Abgleich neu
+VERSION = "30"                 # erhöhen, wenn sich die aufbereiteten Tabellen ändern: dann baut der nächste Abgleich neu
 DE, EN = 6, 9
 _INT = re.compile(r"-?\d+")
 
@@ -1523,6 +1523,48 @@ def _derive_serebii(con, ser):
     return n_moves, n_pk
 
 
+def _derive_go(con, go):
+    """Pokémon GO: go = {"formen": pokemongo.formen, "attacken": pokemongo.attacken}. Tabelle go_form (GO-Werte, Typen,
+    Attacken je Form), der Pokédex des Spiels pokemon-go in spiel_form (Nummer = Nationaldex) und go_attacke (Werte im
+    Kampf gegen Trainer, dazu die Attacke der PokéAPI für den deutschen Namen). Eine Kennung, die keine Form der PokéAPI
+    ist, fällt auf die Grundform der Art zurück, wenn die noch frei ist (Kostüme, Burmy-Umhänge). Gibt die Zahl der
+    Formen zurück."""
+    go = go or {}
+    con.execute("CREATE TABLE go_attacke (id TEXT PRIMARY KEY, attacke INTEGER, name TEXT, typ INTEGER, staerke REAL, "
+                "energie INTEGER, gewinn INTEGER, runden INTEGER, schnell INTEGER, effekt TEXT)")
+    kennungen = {k: i for i, k in con.execute("SELECT id, kennung FROM attacke")}
+    for m in go.get("attacken") or ():
+        aid = next((kennungen[k] for k in pokemongo.attacke_kennung(m["id"]) if k in kennungen), None)
+        con.execute("INSERT OR IGNORE INTO go_attacke VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (m["id"], aid, m["name"], m["typ"], m["staerke"], m["energie"], m["gewinn"], m["runden"],
+                     int(bool(m["schnell"])), json.dumps(m["effekt"]) if m.get("effekt") else None))
+    con.execute("CREATE TABLE go_form (form INTEGER PRIMARY KEY, pvpoke TEXT, ang INTEGER, vert INTEGER, ausd INTEGER, "
+                "typen TEXT, schnell TEXT, lade TEXT, top TEXT, kumpel REAL, dritte INTEGER, marken TEXT, crypto INTEGER)")
+    spiel = con.execute("SELECT id FROM spiel WHERE kennung = 'pokemon-go'").fetchone()
+    formen = {k: (i, a) for i, a, k in con.execute("SELECT id, art, kennung FROM form")}
+    std = {a: (i, k) for i, a, k in con.execute("SELECT id, art, kennung FROM form WHERE standard = 1")}
+    belegt = {}
+    genau = [f for f in go.get("formen") or () if f.get("kennung") in formen]
+    rest = [f for f in go.get("formen") or () if f.get("kennung") not in formen]
+    for f in genau + rest:
+        if f["kennung"] in formen:
+            fid, art = formen[f["kennung"]]
+        elif f["art"] in std and f["id"].split("_")[0] == std[f["art"]][1].split("-")[0]:
+            fid, art = std[f["art"]][0], f["art"]
+        else:
+            continue
+        if fid in belegt or art != f["art"]:
+            continue
+        belegt[fid] = f
+        con.execute("INSERT INTO go_form VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (fid, f["id"], f["ang"], f["vert"], f["ausd"], json.dumps(f.get("typen") or []),
+                     json.dumps(f.get("schnell") or []), json.dumps(f.get("lade") or []), json.dumps(f.get("top") or []),
+                     f.get("kumpel"), f.get("dritte"), json.dumps(f.get("marken") or []), int(bool(f.get("crypto")))))
+        if spiel:
+            con.execute("INSERT OR IGNORE INTO spiel_form VALUES (?, ?, ?, 0, '')", (spiel[0], fid, art))
+    return len(belegt)
+
+
 def _derive_moveset(con, sets):
     """Bewährte Sets (Showdown, Random Battle) je Generation: sets = {Generation: {Showdown-Kennung: {"sets": [{"role",
     "movepool", "abilities", "teraTypes"}], "level"}}}; Generation 1 hat {"moves": [...]} ohne Rolle.
@@ -1545,11 +1587,12 @@ def _derive_moveset(con, sets):
     return len(rows)
 
 
-def build(path, csvs, sd_texts=None, extra=None, strict=True, pkhex=None, spawns=None, sets=None, wiki=None, alt=None):
+def build(path, csvs, sd_texts=None, extra=None, strict=True, pkhex=None, spawns=None, sets=None, wiki=None, alt=None, go=None):
     """Baut die Datenbank unter path (wird überschrieben). csvs: {Name: Text}; sd_texts: {"pokedex": Text,
     "moves": Text}; extra: {Name: Inhalt} aus extra/; pkhex: Begegnungen je Spiel (siehe _derive_fundort);
     spawns: Spawnpunkte je Spiel und Karte (siehe _derive_spawn); pkhex["_items"]: Itemlisten (siehe _derive_item);
-    alt: Altissimo je Spiel {"symbole": {Karte: Text}, "sammeln": {Karte: Text}, "rezepte": HTML}.
+    alt: Altissimo je Spiel {"symbole": {Karte: Text}, "sammeln": {Karte: Text}, "rezepte": HTML}; go: Formen und
+    Attacken aus pokemongo (Spiel „Pokémon GO“, siehe _derive_go).
     Gibt Zahlen zurück; mit strict wirft die Selbstprüfung."""
     missing = [n for n in REQUIRED if n not in csvs]
     if missing:
@@ -1593,6 +1636,7 @@ def build(path, csvs, sd_texts=None, extra=None, strict=True, pkhex=None, spawns
         n_abkling, n_pokopia = _derive_serebii(con, (wiki or {}).get("serebii"))
         n_wiki_karte = _derive_wiki_karte(con, wiki)
         n_orte = _derive_companion(con, alt)
+        n_go = _derive_go(con, go)
         con.execute("CREATE TABLE extra (name TEXT PRIMARY KEY, inhalt TEXT)")
         con.executemany("INSERT INTO extra VALUES (?, ?)", [(k, json.dumps(v, ensure_ascii=False)) for k, v in (extra or {}).items()])
         for sql in ("CREATE INDEX pm_pokemon ON pokemon_moves(pokemon_id, version_group_id)",
@@ -1610,7 +1654,7 @@ def build(path, csvs, sd_texts=None, extra=None, strict=True, pkhex=None, spawns
                  "moves": con.execute("SELECT COUNT(*) FROM attacke").fetchone()[0],
                  "games": con.execute("SELECT COUNT(*) FROM spiel").fetchone()[0],
                  "sd_pokemon": len(sd_dex), "sd_moves": len(sd_moves), "diff": n_check, "fundorte": n_fund, "raids": n_raid, "crypto": n_crypto, "fangraten": n_fangrate, "spawns": n_spawn, "items": n_item, "sets": n_sets, "werte_alt": n_alt, "wiki_attacken": n_wiki_moves, "wiki_items": n_wiki_items,
-                 "kartenobjekte": n_obj, "lernen": n_lernen, "abklingzeiten": n_abkling, "pokopia": n_pokopia, "wiki_karte": n_wiki_karte, "orte": n_orte, "rezepte": n_rez,
+                 "kartenobjekte": n_obj, "lernen": n_lernen, "abklingzeiten": n_abkling, "pokopia": n_pokopia, "wiki_karte": n_wiki_karte, "orte": n_orte, "rezepte": n_rez, "go": n_go,
                  "texte": n_texte, "shinysperren": n_shiny, "forschung": n_forschung, "auftraege": n_auftrag, "missionen": n_mission, "blaubeer": n_blaubeer, "trainer": n_trainer, "kuerzel_unbekannt": unbekannt, "check": why}
     finally:
         con.close()

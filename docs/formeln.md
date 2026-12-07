@@ -293,6 +293,26 @@ Offen (so umgesetzt, aber nicht belegt):
 - **Formen, die nur anders aussehen** (Vivillon, Alcremie, Hüte von Pikachu und Ähnliches), führt der Pokédex nicht als
   eigene Form; eine Living Dex mit allen Optikformen kann er deshalb nicht zeigen.
 
+## Pokémon GO
+
+Quelle für Werte, Formel und Faktoren ist PvPoke (MIT-Lizenz), das GO-Kämpfe nachrechnet:
+
+- **WP** (`pokemongo.wp`): abgerundet (Angriff + IV) · √(Verteidigung + IV) · √(Ausdauer + IV) · CPM² / 10, mindestens 10
+  ([Pokemon.js](https://github.com/pvpoke/pvpoke/blob/master/src/js/pokemon/Pokemon.js), `calculateCP`). Den
+  Multiplikator je Level (1 bis 55 in halben Schritten) übernimmt `pokemongo.CPM` aus derselben Datei (`cpms`).
+  Vergleichswerte im Test: Bisaknosp mit 0/0/0 auf Level 25 hat bei PvPoke `level25CP` 1002; Mewtu 4178 (Level 40) und
+  4724 (Level 50) mit 15/15/15, im Raid 2294 bis 2387.
+- **Fang aus Raids und Forschung**: Level 20 (mit Wetterbonus 25), Werte von 10/10/10 bis 15/15/15. Das ist die übliche
+  Regel der Spielerseiten (etwa Leek Duck, dessen WP-Spannen dieselben Zahlen zeigen); eine Quelle von Niantic gibt es nicht.
+- **Höchstes Level**: 50, mit Bester-Kumpel-Bonus 51 (`pokemongo.LEVEL`).
+- **Typwirkung** (`typen.for_go`): sehr effektiv ×1,6, nicht sehr effektiv ×0,625, keine Wirkung der Hauptreihe ×0,390625;
+  zwei Typen als Produkt (×2,56, ×0,244 …), Eigentyp ×1,2
+  ([DamageCalculator.js](https://github.com/pvpoke/pvpoke/blob/master/src/js/battle/DamageCalculator.js), `DamageMultiplier`).
+- **Attacken**: Stärke, Energie und Runden aus `moves.json` von PvPoke gelten für Kämpfe gegen Trainer. Raids und Arenen
+  rechnen mit anderen Werten; die zeigt der Pokédex nicht.
+
+Offen: WP von Crypto- und Mega-Pokémon im Kampf (Angriff ×1,2 und Verteidigung ×0,83 bei Crypto) rechnet der Pokédex nicht.
+
 ## Spiele ohne eigene Formel
 
 Welches Spiel welche Formel nimmt, steht im Spielprofil (`app/spiele.py`, `docs/spiele.md`: Felder `schaden`,

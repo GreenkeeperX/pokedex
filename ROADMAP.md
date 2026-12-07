@@ -41,6 +41,12 @@ Geplant nach dem Review vom 07.12.2026, in dieser Reihenfolge:
 
 Offen: Pokémon GO zählt veröffentlichte Arten, nicht die gerade erhältlichen; Wildfänge in GO hat keine Quelle.
 
+Pokémon GO als Spiel (Entscheidung 07.12.2026: eigener Eintrag in der Spielauswahl mit angepassten Reitern, wie Champions).
+Schritt 1 (Pokédex, Detailseite, Typen, Reiter „Aktuell“) ist umgesetzt. Geplant als Schritt 2:
+- Team für die PvP-Ligen (Super-, Hyper- und Meisterliga, je drei Pokémon) mit den Ranglisten von PvPoke,
+- Reiter Attacken mit Sofort- und Lade-Attacken (Stärke, Energie, Runden, Wirkung auf Werte),
+- Items und Fangen in GO (Bälle, Beeren, Wurf) erst nach einem Kurzkonzept; bis dahin zeigt „Items“ die Hauptreihe.
+
 | Phase | Stand und Abnahme |
 |---|---|
 | 1 · P0 · Bestand und Quellen | GitHub-CI, lokale Basis, Tabellen, IDs und Grenzen geprüft. Form- und patchbezogene Einzelnachweise für Erhalt, Lagerung und Transfer stehen aus. |
