@@ -222,6 +222,52 @@ function livingDexSchwestern(editionen, wahl, gruppen) {
   }).join("");
 }
 
+// Matrix: je Paar die gemeinsamen Arten. Die Farbe zeigt den Anteil an der kleineren Edition (eine Farbe, hell bis kräftig).
+function livingDexMatrix(editionen, mengen) {
+  if (editionen.length < 2) return "";
+  const kopf = editionen.map((e, i) => `<th scope="col" data-tip="${esc(e.name)}"><i class="ld-punkt" style="--edition:#${esc(e.farbe)}"></i>${i + 1}</th>`).join("");
+  const zeilen = editionen.map((a, i) => {
+    const zellen = editionen.map((b, j) => {
+      const gemeinsam = i === j ? mengen[i].size : [...mengen[i].keys()].filter((art) => mengen[j].has(art)).length;
+      const kleiner = Math.min(mengen[i].size, mengen[j].size);
+      const anteil = kleiner ? gemeinsam / kleiner : 0;
+      const tip = i === j ? `${a.name}: ${gemeinsam} Arten` :
+        `${a.name} und ${b.name} teilen ${gemeinsam} Arten (${Math.round(anteil * 100)} % der kleineren)`;
+      return `<td${i === j ? ' class="diag"' : ""} data-paar="${i},${j}" data-tip="${esc(tip)}" style="--anteil:${Math.round(anteil * 50)}%">${gemeinsam}</td>`;
+    }).join("");
+    return `<tr><th scope="row"><span>${i + 1}</span> ${esc(a.name)}</th>${zellen}</tr>`;
+  }).join("");
+  return `<div class="ld-matrixrahmen"><table class="ld-matrix" aria-label="Gemeinsame Arten je Paar von Editionen">
+    <thead><tr><th></th>${kopf}</tr></thead><tbody>${zeilen}</tbody></table></div>`;
+}
+
+// UpSet: Arten, die genau in derselben Kombination von Editionen erhältlich sind, die größten Gruppen zuerst.
+function livingDexGruppen(mengen, max = 20) {
+  const gruppen = new Map();
+  for (const art of new Set(mengen.flatMap((m) => [...m.keys()]))) {
+    const schluessel = mengen.map((m, i) => m.has(art) ? i : -1).filter((i) => i >= 0).join(",");
+    gruppen.set(schluessel, [...(gruppen.get(schluessel) || []), art]);
+  }
+  return [...gruppen].map(([k, arten]) => ({editionen: k.split(",").map(Number), arten: arten.sort((a, b) => a - b)}))
+    .sort((a, b) => b.arten.length - a.arten.length || a.editionen.length - b.editionen.length).slice(0, max);
+}
+
+function livingDexUpset(editionen, gruppen) {
+  if (editionen.length < 2 || !gruppen.length) return "";
+  const hoechst = gruppen[0].arten.length;
+  const spalten = gruppen.map((g, k) => {
+    const namen = g.editionen.map((i) => editionen[i].name).join(", ");
+    const tip = g.editionen.length === editionen.length ? `${g.arten.length} Arten in allen gewählten Editionen` :
+      `${g.arten.length} Arten nur in ${namen}`;
+    const punkte = editionen.map((e, i) => `<i${g.editionen.includes(i) ? ' class="an"' : ""}></i>`).join("");
+    return `<button type="button" class="ld-upspalte" data-gruppe="${k}" data-tip="${esc(tip)}" aria-label="${esc(tip)}"
+      style="--hoehe:${(g.arten.length / hoechst * 100).toFixed(1)}%;--von:${Math.min(...g.editionen)};--bis:${Math.max(...g.editionen)}">
+      <span class="wert">${g.arten.length}</span><span class="balken"></span><span class="punkte">${punkte}</span></button>`;
+  }).join("");
+  const namen = editionen.map((e) => `<span><i class="ld-punkt" style="--edition:#${esc(e.farbe)}"></i>${esc(e.name)}</span>`).join("");
+  return `<div class="ld-upset" style="--zeilen:${editionen.length}"><div class="ld-upnamen">${namen}</div><div class="ld-upspalten">${spalten}</div></div>`;
+}
+
 function livingDexUeberschneidung(arten, mengen) {
   const proArt = new Map();
   for (const menge of mengen) for (const art of menge.keys()) proArt.set(art, (proArt.get(art) || 0) + 1);
@@ -436,8 +482,9 @@ async function livingDexView() {
       ziel.innerHTML = '<p class="hint">Wähle mindestens eine Edition aus oder vergleiche alle Editionen.</p>';
       return;
     }
-    const {ohne, einzeln, mehrfach, proArt} = livingDexUeberschneidung(d.arten,
-      editionen.map((e) => wege(e, alle ? !!e.dlc : erweiterungen.has(e.id))));
+    const mengen = editionen.map((e) => wege(e, alle ? !!e.dlc : erweiterungen.has(e.id)));
+    const {ohne, einzeln, mehrfach, proArt} = livingDexUeberschneidung(d.arten, mengen);
+    const gruppen = alle ? [] : livingDexGruppen(mengen);
     const zeilen = [
       {titel: "In mehreren Editionen", ids: mehrfach, klasse: "mehrfach"},
       {titel: "In genau einer Edition", ids: einzeln, klasse: "einzeln"},
@@ -452,9 +499,37 @@ async function livingDexView() {
         `<details class="ld-ueberzeile" data-ueber="${z.klasse}"><summary${z.hinweis ? ` data-tip="${esc(z.hinweis)}"` : ""}><i class="ld-ueberpunkt ${z.klasse}"></i>${z.titel} · ${format.format(z.ids.length)}</summary>
           ${z.klasse === "mehrfach" ? `<p class="hint">In bis zu ${Math.max(...proArt.values())} Editionen belegt.</p>` : ""}
           ${livingDexBildgruppe(z.ids)}</details>` :
-        `<p class="hint ld-ueberzeile"><i class="ld-ueberpunkt ${z.klasse}"></i>${z.titel} · 0</p>`).join("")}`;
+        `<p class="hint ld-ueberzeile"><i class="ld-ueberpunkt ${z.klasse}"></i>${z.titel} · 0</p>`).join("")}
+      ${editionen.length > 1 ? `<h4>Gemeinsame Arten je Paar</h4>
+      <p class="hint">Jede Zelle zählt die Arten, die beide Editionen bieten. Je kräftiger die Farbe, desto mehr von der kleineren Edition steckt auch in der anderen. Ein Klick zeigt die Arten.</p>
+      ${livingDexMatrix(editionen, mengen)}` : ""}
+      ${gruppen.length && editionen.length > 1 ? `<h4>Die größten Gruppen</h4>
+      <p class="hint">Jede Säule zählt Arten, die es genau in den markierten Editionen gibt und in keiner anderen deiner Auswahl. Ein Klick zeigt die Arten.</p>
+      ${livingDexUpset(editionen, gruppen)}` : ""}
+      <div class="ld-ueberauswahl" role="status"></div>`;
+    ueberAuswahl = {editionen, mengen, gruppen};
     bilderZeigen();
   }
+  let ueberAuswahl = null;
+  vergleichsfach.addEventListener("click", (ev) => {
+    const zelle = ev.target.closest("[data-paar]"), spalte = ev.target.closest("[data-gruppe]");
+    if (!ueberAuswahl || (!zelle && !spalte)) return;
+    const {editionen, mengen, gruppen} = ueberAuswahl;
+    let titel, arten;
+    if (zelle) {
+      const [i, j] = zelle.dataset.paar.split(",").map(Number);
+      arten = [...mengen[i].keys()].filter((art) => mengen[j].has(art)).sort((a, b) => a - b);
+      titel = i === j ? `${editionen[i].name}: ${arten.length} Arten` : `${editionen[i].name} und ${editionen[j].name}: ${arten.length} gemeinsame Arten`;
+    } else {
+      const g = gruppen[Number(spalte.dataset.gruppe)];
+      arten = g.arten;
+      titel = `Nur in ${g.editionen.map((i) => editionen[i].name).join(", ")}: ${arten.length} Arten`;
+    }
+    for (const el of $$(".gewaehlt", vergleichsfach)) el.classList.remove("gewaehlt");
+    (zelle || spalte).classList.add("gewaehlt");
+    $(".ld-ueberauswahl", vergleichsfach).innerHTML = `<p><strong>${esc(titel)}</strong></p>${livingDexBildgruppe(arten)}`;
+    bilderZeigen();
+  });
   vergleichsfach.addEventListener("toggle", ueberschneidungZeichnen);
   vergleichswahl.addEventListener("change", ueberschneidungZeichnen);
 

@@ -152,6 +152,11 @@ Die Kombination zeigt den zusätzlichen Beitrag jedes Kaufs nach Abzug der vorhe
 Die Restliste umfasst auch Arten, für die kein verifizierter eigener Weg bekannt ist. In der gewählten
 Abdeckung führt der Planer Arten aus später eingeführten Generationen gesondert auf.
 Die Gesamtüberschneidung zeigt Arten mit genau einem, mehreren oder ohne eigenen Beleg. Die eigene Auswahl berücksichtigt die aktivierten DLCs und die Gesamtansicht alle DLCs. Jede Generationenzeile lässt sich aufklappen und zeigt die fehlenden Arten oder die vollständige Abdeckung.
+Darunter stehen seit 0.89.0 (Entscheidung 07.12.2026) zwei Darstellungen: eine Matrix je Paar von Editionen
+(gemeinsame Arten; die Farbe zeigt den Anteil an der kleineren Edition, eine Farbe von hell bis kräftig) für die
+Auswahl und für alle Editionen, und für die Auswahl ein UpSet-Diagramm mit den 20 größten Gruppen von Arten, die es
+genau in einer Kombination von Editionen gibt. Venn-Diagramme taugen ab vier Mengen nicht mehr. Ein Klick auf eine
+Zelle oder Säule zeigt die Arten als Bilder.
 Die Schwesterausgaben teilen ihre belegten Arten in disjunkte Gruppen auf. Eine Art mit drei
 Treffern erscheint genau einmal in der gemeinsamen Gruppe aller drei Ausgaben.
 
