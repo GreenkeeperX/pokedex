@@ -21,7 +21,7 @@ from pathlib import Path
 from unittest import mock
 
 from app import abfragen, abruf, attacken, aufgaben, db, fehler, importer, server, showdown, sources, spiele, statuskarte, store, team, typen, wiederherstellung
-from app import jagd, leistung, livingformdex
+from app import jagd, leistung, livingformdex, pokemongo
 from app.typen import BODEN, DRACHE, EIS, ELEKTRO, FEE, FEUER, FLUG, GEIST, KAMPF, NORMAL, PFLANZE, PSYCHO, STAHL, UNLICHT, WASSER
 from tests.basis import HttpMitDaten, HttpTest, TempData, app_quellen, im_paket, oberflaeche_js
 from tests import minidb
@@ -1643,6 +1643,32 @@ class Abgleich(TempData):
             quellen._eventraids(st, lambda _: None, at)
         self.assertFalse(st["sources"]["eventraids"]["ok"])
         self.assertEqual(store.load_json(eventraids.DATEI, {}), daten)
+
+    def test_pokemongo_abgleich(self):
+        """0.88.0: Veröffentlichte Arten aus PvPoke (Ditto und Ninjatom ergänzt), dazu was gerade in GO läuft."""
+        liste = [{"dex": art, "released": art != 3} for art in range(1, 601)] + [{"dex": 132, "released": False}]
+        raids = [{"name": "Alolan Diglett", "tier": "1-Star Raids", "image": "https://cdn.example/pokemon_icons/pm50.fALOLA.icon.png"}]
+        eier = [{"name": "Bulbasaur", "eggType": "1 km", "image": "https://cdn.example/pm1.icon.png"}]
+        forschung = [{"text": "x", "rewards": [{"name": "Tangela", "image": "https://cdn.example/pm114.icon.png"},
+                                               {"name": "Stardust", "image": "https://cdn.example/stardust.png"},
+                                               {"name": "Meltan", "image": "https://cdn.example/poke_capture_0808_000_mf_n_00000000_f_n.png"}]}]
+        bodies = [json.dumps(x).encode() for x in (liste, raids, eier, forschung)]
+        at, st = abruf.now(), {"sources": {}, "rest": {}}
+        with mock.patch.object(sources, "fetch", side_effect=bodies), im_paket(abruf, "sleep", lambda _: None):
+            abruf._pokemongo(st, lambda _: None, at)
+        self.assertTrue(st["sources"]["pokemongo"]["ok"])
+        daten = store.load_json(pokemongo.DATEI, {})
+        self.assertIn(132, daten["arten"])
+        self.assertIn(292, daten["arten"])
+        self.assertNotIn(3, daten["arten"])
+        self.assertEqual(daten["aktuell"], [{"art": 50, "weg": "Raid · 1-Star Raids"}, {"art": 1, "weg": "Ei · 1 km"},
+                                            {"art": 114, "weg": "Feldforschung"}, {"art": 808, "weg": "Feldforschung"}])
+        # Eine zu kurze Liste ersetzt den letzten Stand nicht.
+        with mock.patch.object(sources, "fetch", side_effect=[json.dumps(liste[:10]).encode()]), im_paket(abruf, "sleep", lambda _: None):
+            abruf._pokemongo(st, lambda _: None, at)
+        self.assertFalse(st["sources"]["pokemongo"]["ok"])
+        self.assertEqual(store.load_json(pokemongo.DATEI, {}), daten)
+        self.assertRaises(ValueError, pokemongo.auswerten, json.dumps([{"dex": "1", "released": True}]))
 
     def test_livingformdex_abgleich_nur_editionsgenaue_wege(self):
         def weg(codes, methode="Wild", **bedingungen):

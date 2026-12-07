@@ -12,11 +12,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.87.1"
+VERSION = "0.88.0"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.88.0", "07.12.2026", [
+        "Im Living-Dex-Planer lässt sich Pokémon GO dazunehmen (standardmäßig aus): Es zählen Arten, die in GO veröffentlicht sind und sich über HOME übertragen lassen. Kommt eine Art nur so dazu, steht bei ihr „Per GO“.",
+        "„Gerade in GO“ zeigt oben, welche fehlenden Arten aktuell in Raids, Eiern oder Feldforschung stecken. Beides kommt mit dem nächsten Abgleich.",
+    ]),
     ("0.87.1", "07.12.2026", [
         "Der Living-Dex-Planer zählt nach „Erhältlich“: ohne Events und ohne Tausch mit anderen Spielern. Die Überschrift nennt, was zusätzlich mitzählt, etwa „Erhältlich mit Events und Eigentausch“.",
         "Kommt eine Art nur über ein Event, einen Bonus oder den Eigentausch dazu, steht in der Liste „Per Event“, „Per Bonus“ oder „Per Eigentausch“ statt „Belegt“.",

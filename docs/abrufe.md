@@ -242,6 +242,12 @@ laufen gleichzeitig (`DIAG_PARALLEL`); mehr überlastete auf dem Heimserver die 
   Der reguläre Abgleich übernimmt geeignete Wege aus Living Form Dex einmal je Lauf. Der letzte erfolgreiche
   Stand liegt atomar geschrieben in `living-form-dex.json`. Sperren und Lese- oder Schemafehler stehen im Protokoll.
   Der Planer liest den lokalen Stand auch bei ausgefallenem Netz. [Editionsregeln](livingdex.md)
+- Pokémon GO (seit 0.88.0, Schlüssel `pokemongo`): veröffentlichte Arten aus den Spieldaten von
+  [PvPoke](https://github.com/pvpoke/pvpoke) (`src/data/gamemaster/pokemon.json`, Feld `released`; Ditto und Ninjatom
+  fehlen dort und sind in `app/pokemongo.py` ergänzt). Weniger als 500 Arten oder ein ungültiger Eintrag ersetzen den
+  letzten Stand nicht. Danach Raids, Eier und Feldforschung von [ScrapedDuck](https://github.com/bigfoott/ScrapedDuck)
+  (liest Leek Duck aus, inoffiziell); nur wenn alle drei lesbar sind, ersetzen sie den letzten Stand. Beides liegt in
+  `pokemon-go.json`. Wildfänge in GO hängen von Ort und Wetter ab und sind nicht erfasst.
 - Items: `items.csv` und `item_flavor_text.csv` der PokéAPI, `items.ts` von Showdown, deutsche Itemnamen aus PKHeX,
 - Fundorte aus den Spieldaten: Begegnungsdateien von PKHeX (GPL-3.0) für Legenden: Arceus (mit Alpha und Level
   von–bis, `abruf.pkhex_areas` liest sie), Karmesin/Purpur und Legenden: Z-A, dazu deutsche Ortsnamen, Beherrschung

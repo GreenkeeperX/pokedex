@@ -165,6 +165,12 @@ gepflegtem Weg gilt nur dieser. Offen: Der Export prüft nicht ausdrücklich, da
 erhältlich ist; der Planer übernimmt seine Zuordnung. Die Auswahl unterstellt zwei passende Geräte und einen echten
 Tausch im Spiel. Neu vorgeschlagene Käufe bringen nur erhältliche Arten ohne Events und Tausch mit.
 
+Pokémon GO (seit 0.88.0, Entscheidung 07.12.2026) ist eine eigene Option, standardmäßig aus. Sie zählt zuletzt und
+nur Arten, die kein anderer Weg bringt; ihr Status heißt „Per GO“. Grundlage ist, ob eine Art in GO veröffentlicht ist,
+nicht ob sie gerade erscheint: viele Arten gibt es dort nur in Events, Raids oder Forschung (Mysteriöses wie Mew nur
+über einmalige Spezialforschungen). Was gerade in Raids, Eiern und Feldforschung steckt und in der Auswahl fehlt, zeigt
+oben „Gerade in GO“ als Hinweis, ohne die Zählung zu ändern. Quellen und Prüfungen: [Abrufe](abrufe.md).
+
 ### Sammlung, Lager und Besuch
 
 `GET /api/livingdex/sammlung` liest die persönlichen Marken je Spiel und Form getrennt vom öffentlichen Katalog.

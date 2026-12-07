@@ -18,7 +18,7 @@ from .. import db, fehler, importer, smogon, sources, store, wiederherstellung
 from .grundlage import (BOOT_WAIT_S, CSV_RAW, EXTRA_DIR, LOG_LINES, NAMES, REST_H, SD_RAW, STATE, _Source, _hash, _iso,
     _parallel, _resting, _running, csv_list, due, load_settings, now, rests)
 from .medien import EXTRAS, _editionscover, _images, _sprites, _tiles
-from .quellen import _eventraids, _livingformdex, _altissimo, _companion, _pkhex, _spawns
+from .quellen import _eventraids, _livingformdex, _pokemongo, _altissimo, _companion, _pkhex, _spawns
 from .wiki import _pokewiki
 from .seiten import _bisafans, _serebii, _shiny, _trainer
 from .karten import (_dittobase, _ign, _ironmon, _mapgenie, _pkcompletion, _pokearth, _raidnester, _rankedboost,
@@ -96,6 +96,7 @@ def _run(by_hand, force):
         save()                                  # neue Datenbank und ihr Stand
         STATE["step"] = "Bilder, Karten, Living Form Dex und weitere Quellen (parallel)"
         res = _parallel({"livingformdex": lambda: _livingformdex(st, log, at), "eventraids": lambda: _eventraids(st, log, at),
+                         "pokemongo": lambda: _pokemongo(st, log, at),
                          "bilder": lambda: _media(st, log, settings, at), "karten": lambda: _media_tiles(st, log, settings, at),
                          "mapgenie": lambda: _media_mg(st, log, at), "itemhq": lambda: _media_itemhq(st, log, settings, at),
                          "smogon": lambda: _smogon(st, log, at)})

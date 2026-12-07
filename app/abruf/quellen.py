@@ -5,7 +5,7 @@ Teil des Pakets app.abruf; alle Namen sind auch dort erreichbar.
 import os
 from datetime import timedelta
 
-from .. import altissimo, companion, db, eventraids, fehler, importer, livingformdex, store
+from .. import altissimo, companion, db, eventraids, fehler, importer, livingformdex, pokemongo, store
 
 from .grundlage import (PKHEX_GAMES, PKHEX_ITEMS, PKHEX_RAW, PKHEX_SRC, PLA_MAPS, REST_H, SPAWN_POINTS, SPAWN_SLOTS,
     STATE, _Source, _hash, _iso, _resting, now, rest_until, server_rest)
@@ -33,6 +33,47 @@ def _livingformdex(st, log, at):
     st["sources"]["livingformdex"] = src.result()
     if src.blocked:
         st["rest"]["livingformdex"] = _iso(now() + timedelta(hours=REST_H))
+
+
+def _pokemongo(st, log, at):
+    """Veröffentlichte Arten in Pokémon GO; nur eine lesbare, vollständige Liste ersetzt den letzten Stand."""
+    if _resting(st, "pokemongo", at) or rest_until(server_rest(pokemongo.QUELLE), at):
+        return
+    src = _Source("pokemongo", log)
+    body = src.get(pokemongo.QUELLE, raw=True)
+    if body:
+        try:
+            arten = pokemongo.auswerten(body)
+            store.save_json(pokemongo.DATEI, {"stand": _iso(at), "hash": _hash(body), "arten": arten})
+            log(f"Pokémon GO: {len(arten)} veröffentlichte Arten gespeichert")
+        except (ValueError, TypeError, AttributeError) as e:
+            src.errors += 1
+            src.stopped = "Liste nicht übernommen"
+            fehler.melden(e, "Pokémon GO", "abgleich")
+            log(f"Pokémon GO: {e}; bisherige Liste bleibt")
+    elif not src.stopped:
+        src.stopped = "Liste fehlt"
+    # Was gerade in Raids, Eiern und Forschung steckt; nur vollständig (alle drei Teile) ersetzt es den letzten Stand.
+    if not src.stopped:
+        funde = []
+        for teil, (url, _) in pokemongo.AKTUELL.items():
+            body = src.get(url, raw=True)
+            if not body:
+                break
+            try:
+                funde += pokemongo.aktuell(teil, body)
+            except (ValueError, TypeError, AttributeError) as e:
+                fehler.melden(e, "Pokémon GO aktuell", "abgleich")
+                log(f"Pokémon GO aktuell: {e}; bisheriger Stand bleibt")
+                break
+        else:
+            daten = store.load_json(pokemongo.DATEI, {})
+            daten.update(aktuell=[{"art": art, "weg": weg} for art, weg in funde], aktuell_stand=_iso(at))
+            store.save_json(pokemongo.DATEI, daten)
+            log(f"Pokémon GO aktuell: {len(funde)} Einträge aus Raids, Eiern und Forschung")
+    st["sources"]["pokemongo"] = src.result()
+    if src.blocked:
+        st["rest"]["pokemongo"] = _iso(now() + timedelta(hours=REST_H))
 
 
 def _eventraids(st, log, at):
