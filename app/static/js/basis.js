@@ -301,6 +301,7 @@ const alphaBtn = (id) => S.alphaOk.has(id) || isAlpha(id) ? `<span class="a alp$
 const ball = (id, on = isCaught(id)) => icon("ball", on).replace('class="ic ic-ball on"', `class="ic ic-ball on${isShiny(id) ? " shiny" : ""}"`)
 ;
 const ballTip = (id) => BATTLE() ? (isCaught(id) ? "Im Kader; Klick: nicht mehr im Kader" : "In den Kader")
+  : shinyListe() && shinyLock(id) !== "nie" ? (isShiny(id) ? "Schillernd; Klick: nicht mehr schillernd (bleibt gefangen)" : "Als schillernd gefangen markieren")
   : isShiny(id) ? `Schillernd in deiner Sammlung (${esc(gameName())}); Klick: doch nicht gefangen`
   : isCaught(id) ? (shinyLock(id) === "nie" ? `In deiner Sammlung (${esc(gameName())}). Schillernd gibt es hier nicht (Shiny-Sperre); Klick: doch nicht gefangen`
     : `In deiner Sammlung (${esc(gameName())}); Klick: schillernd${shinyLock(id) === "tausch" ? (S.shinyGen1 ? " (in Generation I unsichtbar, erst nach dem Tausch nach Gold, Silber oder Kristall)" : " (hier nur per Tausch oder Verteilung)") : ""}`)

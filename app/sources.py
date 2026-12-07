@@ -12,11 +12,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.92.0"
+VERSION = "0.93.0"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.93.0", "07.12.2026", [
+        "In den Boxen eines Spiels lässt sich jetzt übertragen: alle markierten Plätze oder die einer Box (⇄) nach HOME oder in ein anderes Spiel, auf Wunsch „hier behalten“. „Rückgängig“ holt sie zurück.",
+        "Im Pokémon-Reiter gibt es den Filter „nur schillernde“; dort schaltet der Pokéball direkt schillernd an und aus, und die Auswahl lässt sich mit ⇄ übertragen.",
+    ]),
     ("0.92.0", "07.12.2026", [
         "Im Living-Dex-Planer zeigt „Zusätzliche Arten je Kauf“ nur noch Käufe, die mindestens eine Art bringen; die übrigen stehen als Zahl darunter.",
         "Die Zahlen der zusätzlichen Arten stehen auf einer grünen Plakette, die mit der Zahl kräftiger wird, auch im Kombinationsvorschlag. Der Farbstreifen unter nicht gewählten Editionen ist jetzt wie das Cover gedämpft.",

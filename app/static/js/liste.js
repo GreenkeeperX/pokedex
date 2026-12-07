@@ -9,10 +9,11 @@ function pageSize() {
   const cols = Math.max(1, Math.floor((w + 8) / (270 + 8)));
   return cols * Math.ceil(100 / cols);      // füllt die letzte Reihe
 }
-/* Sammlung übertragen: bei „nur aus deiner Sammlung“ lassen sich Karten mit ⇄ wählen und in ein anderes Spiel
-   oder nach Pokémon HOME übertragen (danach dort gefangen; im bisherigen Spiel nur auf Wunsch behalten) */
+/* Sammlung übertragen: bei „nur aus deiner Sammlung“ (seit 0.93.0 auch „nur schillernde“) lassen sich Karten mit ⇄
+   wählen und in ein anderes Spiel oder nach Pokémon HOME übertragen (danach dort gefangen; im bisherigen Spiel nur auf
+   Wunsch behalten). Dasselbe gibt es in den HOME-Boxen (homeUebertragen in karte.js) */
 const XSEL = new Set();
-const xmode = () => S.filter.nur === "gef";
+const xmode = () => S.filter.nur === "gef" || S.filter.nur === "schill";
 function xferBar() {
   const box = $("#xfer");
   if (!box) return;

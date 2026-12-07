@@ -59,10 +59,10 @@ def einteilen(plaetze, groesse):
 def home_boxen(p):
     """{spiel, spiel_name, in_home, anderswo, modus, modi: [{id, name}], shiny, box, spalten, plaene: {basis, premium},
     eintraege, belegt, fehlt, frei, boxen_noetig, boxen: [{nr, von, bis, belegt, fehlt, plaetze: [{id, art, nr, name, typen,
-    platz, reihe, spalte, hat, in}]}], fraglich: [{id, art, name, hat}], ausgenommen}. p: spiel (Kennung, sonst HOME), modus
+    platz, reihe, spalte, hat, in, marken}]}], fraglich: [{id, art, name, hat}], ausgenommen}. p: spiel (Kennung, sonst HOME), modus
     (arten, formen), shiny (1). frei: Plätze des Premium-Plans, die nach der vollen Living Dex bleiben. in: Namen der Spiele
     (auch HOME), in denen ein leerer Platz gefangen ist (mit shiny: schillernd); anderswo: ids dieser Plätze. nr, von, bis:
-    Nummer im Spiel (in HOME die Nationaldex-Nummer)."""
+    Nummer im Spiel (in HOME die Nationaldex-Nummer). marken: die markierten Formen des Platzes (Arten: alle der Art)."""
     D = data()
     if not D:
         return None
@@ -74,6 +74,10 @@ def home_boxen(p):
     alle = _marken("schillernd" if shiny else "gefangen")
     marken = alle.get(spiel, set())
     arten_mit = {D.forms[i]["art"] for i in marken if i in D.forms}
+    marken_je_art = {}                       # 0.93.0: welche Formen einer Art markiert sind (zum Übertragen)
+    for i in sorted(marken):
+        if i in D.forms:
+            marken_je_art.setdefault(D.forms[i]["art"], []).append(i)
     namen = {HOME: "Pokémon HOME", **{x["kennung"]: x["name"] for x in D.games}}
     # je Art und je Form: in welchen anderen Spielen (auch HOME) gefangen
     je_art, je_form = {}, {}
@@ -127,7 +131,8 @@ def home_boxen(p):
         plaetze.append({"id": f["id"], "art": f["art"], "name": f["name"], "typen": form_types(D, f, gen),
                         "nr": nummer.get(f["id"]) or f["art"],
                         "platz": n + 1, "reihe": r // 6 + 1, "spalte": r % 6 + 1, "hat": hat,
-                        "in": [] if hat else spiele_von(wo)})
+                        "in": [] if hat else spiele_von(wo),
+                        "marken": ([f["id"]] if hat else []) if modus == "formen" else marken_je_art.get(f["art"], [])})
     boxen = []
     for b in einteilen(plaetze, spiele.HOME_BOX):
         belegt = sum(x["hat"] for x in b["plaetze"])
