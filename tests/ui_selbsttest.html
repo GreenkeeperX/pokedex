@@ -287,6 +287,21 @@
         prüfe(goHinweis.includes("1 Art ohne anderen Weg") && goHinweis.includes("Zwei · Ei · 2 km") && !goHinweis.includes("Eins"),
           "GO-Hinweis zeigt nicht nur fehlende Arten");
         prüfe(win.livingDexGoAktuell(goDaten, () => false) === "", "GO-Hinweis ohne Lücke nicht leer");
+        // 0.90.0: Event-Hinweis auf allen Seiten nur für gewählte Editionen und nur bis zum Ende, wegklickbar.
+        const ls = win.localStorage, altWahl = ls.getItem("px.livingDexWahl"), aktionenEl = doc.getElementById("aktionen");
+        const testAktionen = [{schluessel: "a", art: 1, name: "Eins", kennungen: ["x"], editionen: ["X"], bis: "2999-01-01T00:00:00+00:00", weg: "Weg.", quelle: ""},
+                              {schluessel: "b", art: 2, name: "Zwei", kennungen: ["zz"], editionen: ["ZZ"], bis: "2999-01-01T00:00:00+00:00", weg: "Weg.", quelle: ""},
+                              {schluessel: "c", art: 3, name: "Drei", kennungen: ["x"], editionen: ["X"], bis: "2000-01-01T00:00:00+00:00", weg: "Weg.", quelle: ""}];
+        ls.setItem("px.livingDexWahl", JSON.stringify(["x"]));
+        win.drawAktionen(testAktionen);
+        prüfe(aktionenEl.textContent.includes("Eins") && !aktionenEl.textContent.includes("Zwei") && !aktionenEl.textContent.includes("Drei"),
+          "Event-Hinweis nicht nach Auswahl und Ende gefiltert");
+        aktionenEl.querySelector('[data-aktion="a"]').click();
+        await warte(50);
+        prüfe(!aktionenEl.textContent.includes("Eins") && ls.getItem("px.aktionenWeg") === '["a"]', "Event-Hinweis lässt sich nicht wegklicken");
+        if (altWahl === null) ls.removeItem("px.livingDexWahl"); else ls.setItem("px.livingDexWahl", altWahl);
+        ls.removeItem("px.aktionenWeg");
+        win.drawAktionen();
         // 0.89.0: Gruppen für das UpSet-Diagramm, jede Art genau einmal, die größte zuerst.
         const m = (...ids) => new Map(ids.map((i) => [i, true]));
         const gruppen = win.livingDexGruppen([m(1, 2, 3, 4), m(3, 4, 5), m(4, 6)]);

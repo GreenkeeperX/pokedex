@@ -781,6 +781,7 @@ async function livingDexView() {
       if (erweiterungen.delete(id)) store.set("livingDexDlc", [...erweiterungen]);
       auswahlZeigen(knopf, an);
       store.set("livingDexWahl", [...wahl]);
+      drawAktionen();
       seite = 0;
       zeichnen();
     }

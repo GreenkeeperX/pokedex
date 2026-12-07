@@ -1644,6 +1644,19 @@ class Abgleich(TempData):
         self.assertFalse(st["sources"]["eventraids"]["ok"])
         self.assertEqual(store.load_json(eventraids.DATEI, {}), daten)
 
+    def test_laufende_aktionen(self):
+        """0.90.0: Hinweis auf allen Seiten nur für laufende Fenster, mit Kennungen zum Abgleich mit der Auswahl."""
+        from datetime import datetime, timezone
+        from app import eventraids
+        store.save_json(eventraids.DATEI, {"wege": [
+            {"art": 1009, "editionen": ["scarlet"], "ab": "2026-12-04T00:00:00+00:00", "bis": "2027-01-08T00:00:00+00:00", "weg": "Raid. Mehr."},
+            {"art": 1010, "editionen": ["violet"], "ab": "2026-12-20T00:00:00+00:00", "bis": "2027-01-08T00:00:00+00:00", "weg": "Später"},
+            {"art": 1009, "editionen": ["scarlet"], "ab": "2026-11-01T00:00:00+00:00", "bis": "2026-11-08T00:00:00+00:00", "weg": "Vorbei"}]})
+        laufend = abfragen.laufende_aktionen(datetime(2026, 12, 7, tzinfo=timezone.utc))
+        self.assertEqual([(a["art"], a["kennungen"], a["schluessel"]) for a in laufend],
+                         [(1009, ["scarlet"], "1009-2027-01-08T00:00:00+00:00")])
+        self.assertEqual(abfragen.laufende_aktionen(datetime(2027, 2, 1, tzinfo=timezone.utc)), [])
+
     def test_pokemongo_abgleich(self):
         """0.88.0: Veröffentlichte Arten aus PvPoke (Ditto und Ninjatom ergänzt), dazu was gerade in GO läuft."""
         liste = [{"dex": art, "released": art != 3} for art in range(1, 601)] + [{"dex": 132, "released": False}]

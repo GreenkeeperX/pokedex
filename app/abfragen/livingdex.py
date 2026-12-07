@@ -63,6 +63,35 @@ def livingdex_sammlung():
         con.close()
 
 
+def laufende_aktionen(jetzt=None):
+    """Zeitlich begrenzte Erhaltswege, die gerade laufen (gepflegte Sonderwege und Eventraids vom PokéPortal), mit
+    deutschen Namen. Für den Hinweis auf allen Seiten; ohne Spieldatenbank stehen dort die Kennungen."""
+    jetzt = jetzt or datetime.now(timezone.utc)
+    with LIVINGDEX_BELEGE.with_name("livingdex_regeln.json").open(encoding="utf-8") as datei:
+        wege = list(json.load(datei)["sonderwege"])
+    wege += store.load_json(eventraids.DATEI, {}).get("wege", [])
+
+    def zeit(text):
+        return datetime.fromisoformat(text) if text else None
+    laufend = [w for w in wege if w.get("bis") and zeit(w["bis"]) > jetzt and (not w.get("ab") or zeit(w["ab"]) <= jetzt)]
+    if not laufend:
+        return []
+    arten, editionen = {}, {}
+    con = db.game()
+    if con is not None:
+        try:
+            arten = dict(con.execute("SELECT pokemon_species_id, name FROM pokemon_species_names WHERE local_language_id = 6"))
+            editionen = dict(con.execute("SELECT v.identifier, n.name FROM versions v JOIN version_names n "
+                                         "ON n.version_id = v.id AND n.local_language_id = 6"))
+        finally:
+            con.close()
+    return [{"schluessel": f"{w['art']}-{w['bis']}", "art": w["art"], "name": arten.get(w["art"], str(w["art"])),
+             "kennungen": list(w.get("editionen", [])),
+             "editionen": [editionen.get(e, e) for e in w.get("editionen", [])], "ab": w.get("ab", ""), "bis": w["bis"],
+             "weg": w.get("weg", ""), "quelle": w.get("quelle", "")}
+            for w in sorted(laufend, key=lambda w: w["bis"])]
+
+
 def livingdex_katalog():
     """Ein Snapshot aus pokeapi.db, ohne Zugriff auf user.db. Dex-Mengen enthalten Art-IDs und sind null ohne Einträge."""
     con = db.game()

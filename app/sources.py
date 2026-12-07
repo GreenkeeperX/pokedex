@@ -12,11 +12,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.89.0"
+VERSION = "0.90.0"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.90.0", "07.12.2026", [
+        "Laufende Events, etwa Eventraids in Karmesin und Purpur, stehen jetzt auf allen Seiten oben, aber nur für Editionen, die du im Living-Dex-Planer gewählt hast, und nur bis zum Ende des Events.",
+        "„×“ blendet ein Event aus; ein neues Event erscheint wieder.",
+    ]),
     ("0.89.0", "07.12.2026", [
         "„Überschneidungen zwischen Editionen“ im Living-Dex-Planer zeigt eine Matrix: je Paar von Editionen die gemeinsamen Arten, je kräftiger, desto mehr Überschneidung. Das geht für deine Auswahl und für alle Editionen.",
         "Dazu für deine Auswahl ein UpSet-Diagramm: Säulen für die größten Gruppen von Arten, die es genau in bestimmten Editionen gibt, darunter Punkte für die Editionen. Ein Klick auf eine Zelle oder Säule zeigt die Arten.",

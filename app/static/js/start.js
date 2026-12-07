@@ -12,6 +12,7 @@ document.addEventListener("click", async (e) => {
     else if (act === "thmset") setTheme(b.dataset.v);
     else if (act === "neu") versionsDialog();
     else if (act === "hwzu") clearNotes();
+    else if (act === "aktionzu") aktionWeg(b.dataset.aktion);
     else if (act === "neuok") { try { localStorage.setItem("px.version", S.meta.version); } catch (x) { /* egal */ } version(); }
     else if (act === "dock" && MAPFOLD && S.dock) { MAPFOLD = false; $("#dock")?.classList.remove("fold"); }   // auf der Karte: nur für diesen Besuch aufklappen
     else if (act === "dock") { MAPFOLD = false; S.dock = !S.dock; store.set("dock", S.dock); $("#dock")?.classList.remove("fold"); dock(); }

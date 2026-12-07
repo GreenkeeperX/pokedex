@@ -489,7 +489,8 @@ def meta():
     """Grunddaten für die Oberfläche, einmal beim Laden und nach einem Abgleich. Seit 0.58.0 ohne die Versionsgeschichte
     (vorher „neu“: rund 50 KB bei jeder Abfrage); die holt die Oberfläche bei Bedarf über /api/neuigkeiten."""
     return {"app": "pokedex", "version": sources.VERSION, "has_data": db.has_data(), **abfragen.meta(),
-            "spiele": abfragen.games(), "einstellungen": abruf.load_settings(), "abgleich": abruf.brief()}
+            "spiele": abfragen.games(), "einstellungen": abruf.load_settings(), "abgleich": abruf.brief(),
+            "aktionen": abfragen.laufende_aktionen()}
 
 
 def stand():
