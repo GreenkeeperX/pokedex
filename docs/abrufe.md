@@ -248,6 +248,11 @@ laufen gleichzeitig (`DIAG_PARALLEL`); mehr überlastete auf dem Heimserver die 
   letzten Stand nicht. Danach Raids, Eier und Feldforschung von [ScrapedDuck](https://github.com/bigfoott/ScrapedDuck)
   (liest Leek Duck aus, inoffiziell); nur wenn alle drei lesbar sind, ersetzen sie den letzten Stand. Beides liegt in
   `pokemon-go.json`. Wildfänge in GO hängen von Ort und Wetter ab und sind nicht erfasst.
+  Seit 0.98.0 läuft dieser Abruf vor dem Bau der Datenbank: Aus derselben Datei kommen die Formen mit GO-Werten und
+  Attacken (`pokemongo.formen`), dazu `moves.json` von PvPoke (`pokemongo.attacken`, mindestens 200 Attacken) für das
+  Spiel „Pokémon GO“ (`importer._derive_go`, Tabellen `go_form` und `go_attacke`; ändern sie sich, baut der nächste
+  Abgleich neu). ScrapedDuck liefert zusätzlich `events.min.json`; Einträge mit Form, WP und Shiny und die Events stehen
+  für den Reiter „Aktuell“ in `pokemon-go.json` (`liste`, `events`).
 - Items: `items.csv` und `item_flavor_text.csv` der PokéAPI, `items.ts` von Showdown, deutsche Itemnamen aus PKHeX,
 - Fundorte aus den Spieldaten: Begegnungsdateien von PKHeX (GPL-3.0) für Legenden: Arceus (mit Alpha und Level
   von–bis, `abruf.pkhex_areas` liest sie), Karmesin/Purpur und Legenden: Z-A, dazu deutsche Ortsnamen, Beherrschung

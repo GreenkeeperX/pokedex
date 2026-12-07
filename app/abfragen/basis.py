@@ -197,11 +197,13 @@ def profil_von(D, kennung):
 
 
 def chart_of(D, g, gen):
-    """Typtabelle des Spiels: die der Generation, in Legenden: Arceus mit eigener Regel (×2,5 und ×0,4, Eigentyp ×1,25)."""
-    if profil(g)["typfaktoren"] == "la":
-        if ("la", gen) not in D.charts:
-            D.charts[("la", gen)] = typen.for_la(D.chart(gen))
-        return D.charts[("la", gen)]
+    """Typtabelle des Spiels: die der Generation, in Legenden: Arceus mit eigener Regel (×2,5 und ×0,4, Eigentyp ×1,25),
+    in Pokémon GO mit den Faktoren von GO (×1,6, ×0,625, ×0,390625, Eigentyp ×1,2)."""
+    art = profil(g)["typfaktoren"]
+    if art in ("la", "go"):
+        if (art, gen) not in D.charts:
+            D.charts[(art, gen)] = (typen.for_la if art == "la" else typen.for_go)(D.chart(gen))
+        return D.charts[(art, gen)]
     return D.chart(gen)
 
 

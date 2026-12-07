@@ -35,7 +35,7 @@ FELDER = {
     "lernliste": {"eigene", "hauptspiel"},      # wessen Lernliste gilt
     "boost_attacken": bool,   # Aufwertung einer Attacke beim Levelaufstieg heißt „Boost-Attacke“
     "schaden": {"hauptreihe", "lgpe", "la"},    # Schadensformel: die der Generation, Let's Go (AV), Legenden: Arceus
-    "typfaktoren": {"hauptreihe", "la"},        # Wirkung der Typen: ×2 und ×0,5 oder ×2,5 und ×0,4 (Eigentyp ×1,25)
+    "typfaktoren": {"hauptreihe", "la", "go"},  # Wirkung der Typen: ×2 und ×0,5; ×2,5 und ×0,4 (Eigentyp ×1,25); GO ×1,6 und ×0,625
     "fangformel": {"genau", "gen12", "letsgo", "legenden", "hisui", "keine"},
     "baelle": {"standard", "hisui"},            # Balltabelle
     "werte": {"dv", "ev", "av", "el", "ohne"},  # Statuswerte: DV und Stat Exp, DV und EV, DV und AV, Effort Levels, nicht gerechnet
@@ -49,11 +49,13 @@ FELDER = {
     "forschung": bool,          # Forschungsaufgaben (Legenden: Arceus)
     "crypto": bool,             # Crypto-Pokémon (Colosseum, XD)
     "kampf": bool,              # Kampfspiel: Kader statt Sammlung, Reiter Kampf statt Karte, Level 50 fest, Doppelkampf
+    "go": bool,                 # Pokémon GO: GO-Werte und WP auf der Detailseite, Reiter Aktuell statt Karte
     "spawnkarten": bool,        # Einzelkarten mit Spawnpunkten, Tageszeit und Wetter
     "eigene_dexe": bool,        # eigene Pokédexe aus der Tabelle pokopia
 }
 # Was die Oberfläche braucht: diese Felder gibt der Server je Spiel in /api/meta mit (basis.js: PROFIL())
-OBERFLAECHE = ("fangformel", "baelle", "werte", "faehigkeiten", "tera", "raids", "auftraege", "forschung", "kampf", "spawnkarten")
+OBERFLAECHE = ("fangformel", "baelle", "werte", "faehigkeiten", "tera", "raids", "auftraege", "forschung", "kampf", "spawnkarten",
+               "go")
 # Fangformel: bei diesen Werten zeigt die Tabelle nur eine Richtung (das Spiel rechnet anders als die Formel ab Generation 3)
 FANG_GROB = ("gen12", "letsgo", "legenden")
 
@@ -64,7 +66,7 @@ def grund(gen):
             "schaden": "hauptreihe", "typfaktoren": "hauptreihe",
             "fangformel": "gen12" if gen <= 2 else "genau", "baelle": "standard", "werte": "dv" if gen <= 2 else "ev",
             "faehigkeiten": gen >= 3, "zucht": gen >= 2, "eiattacken": "zucht", "tera": False, "raids": "", "auftraege": "", "blaubeer": False,
-            "forschung": False, "crypto": False, "kampf": False, "spawnkarten": False, "eigene_dexe": False}
+            "forschung": False, "crypto": False, "kampf": False, "go": False, "spawnkarten": False, "eigene_dexe": False}
 
 
 _ORRE = {"zucht": False, "crypto": True}
@@ -146,6 +148,9 @@ SPIELE = {
     "mega-dimension": {"gen": 9, "hauptspiel": "legends-za"},
     "champions": {"gen": 9, "fangformel": "keine", "werte": "ohne", "zucht": False, "kampf": True},
     "pokopia": {"gen": 9, "eigen": "Pokopia", "werte": "ohne", "eigene_dexe": True},
+    # Entscheidung 07.12.2026: GO als Spiel in der Auswahl mit eigenen Reitern (Pokédex und Werte von PvPoke)
+    "pokemon-go": {"gen": 9, "eigen": "Pokémon GO", "werte": "ohne", "faehigkeiten": False, "zucht": False, "fangformel": "keine",
+                   "typfaktoren": "go", "go": True},
 }
 NEUESTE = max(e["gen"] for e in SPIELE.values())
 # Spiele, die die PokéAPI (noch) nicht führt: (Kennung, Name, Generation); der Importer legt sie an

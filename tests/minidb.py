@@ -466,12 +466,36 @@ def sd_texts():
     return out
 
 
+# Pokémon GO: Formen und Attacken wie nach pokemongo.formen und pokemongo.attacken. dornwald_mega und flutor_hisuian prüfen
+# das Umschreiben der Kennung, zappel_party fällt weg (die Grundform ist schon belegt), steinchen_fest fällt auf die
+# Grundform zurück; urdrache gibt es in GO nicht. UNBEKANNT hat keine Attacke in der PokéAPI.
+def _go_form(pid, art, ang, vert, ausd, schnell=("REMPLER_FAST",), lade=("BLATTSCHLAG",), top=(), crypto=False, marken=()):
+    from app import pokemongo
+    return {"id": pid, "art": art, "name": pid, "kennung": pokemongo.kennung(pid), "ang": ang, "vert": vert, "ausd": ausd, "typen": [12],
+            "schnell": list(schnell), "lade": list(lade), "top": list(top), "kumpel": 3, "dritte": 10000, "marken": list(marken),
+            "crypto": crypto}
+
+
+GO = {"formen": [_go_form("keimling", 1, 118, 111, 128, crypto=True), _go_form("dornwald", 3, 198, 189, 190, top=("BLATTSCHLAG",)),
+                 _go_form("dornwald_mega", 3, 241, 246, 190), _go_form("flutor_hisuian", 7, 200, 180, 200),
+                 _go_form("zappel", 8, 112, 96, 111, schnell=("FUNKENSCHLAG_FAST", "UNBEKANNT")),
+                 _go_form("zappel_party", 8, 112, 96, 111), _go_form("steinchen_fest", 10, 132, 132, 120)],
+      "attacken": [{"id": "REMPLER_FAST", "name": "Tackle", "typ": 1, "staerke": 3, "energie": 0, "gewinn": 3, "runden": 1, "schnell": True,
+                    "effekt": None},
+                   {"id": "FUNKENSCHLAG_FAST", "name": "Spark", "typ": 13, "staerke": 6, "energie": 0, "gewinn": 7, "runden": 3,
+                    "schnell": True, "effekt": None},
+                   {"id": "BLATTSCHLAG", "name": "Leaf Blade", "typ": 12, "staerke": 70, "energie": 35, "gewinn": 0, "runden": 1,
+                    "schnell": False, "effekt": {"werte": [1, 0], "ziel": "self", "chance": "0.5"}},
+                   {"id": "UNBEKANNT", "name": "Unknown Move", "typ": 1, "staerke": 5, "energie": 0, "gewinn": 5, "runden": 2,
+                    "schnell": True, "effekt": None}]}
+
+
 def bauen(path):
     """Die Mini-Datenbank unter path bauen: der echte Importer mit Selbstprüfung, nur die Mindestmengen sind die der Welt.
     Gibt die Zahlen des Importers zurück."""
     extra = importer.load_extra(os.path.join(HIER, "..", "extra"))
     with mock.patch.multiple(importer, MIN_SPECIES=len(ARTEN), MIN_MOVES=len(ATTACKEN)):
-        return importer.build(path, csvs(), sd_texts(), extra, sets=SETS, wiki={"trainer": [dict(t) for t in TRAINER]})
+        return importer.build(path, csvs(), sd_texts(), extra, sets=SETS, wiki={"trainer": [dict(t) for t in TRAINER]}, go=GO)
 
 
 _fertig = {}

@@ -204,8 +204,9 @@ async function chartView() {
       <button class="small" data-act="unpin" id="unpin" hidden>Markierung aufheben</button></div>
     ${typeFilter("chartPick", ts, pick, "Typen wählen: die Tabelle zeigt nur diese Angreifer")}
     ${fremd.length ? `<div class="note warn">Nicht in ${esc(gameName())}: ${fremd.map(esc).join(", ")}. Die Typen gelten trotzdem, das Pokémon kannst du dort aber nicht einsetzen.</div>` : ""}
-    <p class="hint">Zeile greift an, Spalte verteidigt. <span class="f f2">2</span> sehr effektiv · <span class="f f05">½</span> nicht sehr effektiv ·
-      <span class="f f0">0</span> keine Wirkung (immun) · leer = normal (×1). Klick auf einen Typ hält Zeile oder Spalte fest, Klick auf eine Zelle beides.</p>
+    <p class="hint">Zeile greift an, Spalte verteidigt. ${GO() ? `<span class="f f2">1,6</span> sehr effektiv · <span class="f f05">0,625</span> nicht sehr effektiv ·
+      <span class="f f025">0,39</span> statt keiner Wirkung (in GO gibt es keine Immunität) · leer = normal (×1).` : `<span class="f f2">2</span> sehr effektiv · <span class="f f05">½</span> nicht sehr effektiv ·
+      <span class="f f0">0</span> keine Wirkung (immun) · leer = normal (×1).`} Klick auf einen Typ hält Zeile oder Spalte fest, Klick auf eine Zelle beides.</p>
     <div class="scroll"><table class="chart" id="tchart"><thead><tr><th class="corner"><span>Angriff ↓ · Verteidigung →</span></th>${ts.map((t) => `<th class="v" data-c="${t}" data-pc="${t}"><span>${tchip(t)}</span></th>`).join("")}${cntHeads(ATTC)}</tr></thead>
     <tbody>${ts.filter(rowOk).map((a) => `<tr data-r="${a}"><th class="r" data-pr="${a}">${tchip(a)}</th>${ts.map((v) => { const f = ch[a][v];
       return `<td data-c="${v}" data-tip-cell="${a}:${v}">${f === 1 ? "" : `<span class="f ${fcls(f)}">${fl(f)}</span>`}</td>`; }).join("")}${cntCells(ATTC, attCnt(ts.map((v) => ch[a][v])), "n")}</tr>`).join("")}</tbody>

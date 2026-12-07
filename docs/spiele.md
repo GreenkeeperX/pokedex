@@ -32,7 +32,7 @@ Generation und steht im Fehlerregister („Spiel ohne Profil“), ebenso eine ab
 | `lernliste` | `eigene`, `hauptspiel` | wessen Lernliste gilt (die PokéAPI führt Lehrer und TMs der Erweiterungen beim Hauptspiel) | `learn_game` |
 | `boost_attacken` | ja/nein | nennt das in der Lernliste vermerkte Aufwertungslevel „Boost-Attacke“ | `how` |
 | `schaden` | `hauptreihe`, `lgpe`, `la` | Schadensformel: die der Generation, Let's Go (AV statt EV, ohne Items und Fähigkeiten), Legenden: Arceus | `damage_view` |
-| `typfaktoren` | `hauptreihe`, `la` | ×2 und ×0,5 oder ×2,5 und ×0,4 mit Eigentyp ×1,25 | `chart_of` |
+| `typfaktoren` | `hauptreihe`, `la`, `go` | ×2 und ×0,5; ×2,5 und ×0,4 mit Eigentyp ×1,25; Pokémon GO ×1,6, ×0,625 und ×0,390625 mit Eigentyp ×1,2 | `chart_of` |
 | `fangformel` | `genau`, `gen12`, `letsgo`, `legenden`, `hisui`, `keine` | wie die Fangchance rechnet; `gen12`, `letsgo`, `legenden` sind Richtwerte (`FANG_GROB`), `keine`: keine Tabelle | `_more`, `catchHtml` |
 | `baelle` | `standard`, `hisui` | Balltabelle | `_more`, `ballOf` |
 | `werte` | `dv`, `ev`, `av`, `el`, `ohne` | Statuswerte: DV und Stat Exp, EV, AV, Effort Levels, nicht gerechnet | `stats_view`, `_more` (EV-Ausbeute), `STATS_OK()`, `LA()`, `statBox` |
@@ -46,6 +46,7 @@ Generation und steht im Fehlerregister („Spiel ohne Profil“), ebenso eine ab
 | `forschung` | ja/nein | Forschungsaufgaben | `detail`, `candidates` (Sortierung), Filter der Liste |
 | `crypto` | ja/nein | Crypto-Pokémon | `detail` |
 | `kampf` | ja/nein | Kampfspiel: Kader statt Sammlung, Reiter Kampf statt Karte, Level 50 fest, Doppelkampf | `damage_view`, `BATTLE()` |
+| `go` | ja/nein | Pokémon GO: GO-Werte, WP und Attacken auf der Detailseite (Tabelle `go_form`), Reiter Aktuell statt Karte, keine Fundorte und Lernlisten | `detail`, `GO()` |
 | `spawnkarten` | ja/nein | Einzelkarten mit Spawnpunkten, eigene Punkte auf der Karte von Map Genie | `_mg_map` (eigene Punkte in der zusammengeführten Karte), Karte in `karte.js` |
 | `eigene_dexe` | ja/nein | eigene Pokédexe (Tabelle `pokopia`) | `_pokopia` |
 
@@ -54,7 +55,8 @@ Let's Go (Formel `lgpe`, AV, keine Fähigkeiten, keine Zucht); die Erweiterungen
 (Lernliste vom Hauptspiel); Legenden: Arceus (eigene Schadens-, Typ- und Fangformel, Hisui-Bälle, Effort Levels,
 Aufträge, Forschung, Spawnkarten); Karmesin/Purpur (Tera, Raids, Blaubeer-Missionen); Legenden: Z-A (Richtwert beim
 Fangen, keine Zucht, Aufträge) und Mega-Dimension als seine Erweiterung (eigene Lernliste); Champions (Kampfspiel, keine
-Fangtabelle, keine Werte); Pokopia (von der PokéAPI nicht geführt, eigene Dexe, keine Werte).
+Fangtabelle, keine Werte); Pokopia (von der PokéAPI nicht geführt, eigene Dexe, keine Werte); Pokémon GO (von der PokéAPI
+nicht geführt, Pokédex und Werte von PvPoke, Typfaktoren von GO, keine Fähigkeiten, Zucht und Fangtabelle).
 
 ## Ein neues Spiel
 

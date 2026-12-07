@@ -62,14 +62,16 @@ Feste Regeln (wie im VR-Navigator und im eShopKompass):
   Attacken-Wertung und Moveset, Team-Bewertung, Teamsuche, Gegner)
 - `app/abfragen/`: Abfragen für die Oberfläche, ein Paket mit Modulen nach Thema (`basis`: Daten im Speicher, Spiel und
   Formen; `liste`, `lernen` (Attacken), `karten` (Fundorte, Karten, Gebiete), `fangen`, `detailseite`, `auftraege`,
-  `items` (mit Typtabelle), `fortschritt`, `home` (HOME-Boxen), `teams` (mit Showdown-Text), `tausch`, `eikette`, `kampf`, `raids`). Alle Namen sind unter `app.abfragen`
+  `items` (mit Typtabelle), `fortschritt`, `home` (HOME-Boxen), `teams` (mit Showdown-Text), `tausch`, `eikette`, `kampf`, `raids`,
+  `go` (Pokémon GO)). Alle Namen sind unter `app.abfragen`
   erreichbar (Übersicht in `app/abfragen/__init__.py`)
 - `app/server.py`: Webserver und JSON-Schnittstelle
 - `app/static/`: Oberfläche (`index.html`, `style.css`, `js/*.js` in Teilen nach Reitern, Reihenfolge in `index.html`);
   siehe `docs/oberflaeche.md`
 - `extra/`: gepflegte Ergänzungen als JSON (`spielwissen.json`: Spielwissen für die Detailseite, `shiny_quoten.json`: Quoten
   der Shiny-Jagd; beide liest der Server direkt)
-- `app/pokemongo.py`: in Pokémon GO veröffentlichte Arten (PvPoke) und was gerade in Raids, Eiern und Forschung steckt (ScrapedDuck), ohne Netz
+- `app/pokemongo.py`: Pokémon GO: veröffentlichte Arten, Formen mit GO-Werten, Attacken und WP (PvPoke), was gerade in Raids,
+  Eiern, Forschung und Events steckt (ScrapedDuck), ohne Netz
 - `app/mapgenie.py`: Karten von Map Genie lesen, eigene Punkte ausrichten und mit ihnen zu einer Datenbank zusammenführen
 - `app/pkcompletion.py`, `app/ign.py`, `app/dittobase.py`: weitere Kartenquellen in derselben Form wie Map Genie
   (DittoBase: Kacheln selbst gezeichnet mit `app/png.py`, PNG lesen und schreiben ohne Abhängigkeit)

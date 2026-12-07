@@ -15,6 +15,7 @@ import tempfile
 import threading
 import unittest
 import urllib.parse
+from datetime import datetime, timezone
 from unittest import mock
 
 from app import abfragen, db, fehler, importer, server, sources, spiele
@@ -367,6 +368,52 @@ class Welt(MitMiniDatenbank):
         self.assertEqual([b[:2] for b in la["fang_hisui"]], [b[:2] for b in server.meta()["hisui_baelle"]][:len(la["fang_hisui"])])
         self.ohne_fehler()
 
+    def test_pokemon_go(self):
+        """0.98.0: Pokémon GO als Spiel: Pokédex aus PvPoke (Kennungen umgeschrieben, Rückfall auf die Grundform), GO-Werte, WP
+        und Attacken auf der Detailseite, Typtabelle mit den Faktoren von GO, Reiter „Aktuell“."""
+        from app import pokemongo, store, typen
+        D = abfragen.data()
+        go = D.game_by["pokemon-go"]
+        self.assertEqual(sorted(D.in_game[go["id"]]), [1, 3, 8, 10, 10001, 10002])      # ohne Urdrache, Zappel einmal
+        d = abfragen.detail(3, {"spiel": "pokemon-go"})
+        g = d["go"]
+        self.assertEqual((g["ang"], g["vert"], g["ausd"], g["kumpel"], g["crypto"]), (198, 189, 190, 3, False))
+        self.assertEqual([w["wp"] for w in g["wp"]], [pokemongo.wp(198, 189, 190, lv) for lv in pokemongo.LEVEL])
+        self.assertEqual(g["fang"][0], {"level": 20, "text": "Raid und Forschung", "von": pokemongo.wp(198, 189, 190, 20, (10, 10, 10)),
+                                        "bis": pokemongo.wp(198, 189, 190, 20)})
+        self.assertEqual([(m["name"], m["top"], m["typ"]) for m in g["lade"]], [("Blattschlag", True, 12)])
+        self.assertEqual(g["lade"][0]["effekt"], {"werte": [1, 0], "ziel": "self", "chance": "0.5"})
+        self.assertEqual([m["name"] for m in abfragen.detail(8, {"spiel": "pokemon-go"})["go"]["schnell"]], ["Funkenschlag", "Unknown Move"])
+        self.assertTrue(abfragen.detail(1, {"spiel": "pokemon-go"})["go"]["crypto"])
+        self.assertEqual(d["faehigkeiten"], [])
+        self.assertIsNone(abfragen.detail(12, {"spiel": "pokemon-go"})["go"])           # Urdrache: (noch) nicht in GO
+        self.assertIsNone(abfragen.detail(3, {"spiel": "emerald"})["go"])
+        # Typtabelle: ×1,6, ×0,625 und ×0,390625 statt ×0; mehrere Typen als Produkt
+        ch = abfragen.type_chart({"spiel": "pokemon-go"})["tabelle"]
+        self.assertEqual((ch["12"]["11"], ch["12"]["10"], ch["1"]["8"]), (1.6, 0.625, 0.390625))
+        self.assertEqual(typen.product(abfragen.chart_of(D, go, 9), 10, [12, 15]), 2.56)
+        self.assertEqual(typen.product(abfragen.chart_of(D, go, 9), 1, [8, 6]), 0.244141)
+        # Reiter „Aktuell“: deutsche Namen und Stufen, Form aus dem Bildnamen, doppelte Einträge einmal, abgelaufene Events weg
+        store.save_json(pokemongo.DATEI, {"aktuell_stand": "2026-12-07T05:00:00+00:00", "liste": [
+            {"teil": "raids", "art": 7, "form": "hisui", "name": "Hisuian Flutor", "gruppe": "5-Star Raids", "shiny": True, "wp": [1, 2]},
+            {"teil": "raids", "art": 8, "form": "", "name": "Zappel", "gruppe": "1-Star Raids", "shiny": False, "wp": [3, 4]},
+            {"teil": "raids", "art": 8, "form": "", "name": "Zappel", "gruppe": "1-Star Raids", "shiny": False, "wp": [3, 4]},
+            {"teil": "eggs", "art": 1, "form": "", "name": "Keimling", "gruppe": "2 km", "shiny": False, "wp": [5, 5]},
+            {"teil": "raids", "art": 999, "form": "", "name": "Unbekannt", "gruppe": "Mega Raids", "shiny": False, "wp": None}],
+            "events": [{"name": "Vorbei", "art": "Event", "ab": "2026-11-01T10:00:00.000", "bis": "2026-11-02T10:00:00.000", "link": ""},
+                       {"name": "Läuft", "art": "Event", "ab": "2026-12-01T10:00:00.000", "bis": "2026-12-20T10:00:00.000", "link": ""},
+                       {"name": "Ohne Ende", "art": "Max Battles", "ab": "", "bis": "", "link": ""}]})
+        try:
+            a = abfragen.go_aktuell({}, datetime(2026, 12, 7, tzinfo=timezone.utc))
+        finally:
+            store.save_json(pokemongo.DATEI, {})
+        raids = a["teile"][0]
+        self.assertEqual([(gr["name"], [p["id"] for p in gr["pokemon"]]) for gr in raids["gruppen"]],
+                         [("5-Sterne-Raids", [10002]), ("1-Stern-Raids", [8])])
+        self.assertEqual(a["teile"][1]["gruppen"], [{"name": "2 km", "pokemon": [{"id": 1, "art": 1, "name": "Keimling", "typen": [12],
+                                                                                    "shiny": False, "wp": [5, 5]}]}])
+        self.assertEqual([e["name"] for e in a["events"]], ["Läuft", "Ohne Ende"])
+
     def test_spielprofil(self):
         """0.60.0: Was die Detailseite zeigt, folgt dem Spielprofil (app/spiele.py), nicht mehr der Kennung des Spiels."""
         D = abfragen.data()
@@ -395,7 +442,7 @@ class Welt(MitMiniDatenbank):
         self.assertEqual(hat("emerald", "fangen", "fang_hisui"), [True, False])
         # die Oberfläche bekommt je Spiel genau ihre Felder, auch für Pokémon HOME
         sp = {g["kennung"]: g["profil"] for g in server.meta()["spiele"]}
-        self.assertEqual(set(sp), set(minidb.SPIEL) | {"pokopia", spiele.HOME})
+        self.assertEqual(set(sp), set(minidb.SPIEL) | {"pokopia", "pokemon-go", spiele.HOME})
         for kennung, pr in sp.items():
             self.assertEqual(pr, spiele.fuer_oberflaeche(spiele.profil(kennung)), kennung)
         self.assertEqual((sp["champions"]["kampf"], sp["the-teal-mask"]["auftraege"], sp["mega-dimension"]["auftraege"],
@@ -675,7 +722,7 @@ class Vertrag(HttpMitDaten):
     `python3 -m tests.vertrag` schreibt die Datei neu, die Änderung steht dann im Diff."""
     # Felder, die der Server liefert und die Oberfläche (noch) nicht liest. Kein Fehler, aber sichtbar: Kandidaten für das
     # Aufräumen der Abfragen. Ein Eintrag, der nicht mehr stimmt, lässt den Test scheitern.
-    UNGELESEN = {"max_gen", "kampfform", "formname", "effekt", "abgedeckt", "ev_summe"}
+    UNGELESEN = {"max_gen", "kampfform", "formname", "abgedeckt", "ev_summe"}
     # Wege des Servers ohne Aufruf in der Oberfläche, mit Grund
     OHNE_AUFRUFER = {"/healthz": "Lebenszeichen für Docker (HEALTHCHECK) und den Menschen"}
 

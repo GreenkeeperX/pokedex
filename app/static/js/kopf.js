@@ -143,7 +143,7 @@ async function versionsDialog() {
   d.showModal();
 }
 function nav(tab) {
-  $("#nav").innerHTML = TABS.map(([k, n]) => k === "karte" && BATTLE() ? ["kampf", "Kampf"] : [k, n])
+  $("#nav").innerHTML = TABS.map(([k, n]) => k === "karte" && BATTLE() ? ["kampf", "Kampf"] : k === "karte" && GO() ? ["aktuell", "Aktuell"] : [k, n])
     .flatMap((x) => x[0] === "karte" && RAIDS() ? [x, ["raids", "Raids"]] : x[0] === "karte" && REQ_GAME() ? [x, ["auftraege", "Aufträge"]] : [x])
     .map(([k, n]) => `<a href="#${k === "home" && store.get("homeAnsicht", "") === "planer" ? "home/planer" : k}" class="${k === tab || k === reiterVon(tab) ? "on" : ""}">${n}</a>`).join("");
 }
@@ -222,6 +222,8 @@ async function route() {
   if ((tab === "karte") !== ONMAP) { ONMAP = tab === "karte"; MAPFOLD = ONMAP; $("#dock")?.classList.toggle("fold", MAPFOLD || $("#stick").classList.contains("hid")); }
   const rid = RID;
   if (tab === "karte" && BATTLE()) { location.replace("#kampf"); return; }
+  if (tab === "karte" && GO()) { location.replace("#aktuell"); return; }      // GO hat keine Karten: was gerade läuft
+  if (tab === "aktuell" && !GO()) { location.replace("#karte"); return; }
   if (tab === "kampf" && !BATTLE()) { location.replace("#karte"); return; }   // Spielwechsel: Kampf gibt es nur im Kampfspiel (Champions)
   if (tab === "raids" && !RAIDS()) { location.replace("#karte"); return; }   // Raids nur mit Tera-Raids (Karmesin/Purpur)
   if (tab === "auftraege" && !REQ_GAME()) { location.replace("#karte"); return; }   // Aufträge nur, wo das Profil welche nennt
@@ -243,6 +245,7 @@ async function route() {
     else if (tab === "initiative") await speedView();
     else if (tab === "kampf") await battleView();
     else if (tab === "raids") await raidsView(arg);
+    else if (tab === "aktuell") await goAktuellView();
     else if (tab === "auftraege") await requestsView();
     else if (tab === "items") await itemsView();
     else if (tab === "fehlt") await missingView(arg, arg2);

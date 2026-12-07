@@ -16,6 +16,7 @@ Seit 0.62.0 ein Paket mit Modulen nach Thema (in der Reihenfolge der Abhängigke
 - lernen: Attacken: Texte, Lernlisten, Maschinen, bewährte Sets, Wertung, Reiter Attacken; TMs und Sammelobjekte auf
   den Karten
 - raids: Tera-Raids (Karmesin/Purpur) und Crypto-Pokémon
+- go: Pokémon GO: Werte, WP und Attacken je Form, Reiter Aktuell (0.98.0)
 - detailseite: Detailseite: Entwicklungen, mehr Details (Fang, Zucht, EV), Spielwissen, Optik, getragene Items,
   Pokopia
 - fortschritt: Fortschritt je Spiel und in HOME, nach Generation und Typ (0.69.0)
@@ -50,6 +51,7 @@ from .lernen import (pick_text, text_rows, joined, move_view, learn_game, learns
     proven_sets, owned_tms, _tm_missing, TM_RX, tm_key, COLLECT_RX, _js_round, point_key, collectibles, tm_places,
     ranked_moves, move_list, moves_of)
 from .raids import _raids, raid_list, _crypto
+from .go import FANG_LEVEL, FANG_IV, _attacken, go_form, _art_of, _aktuell_roh, gruppe_de, _form_zu, go_aktuell
 from .fortschritt import vertreter, _gefangen_alle, fortschritt
 from .livingdex import (livingdex_sammlung, LIVINGDEX_UNGEKLAERT, LIVINGDEX_BELEGE, LIVINGDEX_FANGMETHODEN, _livingdex_lesen, _livingdex_fang,
     LIVINGDEX_STARTERORTE, LIVINGDEX_SPIELGESCHENKE, LIVINGDEX_LEVELFELDER, LIVINGDEX_FORMFELDER, _livingdex_belege, _livingdex_geschenke,
