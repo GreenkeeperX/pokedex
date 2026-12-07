@@ -1,0 +1,33 @@
+{
+  "stand": "2026-12-07",
+  "hinweis": "Entweder-oder-Wahlen außer der Starterwahl (die kommt aus der PokéAPI). Je Wahl gibt es in einem Durchgang nur eine der Arten. Nur belegte Wahlen; was später doch noch erhältlich ist (Smaragd, Let's Go), steht nicht hier.",
+  "wahlen": [
+    {"name": "Fossil im Mondberg", "editionen": ["red-japan", "green-japan", "blue-japan", "red", "blue", "yellow", "firered", "leafgreen"],
+     "arten": [138, 140], "optionen": ["Helixfossil", "Domfossil"],
+     "quelle": "https://bulbapedia.bulbagarden.net/wiki/Fossil", "beleg": "the player may only choose one to keep"},
+    {"name": "Fossil auf Route 111", "editionen": ["ruby", "sapphire"],
+     "arten": [345, 347], "optionen": ["Wurzelfossil", "Klauenfossil"],
+     "quelle": "https://bulbapedia.bulbagarden.net/wiki/Fossil", "beleg": "the other will sink away into the sand"},
+    {"name": "Fossil im Wüstenpalast", "editionen": ["black", "white"],
+     "arten": [564, 566], "optionen": ["Schildfossil", "Federfossil"],
+     "quelle": "https://bulbapedia.bulbagarden.net/wiki/Fossil", "beleg": "one of the two will be given away"},
+    {"name": "Fossil von Aloe", "editionen": ["black-2", "white-2"],
+     "arten": [564, 566], "optionen": ["Schildfossil", "Federfossil"],
+     "quelle": "https://bulbapedia.bulbagarden.net/wiki/Lenora", "beleg": "she gives them a choice between a Cover Fossil and a Plume Fossil"},
+    {"name": "Fossil in der Glanzgrotte", "editionen": ["x", "y"],
+     "arten": [696, 698], "optionen": ["Kieferfossil", "Flossenfossil"],
+     "quelle": "https://bulbapedia.bulbagarden.net/wiki/Glittering_Cave", "beleg": "if the player chooses it instead of the Sail Fossil"},
+    {"name": "Kanto-Starter von Professor Platan", "editionen": ["x", "y"],
+     "arten": [1, 4, 7], "optionen": ["Bisasam", "Glumanda", "Schiggy"],
+     "quelle": "https://bulbapedia.bulbagarden.net/wiki/Professor_Sycamore", "beleg": "let the player choose themselves one of the Kanto starter Pokémon"},
+    {"name": "Hoenn-Starter von Troy", "editionen": ["heartgold", "soulsilver"],
+     "arten": [252, 255, 258], "optionen": ["Geckarbor", "Flemmli", "Hydropi"],
+     "quelle": "https://bulbapedia.bulbagarden.net/wiki/Steven_Stone", "beleg": "he will give the player one of the three Hoenn first partner Pokémon"},
+    {"name": "Regieleki oder Regidrago", "editionen": ["sword", "shield"], "dlc": true,
+     "arten": [894, 895], "optionen": ["Regieleki", "Regidrago"],
+     "quelle": "https://bulbapedia.bulbagarden.net/wiki/Regieleki_(Pok%C3%A9mon)", "beleg": "Only one, choice between it and Regidrago"},
+    {"name": "Polarross oder Phantoross", "editionen": ["sword", "shield"], "dlc": true,
+     "arten": [896, 897], "optionen": ["Polarross", "Phantoross"],
+     "quelle": "https://bulbapedia.bulbagarden.net/wiki/Glastrier_(Pok%C3%A9mon)", "beleg": "Only one, if the player obtained the Iceroot Carrot"}
+  ]
+}

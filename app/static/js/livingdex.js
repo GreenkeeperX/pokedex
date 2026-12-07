@@ -15,7 +15,8 @@ function homeUnteransichten(aktiv) {
   ].map(([id, href, name]) => `<a class="btn small${id === aktiv ? " on" : ""}" href="${href}"${id === aktiv ? ' aria-current="page"' : ""}>${name}</a>`).join("")}</nav>`;
 }
 
-function livingDexSoloarten(e, dlc) {
+// ohne: Arten aus Entweder-oder-Wahlen, die in diesem Durchgang nicht gewählt sind; ihre Linie fehlt dann mit.
+function livingDexSoloarten(e, dlc, ohne = null) {
   const belege = new Map();
   const quellen = [...e.belege, ...(dlc?.belege || [])];
   for (const [arten, text] of [
@@ -28,6 +29,7 @@ function livingDexSoloarten(e, dlc) {
     ...quellen.filter((b) => b.von == null).map((b) => [b.arten, `${b.weg} · ${b.titel} · ${b.umfang}`]),
   ]) {
     for (const art of arten) {
+      if (ohne?.has(art)) continue;
       if (!belege.has(art)) belege.set(art, []);
       belege.get(art).push(text);
     }
@@ -57,7 +59,7 @@ function livingDexSoloarten(e, dlc) {
   return belege;
 }
 
-function livingDexAbdeckung(editionen, wahl, erweiterungen, istErhalt) {
+function livingDexAbdeckung(editionen, wahl, erweiterungen, istErhalt, ohne = null) {
   const treffer = new Map(), luecken = [], solo = new Map();
   let anzahl = 0;
   for (const e of editionen) {
@@ -66,7 +68,7 @@ function livingDexAbdeckung(editionen, wahl, erweiterungen, istErhalt) {
     const dlc = erweiterungen.has(e.id) ? e.dlc : null;
     const basis = new Set(e.dex);
     if (istErhalt) {
-      const ergebnis = livingDexSoloarten(e, dlc);
+      const ergebnis = livingDexSoloarten(e, dlc, ohne?.get(e.id));
       solo.set(e.id, ergebnis);
       if (!ergebnis.size) luecken.push(e.name);
       if (dlc && ![dlc.fang, dlc.nester, dlc.geschenke].some((wege) => wege.length) &&
@@ -86,6 +88,73 @@ function livingDexAbdeckung(editionen, wahl, erweiterungen, istErhalt) {
     }
   }
   return {treffer, luecken, anzahl, solo};
+}
+
+/* Durchgänge (0.99.0): Je Entweder-oder-Wahl (Starter, Fossil, Geschenk) gibt es in einem Durchgang nur eine Art.
+   Eine Art braucht keinen eigenen Durchgang, wenn eine gewählte Edition sie ohne Wahl bietet. Die übrigen verteilt der Plan
+   auf die Durchgänge der Editionen, die sie anbieten: zuerst die Arten mit den wenigsten Angeboten, zuerst in freie Plätze
+   vorhandener Durchgänge, sonst mit einem weiteren Durchgang. Das ist eine Näherung, kein Beweis der kleinsten Zahl. ausschluss: was ein einziger Durchgang je Edition nicht bringt. */
+function livingDexDurchgaenge(editionen, wahl, erweiterungen) {
+  const gruppen = new Map(), frei = new Map();
+  for (const e of editionen) {
+    if (!wahl.has(e.id)) continue;
+    const dlc = erweiterungen.has(e.id) ? e.dlc : null;
+    const eigene = (e.wahlen || []).filter((g) => !g.dlc || dlc);
+    gruppen.set(e.id, eigene);
+    for (const art of livingDexSoloarten(e, dlc, new Set(eigene.flatMap((g) => g.arten))).keys()) {
+      if (!frei.has(art)) frei.set(art, e);
+    }
+  }
+  const angebote = new Map();
+  for (const [id, eigene] of gruppen) eigene.forEach((g, i) => {
+    for (const art of g.arten) if (!frei.has(art)) {
+      if (!angebote.has(art)) angebote.set(art, []);
+      angebote.get(art).push([id, i]);
+    }
+  });
+  const laeufe = new Map([...gruppen].filter(([, eigene]) => eigene.length).map(([id]) => [id, 1]));
+  const plaetze = new Map(), zuteilung = new Map();
+  for (const [art, orte] of [...angebote].sort((a, b) => a[1].length - b[1].length || a[0] - b[0])) {
+    // Freie Plätze zuerst in Wahlen, die noch leer sind, dann in Editionen mit wenigen Durchgängen.
+    const belegt = ([id, i]) => plaetze.get(`${id}|${i}`)?.length || 0;
+    let ort = orte.filter((o) => belegt(o) < laeufe.get(o[0]))
+      .sort((a, b) => belegt(a) - belegt(b) || laeufe.get(a[0]) - laeufe.get(b[0]))[0];
+    if (!ort) {
+      ort = orte[0];
+      laeufe.set(ort[0], laeufe.get(ort[0]) + 1);
+    }
+    const schluessel = `${ort[0]}|${ort[1]}`;
+    if (!plaetze.has(schluessel)) plaetze.set(schluessel, []);
+    plaetze.get(schluessel).push(art);
+    zuteilung.set(art, {edition: ort[0], lauf: plaetze.get(schluessel).length});
+  }
+  const ausschluss = new Map([...gruppen].map(([id, eigene]) => [id, new Set(eigene.flatMap((g, i) =>
+    // Bleibt der erste Durchgang bei einer Wahl frei, nimmt er die erste Art, die es auch anderswo gibt.
+    g.arten.filter((art) => (plaetze.get(`${id}|${i}`)?.[0] ?? g.arten[0]) !== art)))]));
+  const plaene = editionen.filter((e) => laeufe.has(e.id)).map((e) => ({edition: e, laeufe: laeufe.get(e.id),
+    gruppen: gruppen.get(e.id).map((g, i) => ({...g, plaetze: plaetze.get(`${e.id}|${i}`) || []}))}));
+  return {plaene, frei, zuteilung, ausschluss, summe: plaene.reduce((n, p) => n + p.laeufe, 0)};
+}
+
+function livingDexDurchgangsplan(ergebnis, artenNachId) {
+  const name = (art) => artenNachId.get(art)?.name || `#${art}`;
+  if (!ergebnis.plaene.length) return '<p class="hint">In deiner Auswahl gibt es keine belegte Entweder-oder-Wahl. Ein Durchgang je Edition genügt.</p>';
+  const mehr = ergebnis.plaene.filter((p) => p.laeufe > 1);
+  return `<p>${mehr.length ? `Für alle Arten aus Entweder-oder-Wahlen brauchst du <strong>${ergebnis.summe} Durchgänge</strong> in ${ergebnis.plaene.length} ${ergebnis.plaene.length === 1 ? "Edition" : "Editionen"}.` :
+      "Ein Durchgang je Edition genügt: Was eine Wahl ausschließt, bietet eine andere gewählte Edition."}</p>
+    <p class="hint">Ein neuer Durchgang löscht auf Modulen und 3DS den Spielstand: Pokémon vorher in die Bank oder nach HOME bringen.
+      Auf der Switch hat jedes Nutzerkonto einen eigenen Spielstand.</p>
+    ${ergebnis.plaene.map((p) => {
+      const laeufe = Array.from({length: p.laeufe}, (_, k) => p.gruppen.map((g) => g.plaetze[k]).filter(Boolean));
+      return `<details class="ld-durchgang"${p.laeufe > 1 ? " open" : ""}><summary>${esc(p.edition.name)} · ${p.laeufe} ${p.laeufe === 1 ? "Durchgang" : "Durchgänge"}</summary>
+        <ol>${laeufe.map((arten) => `<li>${arten.length ? arten.map((art) => esc(name(art))).join(", ") : "frei wählbar"}</li>`).join("")}</ol>
+        <ul class="hint">${p.gruppen.map((g) => `<li>${g.url ? `<a href="${esc(g.url)}" target="_blank" rel="noopener">${esc(g.name)}</a>` : esc(g.name)}
+          (${esc(g.quelle)}): ${g.arten.map((art) => {
+            const anderswo = ergebnis.frei.get(art), weg = ergebnis.zuteilung.get(art);
+            return esc(name(art)) + (anderswo ? ` <small>(auch in ${esc(anderswo.name)})</small>` :
+              weg && weg.edition !== p.edition.id ? ` <small>(in ${esc(ergebnis.plaene.find((q) => q.edition.id === weg.edition).edition.name)})</small>` : "");
+          }).join(" oder ")}</li>`).join("")}</ul></details>`;
+    }).join("")}`;
 }
 
 // Die Überschrift nennt, was außer den Wegen im Spiel mitzählt: „Erhältlich mit Events und Eigentausch“.
@@ -341,8 +410,10 @@ async function livingDexView() {
       <p id="ld-zahlen" role="status"></p>
       <div id="ld-balken"></div><button type="button" class="link" id="ld-zu-boxen" hidden>Füllbare Plätze im HOME-Boxenraster ansehen</button>
       <p id="ld-luecken" class="hint"></p>
+      <p id="ld-durchgangszeile" class="hint"></p>
           <details class="sub" id="ld-zaehlweise" open><summary data-tip="Die Zusatzwege ändern die Abdeckung oben, die Listen und damit, welche Arten ein Kauf noch ergänzt.">Was zählt zur Auswahl? <span id="ld-zaehlstand"></span></summary>
             <label data-tip="Setzt die Arten von Bisasam bis Zeraora als vorhanden voraus. Meltan und Melmetal bleiben Teil der weiteren Planung."><input type="checkbox" id="ld-altbestand"> Vollständige Sammlung bis 3DS voraussetzen <small class="ld-optionplus" id="ld-altplus"></small></label>
+            <label data-tip="Zählt alle Arten aus Entweder-oder-Wahlen (Starter, Fossilien, einige Geschenke), als spieltest du eine Edition mehrmals. Ohne Haken zählt je Edition nur der erste Durchgang aus dem Durchgangsplan."><input type="checkbox" id="ld-durchgaenge"> Mehrere Durchgänge je Edition <small class="ld-optionplus" id="ld-durchgaengeplus"></small></label>
             <label data-tip="Zählt Tauschentwicklungen wie Simsala oder Stahlos, wenn du zwei Editionen derselben Generation gewählt hast (etwa Diamant und HeartGold) und die Vorstufe in einer davon erhältlich ist."><input type="checkbox" id="ld-tausch"> Eigentausch zwischen ausgewählten Editionen <small class="ld-optionplus" id="ld-tauschplus"></small></label>
             <label data-tip="Zählt Spielstand-Boni, Geheimgeschenke und Event-Raids im Fangzeitraum. Ohne PokéPortal-Abgleich fehlen aktuelle Raid-Termine."><input type="checkbox" id="ld-sonder"> Spielstand-Boni und Internet-Aktionen <small class="ld-optionplus" id="ld-sonderplus"></small></label>
             <label data-tip="Zählt frühere Verteilungen aus deinen gewählten Editionen bis 3DS, zum Beispiel Mew oder Celebi."><input type="checkbox" id="ld-events"> Frühere Events bis einschließlich 3DS <small class="ld-optionplus" id="ld-eventplus"></small></label>
@@ -416,6 +487,7 @@ async function livingDexView() {
             <span class="hint" id="ld-seitenstand" aria-live="polite"></span><button type="button" class="small" data-ld-seite="1">Weiter</button></div>
     </details>
         </details>
+        <details class="sub" id="ld-durchgangsfach"><summary data-tip="Wie oft du jede gewählte Edition durchspielen musst, um alle Arten aus Entweder-oder-Wahlen zu bekommen, und was du in welchem Durchgang wählst.">Durchgänge je Edition</summary><div></div></details>
       </section>
     </div>
     <details class="sub ld-lagern" id="ld-lagern"><summary data-tip="Wie viel Platz deine Sammlung braucht und wie sie sich auf Spielstände und HOME verteilt.">Lagern</summary>
@@ -427,7 +499,8 @@ async function livingDexView() {
     <details class="sub">
       <summary data-tip="Woher die Erhaltswege stammen, wie gezählt wird und welcher Datenstand gilt.">Quellen und Datenstand</summary>
       <div>
-      <p class="hint">Fänge, Starterwahl, Geschenke und belegte Entwicklungen zählen. Alternative Entscheidungen sind über mehrere Durchläufe möglich.
+      <p class="hint">Fänge, Starterwahl, Geschenke und belegte Entwicklungen zählen. Entweder-oder-Wahlen (Starter aus der PokéAPI, Fossilien und
+        Geschenke aus einer gepflegten Liste mit Belegen) zählen ganz, solange „Mehrere Durchgänge je Edition“ gewählt ist; wie viele Durchgänge das braucht, steht unter „Durchgänge je Edition“.
         Beim Tausch mit einer Spielfigur muss die verlangte Art in derselben Edition erreichbar sein. Die Kaufempfehlung zählt, was in einer Edition ohne Events und Tausch erhältlich ist.</p>
       <p class="hint">${esc(d.quelle)} · ${esc(d.datenstand)} (UTC). Spielpatch unbekannt.
         ${d.exportstand ? `Living Form Dex · ${esc(deTime(d.exportstand))} · ${esc(d.exporthash)}` : "Der Formenkatalog fehlt im letzten Abgleich."}</p>
@@ -454,8 +527,8 @@ async function livingDexView() {
     mengen.get(art.gen).push(art.art);
   }
   const zusammen = [...mengen].sort(([a], [b]) => b - a);
-  for (const id of ["altbestand", "tausch", "sonder", "events", "go"]) {
-    $(`#ld-${id}`, plan).checked = store.get(`livingDexOption-${id}`, id === "events");
+  for (const id of ["altbestand", "tausch", "sonder", "events", "go", "durchgaenge"]) {
+    $(`#ld-${id}`, plan).checked = store.get(`livingDexOption-${id}`, id === "events" || id === "durchgaenge");
   }
   const altbestand = d.arten.filter((a) => a.art <= d.regeln.nationaldex_bis_3ds).map((a) => a.art);
   const seitenlaenge = 30;
@@ -590,8 +663,22 @@ async function livingDexView() {
   }
 
   function zeichnen(auswahlNeu = true) {
-    const {treffer, luecken, anzahl, solo} = livingDexAbdeckung(d.editionen, wahl, erweiterungen, istErhalt());
+    const lauf = $("#ld-durchgaenge", plan);
+    lauf.disabled = !istErhalt();
+    const durchgaenge = livingDexDurchgaenge(d.editionen, wahl, erweiterungen);
+    const mehrfach = !istErhalt() || lauf.checked;
+    const {treffer, luecken, anzahl, solo} = livingDexAbdeckung(d.editionen, wahl, erweiterungen, istErhalt(),
+      mehrfach ? null : durchgaenge.ausschluss);
     const soloBasis = istErhalt() ? treffer : livingDexAbdeckung(d.editionen, wahl, erweiterungen, true).treffer;
+    // Was weitere Durchgänge bringen: Unterschied zwischen allen Wahlen und dem ersten Durchgang je Edition.
+    const gegenstueck = istErhalt() ? livingDexAbdeckung(d.editionen, wahl, erweiterungen, true, mehrfach ? durchgaenge.ausschluss : null).treffer : treffer;
+    const laufArten = mehrfach ? [...treffer.keys()].filter((art) => !gegenstueck.has(art))
+      : [...gegenstueck.keys()].filter((art) => !treffer.has(art));
+    $("#ld-durchgangszeile", plan).innerHTML = istErhalt() && durchgaenge.summe > durchgaenge.plaene.length ?
+      `Für alle Wahlen: ${durchgaenge.summe} Durchgänge in ${durchgaenge.plaene.length} ${durchgaenge.plaene.length === 1 ? "Edition" : "Editionen"}${mehrfach ? "" : " (gezählt ist nur der erste je Edition)"}.
+       <button type="button" class="link" id="ld-zu-durchgaengen">Plan ansehen</button>` : "";
+    $("#ld-durchgangsfach div", plan).innerHTML = istErhalt() ? livingDexDurchgangsplan(durchgaenge, artenNachId) :
+      '<p class="hint">Die Durchgänge gehören zur Erhaltsansicht.</p>';
     if (auswahlNeu) {
       ueberschneidungZeichnen();
       zusatzZeichnen();
@@ -654,9 +741,12 @@ async function livingDexView() {
       goPlus++;
       if (mitGo) treffer.set(art, [goEdition]);
     }
+    // Weitere Durchgänge zählen nur, was kein anderer gewählter Zusatzweg schon bringt.
+    const laufPlus = laufArten.filter((art) => artenNachId.has(art) && !ausAltbestand.has(art) && !events.has(art) &&
+      !boni.has(art) && !(mitTausch && paar.has(art)) && !(mitGo && goArten.has(art))).length;
     for (const [id, aktiv, plus] of [
       ["alt", mitAltbestand, ausAltbestand.size], ["event", mitArchiv && !mitAltbestand, eventPlus],
-      ["sonder", mitSonder, sonderPlus], ["tausch", mitTausch, hinzu], ["go", mitGo, goPlus],
+      ["sonder", mitSonder, sonderPlus], ["tausch", mitTausch, hinzu], ["go", mitGo, goPlus], ["durchgaenge", mehrfach && istErhalt(), laufPlus],
     ]) $(`#ld-${id}plus`, plan).textContent = aktiv && ausgangspunkt ? `+${format.format(plus)}` : "";
     const info = istErhalt() ? [
       ...(mitAltbestand ? [`Ausgangsbestand bis 3DS: ${format.format(altbestand.length)} Arten vorausgesetzt.`] : []),
@@ -784,6 +874,13 @@ async function livingDexView() {
       liste.scrollIntoView({block: "start"});
       return;
     }
+    if (ev.target.closest("#ld-zu-durchgaengen")) {
+      const fach = $("#ld-durchgangsfach", plan);
+      fach.open = true;
+      $("summary", fach).focus();
+      fach.scrollIntoView({block: "start"});
+      return;
+    }
     if (ev.target.closest("#ld-kombi")) {
       const wenigeSpiele = $("#ld-kaufziel", plan).value === "spiele";
       const r = livingDexEinkauf(angebote, wenigeSpiele);
@@ -820,7 +917,7 @@ async function livingDexView() {
   plan.addEventListener("change", (ev) => {
     const feld = ev.target;
     if (feld === vergleichswahl || feld.closest("#ld-persoenlich, #ld-lager, #ld-sicherung, #ld-bedarf")) return;
-    if (feld.matches("#ld-altbestand, #ld-tausch, #ld-sonder, #ld-events, #ld-go")) {
+    if (feld.matches("#ld-altbestand, #ld-tausch, #ld-sonder, #ld-events, #ld-go, #ld-durchgaenge")) {
       store.set(`livingDexOption-${feld.id.slice(3)}`, feld.checked);
     }
     if (feld === modus) {

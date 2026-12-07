@@ -1121,3 +1121,4 @@ b.ld-zahl{color:var(--go);font-variant-numeric:tabular-nums}.ld-nurhier{color:va
 .ld-upspalte:focus-visible{outline:2px solid var(--ink);border-radius:4px}
 .ld-ueberauswahl{margin-top:.6em}
 .ld-tiped{display:inline-block;white-space:nowrap;margin-right:6px}
+.ld-durchgang ol{margin:4px 0 4px 1.4em;padding:0}.ld-durchgang ul{margin:2px 0 8px 1.2em;padding:0}

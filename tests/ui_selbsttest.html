@@ -162,6 +162,19 @@
         const insel = {name: "Testinsel", fang: [132], nester: [], geschenke: [], belege: [], levelwege: [], zuchtwege: []};
         prüfe(!win.livingDexSoloarten(eltern).has(1) && win.livingDexSoloarten(eltern, insel).has(1) &&
           !win.livingDexSoloarten({...eltern, fang: []}, insel).has(1), "Zucht braucht beide Eltern im aktiven Umfang");
+        // 0.99.0: Durchgänge. A und B bieten die Kanto-Starter zur Wahl, A dazu Helix oder Dom; Dom gibt es in B ohne Wahl.
+        const leer = {fang: [], fang_pkhex: [], nester: [], starter: [], geschenke: [], belege: [], levelwege: [], zuchtwege: []};
+        const wa = {...leer, id: "a", name: "A", starter: [1, 4, 7], fang: [138],
+          wahlen: [{name: "Starterwahl", arten: [1, 4, 7], dlc: false}, {name: "Fossil", arten: [138, 140], dlc: false}]};
+        const wb = {...leer, id: "b", name: "B", starter: [1, 4, 7], fang: [140], wahlen: [{name: "Starterwahl", arten: [1, 4, 7], dlc: false}]};
+        const lauf = win.livingDexDurchgaenge([wa, wb], new Set(["a", "b"]), new Set());
+        prüfe(lauf.summe === 3 && lauf.frei.get(140)?.id === "b" && !lauf.zuteilung.has(140) && lauf.zuteilung.get(138)?.edition === "a",
+          "Durchgänge: drei Starter auf zwei Editionen brauchen drei Durchgänge, Dom kommt ohne Wahl aus B");
+        const einmal = win.livingDexAbdeckung([wa, wb], new Set(["a", "b"]), new Set(), true, lauf.ausschluss).treffer;
+        prüfe([1, 4, 7].filter((art) => einmal.has(art)).length === 2 && einmal.has(138) && einmal.has(140),
+          "Ein Durchgang je Edition zählt je Wahl nur eine Art");
+        prüfe(win.livingDexDurchgaenge([wa], new Set(["a"]), new Set()).plaene[0].laeufe === 3 &&
+          q("#ld-durchgaenge")?.closest("#ld-zaehlweise") && q("#ld-durchgangsfach"), "Durchgangsplan oder Einstellung fehlt");
         q("#ld-liste").open = true;
         const nachweis = [...q("tbody").rows].find((r) => r.cells[0].textContent === "3")?.querySelector("summary");
         nachweis?.click();

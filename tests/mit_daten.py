@@ -747,6 +747,26 @@ class Vertrag(HttpMitDaten):
         self.assertIn({"von": 3, "art": 1}, e["scarlet"]["zuchtwege"])
         self.assertEqual(e["violet"]["zuchtwege"], [])
 
+    def test_livingdex_wahlen(self):
+        """0.99.0: Entweder-oder-Wahlen je Edition: Starter je Region (PokéAPI) und die gepflegte, belegte Liste."""
+        import json
+        from app.abfragen import livingdex as ld
+        orte = {"hoenn-route-101": {252, 255, 258, 152, 155}, "pallet-town": {1, 25}, "outskirt-stand": {196, 197}}
+        wahlen = ld._livingdex_wahlen(orte, [], "omega-ruby", set(range(1, 1100)))
+        self.assertEqual([(w["name"], w["arten"]) for w in wahlen],
+                         [("Starterwahl (Johto)", [152, 155]), ("Starterwahl (Hoenn)", [252, 255, 258])])
+        self.assertEqual(ld._livingdex_wahlen(orte, [], "x", {152}), [])       # nur eine Art im Ziel: keine Wahl
+        gepflegt = json.loads(ld.LIVINGDEX_BELEGE.with_name("livingdex_wahlen.json").read_text(encoding="utf-8"))["wahlen"]
+        sword = ld._livingdex_wahlen({}, gepflegt, "sword", set(range(1, 1100)))
+        self.assertEqual([(w["arten"], w["dlc"]) for w in sword], [([894, 895], True), ([896, 897], True)])
+        for w in gepflegt:   # jede Wahl mit Beleg, Namen je Art und bekannten Editionen
+            self.assertTrue(w["quelle"].startswith("https://bulbapedia.bulbagarden.net/wiki/") and w["beleg"], w["name"])
+            self.assertEqual(len(w["optionen"]), len(w["arten"]), w["name"])
+            self.assertGreater(len(w["arten"]), 1, w["name"])
+            self.assertLessEqual(set(w["editionen"]), {
+                "red-japan", "green-japan", "blue-japan", "red", "blue", "yellow", "firered", "leafgreen", "ruby", "sapphire",
+                "black", "white", "black-2", "white-2", "x", "y", "heartgold", "soulsilver", "sword", "shield"}, w["name"])
+
     def test_livingdex_katalog_bleibt_lesend(self):
         self.json("/api/schillernd", {"spiel": "pokemon-home", "id": 8})
         vorher = self.json("/api/export")

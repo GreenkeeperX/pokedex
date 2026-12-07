@@ -36,6 +36,11 @@ LIVINGDEX_STARTERORTE = {
     "pokemon-hq-lab": "eevee",
     "postwick": "grookey scorbunny sobble",
 }
+# Starter je Region (Grundstufen). Ein Ort mit mehreren Startern derselben Region ist eine Entweder-oder-Wahl, etwa in
+# Omega Rubin, wo Birch nach der Liga je Region einen weiteren Starter anbietet. Psiana und Nachtara in Colosseum sind keine Wahl.
+LIVINGDEX_STARTERREGIONEN = (("Kanto", (1, 4, 7)), ("Johto", (152, 155, 158)), ("Hoenn", (252, 255, 258)),
+                             ("Sinnoh", (387, 390, 393)), ("Einall", (495, 498, 501)), ("Kalos", (650, 653, 656)),
+                             ("Alola", (722, 725, 728)), ("Galar", (810, 813, 816)))
 LIVINGDEX_SPIELGESCHENKE = {
     "pyrite-town": "plusle",
     "outskirt-stand": "togepi",
@@ -177,6 +182,7 @@ def _livingdex_lesen(con):
             if spiel in spiele.PLANER_EINZELSPIEL_FUNDORTE and art in ziel:
                 pkhex.setdefault(spiel, set()).add(art)
     belege = _livingdex_belege(con, tabellen, ziel)
+    gepflegte_wahlen = json.loads(LIVINGDEX_BELEGE.with_name("livingdex_wahlen.json").read_text(encoding="utf-8"))["wahlen"]
     export = store.load_json(livingformdex.DATEI, {})
     archiv, archivstand = _livingdex_eventarchiv(export)
     zusatzbelege, zuchtwege, tauschwege = _livingdex_export(con, tabellen, ziel, export)
@@ -238,6 +244,8 @@ def _livingdex_lesen(con):
                           "geschenke": sorted(geschenke.get(edition, {}).get("geschenke", set()) & ziel),
                           "nester": sorted(nester.get(edition, set()) & ziel),
                           "starter": sorted(geschenke.get(edition, {}).get("starter", set()) & ziel),
+                          "wahlen": _livingdex_wahlen(geschenke.get(edition, {}).get("starterorte", {}), gepflegte_wahlen,
+                                                      edition, ziel),
                           "cover": editionscover.bild(edition), "farbe": grafik.get("farbe", "637788"),
                           "plattform": grafik.get("plattform", ""), "hinweise": hinweise})
     formen = [{"id": f["id"], "art": f["art"], "name": f["name"], "home": lagerbar(f)} for f in con.execute(
@@ -461,9 +469,27 @@ def _livingdex_geschenke(con, tabellen):
     ):
         if kennung in LIVINGDEX_STARTERORTE.get(ort, "").split():
             ergebnis.setdefault(edition, {}).setdefault("starter", set()).add(art)
+            ergebnis[edition].setdefault("starterorte", {}).setdefault(ort, set()).add(art)
         elif kennung in LIVINGDEX_SPIELGESCHENKE.get(ort, "").split():
             ergebnis.setdefault(edition, {}).setdefault("geschenke", set()).add(art)
     return ergebnis
+
+
+def _livingdex_wahlen(starterorte, gepflegt, edition, ziel):
+    """Entweder-oder-Wahlen einer Edition: je Ort und Region die Starterwahl (PokéAPI), dazu die gepflegten Wahlen aus
+    extra/livingdex_wahlen.json (Fossilien, Geschenke). In einem Durchgang gibt es je Wahl nur eine der Arten."""
+    wahlen = []
+    for ort, arten in sorted(starterorte.items()):
+        for region, starter in LIVINGDEX_STARTERREGIONEN:
+            auswahl = sorted(arten.intersection(starter) & ziel)
+            if len(auswahl) > 1:
+                wahlen.append({"name": f"Starterwahl ({region})", "arten": auswahl, "dlc": False, "quelle": "PokéAPI", "url": ""})
+    for w in gepflegt:
+        auswahl = [art for art in w["arten"] if art in ziel]
+        if edition in w["editionen"] and len(auswahl) > 1:
+            wahlen.append({"name": w["name"], "arten": auswahl, "dlc": bool(w.get("dlc")), "quelle": "Bulbapedia",
+                           "url": w["quelle"]})
+    return wahlen
 
 
 def _livingdex_zuchteltern(con, tabellen):
