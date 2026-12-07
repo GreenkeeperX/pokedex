@@ -21,6 +21,7 @@ function gameOptions(skip = null, all = true) {
     + xs.map((g) => `<option value="${esc(g.kennung)}">${esc(g.name)}</option>`).join("") + `</optgroup>`).join("");
 }
 function header() {
+  drawAktionen();
   const gs = S.meta?.spiele || [];
   const opts = gameOptions();
   $$("select.gamesel").forEach((sel) => { sel.innerHTML = opts; sel.value = gs.some((g) => g.kennung === S.game) ? S.game : ""; });

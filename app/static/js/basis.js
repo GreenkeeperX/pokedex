@@ -77,6 +77,31 @@ function drawNotes() {
   if (TEILE.size) rows.unshift(`<p>Ein Teil dieser Ansicht fehlt: Der Server konnte ihn nicht lesen (${esc([...TEILE].join("; "))}). Einzelheiten unter <a href="#einstellungen">Einstellungen</a>, Fehler.</p>`);
   el.innerHTML = rows.length ? `<div class="note warn hw"><div>${rows.join("")}</div><button data-act="hwzu" title="Hinweis ausblenden">×</button></div>` : "";
 }
+/* Laufende Events (seit 0.90.0) auf allen Seiten: nur für Editionen, die im Living-Dex-Planer gewählt sind, nur solange sie laufen, je Event wegklickbar. Ein neues Event (andere
+   Art oder anderes Ende) erscheint wieder. Die Liste kommt mit den Grunddaten; die Uhr prüft der Browser noch einmal */
+let AKTIONEN = [];
+function drawAktionen(aktionen = S.meta?.aktionen || [], jetzt = Date.now()) {
+  const el = $("#aktionen");
+  AKTIONEN = aktionen;
+  if (!el) return;
+  const weg = new Set(store.get("aktionenWeg", []));
+  const wahl = new Set(store.get("livingDexWahl", []) || []);
+  const laufend = aktionen.filter((a) => Date.parse(a.bis) > jetzt && !weg.has(a.schluessel)
+    && a.kennungen.some((e) => wahl.has(e)));
+  el.innerHTML = laufend.map((a) => {
+    const ende = new Date(Date.parse(a.bis) - 60000).toLocaleString("de-DE", {dateStyle: "long", timeStyle: "short"});
+    return `<div class="note info hw aktion"><div><strong>Läuft gerade:</strong> ${esc(a.name)} in ${esc(a.editionen.join(", "))} bis ${esc(ende)}
+      <span class="hint" data-tip="${esc(a.weg)}">· ${esc(a.weg.split(".")[0])}</span>${a.quelle ? ` · <a href="${esc(a.quelle)}" target="_blank" rel="noopener">Meldung</a>` : ""}
+      · <a href="#home/planer">Living-Dex-Planer</a></div>
+      <button data-act="aktionzu" data-aktion="${esc(a.schluessel)}" title="Diesen Hinweis ausblenden">×</button></div>`;
+  }).join("");
+}
+function aktionWeg(schluessel) {
+  // Nur Schlüssel laufender Events behalten, damit die Liste nicht wächst.
+  const laufend = new Set(AKTIONEN.map((a) => a.schluessel));
+  store.set("aktionenWeg", [...new Set([...store.get("aktionenWeg", []), schluessel])].filter((k) => laufend.has(k)));
+  drawAktionen(AKTIONEN);
+}
 const clearNotes = () => { NOTES.clear(); TEILE.clear(); drawNotes(); };
 function hinweis(text) { NOTES.set(text, (NOTES.get(text) || 0) + 1); drawNotes(); }
 // für .catch beim Laden: den Teil nennen, der fehlt, und mit dem Ersatzwert weiterzeichnen (404: gibt es hier nicht, kein Fehler)

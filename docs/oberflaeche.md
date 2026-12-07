@@ -147,6 +147,10 @@ Leitsatz: lieber melden als raten. Ein Fehler darf nicht aussehen wie „keine D
 
 - `api()` wirft bei jeder Antwort, die nicht 2xx ist, und bei einer Antwort 200, die sich nicht als JSON lesen lässt.
   Der Fehler trägt `status`; 404 heißt „gibt es hier nicht“ und ist kein Fehler.
+- Darüber steht `#aktionen` (`drawAktionen`, seit 0.90.0): laufende Events aus `meta.aktionen` (Server:
+  `abfragen.laufende_aktionen`, gepflegte Sonderwege und Eventraids vom PokéPortal), nur für Editionen, die im
+  Living-Dex-Planer gewählt sind (`livingDexWahl`), und nur bis zum Ende. „×“ blendet ein Event aus (`aktionenWeg`, nur
+  Schlüssel laufender Events); ein neues Event erscheint wieder.
 - Über der Ansicht steht `#hinweise` (`hinweis`, `drawNotes`): eine Zeile je Ursache, gleiche zählen hoch, ein Wechsel
   der Ansicht räumt ab (`route`), das Kreuz blendet aus.
 - Beim Laden eines Teils: `.catch(teil("Was fehlt", Ersatzwert))`. Die Ansicht zeichnet mit dem Ersatzwert weiter und
