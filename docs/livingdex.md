@@ -29,7 +29,10 @@ Sinnoh-Begegnungen zusätzlich pro Edition. Für Paldea übernimmt der Abgleich 
 Auswahlparameter im Aufruf ergeben 400. Die Oberfläche erkennt Editionsschlüssel anhand des
 Katalogs. Die Editions- und DLC-Auswahl bleibt im Browser. Beim Abwählen einer Edition wird ihr DLC abgewählt. Persönliche App-Marken liegen außerhalb dieses Vertrags.
 
-„Nach Generation“, die Editionsauswahl und die Schwestergruppen beginnen mit der neuesten Generation.
+„Arten nach Generation“ (darin die Liste aller Arten mit Status und Erhaltsweg), die Editionsauswahl und die Schwestergruppen beginnen mit der neuesten Generation.
+Unter der Hauptspalte folgen „Lagern“ (Platzbedarf, Boxen- und Transferplan), „Shiny-Ziele je Edition“, „Plan sichern und einlesen“
+und „Quellen und Datenstand“ (mit dem Besuch in Champions). Gefangen- und Shiny-Marken einzeln zeigen die HOME-Boxen und der Fortschritt;
+der Planer nennt davon nur die Zahl.
 Käufe ergänzen erhältliche Arten (ohne Events) zum Bestand aus gewählten Editionen und aktiven Zusatzwegen. Der
 optionale 3DS-Ausgangsbestand setzt die Nationaldex-Arten 1 bis 807 als vorhanden voraus. Meltan und
 Melmetal kamen erst danach hinzu. Die Annahme gilt für die Artenrechnung und trägt keine persönlichen
@@ -216,7 +219,7 @@ identifizieren es. Der Nutzer bestätigt für genau dieses Pokémon die erreichb
 Der Vorschlag verteilt auf die heute freien Zielplätze. Frei werdende Ursprungsplätze werden für diese Runde
 nicht weiterverplant. Was keinen Platz bekommt, bleibt am Ausgangsort.
 
-Für Champions zeigt der Planer die vier für den Besuch aus Z-A ausdrücklich bestätigten Formen und den
+Für Champions zeigt der Planer unter „Quellen und Datenstand“ die vier für den Besuch aus Z-A ausdrücklich bestätigten Formen und den
 Beleg „Erhältlich“ auf Artebene separat. Saisonberechtigung, weitere Besucher und individuelle Herkunft benötigen eigene
 Belege. [Offizielle HOME-Kompatibilität](https://home.pokemon.com/en-us/move/)
 

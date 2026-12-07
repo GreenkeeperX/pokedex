@@ -2,17 +2,17 @@
 :root{
   color-scheme:light dark;
   --bg:#f3f4f1; --card:#fffffc; --ink:#1b2224; --ink-hi:#1b2224; --muted:#61706f; --line:#d9ddd8;
-  --accent:#24383b; --brand:#e60012; --chip:#e8ebe6; --hov:color-mix(in srgb,var(--ink) 8%,var(--card)); --hcbg:color-mix(in srgb,var(--accent) 9%,var(--card)); --sel:color-mix(in srgb,var(--ink) 9%,var(--card)); --tipbg:#253033; --tipline:#3d4a4d; --panel:color-mix(in srgb,var(--hcbg) 40%,var(--card));
+  --accent:#24383b; --brand:#e60012; --chip:#e8ebe6; --hov:color-mix(in srgb,var(--ink) 8%,var(--card)); --hcbg:color-mix(in srgb,var(--accent) 9%,var(--card)); --sel:color-mix(in srgb,var(--ink) 9%,var(--card)); --tipbg:#253033; --tipline:#3d4a4d; --panel:var(--hcbg);
   --go:#0d6b4f; --go-bg:#dcefe4; --stop:#b3261e; --stop-bg:#f8dfdc; --warn:#8a6200; --warn-bg:#fbefd5; --info:#2f6690; --info-bg:#e1ebfa;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme=light]){
   --bg:#121617; --card:#1a2022; --ink:#cdd5d4; --ink-hi:#e5ebea; --muted:#94a3a1; --line:#2c3537;
-  --accent:#cdd5d4; --brand:#ff2d3f; --chip:#252d2f; --hcbg:#253033; --sel:#121617; --tipbg:#253033; --tipline:#3d4a4d; --panel:color-mix(in srgb,var(--hcbg) 40%,var(--card)); --hov:#151a1b;
+  --accent:#cdd5d4; --brand:#ff2d3f; --chip:#252d2f; --hcbg:#253033; --sel:#121617; --tipbg:#253033; --tipline:#3d4a4d; --panel:var(--hcbg); --hov:#151a1b;
   --go:#5fd0a5; --go-bg:#183328; --stop:#ff8a80; --stop-bg:#3b1c19; --warn:#f2c14e; --warn-bg:#3a2e12; --info:#8cc0e8; --info-bg:#1c2b44;
 }}
 :root[data-theme=dark]{color-scheme:dark;
   --bg:#121617; --card:#1a2022; --ink:#cdd5d4; --ink-hi:#e5ebea; --muted:#94a3a1; --line:#2c3537;
-  --accent:#cdd5d4; --brand:#ff2d3f; --chip:#252d2f; --hcbg:#253033; --sel:#121617; --tipbg:#253033; --tipline:#3d4a4d; --panel:color-mix(in srgb,var(--hcbg) 40%,var(--card)); --hov:#151a1b;
+  --accent:#cdd5d4; --brand:#ff2d3f; --chip:#252d2f; --hcbg:#253033; --sel:#121617; --tipbg:#253033; --tipline:#3d4a4d; --panel:var(--hcbg); --hov:#151a1b;
   --go:#5fd0a5; --go-bg:#183328; --stop:#ff8a80; --stop-bg:#3b1c19; --warn:#f2c14e; --warn-bg:#3a2e12; --info:#8cc0e8; --info-bg:#1c2b44;
 }
 :root[data-theme=light]{color-scheme:light}
@@ -1037,6 +1037,7 @@ details>summary{color:var(--ink-hi)}   /* 0.46: alle Klapp-Titel in derselben Fa
 .ld-huelle img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .ld-monogramm{font-weight:800;font-size:2.1rem;color:white;text-shadow:0 1px 5px #0008}
 .ld-titel{display:grid;grid-template-rows:1fr auto;gap:3px;padding:7px 9px;line-height:1.25}
+.ld-lagern>details{margin-left:18px}
 .ld-kauf{padding:12px 14px;margin:0 0 12px;border-left:4px solid var(--info);background:var(--panel);border-radius:4px}
 .ld-kauf>summary{font-weight:600;cursor:pointer}
 .ld-angebot{padding:4px 0}.ld-angebot b{color:var(--go);font-variant-numeric:tabular-nums}
