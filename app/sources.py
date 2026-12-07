@@ -12,11 +12,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.91.0"
+VERSION = "0.92.0"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.92.0", "07.12.2026", [
+        "Im Living-Dex-Planer zeigt „Zusätzliche Arten je Kauf“ nur noch Käufe, die mindestens eine Art bringen; die übrigen stehen als Zahl darunter.",
+        "Die Zahlen der zusätzlichen Arten stehen auf einer grünen Plakette, die mit der Zahl kräftiger wird, auch im Kombinationsvorschlag. Der Farbstreifen unter nicht gewählten Editionen ist jetzt wie das Cover gedämpft.",
+    ]),
     ("0.91.0", "07.12.2026", [
         "Die Boxen im Reiter HOME folgen jetzt dem oben gewählten Spiel: dessen Pokédex mit der Nummer im Spiel. Farbig ist, was du dort markiert hast, gestrichelt, was du nur in anderen Spielen oder in HOME hast, grau, was fehlt. Mit „Pokémon HOME“ siehst du wie bisher die Boxen in HOME.",
         "Markieren geht jetzt auch in einem Zug: mit gedrückter Maus über mehrere Plätze ziehen, je Box „alle an“ oder „alle aus“ und „Alle gestrichelten übernehmen“. Die letzte Sammelaktion nimmt „Rückgängig“ zurück.",

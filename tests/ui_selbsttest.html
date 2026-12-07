@@ -242,6 +242,11 @@
         prüfe(!q(".ld-raster").hidden && q(".ld-raster a[href]"), "Theoretisches Boxenraster fehlt");
         q("#ld-kombi").click();
         prüfe(q("#ld-vorschlag").textContent.includes("belegte Arten"), "Kaufvergleich fehlt");
+        // 0.92.0: keine Käufe mit +0 in der Liste; die Plakette der Zahl wird mit der Zahl kräftiger
+        prüfe(![...main.querySelectorAll("#ld-plus .ld-angebot summary")].some((x) => /(^|\s)\+0(\s|$)/.test(x.textContent.trim())), "Kauf mit +0 steht in der Liste");
+        const anteil = (h) => +h.match(/--anteil:(\d+)%/)[1];
+        prüfe(anteil(win.livingDexZahl(2, 157)) < anteil(win.livingDexZahl(40, 157)) && anteil(win.livingDexZahl(157, 157)) === 70 &&
+          win.livingDexZahl(12, 157).includes("+12"), "Farbstufe der Zahlen falsch");
         const verteilt = win.livingDexVerteilen(new Map([[1,[0,1]],[2,[0]],[3,[0]]]), [1,1]);
         prüfe(verteilt.plaetze[1][0] === 1 && verteilt.fehlt.length === 1, "Kapazitätsengpass falsch zugeordnet");
         const lagerfach = q("#ld-lager");
