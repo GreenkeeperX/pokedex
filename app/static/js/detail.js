@@ -312,6 +312,8 @@ async function goAktuellView() {
     : `<p class="hint">Noch nichts geladen. Der nächste Abgleich holt Raids, Eier und Forschung von Leek Duck.</p>`)
     + (r.events.length ? `<details class="sub" open><summary>Events · ${r.events.length}</summary><table class="rows"><thead><tr><th>Event</th><th>Art</th><th>Beginn</th><th>Ende</th></tr></thead>
       <tbody>${r.events.map((e) => `<tr><td>${e.link ? `<a href="${esc(e.link)}" target="_blank" rel="noopener">${esc(e.name)}</a>` : esc(e.name)}</td><td class="hint">${esc(e.art)}</td><td class="nw">${esc(datum(e.ab))}</td><td class="nw">${esc(datum(e.bis))}</td></tr>`).join("")}</tbody></table></details>` : "")
+    + `<p class="hint">Karten im Netz (live, nicht auf dem Server): <a href="https://www.pogomap.info/" target="_blank" rel="noopener">PoGoMap</a>
+      (PokéStops, Arenen, Nester, gemeldet von Spielern) · <a href="https://pokemongo.com/community-day/map" target="_blank" rel="noopener">Community-Day-Karte</a> (Treffpunkte von Niantic).</p>`
     + `<p class="hint">Quelle: <a href="https://leekduck.com/" target="_blank" rel="noopener">Leek Duck</a> über <a href="${esc(r.quelle)}" target="_blank" rel="noopener">ScrapedDuck</a>${r.stand ? `, Stand ${esc(deTime(r.stand))}` : ""}. Namen der Events englisch.</p>`;
 }
 /* Tera-Raids in Karmesin/Purpur (PKHeX): Sterne, Level, Tera-Typ und Attacken des Raid-Gegners */

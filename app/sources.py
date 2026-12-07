@@ -21,7 +21,7 @@ NEUIGKEITEN = [
         "Pokémon GO steht als Spiel in der Auswahl. Der Pokédex zeigt, was in GO erschienen ist (Spieldaten von PvPoke, ab dem nächsten Abgleich).",
         "Die Detailseite zeigt in GO die GO-Werte, die höchsten WP auf Level 40, 50 und 51, die WP beim Fang aus Raids und Forschung, Kumpel-Distanz, Crypto und die Sofort- und Lade-Attacken mit Top-TM-Markierung.",
         "Typwirkung und Typtabelle rechnen in GO mit ×1,6, ×0,625 und ×0,39 (statt keiner Wirkung).",
-        "Statt „Karte“ hat GO den Reiter „Aktuell“: Raids nach Stufe, Eier nach Distanz, Feldforschung und Events von Leek Duck.",
+        "Statt „Karte“ hat GO den Reiter „Aktuell“: Raids nach Stufe, Eier nach Distanz, Feldforschung und Events von Leek Duck. Links zu PoGoMap (PokéStops, Arenen, Nester) und zur Community-Day-Karte stehen darunter; sie laufen live im Netz.",
     ]),
     ("0.97.0", "07.12.2026", [
         "Living-Dex-Planer aufgeräumt: „Alle Arten: Status und Erhaltswege“ steht jetzt in „Arten nach Generation“, Platzbedarf und Boxen- und Transferplan stehen unter „Lagern“, der Besuch in Pokémon Champions bei den Quellen.",
