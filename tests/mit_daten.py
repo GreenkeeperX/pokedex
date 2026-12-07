@@ -860,7 +860,7 @@ class Selbsttest(HttpMitDaten):
             add("#sammeln", [])
             if spiel == "emerald":
                 add("#home", ["HOME-Boxen", "Box 1", "Plätzen belegt"])
-                add("#home/planer", ["Belegter Solo-Erhalt", "Wähle mindestens eine Edition"], livingdex={
+                add("#home/planer", ["Selbst erhältlich", "Wähle mindestens eine Edition"], livingdex={
                     "basis": len(set(minidb.DEXE["paldea"])),
                     "dlc": len(set(minidb.DEXE["paldea"]) | set(minidb.DEXE["kitakami"])),
                     "kombiniert": len(set(minidb.DEXE["paldea"]) | set(minidb.DEXE["hoenn"])),

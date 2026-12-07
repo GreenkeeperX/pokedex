@@ -122,7 +122,7 @@ def _livingdex_lesen(con):
     belege = _livingdex_belege(con, tabellen, ziel)
     export = store.load_json(livingformdex.DATEI, {})
     archiv, archivstand = _livingdex_eventarchiv(export)
-    zusatzbelege, zuchtwege = _livingdex_export(con, tabellen, ziel, export)
+    zusatzbelege, zuchtwege, tauschwege = _livingdex_export(con, tabellen, ziel, export)
     versionen = con.execute(
         "SELECT s.id, s.kennung, s.gen, v.identifier, COALESCE(n.name, v.identifier), s.reihenfolge FROM spiel s "
         "JOIN versions v ON v.version_group_id = s.id "
@@ -193,6 +193,9 @@ def _livingdex_lesen(con):
         regeln = json.load(datei)
     raidkalender = store.load_json(eventraids.DATEI, {})
     regeln["sonderwege"].extend(raidkalender.get("wege", []))
+    # Gepflegte Tauschwege (Partner, Item, Edition) gehen den Wegen aus Living Form Dex vor.
+    gepflegt = {weg["art"] for weg in regeln["eigentausch"]["wege"]}
+    regeln["eigentausch"]["wege"].extend(weg for weg in tauschwege if weg["art"] not in gepflegt)
     platzbedarf = livingformdex.platzbedarf(dict(con.execute("SELECT id, gender_rate FROM pokemon_species")),
                                            export.get("varianten", {}))
     return {"platzbedarf": platzbedarf, "regeln": regeln, "editionen": editionen, "arten": arten, "formen": formen, "sperren": sperren, "home": dict(spiele.HOME_PLAETZE), "unbekannt": list(LIVINGDEX_UNGEKLAERT),
@@ -284,7 +287,7 @@ def _livingdex_nester(con, tabellen):
 
 def _livingdex_export(con, tabellen, ziel, export):
     """Die lokal gespeicherten Erhaltswege nach Edition und Basis/DLC aufteilen."""
-    zusatzbelege, zuchtwege = {}, {}
+    zusatzbelege, zuchtwege, tauschwege = {}, {}, {}
     eltern = _livingdex_zuchteltern(con, tabellen)
     vorstufe = dict(con.execute("SELECT id, evolves_from_species_id FROM pokemon_species WHERE evolves_from_species_id IS NOT NULL"))
     slot2 = _livingdex_nur_slot2(con, tabellen)
@@ -297,6 +300,11 @@ def _livingdex_export(con, tabellen, ziel, export):
         if gruppe["weg"] == livingformdex.ZUCHT:
             zuchtwege.setdefault(kontext, []).extend(
                 {"art": art, "von": von} for art in ids for von in eltern.get(art, ()))
+        elif gruppe["weg"] == livingformdex.TAUSCH:
+            # Eigentausch: die Vorstufe aus dieser Edition entwickelt sich in einer zweiten gewählten Edition.
+            for art in ids:
+                if art in vorstufe:
+                    tauschwege[edition, art] = {"von": vorstufe[art], "art": art, "edition": edition}
         elif gruppe["weg"] == livingformdex.ENTWICKLUNG:
             # Je Art ein Beleg mit Vorstufe. Der Planer zählt ihn erst, wenn die Vorstufe in der Edition erreichbar ist.
             for art in ids:
@@ -306,7 +314,7 @@ def _livingdex_export(con, tabellen, ziel, export):
         elif ids:
             zusatzbelege.setdefault(kontext, []).append({"titel": "Living Form Dex", "url": livingformdex.PROJEKT,
                 "umfang": teil or "Basisspiel", "weg": gruppe["weg"], "arten": ids})
-    return zusatzbelege, zuchtwege
+    return zusatzbelege, zuchtwege, [tauschwege[k] for k in sorted(tauschwege)]
 
 
 def _livingdex_nur_slot2(con, tabellen):

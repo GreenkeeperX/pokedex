@@ -68,6 +68,7 @@ def wege(daten, editionen):
 WILD_DPPT = "Wildfang ohne Slot-2-Prüfung"
 ENTWICKLUNG = "Entwicklung im Spiel"
 ZUCHT = "Zucht"
+TAUSCH = "Tauschentwicklung"
 
 
 def _methode(gruppe, zeile, weg):
@@ -82,8 +83,11 @@ def _methode(gruppe, zeile, weg):
     # führt Tauschentwicklungen nicht als „Evolve“. Die Entwicklung zählt nur, wenn die Vorstufe in derselben
     # Edition erreichbar ist, die Zucht nur mit Ditto und einem Elternteil (beides prüft der Planer).
     ort = weg.get("place") or ""
-    # Tauschentwicklungen stehen als „Vorstufe (trade)“ und gehören zum Eigentausch; der Pokéwalker ist ein eigenes Gerät.
-    if "(trade" in ort or "Pokéwalker" in ort:
+    # Tauschentwicklungen stehen als „Vorstufe (trade)“. Sie zählen nur beim Eigentausch (seit 0.87.0, der Planer prüft
+    # die zweite Edition). Der Pokéwalker ist ein eigenes Gerät; keine Art gibt es in HGSS nur über ihn.
+    if "(trade" in ort:
+        return TAUSCH if methode == "Evolve" else None
+    if "Pokéwalker" in ort:
         return None
     if methode == "Evolve" and gruppe not in ("SV", "ZA"):
         return ENTWICKLUNG
