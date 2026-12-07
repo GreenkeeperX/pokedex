@@ -12,11 +12,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.87.0"
+VERSION = "0.87.1"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.87.1", "07.12.2026", [
+        "Der Living-Dex-Planer zählt nach „Erhältlich“: ohne Events und ohne Tausch mit anderen Spielern. Die Überschrift nennt, was zusätzlich mitzählt, etwa „Erhältlich mit Events und Eigentausch“.",
+        "Kommt eine Art nur über ein Event, einen Bonus oder den Eigentausch dazu, steht in der Liste „Per Event“, „Per Bonus“ oder „Per Eigentausch“ statt „Belegt“.",
+    ]),
     ("0.87.0", "07.12.2026", [
         "„Eigentausch zwischen ausgewählten Editionen“ kennt jetzt alle Tauschentwicklungen aus Living Form Dex, auch die mit Item wie Stahlos, Scherox oder Porygon2. Getauscht werden darf mit jeder gewählten Edition derselben Generation, etwa Diamant mit HeartGold oder X mit Alpha Saphir.",
         "Statt „Solo-Erhalt“ heißt es im Planer jetzt „selbst erhältlich“: ohne Tausch mit anderen Spielern und ohne Event. Die neuen Tauschwege erscheinen nach dem nächsten Abgleich.",

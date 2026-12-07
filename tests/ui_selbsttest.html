@@ -113,7 +113,7 @@
         const pass = q('[data-ld-dlc="sword"]').nextElementSibling;
         prüfe(pass.scrollWidth <= pass.clientWidth + 1, "Erweiterungspass läuft aus der Editionskarte");
         prüfe(schalter.disabled, "DLC ohne Basis ist aktiv");
-        prüfe(q("#ld-modus").value === "erhalt" && !q("#ld-liste").open, "„Selbst erhältlich“ oder eingeklappte Liste als Vorgabe fehlt");
+        prüfe(q("#ld-modus").value === "erhalt" && !q("#ld-liste").open, "„Erhältlich“ oder eingeklappte Liste als Vorgabe fehlt");
         q("#ld-modus").value = "dex";
         q("#ld-modus").dispatchEvent(new win.Event("change",{bubbles:true}));
         wahl("scarlet");
@@ -209,7 +209,7 @@
         prüfe(zählt(0), "DLC-Begegnungen bleiben nach Abwahl der Basis aktiv");
         const altbestand = q("#ld-altbestand");
         altbestand.click();
-        prüfe(zählt(arten) && q("#ld-abdeckung").textContent.includes("3DS-Ausgangsbestand") &&
+        prüfe(zählt(arten) && q("#ld-abdeckung").textContent.includes("Erhältlich mit 3DS-Bestand") &&
           !q("#ld-liste").hidden && q("#ld-spitze").textContent.includes("keine belegte Art"),
           "3DS-Ausgangsbestand zählt nicht in Abdeckung und Kaufvergleich");
         prüfe(events.checked && events.disabled, "0.85.2: Mit dem 3DS-Bestand sind die früheren Events nicht angehakt und gesperrt");
@@ -277,6 +277,10 @@
         prüfe(!win.livingDexEigentausch(solo, regel).size, "Tauschpartner fehlt in der anderen Edition");
         solo.get("b").set(3,true);
         prüfe(win.livingDexEigentausch(solo, regel).has(2), "Belegter Eigentausch fehlt");
+        prüfe(win.livingDexUeberschrift(false, [false, false, false]) === "Erhältlich" &&
+          win.livingDexUeberschrift(false, ["Events", false, "Eigentausch"]) === "Erhältlich mit Events und Eigentausch" &&
+          win.livingDexUeberschrift(true, [false, "Boni", "Eigentausch"]) === "Erhältlich mit 3DS-Bestand, Boni und Eigentausch",
+          "Überschrift nennt die Zusatzwege nicht");
         // 0.87.0: Tauschgruppen reichen über Schwesterausgaben hinaus; ein Weg mit Edition gilt nur ab dieser Edition.
         const generation = {gruppen:[["a"],["c"]], tauschgruppen:[["a","c"]], wege:[{von:1, art:4, edition:"c"}, {von:1, art:5, edition:"a"}]};
         const quer = new Map([["a",new Map([[1,true]])], ["c",new Map()]]);

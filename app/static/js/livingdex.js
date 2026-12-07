@@ -82,6 +82,13 @@ function livingDexAbdeckung(editionen, wahl, erweiterungen, istErhalt) {
   return {treffer, luecken, anzahl, solo};
 }
 
+// Die Überschrift nennt, was außer den Wegen im Spiel mitzählt: „Erhältlich mit Events und Eigentausch“.
+function livingDexUeberschrift(mitAltbestand, optionen) {
+  const teile = [...(mitAltbestand ? ["3DS-Bestand"] : []), ...optionen.filter(Boolean)];
+  const liste = teile.length > 1 ? `${teile.slice(0, -1).join(", ")} und ${teile.at(-1)}` : teile[0];
+  return liste ? `Erhältlich mit ${liste}` : "Erhältlich";
+}
+
 function livingDexEigentausch(solo, regeln) {
   const extra = new Map();
   // Tauschgruppen: Editionen derselben Generation, die miteinander tauschen können (nicht nur Schwesterausgaben).
@@ -257,8 +264,8 @@ async function livingDexView() {
     <div class="bar ld-kopf"><h2>Living-Dex-Planer</h2><span class="grow"></span>${homeUnteransichten("planer")}</div>
     <div class="ld-kurz">
       <div class="bar ld-kurzkopf"><h3 id="ld-abdeckung">Pokédex-Abdeckung</h3><span class="grow"></span>
-        <label class="ld-modus" data-tip="Selbst erhältlich: Arten, die du in den gewählten Editionen ohne Tausch mit anderen Spielern und ohne Event bekommst (Fang, Geschenk, Entwicklung, Zucht, Tausch mit Spielfiguren). Regionaldex: Arten, die nur im Pokédex der Region gelistet sind, egal ob erhältlich.">Zählen nach
-          <select id="ld-modus"><option value="erhalt">Selbst erhältlich je Edition</option><option value="dex">Einträge im Regionaldex</option></select></label></div>
+        <label class="ld-modus" data-tip="Erhältlich: Arten, die du in den gewählten Editionen ohne Events und ohne Tausch mit anderen Spielern bekommst (Fang, Geschenk, Entwicklung, Zucht, Tausch mit Spielfiguren). Events und Eigentausch lassen sich unter „Was zählt zur Auswahl?“ dazunehmen. Regionaldex: Arten, die nur im Pokédex der Region gelistet sind, egal ob erhältlich.">Zählen nach
+          <select id="ld-modus"><option value="erhalt">Erhältlich je Edition</option><option value="dex">Einträge im Regionaldex</option></select></label></div>
       <p id="ld-zahlen" role="status"></p>
       <div id="ld-balken"></div><button type="button" class="link" id="ld-zu-boxen" hidden>Füllbare Plätze im HOME-Boxenraster ansehen</button>
       <p id="ld-luecken" class="hint"></p>
@@ -292,10 +299,10 @@ async function livingDexView() {
       </section>
       <section class="ld-auswertung" aria-labelledby="ld-abdeckung">
         <details class="ld-kauf" open><summary>Welche Edition ergänzt meine Auswahl?</summary>
-          <p class="hint">Käufe ergänzen, was in den neuen Editionen selbst erhältlich ist.</p>
+          <p class="hint">Käufe ergänzen, was in den neuen Editionen erhältlich ist (ohne Events).</p>
           <details class="sub" id="ld-zaehlweise"><summary data-tip="Die gewählten Zusatzwege ändern die Abdeckung und damit, welche Arten ein Kauf noch ergänzt.">Was zählt zur Auswahl? <span id="ld-zaehlstand"></span></summary>
             <label data-tip="Setzt die Arten von Bisasam bis Zeraora als vorhanden voraus. Meltan und Melmetal bleiben Teil der weiteren Planung."><input type="checkbox" id="ld-altbestand"> Vollständige Sammlung bis 3DS voraussetzen <small class="ld-optionplus" id="ld-altplus"></small></label>
-            <label data-tip="Zählt Tauschentwicklungen wie Simsala oder Stahlos, wenn du zwei Editionen derselben Generation gewählt hast (etwa Diamant und HeartGold) und die Vorstufe in einer davon selbst erhältlich ist."><input type="checkbox" id="ld-tausch"> Eigentausch zwischen ausgewählten Editionen <small class="ld-optionplus" id="ld-tauschplus"></small></label>
+            <label data-tip="Zählt Tauschentwicklungen wie Simsala oder Stahlos, wenn du zwei Editionen derselben Generation gewählt hast (etwa Diamant und HeartGold) und die Vorstufe in einer davon erhältlich ist."><input type="checkbox" id="ld-tausch"> Eigentausch zwischen ausgewählten Editionen <small class="ld-optionplus" id="ld-tauschplus"></small></label>
             <label data-tip="Zählt Spielstand-Boni, Geheimgeschenke und Event-Raids im Fangzeitraum. Ohne PokéPortal-Abgleich fehlen aktuelle Raid-Termine."><input type="checkbox" id="ld-sonder"> Spielstand-Boni und Internet-Aktionen <small class="ld-optionplus" id="ld-sonderplus"></small></label>
             <label data-tip="Zählt frühere Verteilungen aus deinen gewählten Editionen bis 3DS, zum Beispiel Mew oder Celebi."><input type="checkbox" id="ld-events"> Frühere Events bis einschließlich 3DS <small class="ld-optionplus" id="ld-eventplus"></small></label>
             <details class="ld-varianteninfo"><summary data-tip="Annahmen hinter den Zusatzwegen und Stand der Event- und Raid-Daten.">Voraussetzungen und Datenstand</summary><ul id="ld-tauschinfo" class="hint"></ul></details>
@@ -310,7 +317,7 @@ async function livingDexView() {
         </details>
         <details class="sub" id="ld-generationen"><summary data-tip="Klappe eine Generation auf, um die darin noch fehlenden Pokémon zu sehen.">Nach Generation</summary><div></div></details>
         <details class="sub" id="ld-ueber">
-          <summary data-tip="Zeigt, wie viele Arten in genau einer und wie viele in mehreren Editionen selbst erhältlich sind.">Überschneidungen zwischen Editionen</summary>
+          <summary data-tip="Zeigt, wie viele Arten in genau einer und wie viele in mehreren Editionen erhältlich sind (ohne Events und Tausch).">Überschneidungen zwischen Editionen</summary>
           <label data-tip="In deiner Auswahl gelten die gewählten DLCs. Die Gesamtansicht berücksichtigt alle DLCs.">Umfang <select id="ld-ueberwahl">
             <option value="auswahl">Meine Auswahl</option><option value="alle">Alle Editionen mit DLC</option></select></label>
           <div></div>
@@ -348,7 +355,7 @@ async function livingDexView() {
       <summary data-tip="Woher die Erhaltswege stammen, wie gezählt wird und welcher Datenstand gilt.">Quellen und Datenstand</summary>
       <div>
       <p class="hint">Fänge, Starterwahl, Geschenke und belegte Entwicklungen zählen. Alternative Entscheidungen sind über mehrere Durchläufe möglich.
-        Beim Tausch mit einer Spielfigur muss die verlangte Art in derselben Edition erreichbar sein. Die Kaufempfehlung zählt, was in einer Edition selbst erhältlich ist.</p>
+        Beim Tausch mit einer Spielfigur muss die verlangte Art in derselben Edition erreichbar sein. Die Kaufempfehlung zählt, was in einer Edition ohne Events und Tausch erhältlich ist.</p>
       <p class="hint">${esc(d.quelle)} · ${esc(d.datenstand)} (UTC). Spielpatch unbekannt.
         ${d.exportstand ? `Living Form Dex · ${esc(deTime(d.exportstand))} · ${esc(d.exporthash)}` : "Der Formenkatalog fehlt im letzten Abgleich."}</p>
       <ul class="hint">${[...quellen.values()].map((b) => `<li><a href="${esc(b.url)}" target="_blank" rel="noopener">${esc(b.titel)}</a></li>`).join("")}</ul>
@@ -426,7 +433,7 @@ async function livingDexView() {
     const segmente = zeilen.filter((z) => z.ids.length).map((z) =>
       `<i class="${z.klasse}" style="flex:${z.ids.length}"></i>`).join("");
     const umfang = alle ? "Gesamter Katalog" : "Deine Auswahl";
-    ziel.innerHTML = `<p class="hint"><strong>${umfang}</strong> · ${editionen.length} Editionen · selbst erhältlich</p>
+    ziel.innerHTML = `<p class="hint"><strong>${umfang}</strong> · ${editionen.length} Editionen · erhältlich ohne Events und Tausch</p>
       <div class="ld-ueberbalken" aria-hidden="true">${segmente}</div>${zeilen.map((z) => z.ids.length ?
         `<details class="ld-ueberzeile" data-ueber="${z.klasse}"><summary${z.hinweis ? ` data-tip="${esc(z.hinweis)}"` : ""}><i class="ld-ueberpunkt ${z.klasse}"></i>${z.titel} · ${format.format(z.ids.length)}</summary>
           ${z.klasse === "mehrfach" ? `<p class="hint">In bis zu ${Math.max(...proArt.values())} Editionen belegt.</p>` : ""}
@@ -462,7 +469,7 @@ async function livingDexView() {
   }, true);
 
   function modusZeichnen() {
-    $("#ld-abdeckung", plan).textContent = istErhalt() ? "Selbst erhältlich" : "Pokédex-Abdeckung";
+    $("#ld-abdeckung", plan).textContent = istErhalt() ? "Erhältlich" : "Pokédex-Abdeckung";
     $("#ld-statuskopf", liste).textContent = istErhalt() ? "Erhalt in der Auswahl" : "Dex-Status";
     $('option[value="ja"]', filter).textContent = istErhalt() ? "Belegt" : "Im Dex";
     $('option[value="nein"]', filter).hidden = istErhalt();
@@ -480,7 +487,7 @@ async function livingDexView() {
       const ursprung = d.editionen.find((e) => e.id === c.edition);
       $("#ld-champions", plan).innerHTML = `<p>Für ${esc(ursprung?.name || "Z-A")} bestätigte Besucherformen:
         ${besucher.map((f) => esc(f.name)).join(", ") || "Keine im lokalen Formenkatalog"}.
-        ${wahl.has(c.edition) ? `Für ${besucher.filter((f) => soloBasis.get(f.art)?.some((e) => e.id === c.edition)).length} dieser Formen ist die Art im Ursprungsspiel selbst erhältlich.` : ""}
+        ${wahl.has(c.edition) ? `Für ${besucher.filter((f) => soloBasis.get(f.art)?.some((e) => e.id === c.edition)).length} dieser Formen ist die Art im Ursprungsspiel erhältlich.` : ""}
         <a href="${esc(c.quelle)}" target="_blank" rel="noopener">HOME-Beleg · ${esc(c.stand)}</a></p>`;
       const vergleich = istErhalt() ? livingDexSchwestern(d.editionen, wahl, d.regeln.eigentausch.gruppen) : "";
       $("div", schwestern).innerHTML = vergleich;
@@ -539,7 +546,7 @@ async function livingDexView() {
     tauschinfo.innerHTML = info.map((text) => `<li>${esc(text)}</li>`).join("");
     $("#ld-zaehlstand", plan).textContent = istErhalt() && ausgangspunkt ? ` · ${format.format(treffer.size)} Arten` : "";
     if (istErhalt()) $("#ld-abdeckung", plan).textContent =
-      mitAltbestand ? "Planung mit 3DS-Ausgangsbestand" : (mitSonder || mitArchiv) && anzahl ? "Erhalt mit Zusatzwegen" : mitTausch ? "Erhalt mit Eigentausch" : "Selbst erhältlich";
+      livingDexUeberschrift(mitAltbestand, ausgangspunkt ? [mitArchiv && !mitAltbestand && "Events", mitSonder && "Boni", mitTausch && "Eigentausch"] : []);
     if (auswahlNeu) kaufZeichnen(istErhalt() ? treffer : soloBasis);
     const nenner = d.arten.length;
     const letzteGen = Math.max(0, ...d.editionen.filter((e) => wahl.has(e.id)).map((e) => e.gen));
@@ -570,10 +577,13 @@ async function livingDexView() {
     }).join("");
     tbody.innerHTML = seitenarten.map((a) => {
       const editionen = treffer.get(a.art);
-      const status = ausAltbestand.has(a.art) ? "3DS-Bestand vorausgesetzt" : editionen ? `${istErhalt() ? "Belegt" : "Im Dex"} · ${editionen.map((e) => esc(e.name)).join(", ")}` :
+      // Kommt eine Art nur über einen Zusatzweg dazu, sagt der Status welchen.
+      const eigen = [...solo.values()].some((m) => m.has(a.art));
+      const herkunft = !istErhalt() ? "Im Dex" : eigen ? "Belegt" : events.has(a.art) ? "Per Event" : boni.has(a.art) ? "Per Bonus" : "Per Eigentausch";
+      const status = ausAltbestand.has(a.art) ? "3DS-Bestand vorausgesetzt" : editionen ? `${herkunft} · ${editionen.map((e) => esc(e.name)).join(", ")}` :
         spaeter(a) ? "Erst später eingeführt" : ohneEintrag === "unbekannt" ? "Ungeklärt" : "Kein Eintrag im Import";
       const tausch = mitTausch && paar.get(a.art);
-      const nurTausch = tausch && !ausAltbestand.has(a.art) && !zusatz.has(a.art) && ![...solo.values()].some((m) => m.has(a.art));
+      const nurTausch = tausch && !ausAltbestand.has(a.art) && !zusatz.has(a.art) && !eigen;
       const belege = nurTausch ? [`<li>Eigentausch · ${esc(artenNachId.get(tausch.weg.von)?.name)} von
         ${esc(d.editionen.find((e) => e.id === tausch.von).name)} nach ${esc(editionen[0].name)}${tausch.weg.item ? ` mit ${esc(tausch.weg.item)}` : ""}${tausch.weg.partner ? ` gegen ${esc(artenNachId.get(tausch.weg.partner)?.name)}` : ""}</li>`] :
         istErhalt() && editionen?.flatMap((e) => (solo.get(e.id).get(a.art) || []).map((w) => {
