@@ -5120,6 +5120,26 @@ class HomeBoxen(HttpMitDaten):
         self.assertEqual(self.json("/api/home?shiny=1")["belegt"], 1)    # gefangen allein ist nicht schillernd
         self.assertEqual(self.json("/api/home")["belegt"], 2)
 
+    def test_im_spiel(self):
+        """0.91.0: Boxen des gewählten Spiels: sein Pokédex mit Nummer im Spiel, Marken des Spiels, anderswo auch HOME."""
+        D = abfragen.data()
+        g = D.game_by["emerald"]
+        rep = abfragen.vertreter(D, g)
+        self._marke("gefangen", "emerald", rep[min(rep, key=lambda a: rep[a][0])][1]["id"])
+        zweite = sorted(rep, key=lambda a: rep[a][0])[1]
+        self._marke("gefangen", self.HOME, rep[zweite][1]["id"])
+        d = self.json("/api/home?spiel=emerald")
+        self.assertEqual((d["spiel"], d["spiel_name"], d["in_home"]), ("emerald", g["name"], False))
+        self.assertEqual((d["eintraege"], d["belegt"]), (len(rep), 1))
+        plaetze = [x for b in d["boxen"] for x in b["plaetze"]]
+        self.assertEqual([x["nr"] for x in plaetze], sorted(rep[a][2] for a in rep))      # Reihenfolge und Nummer des Spiels
+        self.assertEqual(d["boxen"][0]["von"], plaetze[0]["nr"])
+        self.assertEqual((plaetze[1]["hat"], plaetze[1]["in"]), (False, ["Pokémon HOME"]))
+        self.assertEqual(d["anderswo"], [plaetze[1]["id"]])
+        h = self.json("/api/home?spiel=pokemon-home")
+        self.assertEqual((h["spiel"], h["in_home"], h["eintraege"]), (self.HOME, True, len(minidb.ARTEN)))
+        self.assertEqual(self.json("/api/home?spiel=emerald&modus=formen")["spiel"], "emerald")
+
     def test_fraglich_und_boxen(self):
         from app.abfragen import home
         with mock.patch.object(home, "_FRAGLICH", re.compile(r"^flutor-hisui$")):

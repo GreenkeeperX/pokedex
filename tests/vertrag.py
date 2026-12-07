@@ -113,6 +113,7 @@ AUFRUFE = {
     "livingdex_sammlung": ("/api/livingdex/sammlung", None),
     "livingdex": ("/api/livingdex", None),
     "home mit Formen": ("/api/home?modus=formen&shiny=1", None),
+    "home im Spiel": ("/api/home?spiel=emerald", None),
     "gebiete": ("/api/gebiete?spiel=x-y", None),
     "pruefung": ("/api/pruefung", None),
     "teams": ("/api/teams", None),

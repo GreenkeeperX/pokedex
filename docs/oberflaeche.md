@@ -304,13 +304,18 @@ Leitsatz: lieber melden als raten. Ein Fehler darf nicht aussehen wie „keine D
 
 ### HOME-Boxen
 
-- `homeView` (Reiter HOME, `#home`, `/api/home?modus=…&shiny=1`): Kopf mit Auswahl „Arten“ oder „mit Formen“, Shiny,
+- `homeView` (Reiter HOME, `#home`, `/api/home?spiel=…&modus=…&shiny=1`): seit 0.91.0 die Boxen des oben gewählten Spiels
+  (Titel „Boxen: <Spiel>“, Nummer im Spiel; mit Pokémon HOME, `in_home`, die Boxen in HOME). Kopf mit Auswahl „Arten“ oder „mit Formen“, Shiny,
   „nur Boxen mit Lücken“ (gemerkt in `homeModus`, `homeShiny`, `homeLuecken`) und „Wo gehört … hin?“ (`#hq`, Treffer mit
   `.hp.such` und Box, Reihe, Spalte in `#hwo`). Darunter die Boxen (`.hboxen`, je Box `.hbox` mit 6 Spalten in `.hgrid`;
   volle Box `.voll`). Ein Platz (`.hp`) ist blass, solange er fehlt, mit gestricheltem Rand (`.woanders`), wenn ein Spiel
-  ihn hat; der Tooltip nennt die Spiele. Klick setzt oder nimmt die Marke in HOME (`/api/gefangen`, mit Shiny
-  `/api/schillernd`), danach zeichnet die Ansicht neu; bei einem Fehler nimmt sie den Klick zurück. Fragliche Formen
-  stehen eingeklappt darunter.
+  ihn hat (auch HOME); der Tooltip nennt die Spiele, Legende in `.hlegende`. Marken im gewählten Spiel (`/api/gefangen`,
+  mit Shiny `/api/schillernd`, eine Liste von ids in einem Aufruf, `homeMarken`): Klick, mit der Maus Ziehen über mehrere
+  Plätze (gespeichert beim Loslassen; bei Berührung scrollt Ziehen), je Box „alle an/aus“ (`[data-hbox]`) und „Alle
+  gestrichelten übernehmen“ (`[data-handerswo]`, `anderswo` vom Server, mit Rückfrage). Die letzte Sammelaktion merkt
+  sich `HOMEV.zurueck` für „Rückgängig“ (`[data-hzurueck]`, nur im selben Spiel und Shiny-Stand; nimmt das Entfernen von
+  „gefangen“ zurück, nicht ein dabei mit entferntes „schillernd“). Danach zeichnet die Ansicht neu; bei einem Fehler
+  zeichnet sie den alten Stand. Fragliche Formen stehen eingeklappt darunter.
 - `livingDexView` (`#home/planer`, `GET /api/livingdex`): Editionen nach Generation, lokaler Besitzstatus, optionale
   DLCs, Artenliste mit Statusfilter und Sortierung. „Solo-Erhalt je Edition“ zeigt positive Belege für Fänge,
   Spielgeschenke, mehrere Starter-Durchläufe, reguläre Raids und unterstützte Entwicklungs- und Zuchtwege.

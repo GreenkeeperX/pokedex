@@ -60,10 +60,12 @@ dem Vorbild von VR-Navigator und eShopKompass.
   Fundorten, schon Gefangenes nach Dupes-Klausel gesperrt), Team, Box und Friedhof, Shiny und Geschenken extra, Regeln
   je Lauf und Levelgrenze bis zum nächsten Boss; Verstöße als Hinweise. Regeln nach Bulbapedia und Smogon in
   `docs/formeln.md`.
-- **HOME-Boxen** (Reiter HOME, `#home`): die Sammlung in Pokémon HOME als Living Dex in Boxen zu 30 nach Nationaldex,
-  je Art oder mit Formen, wahlweise als Shiny-Living-Dex; Lücken je Box, freie Plätze im Premium-Plan, für jedes
-  fehlende Pokémon die Spiele, in denen du es hast, und „Wo gehört … hin?“ mit Box, Reihe und Spalte. Klick auf einen
-  Platz setzt die Marke in HOME. Welche Formen HOME lagert, mit Quellen in `docs/formeln.md`.
+- **HOME-Boxen** (Reiter HOME, `#home`): eine Living Dex in Boxen zu 30 für das gewählte Spiel (sein Pokédex mit der
+  Nummer im Spiel) oder, mit Pokémon HOME, die Boxen in HOME nach Nationaldex; je Art oder mit Formen, wahlweise als
+  Shiny-Living-Dex. Farbig ist, was im Spiel markiert ist, gestrichelt, was nur anderswo markiert ist (der Tooltip nennt
+  die Spiele). Lücken je Box, freie Plätze im Premium-Plan und „Wo gehört … hin?“ mit Box, Reihe und Spalte. Markieren per
+  Klick, Ziehen über mehrere Plätze, „alle an/aus“ je Box oder „Alle gestrichelten übernehmen“, mit „Rückgängig“.
+  Welche Formen HOME lagert, mit Quellen in `docs/formeln.md`.
 - **Living-Dex-Planer** (Reiter HOME, `#home/planer`): Editionen und DLC über die Cover auswählen. Die Auswahl bleibt im Browser gespeichert.
   Auf breiten Bildschirmen stehen bis zu fünf Editionen nebeneinander. Schwesterversionen bleiben in derselben Reihe.
   Der Kaufvergleich zeigt zusätzliche Arten pro Edition oder DLC, Kombinationen für die gewählte Plattform und die
