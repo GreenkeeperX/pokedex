@@ -501,11 +501,11 @@ function nuzRender(d) {
     if (!xs.length && !leer) return "";
     return `<h3>${titel}</h3>${zeilen.map(([n, ys]) => `<div class="nzks">${soul ? `<b class="nzsp">${esc(n)}</b>` : ""}${ys.map(karte).join("") || `<span class="hint">${esc(leer || "–")}</span>`}</div>`).join("")}`;
   };
-  const kopf = `<div class="box" id="nuz"><div class="bar"><h2 style="margin:0">Nuzlocke</h2><span class="hint">Spiel</span><select class="gamesel"></select>
+  const kopf = `<div class="box" id="nuz">${unterseiten("nuzlocke")}<div class="bar"><h2 style="margin:0">Nuzlocke</h2><span class="hint">Spiel</span><select class="gamesel"></select>
       ${d.laeufe.length ? `<select data-nzlauf data-tip="Lauf">${d.laeufe.map((x) => `<option value="${x.id}"${L && x.id === L.id ? " selected" : ""}>${esc(x.name)} (${esc(NUZ_LAUF.find(([k]) => k === x.status)[1])})</option>`).join("")}</select>` : ""}
       <button class="small" data-nzact="neu" data-modus="solo">Neuer Lauf</button>
       <button class="small" data-nzact="neu" data-modus="soullink" data-tip="Zwei Spieler: die ersten Begegnungen eines Gebiets sind gekoppelt">Neuer Soul-Link</button>
-      <span class="grow"></span><a class="btn small" href="#pokemon">Zur Liste</a></div>`;
+      <span class="grow"></span></div>`;
   if (!L) {
     main.innerHTML = `${kopf}<p class="hint">Noch kein Lauf in ${esc(gameName())}. Ein Lauf merkt sich die erste Begegnung je Gebiet, dein Team, die Box und den Friedhof
       und prüft die Regeln, die du wählst; im Soul-Link für zwei Spieler mit gekoppelten Begegnungen.</p>${nuzQuellen(d)}</div>`;

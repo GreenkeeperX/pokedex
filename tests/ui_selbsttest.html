@@ -242,6 +242,10 @@
         prüfe(!q(".ld-raster").hidden && q(".ld-raster a[href]"), "Theoretisches Boxenraster fehlt");
         q("#ld-kombi").click();
         prüfe(q("#ld-vorschlag").textContent.includes("belegte Arten"), "Kaufvergleich fehlt");
+        // 0.94.0: Unterseiten-Leiste mit Weg zurück zur Herkunft und allen Unterseiten
+        const leiste = win.unterseiten("tausch");
+        prüfe((leiste.match(/class="btn small/g) || []).length === 7 && leiste.includes('aria-current="page"') &&
+          win.herkunftName("#home/planer") === "Living-Dex-Planer" && win.herkunftName("#home") === "HOME-Boxen", "Unterseiten-Leiste falsch");
         // 0.92.0: keine Käufe mit +0 in der Liste; die Plakette der Zahl wird mit der Zahl kräftiger
         prüfe(![...main.querySelectorAll("#ld-plus .ld-angebot summary")].some((x) => /(^|\s)\+0(\s|$)/.test(x.textContent.trim())), "Kauf mit +0 steht in der Liste");
         const anteil = (h) => +h.match(/--anteil:(\d+)%/)[1];

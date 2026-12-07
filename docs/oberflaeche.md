@@ -329,6 +329,11 @@ Leitsatz: lieber melden als raten. Ein Fehler darf nicht aussehen wie „keine D
 
 ### Fortschritt, Shiny-Jagd, Tauschliste, Was fehlt mir noch und Sammelobjekte
 
+- Seit 0.94.0 tragen Fortschritt, Was fehlt mir noch, Tauschliste, Sammelobjekte, Shiny-Jagd und Nuzlocke oben dieselbe
+  Leiste `unterseiten(aktiv)` (`kopf.js`, Liste `UNTERSEITEN`): links „← Herkunft“, rechts alle Unterseiten. `HERKUNFT` ist
+  die Adresse, von der man in die Gruppe kam (`herkunftMerken` in `route`; Wechsel innerhalb der Gruppe, eine Detailseite
+  und Neuladen ändern sie nicht; im Tab gemerkt in `sessionStorage` `px.herkunft`). `reiterVon` markiert ihren Reiter.
+  Die Detailseite (`backLink`) kennt die Unterseiten als Ziel für „Zurück“.
 - `tradeView` (`#tausch`, `/api/tausch?spiel=…&edition=…`): Edition wie in „Was fehlt mir noch“ (`edition:<Spiel>`),
   links „Suche“ mit den Gruppen als aufklappbare Kästen (`details.sub`, „ohne Weg“ zu), rechts „Biete“ und die Liste
   zum Kopieren (`text` vom Server, Knopf mit `copyText`). Kacheln `.tk` (grüner Rahmen: gefangen oder Vorstufe da).

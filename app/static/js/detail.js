@@ -29,7 +29,8 @@ function backLink() {
   const tab = (FROM.slice(1) || "").split("/")[0];
   // 0.56.2: auch aus „Was fehlt mir noch?“, Karte, Items und den übrigen Ansichten führt „Zurück“ dorthin, woher man kam
   const names = {team: "Team", attacken: "Attacken", typen: "Typen", pokemon: "Liste", fehlt: "Was fehlt mir noch?", karte: "Karte", items: "Items",
-    sammeln: "Sammelobjekte", raids: "Raids", auftraege: "Aufträge", initiative: "Initiative", kampf: "Kampf"};
+    sammeln: "Sammelobjekte", raids: "Raids", auftraege: "Aufträge", initiative: "Initiative", kampf: "Kampf",
+    fortschritt: "Fortschritt", tausch: "Tauschliste", jagd: "Shiny-Jagd", nuzlocke: "Nuzlocke", home: "HOME"};
   if (FROM && names[tab] && FROM !== HERE) return `<a class="btn" href="${esc(FROM)}">← ${FROM.includes("/") ? "Zurück" : names[tab]}</a>`;
   return `<a class="btn" href="#pokemon">← Liste</a>`;
 }

@@ -145,7 +145,12 @@ async function versionsDialog() {
 function nav(tab) {
   $("#nav").innerHTML = TABS.map(([k, n]) => k === "karte" && BATTLE() ? ["kampf", "Kampf"] : [k, n])
     .flatMap((x) => x[0] === "karte" && RAIDS() ? [x, ["raids", "Raids"]] : x[0] === "karte" && REQ_GAME() ? [x, ["auftraege", "Aufträge"]] : [x])
-    .map(([k, n]) => `<a href="#${k === "home" && store.get("homeAnsicht", "") === "planer" ? "home/planer" : k}" class="${k === tab || (k === "home" && tab === "fortschritt") ? "on" : ""}">${n}</a>`).join("");
+    .map(([k, n]) => `<a href="#${k === "home" && store.get("homeAnsicht", "") === "planer" ? "home/planer" : k}" class="${k === tab || k === reiterVon(tab) ? "on" : ""}">${n}</a>`).join("");
+}
+// Auf einer Unterseite bleibt der Reiter markiert, von dem man kam (ohne Herkunft: Fortschritt bei HOME, sonst die Liste)
+function reiterVon(tab) {
+  if (!istUnterseite(tab)) return "";
+  return herkunftName(HERKUNFT) ? (HERKUNFT.slice(1) || "pokemon").split("/")[0] : tab === "fortschritt" ? "home" : "pokemon";
 }
 // Zweiter Klick auf den offenen Reiter: nach oben
 document.addEventListener("click", (e) => {
@@ -172,6 +177,34 @@ document.addEventListener("click", (e) => {
 });
 let RID = 0;                // jede neue Adresse zählt hoch; ältere Antworten schreiben dann nichts mehr
 let HERE = "", FROM = "";   // aktuelle und vorige Adresse, für „Zurück“ auf der Detailseite
+/* 0.94.0: Unterseiten rund um die Sammlung (Fortschritt, Was fehlt, Tauschliste, Sammelobjekte, Shiny-Jagd, Nuzlocke) haben
+   eine gemeinsame Leiste: links „← Herkunft“, die Seite, von der man in diese Gruppe kam (bleibt beim Wechsel zwischen den
+   Unterseiten und nach einer Detailseite stehen, im Tab gemerkt), daneben alle Unterseiten. Der Reiter der Herkunft bleibt markiert. */
+const UNTERSEITEN = [["fortschritt", "Fortschritt", "Wie viel du je Spiel, Generation und Typ schon hast"],
+  ["fehlt", "Was fehlt mir noch?", "Welche Pokémon des Spiel-Dex dir noch fehlen und wie du sie bekommst"],
+  ["tausch", "Tauschliste", "Was du nur über einen Tauschpartner bekommst, und was du bieten kannst"],
+  ["sammeln", "Sammelobjekte", "Sammelobjekte aller Karten des Spiels mit deinem Fortschritt"],
+  ["jagd", "Shiny-Jagd", "Zähler für Shiny-Jagden mit Quote je Methode"],
+  ["nuzlocke", "Nuzlocke", "Nuzlocke-Lauf: erste Begegnung je Gebiet, Team, Box, Friedhof und Levelgrenze"]];
+const istUnterseite = (tab) => UNTERSEITEN.some(([k]) => k === tab);
+let HERKUNFT = sessionStorage.getItem("px.herkunft") || "";
+function herkunftMerken(tab) {
+  if (!istUnterseite(tab)) return;
+  const [vt, va] = (FROM.slice(1) || "").split("/");
+  if (!FROM || istUnterseite(vt) || (vt === "pokemon" && va)) return;   // innerhalb der Gruppe, nach Detailseite, nach Neuladen
+  HERKUNFT = FROM;
+  sessionStorage.setItem("px.herkunft", HERKUNFT);
+}
+function herkunftName(h) {
+  const [t, a] = (h.slice(1) || "pokemon").split("/");
+  return {pokemon: "Liste", team: "Team", attacken: "Attacken", typen: "Typen", items: "Items", karte: "Karte", raids: "Raids",
+    auftraege: "Aufträge", kampf: "Kampf", einstellungen: "Einstellungen", home: a === "planer" ? "Living-Dex-Planer" : "HOME-Boxen"}[t] || "";
+}
+function unterseiten(aktiv) {
+  const h = herkunftName(HERKUNFT) ? HERKUNFT : "#pokemon";
+  return `<nav class="bar unterseiten" aria-label="Sammlung"><a class="btn small" href="${esc(h)}" data-tip="Zurück zur Seite, von der du hierher kamst">← ${esc(herkunftName(h))}</a>
+    <span class="usep"></span>${UNTERSEITEN.map(([k, n, tip]) => `<a class="btn small${k === aktiv ? " on" : ""}" href="#${k}" data-tip="${esc(tip)}"${k === aktiv ? ' aria-current="page"' : ""}>${esc(n)}</a>`).join("")}</nav>`;
+}
 let VIEW = "";              // welche Ansicht gerade steht (Reiter, Detailseite, Kartenart)
 let busyT = 0;
 let ONMAP = false, MAPFOLD = false;   // Karte offen; Team-Leiste dort eingeklappt (bis man sie aufklappt)
@@ -182,6 +215,7 @@ async function route() {
   tip.hidden = card.hidden = true;
   if (location.hash !== HERE) { FROM = HERE; HERE = location.hash; }
   const [tab, arg, arg2] = (location.hash.slice(1) || "pokemon").split("/");
+  herkunftMerken(tab);
   if (tab === "home") store.set("homeAnsicht", arg === "planer" ? "planer" : "");
   nav(tab);
   // 0.56.2: auf der Karte klappt die Team-Leiste auf ihre Kopfzeile zu; woanders gilt wieder, was vorher galt
