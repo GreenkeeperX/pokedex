@@ -1,5 +1,9 @@
 """HOME-Boxen (0.75.0): die Sammlung in Pokémon HOME als Living Dex in Boxen zu 30, mit Lücken und freien Plätzen.
 
+Seit 0.91.0 mit Spiel (p spiel): die Arten oder Formen seines Pokédex in dessen Reihenfolge (fortschritt.vertreter), die
+Nummer im Spiel als nr, belegt nach den Marken dieses Spiels; „in“ nennt dann auch HOME. Ohne Spiel oder mit HOME wie
+bisher nach Nationaldex.
+
 Teil des Pakets app.abfragen; alle Namen sind auch dort erreichbar. Grundlage sind die Marken in HOME (gefangen, schillernd),
 wie in „Fortschritt“ und „Was fehlt mir noch“. Es gibt keine eigenen Boxen in user.db: Die Einteilung folgt der Nummer im
 Nationaldex, so wie man eine Living Dex in HOME einsortiert; wo ein Pokémon hingehört, sagt sein Platz (Box, Reihe, Spalte).
@@ -17,7 +21,7 @@ import re
 
 from .. import db, fehler, spiele
 
-from .basis import HOME, data, form_types
+from .basis import HOME, data, form_types, game_of
 from .fortschritt import vertreter
 
 MODI = (("arten", "Arten"), ("formen", "mit Formen"))
@@ -53,35 +57,56 @@ def einteilen(plaetze, groesse):
 
 
 def home_boxen(p):
-    """{spiel, modus, modi: [{id, name}], shiny, box, spalten, plaene: {basis, premium}, eintraege, belegt, fehlt, frei,
-    boxen_noetig, boxen: [{nr, von, bis, belegt, fehlt, plaetze: [{id, art, name, typen, platz, reihe, spalte, hat, in}]}],
-    fraglich: [{id, art, name, hat}], ausgenommen}. p: modus (arten, formen), shiny (1). frei: Plätze des Premium-Plans, die
-    nach der vollen Living Dex bleiben. in: Namen der Spiele, in denen ein leerer Platz gefangen ist (mit shiny: schillernd)."""
+    """{spiel, spiel_name, in_home, anderswo, modus, modi: [{id, name}], shiny, box, spalten, plaene: {basis, premium},
+    eintraege, belegt, fehlt, frei, boxen_noetig, boxen: [{nr, von, bis, belegt, fehlt, plaetze: [{id, art, nr, name, typen,
+    platz, reihe, spalte, hat, in}]}], fraglich: [{id, art, name, hat}], ausgenommen}. p: spiel (Kennung, sonst HOME), modus
+    (arten, formen), shiny (1). frei: Plätze des Premium-Plans, die nach der vollen Living Dex bleiben. in: Namen der Spiele
+    (auch HOME), in denen ein leerer Platz gefangen ist (mit shiny: schillernd); anderswo: ids dieser Plätze. nr, von, bis:
+    Nummer im Spiel (in HOME die Nationaldex-Nummer)."""
     D = data()
     if not D:
         return None
     modus = p.get("modus") if p.get("modus") in dict(MODI) else "arten"
     shiny = str(p.get("shiny") or "") in ("1", "ja", "true")
+    # 0.91.0: Boxen des gewählten Spiels (sein Pokédex in Boxen zu 30); ohne Spiel oder mit HOME die HOME-Boxen.
+    g = game_of(D, p.get("spiel"))[0] if p.get("spiel") and p.get("spiel") != HOME else None
+    spiel = g["kennung"] if g else HOME
     alle = _marken("schillernd" if shiny else "gefangen")
-    marken = alle.get(HOME, set())
+    marken = alle.get(spiel, set())
     arten_mit = {D.forms[i]["art"] for i in marken if i in D.forms}
-    namen = {g["kennung"]: g["name"] for g in D.games}
-    # je Art und je Form: in welchen Spielen gefangen (ohne HOME)
+    namen = {HOME: "Pokémon HOME", **{x["kennung"]: x["name"] for x in D.games}}
+    # je Art und je Form: in welchen anderen Spielen (auch HOME) gefangen
     je_art, je_form = {}, {}
     for kennung, ids in alle.items():
-        if kennung == HOME or kennung not in namen:
+        if kennung == spiel or kennung not in namen:
             continue
         for i in ids:
             if i in D.forms:
                 je_form.setdefault(i, []).append(kennung)
                 je_art.setdefault(D.forms[i]["art"], []).append(kennung)
-    reihe = {g["kennung"]: n for n, g in enumerate(reversed(D.games))}       # das neueste Spiel zuerst
+    reihe = {HOME: -1, **{x["kennung"]: n for n, x in enumerate(reversed(D.games))}}   # HOME, dann das neueste Spiel
 
     def spiele_von(ks):
         return [namen[k] for k in sorted(set(ks), key=lambda k: reihe.get(k, 999))]
 
-    ausgenommen, fraglich, liste = 0, [], []
-    if modus == "arten":
+    ausgenommen, fraglich, liste, nummer = 0, [], [], {}
+    if g is not None:
+        # Im Spiel: die Arten (oder Formen) seines Pokédex in dessen Reihenfolge, mit der Nummer im Spiel.
+        rep = vertreter(D, g)
+        if modus == "arten":
+            for art in sorted(rep, key=lambda a: rep[a][0]):
+                f = rep[art][1]
+                nummer[f["id"]] = rep[art][2]
+                liste.append((f, art in arten_mit, je_art.get(art, [])))
+        else:
+            im_spiel = D.in_game.get(g["id"], {})
+            formen = [D.forms[i] for i in im_spiel if i in D.forms and D.forms[i]["relevant"] and not D.forms[i]["kampfform"]]
+            # die Formen einer Art bleiben beisammen, an der Stelle der Art im Dex des Spiels
+            for f in sorted(formen, key=lambda f: (rep[f["art"]][0], not f["standard"], f["id"])):
+                fid = f["id"]
+                nummer[fid] = rep[f["art"]][2]
+                liste.append((f, fid in marken, je_form.get(fid, [])))
+    elif modus == "arten":
         rep = vertreter(D, None)
         for art in sorted(rep):
             f = rep[art][1]
@@ -100,16 +125,18 @@ def home_boxen(p):
     for n, (f, hat, wo) in enumerate(liste):
         r = n % spiele.HOME_BOX
         plaetze.append({"id": f["id"], "art": f["art"], "name": f["name"], "typen": form_types(D, f, gen),
+                        "nr": nummer.get(f["id"]) or f["art"],
                         "platz": n + 1, "reihe": r // 6 + 1, "spalte": r % 6 + 1, "hat": hat,
                         "in": [] if hat else spiele_von(wo)})
     boxen = []
     for b in einteilen(plaetze, spiele.HOME_BOX):
         belegt = sum(x["hat"] for x in b["plaetze"])
-        boxen.append({**b, "von": b["plaetze"][0]["art"], "bis": b["plaetze"][-1]["art"], "belegt": belegt,
+        boxen.append({**b, "von": b["plaetze"][0]["nr"], "bis": b["plaetze"][-1]["nr"], "belegt": belegt,
                       "fehlt": len(b["plaetze"]) - belegt})
     belegt = sum(x["hat"] for x in plaetze)
     premium = spiele.HOME_PLAETZE["premium"]
-    return {"spiel": HOME, "modus": modus, "modi": [{"id": k, "name": v} for k, v in MODI], "shiny": shiny,
+    return {"spiel": spiel, "spiel_name": namen[spiel], "in_home": spiel == HOME, "modus": modus,
+            "anderswo": [x["id"] for x in plaetze if not x["hat"] and x["in"]], "modi": [{"id": k, "name": v} for k, v in MODI], "shiny": shiny,
             "box": spiele.HOME_BOX, "spalten": 6, "plaene": dict(spiele.HOME_PLAETZE), "eintraege": len(plaetze),
             "belegt": belegt, "fehlt": len(plaetze) - belegt, "frei": max(0, premium - len(plaetze)),
             "boxen_noetig": len(boxen), "boxen": boxen, "fraglich": fraglich, "ausgenommen": ausgenommen}
