@@ -526,7 +526,7 @@ table.prog tr.click{cursor:pointer}
 .hp:hover{background:var(--hov)}.hp .spr{width:36px;height:36px;opacity:.28;filter:grayscale(1)}.hp.hat .spr{opacity:1;filter:none}
 .hp.woanders:not(.hat){border:1px dashed var(--info)}.hp.such{outline:2px solid var(--warn);outline-offset:1px}
 .hboxen .hp{user-select:none}.hbx{padding:0 6px;font-size:.75rem}
-.hlegende{gap:12px}.hxfer{gap:8px;flex-wrap:wrap}.hl{display:inline-block;width:14px;height:14px;vertical-align:-2px;border:1px solid var(--line);border-radius:4px;background:var(--card);opacity:.5}
+.hlegende{gap:12px}.hxfer{gap:8px;flex-wrap:wrap}.hp.xon{outline:3px solid var(--info);outline-offset:-1px}.hl{display:inline-block;width:14px;height:14px;vertical-align:-2px;border:1px solid var(--line);border-radius:4px;background:var(--card);opacity:.5}
 .hl.hat{background:var(--go);opacity:1;border-color:transparent}.hl.woanders{border:1px dashed var(--info);opacity:1}
 .nzks{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.nzk{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:3px 8px 3px 3px;border:1px solid var(--line);border-radius:8px;font-size:14px}
 .nzk .spr,.nzw .spr{width:40px;height:40px}.nzk.tot{opacity:.6}.nzk.ueber{border-color:var(--warn)}.nzw{display:flex;align-items:center;gap:6px}

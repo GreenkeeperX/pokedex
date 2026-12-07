@@ -743,9 +743,11 @@ document.addEventListener("keydown", (e) => {
    was im Spiel markiert ist, gestrichelt, was nur in anderen Spielen (oder HOME) markiert ist, grau, was fehlt. Die
    Einteilung und woher ein Pokémon kommt (in) rechnet der Server (app/abfragen/home.py). Markieren: Klick oder Ziehen über
    mehrere Plätze, je Box alle an oder aus, alle gestrichelten übernehmen; die letzte Sammelaktion lässt sich zurücknehmen. */
-const HOMEV = {modus: store.get("homeModus", "arten"), shiny: store.get("homeShiny", false), luecken: store.get("homeLuecken", false), such: "", zurueck: null};
-/* 0.93.0: Übertragen aus den Boxen eines Spiels, wie „Sammlung übertragen“ im Pokémon-Reiter (/api/uebertragen): alle
-   markierten Plätze oder die einer Box nach HOME oder in ein anderes Spiel. Für „Rückgängig“ merkt sich die Ansicht, was im
+const HOMEV = {modus: store.get("homeModus", "arten"), shiny: store.get("homeShiny", false), luecken: store.get("homeLuecken", false), such: "", zurueck: null,
+  xmodus: false, xsel: new Set(), xstand: ""};   // 0.95.0: Auswahl zum Übertragen (Plätze), gilt für ein Spiel, eine Ansicht
+/* 0.93.0: Übertragen aus den Boxen eines Spiels, wie „Sammlung übertragen“ im Pokémon-Reiter (/api/uebertragen). Seit 0.95.0
+   mit eigener Auswahl: „Auswählen“ schaltet Klick und Ziehen auf Auswählen um (nur markierte Plätze), ⇄ je Box wählt deren
+   markierte Plätze, „Alle markierten“ und „Keine“; übertragen werden die markierten Formen der gewählten Plätze. Für „Rückgängig“ merkt sich die Ansicht, was im
    Ziel neu war (nur das wird dort wieder entfernt) und welche Marken im Spiel wegfielen (die werden wieder gesetzt). */
 async function homeUebertragen(d, ids) {
   const nach = $("#hxto", main)?.value, behalten = !!$("#hxkeep", main)?.checked;
@@ -757,6 +759,7 @@ async function homeUebertragen(d, ids) {
   await api("/api/uebertragen", {von: d.spiel, nach, ids, behalten});
   HOMEV.zurueck = {spiel: d.spiel, shiny: d.shiny, ids, uebertragen: {nach, neu: ids.filter((i) => !da.has(i)), behalten,
     schillernd: ids.filter((i) => glanz.has(i))}};
+  HOMEV.xsel.clear();
   S.caughtGame = null;
   return homeView();
 }
@@ -765,8 +768,9 @@ function homePlatz(x, d) {
   const marke = d.shiny ? "schillernd" : "gefangen";
   const tip = `${x.name} · Nr. ${x.nr} · ${wo}` + (x.hat ? ` · ${marke} in ${d.spiel_name}` : x.in.length
     ? ` · fehlt; ${marke} in ${x.in.join(", ")}` : " · fehlt");
-  return `<button type="button" class="hp${x.hat ? " hat" : ""}${x.in.length ? " woanders" : ""}" data-hid="${x.id}" data-hat="${x.hat ? 1 : 0}"
-    data-name="${esc(x.name)}" data-wo="${esc(wo)}" data-tip="${esc(tip)}" aria-label="${esc(x.name)}" aria-pressed="${x.hat}">${img(x.id)}</button>`;
+  const xon = HOMEV.xmodus && HOMEV.xsel.has(x.id);
+  return `<button type="button" class="hp${x.hat ? " hat" : ""}${x.in.length ? " woanders" : ""}${xon ? " xon" : ""}" data-hid="${x.id}" data-hat="${x.hat ? 1 : 0}"
+    data-name="${esc(x.name)}" data-wo="${esc(wo)}" data-tip="${esc(tip)}" aria-label="${esc(x.name)}" aria-pressed="${HOMEV.xmodus ? xon : x.hat}">${img(x.id, "", false, d.shiny)}</button>`;
 }
 /* Marken für mehrere Plätze auf einmal setzen (an) oder nehmen; merkt sich, was sich geändert hat, für „Rückgängig“ */
 function homeMarken(d, ids, an, sammel = true) {
@@ -800,10 +804,15 @@ async function homeView() {
   const inHome = d.in_home;
   const marke = d.shiny ? "schillernd" : "gefangen";
   if (HOMEV.zurueck && (HOMEV.zurueck.spiel !== d.spiel || HOMEV.zurueck.shiny !== d.shiny)) HOMEV.zurueck = null;
+  const stand = [d.spiel, d.modus, d.shiny].join("|");
+  if (HOMEV.xstand !== stand) { HOMEV.xsel.clear(); HOMEV.xstand = stand; }
+  const platzVon = new Map(d.boxen.flatMap((b) => b.plaetze.map((x) => [x.id, x])));
+  for (const i of HOMEV.xsel) if (!platzVon.get(i)?.hat) HOMEV.xsel.delete(i);
+  if (!d.belegt) HOMEV.xmodus = false;
   const boxen = d.boxen.filter((b) => !HOMEV.luecken || b.fehlt);
   const box = (b) => `<div class="hbox${b.fehlt ? "" : " voll"}" data-box="${b.nr}"><div class="hbk"><b>Box ${b.nr}</b>
       <span class="hint">Nr. ${b.von}–${b.bis}</span><span class="grow"></span>
-      ${b.belegt ? `<button type="button" class="btn small hbx" data-hxbox="${b.nr}" data-tip="Die ${b.belegt} markierten Plätze dieser Box übertragen (Ziel oben)" aria-label="Box ${b.nr} übertragen">⇄</button>` : ""}
+      ${b.belegt && HOMEV.xmodus ? `<button type="button" class="btn small hbx" data-hxbox="${b.nr}" data-tip="Die ${b.belegt} markierten Plätze dieser Box zum Übertragen auswählen oder abwählen" aria-label="Box ${b.nr} auswählen">⇄</button>` : ""}
       <button type="button" class="btn small hbx" data-hbox="${b.nr}" data-an="${b.fehlt ? 1 : 0}" data-tip="${b.fehlt ? `Alle ${b.plaetze.length} Plätze dieser Box als ${marke} markieren` : "Alle Marken dieser Box wegnehmen"}">${b.fehlt ? "alle an" : "alle aus"}</button>
       <span class="hint" data-tip="${b.fehlt ? `${b.fehlt} fehlen` : "voll"}">${b.belegt}/${b.plaetze.length}</span></div>
       <div class="hgrid" style="grid-template-columns:repeat(${d.spalten},1fr)">${b.plaetze.map((x) => homePlatz(x, d)).join("")}</div></div>`;
@@ -819,9 +828,12 @@ async function homeView() {
       <span class="hint"><span class="hl woanders"></span> nur anderswo ${marke}</span><span class="hint"><span class="hl"></span> fehlt</span><span class="grow"></span>
       ${d.anderswo.length ? `<button type="button" class="btn small" data-handerswo data-tip="Alle gestrichelten Plätze in ${esc(d.spiel_name)} als ${marke} markieren">Alle gestrichelten übernehmen (${d.anderswo.length})</button>` : ""}
       ${z ? `<button type="button" class="btn small" data-hzurueck data-tip="Die letzte Sammelaktion zurücknehmen">Rückgängig (${z.ids.length} ${z.uebertragen ? `nach ${esc(gameName(z.uebertragen.nach))} übertragen` : z.an ? "markiert" : "entfernt"})</button>` : ""}</div>
-    ${d.belegt ? `<div class="bar hxfer"><b>Übertragen</b><label>nach <select id="hxto">${gameOptions(d.spiel, false)}</select></label>
+    ${d.belegt ? `<div class="bar hxfer"><button type="button" class="btn small${HOMEV.xmodus ? " on" : ""}" data-hxmodus aria-pressed="${HOMEV.xmodus}"
+        data-tip="${HOMEV.xmodus ? "Auswahl beenden: Klick und Ziehen setzen wieder Marken" : "Klick und Ziehen wählen dann Plätze zum Übertragen aus, statt Marken zu setzen; ⇄ je Box wählt die ganze Box"}">⇄ ${HOMEV.xmodus ? "Auswahl beenden" : "Zum Übertragen auswählen"}</button>
+      ${HOMEV.xmodus ? `<span class="hint" id="hxanzahl"></span><button type="button" class="btn small" data-hxalle>Alle markierten</button><button type="button" class="btn small" data-hxkeine>Keine</button>
+      <label>nach <select id="hxto">${gameOptions(d.spiel, false)}</select></label>
       <label data-tip="Sonst verschwinden sie hier, wie beim Übertragen im Spiel"><input type="checkbox" id="hxkeep"${store.get("xferKeep", false) ? " checked" : ""}> hier behalten</label>
-      <button type="button" class="btn small" data-hxalle data-tip="Alle markierten Plätze dieser Boxen übertragen; je Box geht es mit ⇄ in der Box">Alle markierten übertragen (${d.belegt})</button></div>` : ""}
+      <button type="button" class="primary small" data-hxgo></button>` : ""}</div>` : ""}
     <p class="hint">${d.belegt} von ${d.eintraege} Plätzen belegt (${anteil(d.belegt, d.eintraege)}) ${pbar(d.belegt, d.eintraege)} · ${d.fehlt} fehlen · ${d.boxen_noetig} Boxen zu ${d.box}.
       ${inHome ? `Im Premium-Plan (${d.plaene.premium} Plätze) bleiben nach der ganzen Living Dex ${d.frei} frei, im Basis-Plan passen ${d.plaene.basis}.` : ""}
       ${d.modus === "formen" && d.ausgenommen ? `${d.ausgenommen} Formen lagert HOME nicht (Mega, Kampfformen, Formen mit getragenem Item, verschmolzene).` : ""}</p>
@@ -855,10 +867,28 @@ async function homeView() {
     ziel.addEventListener("change", (e) => store.set("xferTo", e.target.value));
     $("#hxkeep", main).addEventListener("change", (e) => store.set("xferKeep", e.target.checked));
   }
-  const xfer = (ids) => homeUebertragen(d, ids).catch(ungespeichert(() => homeView()));
-  $("[data-hxalle]", main)?.addEventListener("click", () => xfer(d.boxen.flatMap((b) => b.plaetze.flatMap((x) => x.marken))));
-  $$("[data-hxbox]", main).forEach((el) => el.addEventListener("click", () =>
-    xfer(d.boxen.find((x) => x.nr === +el.dataset.hxbox).plaetze.flatMap((x) => x.marken))));
+  // Auswahl zum Übertragen: Zahl und Knopf ohne Neuzeichnen aktuell halten
+  const auswahlZeigen = () => {
+    $$("button.hp", main).forEach((el) => {
+      const an = HOMEV.xsel.has(+el.dataset.hid);
+      el.classList.toggle("xon", an);
+      el.setAttribute("aria-pressed", an);
+    });
+    const n = HOMEV.xsel.size, go = $("[data-hxgo]", main);
+    if ($("#hxanzahl", main)) $("#hxanzahl", main).textContent = `${n} ausgewählt`;
+    if (go) { go.disabled = !n; go.textContent = `${n} übertragen`; }
+  };
+  const waehle = (ids, an) => { ids.forEach((i) => { if (!platzVon.get(i)?.hat) return; if (an) HOMEV.xsel.add(i); else HOMEV.xsel.delete(i); }); auswahlZeigen(); };
+  if (HOMEV.xmodus) auswahlZeigen();
+  $("[data-hxmodus]", main)?.addEventListener("click", () => { HOMEV.xmodus = !HOMEV.xmodus; homeView(); });
+  $("[data-hxalle]", main)?.addEventListener("click", () => waehle([...platzVon.keys()], true));
+  $("[data-hxkeine]", main)?.addEventListener("click", () => { HOMEV.xsel.clear(); auswahlZeigen(); });
+  $$("[data-hxbox]", main).forEach((el) => el.addEventListener("click", () => {
+    const ids = d.boxen.find((x) => x.nr === +el.dataset.hxbox).plaetze.filter((x) => x.hat).map((x) => x.id);
+    waehle(ids, !ids.every((i) => HOMEV.xsel.has(i)));
+  }));
+  $("[data-hxgo]", main)?.addEventListener("click", () =>
+    homeUebertragen(d, [...HOMEV.xsel].flatMap((i) => platzVon.get(i)?.marken || [])).catch(ungespeichert(() => homeView())));
   $("[data-handerswo]", main)?.addEventListener("click", async () => {
     if (!await ask("Alle gestrichelten übernehmen?", `${d.anderswo.length} Plätze werden in ${d.spiel_name} als ${marke} markiert. Danach lässt sich das mit „Rückgängig“ zurücknehmen.`, "Übernehmen")) return;
     homeMarken(d, d.anderswo, true).catch(ungespeichert(() => {}));
@@ -870,25 +900,27 @@ async function homeView() {
   /* Klick und Ziehen mit der Maus: der erste Platz bestimmt, ob gesetzt oder genommen wird; jeder überstrichene Platz zeigt
      es sofort, gespeichert wird beim Loslassen in einem Aufruf. Berührung (dort scrollt Ziehen) und Tastatur: einzelner Klick. */
   let zug = null, erledigt = false;
+  const beginn = (el) => ({an: HOMEV.xmodus ? !HOMEV.xsel.has(+el.dataset.hid) : el.dataset.hat !== "1", ids: new Set()});
   const markiere = (el) => {
     if (!zug || zug.ids.has(+el.dataset.hid)) return;
     zug.ids.add(+el.dataset.hid);
-    el.classList.toggle("hat", zug.an);
+    if (HOMEV.xmodus) waehle([+el.dataset.hid], zug.an);
+    else el.classList.toggle("hat", zug.an);
   };
   const ende = () => {
     if (!zug) return;
     const {ids, an} = zug;
     zug = null;
     erledigt = true;
-    homeMarken(d, [...ids], an).catch(ungespeichert(() => homeView()));
+    if (!HOMEV.xmodus) homeMarken(d, [...ids], an).catch(ungespeichert(() => homeView()));
   };
-  const einzeln = (el) => { zug = {an: el.dataset.hat !== "1", ids: new Set()}; markiere(el); ende(); };
+  const einzeln = (el) => { zug = beginn(el); markiere(el); ende(); };
   $$("button.hp", main).forEach((el) => {
     el.addEventListener("pointerdown", (e) => {
       erledigt = false;
       if (e.pointerType !== "mouse" || e.button !== 0) return;
       e.preventDefault();
-      zug = {an: el.dataset.hat !== "1", ids: new Set()};
+      zug = beginn(el);
       markiere(el);
     });
     el.addEventListener("pointerenter", () => markiere(el));

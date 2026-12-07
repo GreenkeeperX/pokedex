@@ -12,11 +12,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.94.0"
+VERSION = "0.95.0"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.95.0", "07.12.2026", [
+        "Im Pokémon-Reiter zeigt „als Shiny erhältlich“ alle Pokémon des Spiels außer denen, die es dort nie schillernd gibt. Dort und bei „nur schillernde“ zeigen die Karten die schillernden Bilder (aus den Extras im Abgleich), und der Pokéball schaltet direkt schillernd.",
+        "In den Boxen gibt es zum Übertragen jetzt eine eigene Auswahl: „⇄ Zum Übertragen auswählen“, dann Plätze anklicken oder überziehen, je Box ⇄, „Alle markierten“ oder „Keine“, Ziel wählen und übertragen. In der Shiny-Ansicht zeigen die Boxen schillernde Bilder.",
+    ]),
     ("0.94.0", "07.12.2026", [
         "Fortschritt, Was fehlt mir noch?, Tauschliste, Sammelobjekte, Shiny-Jagd und Nuzlocke haben oben dieselbe Leiste: alle diese Seiten zum Wechseln und links ein Knopf zurück zu der Seite, von der du gekommen bist, etwa „← HOME-Boxen“ statt „Zur Liste“.",
         "Der Reiter, von dem du gekommen bist, bleibt dabei markiert; auch von einer Detailseite geht „Zurück“ wieder auf diese Seiten.",

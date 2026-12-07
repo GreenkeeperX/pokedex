@@ -140,7 +140,15 @@ const icon = (k, on = true) => `<svg class="ic ic-${k}${on ? " on" : ""}" viewBo
 const SVG = (d) => `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">${d}</svg>`;
 const tchip = (t) => `<span class="t t${t}" data-tip-type="${t}">${esc(tname(t))}</span>`;
 const tchips = (ts) => (ts || []).map(tchip).join("");
-const img = (id, cls = "", art = false) => `<img class="spr ${cls}" src="${art ? "artwork" : "sprites"}/${id}.png${art ? "?v=2" : ""}" alt="" loading="lazy" draggable="false" onerror="this.onerror=null;this.src='icon.svg';this.classList.add('none')">`;
+// 0.95.0: shiny zeigt das schillernde Bild (Extras im Abgleich); fehlt es, das normale, dann das Ersatzbild
+const img = (id, cls = "", art = false, shiny = false) => {
+  const normal = `${art ? "artwork" : "sprites"}/${id}.png${art ? "?v=2" : ""}`;
+  const ersatz = "this.onerror=null;this.src='icon.svg';this.classList.add('none')";
+  return shiny ? `<img class="spr ${cls}" src="${art ? "shinyart" : "shiny"}/${id}" alt="" loading="lazy" draggable="false" onerror="this.onerror=function(){${ersatz}};this.src='${normal}'">`
+    : `<img class="spr ${cls}" src="${normal}" alt="" loading="lazy" draggable="false" onerror="${ersatz}">`;
+};
+// Pokémon-Reiter: mit „nur schillernde“ oder „als Shiny erhältlich“ zeigen die Karten das schillernde Bild
+const SHINYBILD = () => location.hash.startsWith("#pokemon") && ["schill", "shinyok"].includes(S.filter?.nur);
 
 function defense(types) {
   const ch = S.chart, out = {};
@@ -329,7 +337,7 @@ function monCard(r, mode = false, extra = "") {   // extra: eigene Zeile unter d
   const xmode = mode === true, inTeam = S.team.ids.includes(r.id), xs = xmode && XSEL.has(r.id);
   return `<a class="mon${inTeam ? " inteam" : ""}${xs ? " xon" : ""}" href="#pokemon/${r.id}" draggable="true" data-id="${r.id}"><span class="nr"${r.dexk ? ` data-tip="Nummer im ${r.dex + 1}. Pokédex des Spiels"` : ""}>#${r.dexk || ""}${r.nr ?? r.art}</span>${xmode
     ? `<span class="xs${xs ? " on" : ""}" data-act="xsel" data-id="${r.id}" data-tip="${xs ? "Ausgewählt zum Übertragen; Klick: abwählen" : "Zum Übertragen auswählen"}">⇄</span>`
-    : ""}<span class="sp">${img(r.id)}${acts(r.id)}</span>
+    : ""}<span class="sp">${img(r.id, "", false, SHINYBILD())}${acts(r.id)}</span>
     <span class="mi"><span class="nl"><span class="n">${esc(r.name)}</span></span><span class="ty">${tchips(r.typen)}</span>
     ${r.legendaer ? `<span class="s">legendär</span>` : ""}<span class="s">Basiswerte <b style="color:${sumColor(r.summe)}">${r.summe}</b></span>${r.forschung_offen != null ? `<span class="s">Forschung offen <b>${r.forschung_offen}</b></span>` : ""}${extra}</span>
     ${radar(r.werte, 100)}</a>`;
