@@ -29,18 +29,15 @@ Soul-Link (0.73.0, 0.74.0) sind erledigt.
 
 Der Planer vergleicht Regionaldexe und belegte Erhaltswege nach Einzeleditionen. Dateninventar, Quellen und offene
 Kompatibilitätsfragen stehen in [Living-Dex-Planer](docs/livingdex.md).
-Für eine vollständige Artenmatrix fehlen unter anderem bedingte Entwicklungen, Zuchtwege früherer Generationen,
-verbleibende Sonderbedingungen bei Spielfiguren und weitere statische Geschenke
-und getrennte Nachweise für Wiederveröffentlichungen (etwa Kristall auf der Virtual Console).
+Für eine vollständige Artenmatrix fehlen unter anderem die Basisraids in Galar, verbleibende Sonderbedingungen bei
+Spielfiguren und getrennte Nachweise für Wiederveröffentlichungen (etwa Kristall auf der Virtual Console).
 
 Geplant nach dem Review vom 07.12.2026, in dieser Reihenfolge:
-1. Unmarkierte Wege aus Living Form Dex für alle Generationen übernehmen: feste Begegnungen, Geschenke, Fossilien und
-   Entwicklungen, Zucht außerhalb Paldeas mit der bestehenden Ditto-Regel. Vorher je Generation Stichproben gegen eine
-   unabhängige Quelle. Heute zählt der Planer für ältere Editionen deutlich zu wenig (Diamant 218 statt rund 410).
-2. Diamant, Perl und Platin: Wildzeilen aus Living Form Dex ohne die Slot-2-Gebiete (Trophäengarten, Großmoor).
-3. „Ungeklärt“ trennen in „in der Auswahl nicht erhältlich“, „kein Weg belegt“ und „Daten fehlen“; Hinweis auf das
+1. Raids in Schwert/Schild: Die Basisnester aus den kostenlosen Updates fehlen in den PokéAPI-Tabellen, Living Form Dex
+   trennt Basis und DLC nicht. Schwert zählt deshalb rund 370 statt rund 520 Arten. Braucht eine Quelle mit Nest und DLC.
+2. „Ungeklärt“ trennen in „in der Auswahl nicht erhältlich“, „kein Weg belegt“ und „Daten fehlen“; Hinweis auf das
    Ende von Pokémon Bank bei aktivem 3DS-Bestand.
-4. Erwartungszahlen je Edition als Test; Planstand zusätzlich in user.db statt nur im Browser.
+3. Erwartungszahlen je Edition als Test; Planstand zusätzlich in user.db statt nur im Browser.
 
 Offen: Zählt Magearna über den QR-Code als Solo-Erhalt?
 

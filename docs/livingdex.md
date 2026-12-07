@@ -117,12 +117,18 @@ Der Abgleich prüft den komprimierten Export einmal und speichert die zugeordnet
 fehlende Editionsgruppen oder eine Sperre lassen dessen Datum und Daten bestehen. Unter „Quellen und Datenstand“ steht
 dieser Stand getrennt vom Datum der Spieldatenbank. Über die Statuszelle einer Art lassen sich die Wege aufklappen.
 
-Aus Living Form Dex zählen Wildfänge ohne zusätzliche Hinweise. Für Diamant, Perl und Platin fehlen im Export
-die Slot-2-Bedingungen. Hier gelten die geprüften PokéAPI-Begegnungen. Paldea ergänzt reguläre Tera-Raids,
+Aus Living Form Dex zählen Wildfänge, feste Begegnungen, Spielgeschenke, Entwicklungen und Zucht ohne zusätzliche
+Hinweise (seit 0.86.0 für alle Generationen). Eine Entwicklung zählt nur, wenn die Vorstufe in derselben Edition
+erreichbar ist, die Zucht nur mit Ditto und einem Elternteil. Tauschentwicklungen (Ort „Vorstufe (trade)“) gehören zum
+Eigentausch, Geschenke über den Pokéwalker brauchen das Zusatzgerät. Die Galar-Vögel führt der Export ohne die
+DLC-Kennung der Schneelande der Krone; sie zählen nur im DLC. Für Diamant, Perl und Platin fehlen im Export die
+Slot-2-Bedingungen. Dort zieht der Planer Arten ab, die die PokéAPI in der Edition nur mit einem GBA-Modul im zweiten
+Schacht führt. Reguläre Raids in Galar kommen weiter nur aus den editionsgebundenen PokéAPI-Tabellen, weil der Export
+Basis- und DLC-Nester als „Pokémon Den“ zusammenfasst. Paldea ergänzt reguläre Tera-Raids,
 ausgewählte feste Begegnungen und Zuchtwege, Z-A ergänzt Starterwahl und Fossilien im Forschungslabor. In Galar kommen reguläre Nester
 aus den editionsgebundenen PokéAPI-Tabellen. Eine Zeitgrenze, Fremdspiel- oder Mehrspielerpflicht,
 unbestätigte Wege und Hinweise auf einen bestimmten Port verhindern die direkte Übernahme. Das betrifft etwa
-Celebi in Kristall. Einträge ohne Beleg bleiben ungeklärt. Sonderentwicklungen und weitere Ei-Kombinationen sind offen.
+Celebi in Kristall. Einträge ohne Beleg bleiben ungeklärt.
 [Quellen und Sonderfälle](livingdex-quellen.md) · [Zucht in Paldea](https://www.serebii.net/scarletviolet/breeding.shtml).
 
 ### Editionswahl und Kaufvergleich

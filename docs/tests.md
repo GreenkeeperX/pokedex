@@ -43,6 +43,7 @@ der Browser, scheitert der Lauf, statt den Selbsttest still zu überspringen. Lo
 ## Nur lokal
 
 - **Echte Datenbank.** `POKEAPI_DB=./data/pokeapi.db python3 -m unittest tests.test_all` führt zusätzlich `MitDatenbank`
+  (mit `LIVINGFORMDEX_GZ=/pfad/dex.json.gz` auch die Stichproben aus dem Export von Living Form Dex)
   aus. Die CI hat keine echte Datenbank (kein Netz in den Tests, keine fremden Spieldaten im Repository). Vor einer
   Version, die Abfragen oder den Importer ändert, gehört dieser Lauf dazu.
 - **Vertrag neu schreiben.** Ändert sich eine Antwort mit Absicht: `python3 -m tests.vertrag`, die Änderung steht dann im

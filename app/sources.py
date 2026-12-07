@@ -12,11 +12,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.85.2"
+VERSION = "0.86.0"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.86.0", "07.12.2026", [
+        "Der Living-Dex-Planer zählt in älteren Editionen auch feste Begegnungen, Geschenke, Fossilien, Entwicklungen über Steine oder Freundschaft und Zucht, etwa Lapras, Evoli und die legendären Vögel in Rot. Diamant kommt so auf rund 360 statt 220 Arten.",
+        "Tauschentwicklungen zählen weiter nur mit „Eigentausch“, Geschenke über den Pokéwalker gar nicht. Die neuen Wege erscheinen nach dem nächsten Abgleich.",
+    ]),
     ("0.85.2", "07.12.2026", [
         "Der Living-Dex-Planer zählt Level-Entwicklungen wieder, deren Art auch eine Regionalform hat, etwa Gallopa in Rot oder Igelavar in Gold. Die Veränderungshöhle in Feuerrot und Blattgrün zählt nur noch ohne Event. Solgaleo zählt nur in Sonne, Lunala nur in Mond.",
         "Mit „Vollständige Sammlung bis 3DS“ ist „Frühere Events“ automatisch angehakt und gesperrt. Der Schalter zwischen Solo-Erhalt und Regionaldex steht jetzt oben bei der Abdeckung.",
