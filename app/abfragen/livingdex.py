@@ -10,6 +10,7 @@ from .eikette import DITTO, NO_EGGS
 
 LIVINGDEX_UNGEKLAERT = ("Vollständige Shiny-Erhaltswege", "Lagerbarkeit aller Formen je Spiel", "Besuchsfähige Formen in Champions")
 LIVINGDEX_BELEGE = Path(__file__).resolve().parents[2] / "extra" / "livingdex_belege.json"
+LIVINGDEX_WAHLEN = LIVINGDEX_BELEGE.with_name("livingdex_wahlen.json")   # 0.99.0: Entweder-oder-Wahlen (Durchgänge)
 # Direkte Begegnungen. Raids, Geschenke, externe Spiele und Wege mit ungeprüften Voraussetzungen bleiben offen.
 LIVINGDEX_FANGMETHODEN = (
     "walk", "old-rod", "good-rod", "super-rod", "surf", "rock-smash", "headbutt", "dark-grass",
@@ -109,7 +110,8 @@ def _katalog_stand():
         except OSError:
             return None
     dateien = [db.pokeapi_path(), *(store._path(n) for n in (livingformdex.DATEI, eventraids.DATEI, pokemongo.DATEI)),
-               os.path.join(db.data_dir(), "cover"), *sorted(str(x) for x in LIVINGDEX_BELEGE.parent.glob("*.json"))]
+               os.path.join(db.data_dir(), "cover"), *sorted(str(x) for x in LIVINGDEX_BELEGE.parent.glob("*.json")),
+               str(LIVINGDEX_WAHLEN)]
     return tuple((f, zeit(f)) for f in dateien)
 
 
@@ -182,7 +184,7 @@ def _livingdex_lesen(con):
             if spiel in spiele.PLANER_EINZELSPIEL_FUNDORTE and art in ziel:
                 pkhex.setdefault(spiel, set()).add(art)
     belege = _livingdex_belege(con, tabellen, ziel)
-    gepflegte_wahlen = json.loads(LIVINGDEX_BELEGE.with_name("livingdex_wahlen.json").read_text(encoding="utf-8"))["wahlen"]
+    gepflegte_wahlen = json.loads(LIVINGDEX_WAHLEN.read_text(encoding="utf-8"))["wahlen"]
     export = store.load_json(livingformdex.DATEI, {})
     archiv, archivstand = _livingdex_eventarchiv(export)
     zusatzbelege, zuchtwege, tauschwege = _livingdex_export(con, tabellen, ziel, export)
@@ -477,18 +479,27 @@ def _livingdex_geschenke(con, tabellen):
 
 def _livingdex_wahlen(starterorte, gepflegt, edition, ziel):
     """Entweder-oder-Wahlen einer Edition: je Ort und Region die Starterwahl (PokéAPI), dazu die gepflegten Wahlen aus
-    extra/livingdex_wahlen.json (Fossilien, Geschenke). In einem Durchgang gibt es je Wahl nur eine der Arten."""
+    extra/livingdex_wahlen.json (Fossilien, Geschenke). In einem Durchgang gibt es je Wahl nur eine Option. Eine Option ist
+    eine Art oder ein Bündel (`buendel`, etwa Starter mit dem Affen in Schwarz/Weiß); ein Bündel ersetzt die Starterwahl."""
+    gepflegt = [w for w in gepflegt if edition in w["editionen"]]
+    gebuendelt = set().union(*(set().union(*map(set, w["buendel"])) for w in gepflegt if "buendel" in w))
     wahlen = []
     for ort, arten in sorted(starterorte.items()):
         for region, starter in LIVINGDEX_STARTERREGIONEN:
             auswahl = sorted(arten.intersection(starter) & ziel)
-            if len(auswahl) > 1:
-                wahlen.append({"name": f"Starterwahl ({region})", "arten": auswahl, "dlc": False, "quelle": "PokéAPI", "url": ""})
+            if len(auswahl) > 1 and not set(auswahl) <= gebuendelt:
+                wahlen.append({"name": f"Starterwahl ({region})", "arten": auswahl, "optionen": [[art] for art in auswahl],
+                               "dlc": False, "quelle": "PokéAPI", "url": "", "zeit": "start", "wann": "Spielbeginn"})
     for w in gepflegt:
-        auswahl = [art for art in w["arten"] if art in ziel]
-        if edition in w["editionen"] and len(auswahl) > 1:
-            wahlen.append({"name": w["name"], "arten": auswahl, "dlc": bool(w.get("dlc")), "quelle": "Bulbapedia",
-                           "url": w["quelle"]})
+        optionen = [[art for art in option if art in ziel] for option in w.get("buendel", [[art] for art in w.get("arten", ())])]
+        optionen = [option for option in optionen if option]
+        arten = sorted({art for option in optionen for art in option})
+        if len(optionen) > 1:
+            # Die gepflegte Wahl ersetzt dieselbe Wahl aus der PokéAPI (Kanto-Starter in HeartGold: erst nach Red).
+            wahlen = [g for g in wahlen if set(g["arten"]) != set(arten)]
+            wahlen.append({"name": w["name"], "arten": arten, "optionen": optionen, "dlc": bool(w.get("dlc")),
+                           "quelle": "Bulbapedia" if "bulbagarden" in w["quelle"] else "Serebii" if "serebii" in w["quelle"] else "Spielführer",
+                           "url": w["quelle"], "zeit": w["zeit"], "wann": w["wann"]})
     return wahlen
 
 

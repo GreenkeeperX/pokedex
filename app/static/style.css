@@ -1015,7 +1015,7 @@ details>summary{color:var(--ink-hi)}   /* 0.46: alle Klapp-Titel in derselben Fa
 @media(max-width:800px){.ld-layout{grid-template-columns:minmax(0,1fr)}}
 
 /* Der Farbsaum gehört zur Edition. Besitz, Auswahl und Erhalt behalten jeweils eine eigene Beschriftung. */
-.ld-kurz{background:var(--panel);padding:14px 18px;border-radius:8px;border:1px solid var(--line);margin:14px 0}
+.ld-kurz{background:var(--panel);padding:14px 18px;border-radius:8px;border:1px solid var(--line);margin:6px 0 14px}
 .ld-kurz #ld-zahlen strong{font-size:1.28rem;color:var(--ink-hi)}
 #ld-balken .pbar{display:block;width:min(100%,38rem);margin:8px 0}
 .ld-layout{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}

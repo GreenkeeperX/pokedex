@@ -16,6 +16,7 @@ import threading
 import unittest
 import urllib.parse
 from datetime import datetime, timezone
+from pathlib import Path
 from unittest import mock
 
 from app import abfragen, db, fehler, importer, server, sources, spiele
@@ -758,14 +759,24 @@ class Vertrag(HttpMitDaten):
         self.assertEqual(ld._livingdex_wahlen(orte, [], "x", {152}), [])       # nur eine Art im Ziel: keine Wahl
         gepflegt = json.loads(ld.LIVINGDEX_BELEGE.with_name("livingdex_wahlen.json").read_text(encoding="utf-8"))["wahlen"]
         sword = ld._livingdex_wahlen({}, gepflegt, "sword", set(range(1, 1100)))
-        self.assertEqual([(w["arten"], w["dlc"]) for w in sword], [([894, 895], True), ([896, 897], True)])
-        for w in gepflegt:   # jede Wahl mit Beleg, Namen je Art und bekannten Editionen
-            self.assertTrue(w["quelle"].startswith("https://bulbapedia.bulbagarden.net/wiki/") and w["beleg"], w["name"])
-            self.assertEqual(len(w["optionen"]), len(w["arten"]), w["name"])
-            self.assertGreater(len(w["arten"]), 1, w["name"])
+        self.assertEqual([(w["arten"], w["dlc"]) for w in sword], [([894, 895], True), ([896, 897], True), ([1, 7], True)])
+        # 0.99.1: Bündel ersetzen die Starterwahl (Schwarz: Starter mit Affe), gepflegte Wahlen die gleiche der PokéAPI
+        schwarz = ld._livingdex_wahlen({"nuvema-town": {495, 498, 501}}, gepflegt, "black", set(range(1, 1100)))
+        self.assertEqual([w["optionen"] for w in schwarz], [[[564], [566]], [[495, 515], [498, 511], [501, 513]]])
+        hg = ld._livingdex_wahlen({"pallet-town": {1, 4, 7}}, gepflegt, "heartgold", set(range(1, 1100)))
+        self.assertEqual([(w["arten"], w["zeit"]) for w in hg if 1 in w["arten"]], [([1, 4, 7], "liga")])
+        for w in gepflegt:   # jede Wahl mit Beleg, Zeitpunkt, Namen je Option und bekannten Editionen
+            self.assertTrue(w["quelle"].startswith(("https://bulbapedia.bulbagarden.net/wiki/", "https://serebii.net/",
+                                                    "https://www.serebii.net/")) and w["beleg"], w["name"])
+            optionen = w.get("buendel") or w["arten"]
+            self.assertEqual(len(w["optionen"]), len(optionen), w["name"])
+            self.assertGreater(len(optionen), 1, w["name"])
+            self.assertIn(w["zeit"], ("start", "story", "liga"), w["name"])
+            self.assertTrue(w["wann"], w["name"])
             self.assertLessEqual(set(w["editionen"]), {
                 "red-japan", "green-japan", "blue-japan", "red", "blue", "yellow", "firered", "leafgreen", "ruby", "sapphire",
-                "black", "white", "black-2", "white-2", "x", "y", "heartgold", "soulsilver", "sword", "shield"}, w["name"])
+                "emerald", "omega-ruby", "alpha-sapphire", "black", "white", "black-2", "white-2", "x", "y", "heartgold",
+                "soulsilver", "brilliant-diamond", "shining-pearl", "sword", "shield", "scarlet", "violet"}, w["name"])
 
     def test_livingdex_katalog_bleibt_lesend(self):
         self.json("/api/schillernd", {"spiel": "pokemon-home", "id": 8})
@@ -910,6 +921,17 @@ class Selbsttest(HttpMitDaten):
     BREITE, HOEHE = 1366, 768
     GRENZE = 15000              # so viele Millisekunden darf eine Ansicht höchstens laden
     SPIELE = ("red-blue", "emerald", "x-y", "legends-arceus", "scarlet-violet")
+
+    def setUp(self):
+        # 0.99.1: Die gepflegten Wahlen der echten Spiele (etwa die Kanto-Starter in X) gehören nicht in die erfundene Welt:
+        # dort hätten Bisasam und Co. andere Nummern. Der Selbsttest rechnet die Durchgänge mit eigenen Editionen nach.
+        super().setUp()
+        from app.abfragen import livingdex as ld
+        leer = Path(self.dir) / "wahlen.json"
+        leer.write_text('{"wahlen": []}', encoding="utf-8")
+        stopp = mock.patch.object(ld, "LIVINGDEX_WAHLEN", leer)
+        stopp.start()
+        self.addCleanup(stopp.stop)
 
     def plan(self):
         schritte = []

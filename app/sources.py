@@ -12,11 +12,16 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.0"
+VERSION = "0.99.1"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.1", "07.12.2026", [
+        "Durchgänge: weitere belegte Wahlen (Kicklee oder Nockchan, der Affe im Traumhof je nach Starter, Johto-, Einall- und Sinnoh-Starter von Birch in Smaragd und Omega Rubin/Alpha Saphir, Kanto-Starter von Eich in HeartGold/SoulSilver, Starter in Strahlender Diamant/Leuchtende Perle und Karmesin/Purpur, Bisasam oder Schiggy im Meisterdojo).",
+        "Der Plan sagt je Durchgang, was du wählen musst und wie weit du spielen musst: ganz durch oder nur bis zur letzten Wahl, dann übertragen und neu beginnen. Je Edition steht dazu, wie viele Durchgänge sie allein bräuchte.",
+        "Der Kasten mit der Abdeckung steht jetzt in der linken Spalte; rechts beginnt gleich die Kaufhilfe.",
+    ]),
     ("0.99.0", "07.12.2026", [
         "Living-Dex-Planer: „Durchgänge je Edition“ zeigt, wie oft du jede gewählte Edition spielen musst, um alle Arten aus Entweder-oder-Wahlen zu bekommen (Starter, Fossilien, einige Geschenke), und was du in welchem Durchgang wählst.",
         "Was eine andere gewählte Edition ohne Wahl bietet, braucht keinen eigenen Durchgang. Starter wie Bisasam in X und HeartGold verteilt der Plan auf die Editionen.",

@@ -168,11 +168,18 @@
           wahlen: [{name: "Starterwahl", arten: [1, 4, 7], dlc: false}, {name: "Fossil", arten: [138, 140], dlc: false}]};
         const wb = {...leer, id: "b", name: "B", starter: [1, 4, 7], fang: [140], wahlen: [{name: "Starterwahl", arten: [1, 4, 7], dlc: false}]};
         const lauf = win.livingDexDurchgaenge([wa, wb], new Set(["a", "b"]), new Set());
-        prüfe(lauf.summe === 3 && lauf.frei.get(140)?.id === "b" && !lauf.zuteilung.has(140) && lauf.zuteilung.get(138)?.edition === "a",
+        prüfe(lauf.summe === 3 && lauf.frei.get(140)?.id === "b" && !lauf.zuteilung.has("140") && lauf.zuteilung.get("138")?.edition === "a",
           "Durchgänge: drei Starter auf zwei Editionen brauchen drei Durchgänge, Dom kommt ohne Wahl aus B");
         const einmal = win.livingDexAbdeckung([wa, wb], new Set(["a", "b"]), new Set(), true, lauf.ausschluss).treffer;
         prüfe([1, 4, 7].filter((art) => einmal.has(art)).length === 2 && einmal.has(138) && einmal.has(140),
           "Ein Durchgang je Edition zählt je Wahl nur eine Art");
+        // 0.99.1: Bündel (Starter mit Affe) zählen als eine Option; „allein“ je Edition; späte Wahlen in Durchgang 1
+        const wc = {...leer, id: "c", name: "C", wahlen: [{name: "Starter und Affe", arten: [1, 4, 515, 511], optionen: [[1, 515], [4, 511]], dlc: false, zeit: "story", wann: "Traumhof"}]};
+        const buendel = win.livingDexDurchgaenge([wb, wc], new Set(["b", "c"]), new Set());
+        prüfe(buendel.plaene.find((p) => p.edition.id === "c")?.allein === 2 && buendel.zuteilung.has("1+515") &&
+          !buendel.ausschluss.get("c").has(1) && buendel.ausschluss.get("c").has(511),
+          "Bündel aus Starter und Affe zählt als eine Option, ausgeschlossen wird das ganze andere Bündel");
+        prüfe(win.livingDexDurchgangsplan(buendel, new Map()).includes("bis Traumhof"), "Weiterer Durchgang endet nicht nach seiner letzten Wahl");
         prüfe(win.livingDexDurchgaenge([wa], new Set(["a"]), new Set()).plaene[0].laeufe === 3 &&
           q("#ld-durchgaenge")?.closest("#ld-zaehlweise") && q("#ld-durchgangsfach"), "Durchgangsplan oder Einstellung fehlt");
         q("#ld-liste").open = true;
