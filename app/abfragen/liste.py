@@ -40,8 +40,8 @@ def strong_against(own, target, ch, clear=False):
 
 
 def own_marks(table, spiel):
-    """IDs mit Marke (favorit oder gefangen) aus user.db."""
-    if table not in ("favorit", "gefangen"):
+    """IDs mit Marke (favorit, gefangen oder schillernd) aus user.db."""
+    if table not in ("favorit", "gefangen", "schillernd"):
         return set()
     con = db.user()
     try:
@@ -67,7 +67,7 @@ def candidates(D, p):
     max_gen = _int(p.get("gen"))
     only_gen = p.get("genmodus") == "nur"
     clear = bool(p.get("klar"))
-    nur = {"fav": "favorit", "gef": "gefangen"}.get(p.get("nur"))
+    nur = {"fav": "favorit", "gef": "gefangen", "schill": "schillernd"}.get(p.get("nur"))
     area = D.areas.get(g["kennung"] if g else "", {}).get(str(p.get("gebiet") or ""))
     mine = own_marks(nur, p.get("spiel")) if nur else None
     mn = _int(p.get("min")) or 0

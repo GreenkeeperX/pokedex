@@ -316,6 +316,10 @@ Leitsatz: lieber melden als raten. Ein Fehler darf nicht aussehen wie „keine D
   sich `HOMEV.zurueck` für „Rückgängig“ (`[data-hzurueck]`, nur im selben Spiel und Shiny-Stand; nimmt das Entfernen von
   „gefangen“ zurück, nicht ein dabei mit entferntes „schillernd“). Danach zeichnet die Ansicht neu; bei einem Fehler
   zeichnet sie den alten Stand. Fragliche Formen stehen eingeklappt darunter.
+  Seit 0.93.0 „Übertragen“ (`.hxfer`, Ziel `#hxto` und „hier behalten“ `#hxkeep`, gemerkt wie im Pokémon-Reiter in
+  `xferTo`, `xferKeep`): alle markierten Plätze (`[data-hxalle]`) oder die einer Box (`[data-hxbox]`) über
+  `/api/uebertragen`; übertragen werden die markierten Formen (`marken` je Platz, bei Arten alle Formen der Art).
+  `homeUebertragen` merkt sich für „Rückgängig“, was im Ziel neu war, und die schillernden Marken im Spiel.
 - `livingDexView` (`#home/planer`, `GET /api/livingdex`): Editionen nach Generation, lokaler Besitzstatus, optionale
   DLCs, Artenliste mit Statusfilter und Sortierung. „Solo-Erhalt je Edition“ zeigt positive Belege für Fänge,
   Spielgeschenke, mehrere Starter-Durchläufe, reguläre Raids und unterstützte Entwicklungs- und Zuchtwege.

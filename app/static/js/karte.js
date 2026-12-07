@@ -744,6 +744,22 @@ document.addEventListener("keydown", (e) => {
    Einteilung und woher ein Pokémon kommt (in) rechnet der Server (app/abfragen/home.py). Markieren: Klick oder Ziehen über
    mehrere Plätze, je Box alle an oder aus, alle gestrichelten übernehmen; die letzte Sammelaktion lässt sich zurücknehmen. */
 const HOMEV = {modus: store.get("homeModus", "arten"), shiny: store.get("homeShiny", false), luecken: store.get("homeLuecken", false), such: "", zurueck: null};
+/* 0.93.0: Übertragen aus den Boxen eines Spiels, wie „Sammlung übertragen“ im Pokémon-Reiter (/api/uebertragen): alle
+   markierten Plätze oder die einer Box nach HOME oder in ein anderes Spiel. Für „Rückgängig“ merkt sich die Ansicht, was im
+   Ziel neu war (nur das wird dort wieder entfernt) und welche Marken im Spiel wegfielen (die werden wieder gesetzt). */
+async function homeUebertragen(d, ids) {
+  const nach = $("#hxto", main)?.value, behalten = !!$("#hxkeep", main)?.checked;
+  if (!ids.length || !nach) return;
+  if (!await ask(`${ids.length} Pokémon nach ${gameName(nach)} übertragen?`, behalten ? `Sie bleiben auch in ${d.spiel_name} markiert.`
+    : `Sie gelten danach in ${gameName(nach)} als gefangen und verschwinden aus ${d.spiel_name}. „Rückgängig“ holt sie zurück.`, "Übertragen")) return;
+  const [vorher, schill] = await Promise.all([api("/api/gefangen?" + qs({spiel: nach})), api("/api/schillernd?" + qs({spiel: d.spiel}))]);
+  const da = new Set(vorher), glanz = new Set(schill);
+  await api("/api/uebertragen", {von: d.spiel, nach, ids, behalten});
+  HOMEV.zurueck = {spiel: d.spiel, shiny: d.shiny, ids, uebertragen: {nach, neu: ids.filter((i) => !da.has(i)), behalten,
+    schillernd: ids.filter((i) => glanz.has(i))}};
+  S.caughtGame = null;
+  return homeView();
+}
 function homePlatz(x, d) {
   const wo = `Box ${Math.ceil(x.platz / d.box)}, Reihe ${x.reihe}, Spalte ${x.spalte}`;
   const marke = d.shiny ? "schillernd" : "gefangen";
@@ -767,7 +783,12 @@ function homeRueckgaengig() {
   const z = HOMEV.zurueck;
   if (!z) return;
   HOMEV.zurueck = null;
-  api(z.shiny ? "/api/schillernd" : "/api/gefangen", {spiel: z.spiel, id: z.ids, an: !z.an})
+  const u = z.uebertragen;
+  (u ? Promise.all([
+    u.neu.length ? api("/api/gefangen", {spiel: u.nach, id: u.neu, an: false}) : null,
+    u.behalten ? null : api("/api/gefangen", {spiel: z.spiel, id: z.ids, an: true}),
+    u.behalten || !u.schillernd.length ? null : api("/api/schillernd", {spiel: z.spiel, id: u.schillernd, an: true}),
+  ]) : api(z.shiny ? "/api/schillernd" : "/api/gefangen", {spiel: z.spiel, id: z.ids, an: !z.an}))
     .then(() => { S.caughtGame = null; return homeView(); })
     .catch(ungespeichert(() => { HOMEV.zurueck = z; }));
 }
@@ -782,6 +803,7 @@ async function homeView() {
   const boxen = d.boxen.filter((b) => !HOMEV.luecken || b.fehlt);
   const box = (b) => `<div class="hbox${b.fehlt ? "" : " voll"}" data-box="${b.nr}"><div class="hbk"><b>Box ${b.nr}</b>
       <span class="hint">Nr. ${b.von}–${b.bis}</span><span class="grow"></span>
+      ${b.belegt ? `<button type="button" class="btn small hbx" data-hxbox="${b.nr}" data-tip="Die ${b.belegt} markierten Plätze dieser Box übertragen (Ziel oben)" aria-label="Box ${b.nr} übertragen">⇄</button>` : ""}
       <button type="button" class="btn small hbx" data-hbox="${b.nr}" data-an="${b.fehlt ? 1 : 0}" data-tip="${b.fehlt ? `Alle ${b.plaetze.length} Plätze dieser Box als ${marke} markieren` : "Alle Marken dieser Box wegnehmen"}">${b.fehlt ? "alle an" : "alle aus"}</button>
       <span class="hint" data-tip="${b.fehlt ? `${b.fehlt} fehlen` : "voll"}">${b.belegt}/${b.plaetze.length}</span></div>
       <div class="hgrid" style="grid-template-columns:repeat(${d.spalten},1fr)">${b.plaetze.map((x) => homePlatz(x, d)).join("")}</div></div>`;
@@ -796,7 +818,10 @@ async function homeView() {
     <div class="bar hlegende"><span class="hint"><span class="hl hat"></span> ${marke} in ${esc(d.spiel_name)}</span>
       <span class="hint"><span class="hl woanders"></span> nur anderswo ${marke}</span><span class="hint"><span class="hl"></span> fehlt</span><span class="grow"></span>
       ${d.anderswo.length ? `<button type="button" class="btn small" data-handerswo data-tip="Alle gestrichelten Plätze in ${esc(d.spiel_name)} als ${marke} markieren">Alle gestrichelten übernehmen (${d.anderswo.length})</button>` : ""}
-      ${z ? `<button type="button" class="btn small" data-hzurueck data-tip="Die letzte Sammelaktion zurücknehmen">Rückgängig (${z.ids.length} ${z.an ? "markiert" : "entfernt"})</button>` : ""}</div>
+      ${z ? `<button type="button" class="btn small" data-hzurueck data-tip="Die letzte Sammelaktion zurücknehmen">Rückgängig (${z.ids.length} ${z.uebertragen ? `nach ${esc(gameName(z.uebertragen.nach))} übertragen` : z.an ? "markiert" : "entfernt"})</button>` : ""}</div>
+    ${d.belegt ? `<div class="bar hxfer"><b>Übertragen</b><label>nach <select id="hxto">${gameOptions(d.spiel, false)}</select></label>
+      <label data-tip="Sonst verschwinden sie hier, wie beim Übertragen im Spiel"><input type="checkbox" id="hxkeep"${store.get("xferKeep", false) ? " checked" : ""}> hier behalten</label>
+      <button type="button" class="btn small" data-hxalle data-tip="Alle markierten Plätze dieser Boxen übertragen; je Box geht es mit ⇄ in der Box">Alle markierten übertragen (${d.belegt})</button></div>` : ""}
     <p class="hint">${d.belegt} von ${d.eintraege} Plätzen belegt (${anteil(d.belegt, d.eintraege)}) ${pbar(d.belegt, d.eintraege)} · ${d.fehlt} fehlen · ${d.boxen_noetig} Boxen zu ${d.box}.
       ${inHome ? `Im Premium-Plan (${d.plaene.premium} Plätze) bleiben nach der ganzen Living Dex ${d.frei} frei, im Basis-Plan passen ${d.plaene.basis}.` : ""}
       ${d.modus === "formen" && d.ausgenommen ? `${d.ausgenommen} Formen lagert HOME nicht (Mega, Kampfformen, Formen mit getragenem Item, verschmolzene).` : ""}</p>
@@ -823,6 +848,17 @@ async function homeView() {
   $("[data-hshiny]", main).addEventListener("change", (e) => { HOMEV.shiny = e.target.checked; store.set("homeShiny", HOMEV.shiny); homeView(); });
   $("[data-hluecken]", main).addEventListener("change", (e) => { HOMEV.luecken = e.target.checked; store.set("homeLuecken", HOMEV.luecken); homeView(); });
   $("[data-hzurueck]", main)?.addEventListener("click", homeRueckgaengig);
+  const ziel = $("#hxto", main);
+  if (ziel) {
+    const to = store.get("xferTo", "");
+    if ([...ziel.options].some((o) => o.value === to)) ziel.value = to;
+    ziel.addEventListener("change", (e) => store.set("xferTo", e.target.value));
+    $("#hxkeep", main).addEventListener("change", (e) => store.set("xferKeep", e.target.checked));
+  }
+  const xfer = (ids) => homeUebertragen(d, ids).catch(ungespeichert(() => homeView()));
+  $("[data-hxalle]", main)?.addEventListener("click", () => xfer(d.boxen.flatMap((b) => b.plaetze.flatMap((x) => x.marken))));
+  $$("[data-hxbox]", main).forEach((el) => el.addEventListener("click", () =>
+    xfer(d.boxen.find((x) => x.nr === +el.dataset.hxbox).plaetze.flatMap((x) => x.marken))));
   $("[data-handerswo]", main)?.addEventListener("click", async () => {
     if (!await ask("Alle gestrichelten übernehmen?", `${d.anderswo.length} Plätze werden in ${d.spiel_name} als ${marke} markiert. Danach lässt sich das mit „Rückgängig“ zurücknehmen.`, "Übernehmen")) return;
     homeMarken(d, d.anderswo, true).catch(ungespeichert(() => {}));

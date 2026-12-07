@@ -5136,6 +5136,13 @@ class HomeBoxen(HttpMitDaten):
         self.assertEqual(d["boxen"][0]["von"], plaetze[0]["nr"])
         self.assertEqual((plaetze[1]["hat"], plaetze[1]["in"]), (False, ["Pokémon HOME"]))
         self.assertEqual(d["anderswo"], [plaetze[1]["id"]])
+        self.assertEqual((plaetze[0]["marken"], plaetze[1]["marken"]), ([plaetze[0]["id"]], []))         # 0.93.0: zum Übertragen
+        # Arten: marken nennt die markierte Form, auch wenn der Platz eine andere zeigt (Hisui-Flutor auf dem Platz von Flutor)
+        self._marke("gefangen", self.HOME, 10002)
+        x = {p["art"]: p for b in self.json("/api/home")["boxen"] for p in b["plaetze"]}
+        self.assertEqual((x[7]["id"], x[7]["marken"]), (7, [10002]))
+        self.json("/api/uebertragen", {"von": self.HOME, "nach": "emerald", "ids": x[7]["marken"]})
+        self.assertNotIn(10002, self.json("/api/gefangen?spiel=" + self.HOME))
         h = self.json("/api/home?spiel=pokemon-home")
         self.assertEqual((h["spiel"], h["in_home"], h["eintraege"]), (self.HOME, True, len(minidb.ARTEN)))
         self.assertEqual(self.json("/api/home?spiel=emerald&modus=formen")["spiel"], "emerald")

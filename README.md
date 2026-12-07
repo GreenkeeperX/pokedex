@@ -8,8 +8,8 @@ dem Vorbild von VR-Navigator und eShopKompass.
 
 - **Pokémon**: alle Arten mit Regional- und anderen Formen, die eigene Werte haben (Typ, Basiswerte oder
   Fähigkeiten). Filter nach Spiel (Regional-Dex, etwa Hisui für Legenden: Arceus), Typen als Bubbles (und/oder,
-  ausschließen) oder „stark gegen Typ“, bis oder nur Generation, Endstufe, Legendäre, Basiswerten, nur Favoriten
-  oder Gefangene, Gebiet (Legenden: Arceus); Sortierung nach Werten. Hover-Karte mit Artwork, Netzdiagramm (außen = Höchstwert aller Pokémon),
+  ausschließen) oder „stark gegen Typ“, bis oder nur Generation, Endstufe, Legendäre, Basiswerten, nur Favoriten,
+  Gefangene oder schillernde, Gebiet (Legenden: Arceus); Sortierung nach Werten. Hover-Karte mit Artwork, Netzdiagramm (außen = Höchstwert aller Pokémon),
   Schwächen und Typ-Duellen; Karten lassen sich in die Team-Leiste ziehen; „Pokémon HOME“ als eigene Sammlung,
   Übertragen der Sammlung mit ⇄ (nach HOME, in ein anderes Spiel oder freilassen); Favoriten (Stern) und Gefangene (Pokéball,
   ein weiterer Klick: schillernd gefangen) je Spiel.
@@ -65,6 +65,7 @@ dem Vorbild von VR-Navigator und eShopKompass.
   Shiny-Living-Dex. Farbig ist, was im Spiel markiert ist, gestrichelt, was nur anderswo markiert ist (der Tooltip nennt
   die Spiele). Lücken je Box, freie Plätze im Premium-Plan und „Wo gehört … hin?“ mit Box, Reihe und Spalte. Markieren per
   Klick, Ziehen über mehrere Plätze, „alle an/aus“ je Box oder „Alle gestrichelten übernehmen“, mit „Rückgängig“.
+  Übertragen aus den Boxen eines Spiels: alle markierten oder je Box (⇄) nach HOME oder in ein anderes Spiel.
   Welche Formen HOME lagert, mit Quellen in `docs/formeln.md`.
 - **Living-Dex-Planer** (Reiter HOME, `#home/planer`): Editionen und DLC über die Cover auswählen. Die Auswahl bleibt im Browser gespeichert.
   Auf breiten Bildschirmen stehen bis zu fünf Editionen nebeneinander. Schwesterversionen bleiben in derselben Reihe.

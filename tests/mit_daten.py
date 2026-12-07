@@ -450,6 +450,9 @@ class Welt(MitMiniDatenbank):
         # Gefangene: Filter und Empfehlungen
         server.set_mark("gefangen", {"spiel": "scarlet-violet", "id": [1]})
         self.assertEqual([x["name"] for x in abfragen.search({"spiel": "scarlet-violet", "nur": "gef"})["rows"]], ["Keimling"])
+        self.assertEqual(abfragen.search({"spiel": "scarlet-violet", "nur": "schill"})["rows"], [])     # 0.93.0: gefangen ist nicht schillernd
+        server.set_mark("schillernd", {"spiel": "scarlet-violet", "id": [1]})
+        self.assertEqual([x["name"] for x in abfragen.search({"spiel": "scarlet-violet", "nur": "schill"})["rows"]], ["Keimling"])
         r = abfragen.team_caught({"spiel": "scarlet-violet", "ids": [5, 7]})
         self.assertEqual(r["gefangen"], 1)
         self.assertTrue(r["alternativen"] or r["potential"])

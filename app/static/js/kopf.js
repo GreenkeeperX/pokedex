@@ -268,9 +268,15 @@ async function loadCaught(force = false) {
 }
 // 0.51: Shiny-Sperre im Spiel: "nie" (gibt es dort nicht schillernd), "tausch" (nur per Tausch oder Verteilung) oder ""
 const shinyLock = (id) => S.shinyLock?.get(id) || (S.shinyGen1 ? "tausch" : "");
-// Klick am Pokéball: nicht gefangen → gefangen → schillernd → nicht gefangen; „nie“ überspringt schillernd
+// Klick am Pokéball: nicht gefangen → gefangen → schillernd → nicht gefangen; „nie“ überspringt schillernd.
+// 0.93.0: In der Liste mit „nur schillernde“ schaltet der Ball direkt schillernd an und aus (gefangen bleibt).
+const shinyListe = () => S.filter?.nur === "schill" && /^#pokemon\/?$/.test(location.hash || "#pokemon");
 async function toggleCaught(id, plain = false) {
-  if (isCaught(id) && !isShiny(id) && !plain && !BATTLE() && shinyLock(id) !== "nie") {
+  if (shinyListe() && !plain && !BATTLE() && shinyLock(id) !== "nie") {
+    const an = !isShiny(id);
+    await api("/api/schillernd", {spiel: S.game, id, an});
+    if (an) { S.shiny.add(id); S.caught.add(id); } else S.shiny.delete(id);
+  } else if (isCaught(id) && !isShiny(id) && !plain && !BATTLE() && shinyLock(id) !== "nie") {
     await api("/api/schillernd", {spiel: S.game, id, an: true});
     S.shiny.add(id);
   } else {
@@ -386,7 +392,7 @@ function filterBar(f, id, opts = {}) {
       <label data-tip="Mega-Entwicklungen und Gigadynamax-Formen gibt es nur im Kampf"><input type="checkbox" data-f="kampf"${f.kampf ? " checked" : ""}> mit Mega und Gigadynamax</label>
       <label data-tip="„bis“: Pokémon bis zu dieser Generation; „nur“: nur Pokémon, die in dieser Generation neu kamen"><select data-f="genmodus"><option value="bis">bis</option><option value="nur"${f.genmodus === "nur" ? " selected" : ""}>nur</option></select>
         Gen <select data-f="gen"><option value="">alle</option>${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((g) => `<option${+f.gen === g ? " selected" : ""}>${g}</option>`).join("")}</select></label>
-      <label data-tip="Nur deine Favoriten (Stern) oder deine Sammlung (als gefangen markiert, Pokéball) im gewählten Spiel"><select data-f="nur"><option value="">alle Pokémon</option><option value="fav"${f.nur === "fav" ? " selected" : ""}>nur Favoriten</option><option value="gef"${f.nur === "gef" ? " selected" : ""}>nur aus deiner Sammlung</option></select></label>
+      <label data-tip="Nur deine Favoriten (Stern), deine Sammlung (als gefangen markiert, Pokéball) oder deine schillernden Pokémon im gewählten Spiel"><select data-f="nur"><option value="">alle Pokémon</option><option value="fav"${f.nur === "fav" ? " selected" : ""}>nur Favoriten</option><option value="gef"${f.nur === "gef" ? " selected" : ""}>nur aus deiner Sammlung</option><option value="schill"${f.nur === "schill" ? " selected" : ""}>nur schillernde</option></select></label>
       ${areaSelect(f)}
       <label>Basiswerte ab <input data-f="min" type="number" min="0" max="800" step="10" style="width:80px" value="${esc(f.min)}"></label>
       <span class="hint grow" data-cnt="${id}"></span>${id === "lf" ? `<a class="btn small" href="#jagd" data-tip="Zähler für Shiny-Jagden mit Quote je Methode">Shiny-Jagd</a><a class="btn small" href="#nuzlocke" data-tip="Nuzlocke-Lauf: erste Begegnung je Gebiet, Team, Box, Friedhof und Levelgrenze">Nuzlocke</a><a class="btn small" href="#fortschritt" data-tip="Wie viel du je Spiel, Generation und Typ schon hast">Fortschritt</a><a class="btn small" href="#fehlt" data-tip="Welche Pokémon des Spiel-Dex dir noch fehlen und wie du sie bekommst">Was fehlt mir noch?</a>` : ""}</div></div>`;
