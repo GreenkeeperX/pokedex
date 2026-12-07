@@ -39,7 +39,8 @@ Geplant nach dem Review vom 07.12.2026, in dieser Reihenfolge:
    Ende von Pokémon Bank bei aktivem 3DS-Bestand.
 3. Erwartungszahlen je Edition als Test; Planstand zusätzlich in user.db statt nur im Browser.
 
-Offen: Zählt Magearna über den QR-Code als Solo-Erhalt?
+Offen: Pokémon GO als Herkunft (vor allem Meltan und Melmetal). Living Form Dex führt keine GO-Wege, und in GO wechselt
+die Verfügbarkeit; braucht eine Quelle für dauerhaft erhältliche Arten.
 
 | Phase | Stand und Abnahme |
 |---|---|

@@ -148,7 +148,7 @@ async function settingsView() {
         <button data-act="diag" data-tip="Prüft bestehende und mögliche Datenquellen. Der Test startet keinen Import und läuft weiter, wenn du den Reiter wechselst.">Verbindung testen</button></div>
       <details class="sub nosep" id="diagsub"><summary><b>Verbindungstest</b> <span class="hint">noch nicht gestartet</span><span id="dlinks" class="slinks"></span></summary>
         <div id="diag"><p class="hint">„Verbindung testen“ prüft vorhandene und mögliche Quellen. Probe-Seiten lassen sich danach herunterladen.</p></div>
-        <p class="hint">Für den Solo-Erhalt prüft der Test unter anderem den
+        <p class="hint">Für „selbst erhältlich“ prüft der Test unter anderem den
           <a href="https://pokedb.org/data-export/" target="_blank" rel="noopener noreferrer">PokeDB-Exportkatalog</a>.
           Das <a href="https://pokedb.org/editors/docs/data-model/tables/encounters" target="_blank" rel="noopener noreferrer">Begegnungsschema</a>
           beschreibt die Editionskennungen.</p></details>

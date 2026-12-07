@@ -113,7 +113,7 @@
         const pass = q('[data-ld-dlc="sword"]').nextElementSibling;
         prüfe(pass.scrollWidth <= pass.clientWidth + 1, "Erweiterungspass läuft aus der Editionskarte");
         prüfe(schalter.disabled, "DLC ohne Basis ist aktiv");
-        prüfe(q("#ld-modus").value === "erhalt" && !q("#ld-liste").open, "Solo-Erhalt oder eingeklappte Liste als Vorgabe fehlt");
+        prüfe(q("#ld-modus").value === "erhalt" && !q("#ld-liste").open, "„Selbst erhältlich“ oder eingeklappte Liste als Vorgabe fehlt");
         q("#ld-modus").value = "dex";
         q("#ld-modus").dispatchEvent(new win.Event("change",{bubbles:true}));
         wahl("scarlet");
@@ -152,7 +152,7 @@
         events.click();
         prüfe(!zählt(erhalt_x) && q("#ld-zaehlstand").textContent !== kaufBasis && Number(q("#ld-eventplus").textContent) > 0, "Archiv ändert den Ausgangsbestand des Kaufvergleichs nicht");
         events.click();
-        prüfe(zählt(erhalt_x), "Abwahl des Archivs stellt den Solo-Bestand nicht wieder her");
+        prüfe(zählt(erhalt_x), "Abwahl des Archivs stellt den eigenen Bestand nicht wieder her");
         const eltern = {fang: [3], fang_pkhex: [], nester: [], starter: [], geschenke: [], belege: [],
           levelwege: [], zuchtwege: [{von: 3, art: 1}]};
         const entwicklung = {von: 3, arten: [2], weg: "Nach einem Spielauftrag", titel: "Test", umfang: "Basisspiel"};
@@ -277,6 +277,11 @@
         prüfe(!win.livingDexEigentausch(solo, regel).size, "Tauschpartner fehlt in der anderen Edition");
         solo.get("b").set(3,true);
         prüfe(win.livingDexEigentausch(solo, regel).has(2), "Belegter Eigentausch fehlt");
+        // 0.87.0: Tauschgruppen reichen über Schwesterausgaben hinaus; ein Weg mit Edition gilt nur ab dieser Edition.
+        const generation = {gruppen:[["a"],["c"]], tauschgruppen:[["a","c"]], wege:[{von:1, art:4, edition:"c"}, {von:1, art:5, edition:"a"}]};
+        const quer = new Map([["a",new Map([[1,true]])], ["c",new Map()]]);
+        const tausch = win.livingDexEigentausch(quer, generation);
+        prüfe(tausch.has(5) && !tausch.has(4) && tausch.get(5).nach === "c", "Tausch innerhalb der Generation fehlt");
         lagerfach.open = false;
         await warte(50);
         prüfe(abrufe === vor, "Auswahl löst Server-Abfragen aus");

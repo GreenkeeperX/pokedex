@@ -3493,6 +3493,11 @@ class MitDatenbank(TempData):
         self.assertNotIn(145, direkt("sword"))                              # Galar-Zapdos erst mit DLC
         self.assertIn(133, direkt("diamond"))                               # Evoli von Bebe
         self.assertNotIn(37, direkt("diamond"))                             # Vulpix nur mit Feuerrot im Schacht
+        # 0.87.0: Tauschentwicklungen mit Item kommen als Eigentauschweg der Edition, die gepflegten Wege bleiben vorn.
+        k = abfragen.livingdex_katalog()["regeln"]["eigentausch"]
+        self.assertIn({"von": 95, "art": 208, "edition": "gold"}, k["wege"])   # Stahlos aus Onix mit Metallmantel
+        self.assertEqual([w for w in k["wege"] if w["art"] == 589], [{"von": 588, "art": 589, "partner": 616}])
+        self.assertIn(["diamond", "pearl", "platinum", "heartgold", "soulsilver"], k["tauschgruppen"])
 
     def test_livingdex_sondereditionen_und_raidbedingungen(self):
         e = {x["id"]: x for x in abfragen.livingdex_katalog()["editionen"]}
@@ -4054,7 +4059,7 @@ class LivingDexRegeln(unittest.TestCase):
 
 
 class LivingFormDexWege(unittest.TestCase):
-    """0.86.0: Wege ohne Markierung zählen auch vor Paldea, Tauschentwicklung und Pokéwalker nicht."""
+    """0.86.0: Wege ohne Markierung zählen auch vor Paldea, der Pokéwalker nicht. 0.87.0: Tauschentwicklungen für den Eigentausch."""
 
     @staticmethod
     def weg(methode, ort="Testort", **mehr):
@@ -4070,7 +4075,8 @@ class LivingFormDexWege(unittest.TestCase):
         self.assertEqual(self.methode("RBY", 59, self.weg("Evolve", "Growlithe")), livingformdex.ENTWICKLUNG)
         self.assertEqual(self.methode("GSC", 172, self.weg("Breed", "Pichu")), livingformdex.ZUCHT)
         self.assertEqual(self.methode("DPPt", 37, self.weg("Wild")), livingformdex.WILD_DPPT)
-        self.assertIsNone(self.methode("RBY", 65, self.weg("Evolve", "Kadabra (trade)")))
+        self.assertEqual(self.methode("RBY", 65, self.weg("Evolve", "Kadabra (trade)")), livingformdex.TAUSCH)
+        self.assertIsNone(self.methode("RBY", 65, self.weg("Evolve", "Kadabra (trade)", note="Ohne Item")))
         self.assertIsNone(self.methode("HGSS", 25, self.weg("Gift", "Pokéwalker")))
         self.assertIsNone(self.methode("SwSh", 145, self.weg("Static", "Rolling Fields (Wild Area)"), "Galar"))
         self.assertIsNone(self.methode("GSC", 251, self.weg("Static", note="Virtual Console")))
@@ -4094,8 +4100,10 @@ class LivingFormDexWege(unittest.TestCase):
         """)
         tabellen = {r[0] for r in con.execute("SELECT name FROM sqlite_master")}
         export = {"wege": [{"edition": "red", "dlc": "", "weg": livingformdex.ENTWICKLUNG, "arten": [59]},
-                           {"edition": "diamond", "dlc": "", "weg": livingformdex.WILD_DPPT, "arten": [37, 41, 74]}]}
-        belege, _ = abfragen._livingdex_export(con, tabellen, {59, 37, 41, 74}, export)
+                           {"edition": "diamond", "dlc": "", "weg": livingformdex.WILD_DPPT, "arten": [37, 41, 74]},
+                           {"edition": "red", "dlc": "", "weg": livingformdex.TAUSCH, "arten": [59]}]}
+        belege, _, tausch = abfragen._livingdex_export(con, tabellen, {59, 37, 41, 74}, export)
+        self.assertEqual(tausch, [{"von": 58, "art": 59, "edition": "red"}])
         self.assertEqual([(b["arten"], b["von"]) for b in belege[("red", False)]], [([59], 58)])
         self.assertEqual(belege[("diamond", False)][0]["arten"], [41, 74])  # Vulpix nur mit Feuerrot im zweiten Schacht
 
