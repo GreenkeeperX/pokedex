@@ -978,6 +978,7 @@ details>summary{color:var(--ink-hi)}   /* 0.46: alle Klapp-Titel in derselben Fa
 
 /* Living-Dex-Planer im HOME-Reiter */
 .home-sub{display:flex;flex-wrap:wrap;gap:6px}
+.unterseiten{flex-wrap:wrap;gap:6px;margin:-2px 0 8px;padding-bottom:8px;border-bottom:1px solid var(--line)}.unterseiten .usep{width:1px;align-self:stretch;background:var(--line);margin:0 4px}
 .ld-kopf h2{margin:0}
 .ld-kurz{padding:8px 0 12px;border-bottom:1px solid var(--line);margin-bottom:10px}
 .ld-kurz h3,.ld-kurz p{margin:0}

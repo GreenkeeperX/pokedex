@@ -590,8 +590,8 @@ async function collectView() {
   const xs = d.sachen || [];
   const bar = (f, n) => `<span class="cbar" data-tip="${f} von ${n}"><span style="width:${n ? Math.round(100 * f / n) : 0}%"></span></span>`;
   const all = xs.reduce((a, x) => [a[0] + x.gefunden, a[1] + x.n], [0, 0]);
-  main.innerHTML = `<div class="box"><div class="bar"><h2 style="margin:0">Sammelobjekte</h2><span class="hint">Spiel</span><select class="gamesel"></select>
-      <span class="hint grow">${xs.length ? `${all[0]} von ${all[1]} gefunden` : ""}</span><a class="btn small" href="#karte">Zur Karte</a><a class="btn small" href="#fehlt">Was fehlt mir noch?</a></div>
+  main.innerHTML = `<div class="box">${unterseiten("sammeln")}<div class="bar"><h2 style="margin:0">Sammelobjekte</h2><span class="hint">Spiel</span><select class="gamesel"></select>
+      <span class="hint grow">${xs.length ? `${all[0]} von ${all[1]} gefunden` : ""}</span><a class="btn small" href="#karte">Zur Karte</a></div>
     ${xs.length ? `<table class="ctab"><thead><tr><th>Was</th><th class="c">Fortschritt</th><th></th><th>Auf der Karte</th></tr></thead><tbody>${xs.map((x) =>
       `<tr class="${x.gefunden >= x.n ? "done" : ""}"><td><b>${esc(x.titel)}</b></td><td class="c num">${x.gefunden} / ${x.n}</td><td>${bar(x.gefunden, x.n)}</td>
         <td>${x.karten.map((k) => `<a href="#karte/mg/${esc(k.slug)}/k:${encodeURIComponent(k.kat)}" data-tip="Karte mit nur dieser Ebene öffnen">${esc(k.karte)}</a>${x.karten.length > 1 ? ` <span class="hint">${k.gefunden}/${k.n}</span>` : ""}`).join(" · ")}</td></tr>`).join("")}</tbody></table>`
@@ -619,10 +619,10 @@ async function progressView() {
     <td>${href && x.gefangen < x.arten ? `<a href="${href}" data-tip="Die fehlenden Pokémon dieser Zeile in „Was fehlt mir noch“">${x.arten - x.gefangen} fehlen</a>` : x.arten && x.gefangen === x.arten ? "✓" : ""}</td></tr>`;
   const kopf = (was) => `<tr><th>${was}</th><th>gefangen</th><th>Arten</th><th></th><th></th><th></th></tr>`;
   const fett = (x) => x.kennung === S.game ? `<b>${esc(x.name)}</b>` : esc(x.name);
-  main.innerHTML = `<div class="box"><div class="bar"><h2 style="margin:0">Fortschritt</h2><span class="grow"></span>${homeUnteransichten("fortschritt")}</div>
+  main.innerHTML = `<div class="box">${unterseiten("fortschritt")}<div class="bar"><h2 style="margin:0">Fortschritt</h2><span class="grow"></span>${homeUnteransichten("fortschritt")}</div>
     <div class="bar"><span class="hint">Spiel</span><select class="gamesel"></select>
       <span class="hint grow">${d.gefangen} von ${d.arten} Arten in ${esc(d.name)} gefangen (${anteil(d.gefangen, d.arten)})</span>
-      <a class="btn small" href="#fehlt">Was fehlt mir noch?</a><a class="btn small" href="#tausch">Tauschliste</a><a class="btn small" href="#pokemon">Zur Liste</a></div>
+</div>
     <div class="cols"><div><h3>Nach Generation</h3><table class="rows prog">${kopf("Generation")}${d.generationen.map((x) => zeile({...x, label: `Generation ${x.gen}`}, `#fehlt/gen/${x.gen}`)).join("")}</table></div>
       <div><h3>Nach Typ</h3><table class="rows prog">${kopf("Typ")}${d.typen.map((x) => zeile({...x, label: esc(x.name)}, `#fehlt/typ/${x.id}`)).join("")}</table></div></div>
     <h3>Alle Spiele</h3><div class="scroll"><table class="rows prog">${kopf("Spiel")}${d.spiele.map((x) => zeile({...x, label: fett(x)}, null,
@@ -676,9 +676,9 @@ async function huntView(neu, form) {
   }
   JAGD = d;
   const dt = (s) => esc(String(s || "").slice(0, 10).split("-").reverse().join("."));
-  main.innerHTML = `<div class="box"><div class="bar"><h2 style="margin:0">Shiny-Jagd</h2><span class="hint">Spiel</span><select class="gamesel"></select>
+  main.innerHTML = `<div class="box">${unterseiten("jagd")}<div class="bar"><h2 style="margin:0">Shiny-Jagd</h2><span class="hint">Spiel</span><select class="gamesel"></select>
       <span class="hint grow">${d.methoden ? `Grundquote 1 zu ${d.nenner.toLocaleString("de-DE")}` : ""}</span>
-      <a class="btn small" href="#fortschritt">Fortschritt</a><a class="btn small" href="#pokemon">Zur Liste</a></div>
+</div>
     ${d.methoden ? `<div class="bar"><div class="ac"><input id="jagdq" type="search" placeholder="Neue Jagd: Pokémon suchen" style="width:220px"></div></div>` : ""}
     ${d.text ? `<div class="note ${d.methoden ? "info" : "warn"}">${esc(d.text)}</div>` : ""}
     <p class="hint">Der Zähler zählt Begegnungen (bei Ketten die Länge der Kette); die Quote gilt für die nächste. „Bis jetzt“: Anteil der Jäger,
@@ -911,9 +911,9 @@ async function tradeView() {
   const TIP = {edition: "Fehlt dir und gibt es wild nur in der anderen Edition; auch nicht über eine Vorstufe oder ein Ei aus deiner Edition.",
     tausch: "Entwickelt sich nur durch Tausch: Vorstufe hinschicken und zurücktauschen lassen.",
     unklar: "Kein Fundort und keine Entwicklung in den Daten. Oft hilft ein Tausch aus einem anderen Spiel, sicher ist es nicht; steht deshalb nicht in der Liste zum Kopieren."};
-  main.innerHTML = `<div class="box"><div class="bar"><h2 style="margin:0">Tauschliste</h2><span class="hint">Spiel</span><select class="gamesel"></select>
+  main.innerHTML = `<div class="box">${unterseiten("tausch")}<div class="bar"><h2 style="margin:0">Tauschliste</h2><span class="hint">Spiel</span><select class="gamesel"></select>
       ${d.editionen.length ? `<select id="ted" data-tip="Deine Edition"><option value="">Edition wählen</option>${d.editionen.map((e) => `<option${e === d.edition ? " selected" : ""}>${esc(e)}</option>`).join("")}</select>` : ""}
-      <span class="grow"></span><a class="btn small" href="#fehlt">Was fehlt mir noch?</a><a class="btn small" href="#fortschritt">Fortschritt</a></div>
+      <span class="grow"></span></div>
     ${d.hinweis ? `<div class="note info">${esc(d.hinweis)}</div>` : ""}
     <p class="hint">Aus „Was fehlt mir noch“: dieselben Arten und Wege, gefangen zählt je Art.</p></div>
     ${d.gruppen.length ? `<div class="cols"><div class="box"><h3>Suche</h3>${d.gruppen.map((g) => block(g.titel, g.rows, TIP[g.id], g.id === "unklar")).join("") || `<p class="hint">Nichts.</p>`}</div>
@@ -932,10 +932,10 @@ async function missingView(nach, wert) {
   const load = () => api("/api/fehlt?" + qs({spiel: S.game, edition: ed}));
   let d = await load();
   if (rid !== RID) return;
-  main.innerHTML = `<div class="box"><div class="bar"><h2 style="margin:0">Was fehlt mir noch?</h2><span class="hint">Spiel</span><select class="gamesel"></select>
+  main.innerHTML = `<div class="box">${unterseiten("fehlt")}<div class="bar"><h2 style="margin:0">Was fehlt mir noch?</h2><span class="hint">Spiel</span><select class="gamesel"></select>
       <span id="fed"></span><input id="fq" type="search" placeholder="Pokémon oder Ort" style="width:200px"><span class="hint grow" id="fcnt"></span>
       ${nur ? `<a class="btn small on" href="#fehlt" data-tip="Wieder alle fehlenden zeigen">nur ${esc(nur.text)} ×</a>` : ""}
-      <a class="btn small" href="#tausch" data-tip="Was du nur über einen Tauschpartner bekommst, und was du bieten kannst, als Liste zum Kopieren">Tauschliste</a><a class="btn small" href="#fortschritt" data-tip="Wie viel du je Spiel, Generation und Typ schon hast">Fortschritt</a><a class="btn small" href="#sammeln">Sammelobjekte</a><a class="btn small" href="#pokemon">Zur Liste</a></div>
+</div>
     <div class="bar"><span class="seg" id="fseg"></span></div><div id="fbody"></div>
     <p class="hint">Gezählt wird je Art: eine gefangene Form (Pokéball) reicht. Wege aus den Fundorten des Spiels (Spieldaten oder PokéAPI), den Entwicklungen und,
       wo es Zucht gibt, den Eiern einer Weiterentwicklung. Den Pokéball auf einer Karte kannst du gleich hier setzen.</p></div>`;
