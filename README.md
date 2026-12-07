@@ -68,8 +68,8 @@ dem Vorbild von VR-Navigator und eShopKompass.
   Welche Formen HOME lagert, mit Quellen in `docs/formeln.md`.
 - **Living-Dex-Planer** (Reiter HOME, `#home/planer`): Editionen und DLC über die Cover auswählen. Die Auswahl bleibt im Browser gespeichert.
   Auf breiten Bildschirmen stehen bis zu fünf Editionen nebeneinander. Schwesterversionen bleiben in derselben Reihe.
-  Der Kaufvergleich zeigt zusätzliche Arten pro Edition oder DLC, Kombinationen für die gewählte Plattform und die
-  verbleibenden Lücken. Jeder Schritt zeigt seinen zusätzlichen Beitrag im Boxenraster.
+  Der Kaufvergleich zeigt zusätzliche Arten pro Edition oder DLC (nur Käufe mit mindestens einer Art; die Zahl wird mit
+  ihrer Größe kräftiger grün), Kombinationen für die gewählte Plattform und die verbleibenden Lücken. Jeder Schritt zeigt seinen zusätzlichen Beitrag im Boxenraster.
   Boxenraster und Belegliste lassen sich aufklappen. Der Lagerplan berücksichtigt freie Plätze, Reserven,
   bestätigte Transferrichtungen, einzelne Exemplare und HOME Basis oder Premium. Der Platzrechner vergleicht Sammelideen mit Regionalformen, Geschlechtern, Shinys und Levelpaaren. Oben bei der Abdeckung wird zwischen „Erhältlich je Edition“ und „Einträge im Regionaldex“ umgeschaltet. „Solo-Erhalt je Edition“ zeigt pro Art, wie sie in dieser Edition erhältlich ist. Der Abgleich ergänzt
   Editions- und DLC-Belege aus Living Form Dex. Seit 0.86.0 zählen daraus auch feste Begegnungen, Geschenke, Entwicklungen und Zucht älterer Editionen. Der Eigentausch nutzt seit 0.87.0 alle Tauschentwicklungen daraus, zwischen gewählten Editionen derselben Generation. Seit 0.88.0 lässt sich Pokémon GO dazunehmen (veröffentlichte Arten laut PvPoke); „Gerade in GO“ zeigt fehlende Arten aus aktuellen Raids, Eiern und Forschung. Die Überschneidungen zeigt eine Matrix je Paar und ein UpSet-Diagramm der größten Gruppen. Laufende Events zu den gewählten Editionen stehen auf allen Seiten oben und lassen sich wegklicken. Dazu kommen Crypto-Pokémon in Orre, die japanischen Kanto-Ausgaben,

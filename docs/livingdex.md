@@ -149,6 +149,11 @@ Für diese Menge minimiert sie wahlweise die Zahl der neuen Basisspiele (bei Gle
 die gesamte Zahl der Käufe. Die Suche verzweigt bei einer selten abdeckbaren Restart. Nach Ablauf des Zeitbudgets
 zeigt sie die beste gefundene Kombination an. Die Anzeige nennt das Minimum nur bei abgeschlossener Suche.
 Die Kombination zeigt den zusätzlichen Beitrag jedes Kaufs nach Abzug der vorherigen Schritte.
+Seit 0.92.0 (Entscheidung 07.12.2026) blendet „Zusätzliche Arten je Kauf“ Käufe ohne neue Art aus und nennt nur ihre
+Zahl. Die Zahlen dort, in der Kombination und beim besten Einzelkauf stehen auf einer Plakette in einer Farbe (Grün), die
+mit der Zahl kräftiger wird (`livingDexZahl`, Wurzel-Skala von 12 % bis 70 % Deckkraft der Farbe, bezogen auf die größte
+Zahl der Liste); die Schrift bleibt in der Textfarbe. Der Farbstreifen unter einem nicht gewählten Cover ist wie das
+Cover gedämpft.
 Die Restliste umfasst auch Arten, für die kein verifizierter eigener Weg bekannt ist. In der gewählten
 Abdeckung führt der Planer Arten aus später eingeführten Generationen gesondert auf.
 Die Gesamtüberschneidung zeigt Arten mit genau einem, mehreren oder ohne eigenen Beleg. Die eigene Auswahl berücksichtigt die aktivierten DLCs und die Gesamtansicht alle DLCs. Jede Generationenzeile lässt sich aufklappen und zeigt die fehlenden Arten oder die vollständige Abdeckung.

@@ -1046,7 +1046,9 @@ details>summary{color:var(--ink-hi)}   /* 0.46: alle Klapp-Titel in derselben Fa
 @media(max-width:480px){.ld-huelle{height:95px}.ld-tabelle th,.ld-tabelle td{padding:6px 3px}.ld-tabelle td:last-child{overflow-wrap:anywhere}.ld-tabelle th:nth-child(2){min-width:7.3em}.ld-form{align-items:start}}
 .ld-huelle:has(img:not([hidden])) .ld-monogramm{visibility:hidden}
 .ld-rang{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:7px 0;padding-left:8px;border-left:4px solid var(--edition)}
-.ld-rang b{flex:none;color:var(--go);font-size:.87rem;font-variant-numeric:tabular-nums}
+.ld-rang .ld-zahl{flex:none;font-size:.87rem}
+b.ld-zahl{display:inline-block;min-width:3.2em;padding:0 6px;border-radius:9px;text-align:right;color:var(--ink);font-variant-numeric:tabular-nums;
+  background:color-mix(in srgb,var(--go) var(--anteil,12%),var(--card))}
 .ld-raster{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;max-width:44rem}
 .ld-raster .hp{height:auto;min-height:54px;display:grid;place-items:center;text-decoration:none}
 .ld-raster .hp span{max-width:100%;overflow-wrap:anywhere;color:var(--ink);font-size:.78rem;text-align:center}
@@ -1058,6 +1060,7 @@ details>summary{color:var(--ink-hi)}   /* 0.46: alle Klapp-Titel in derselben Fa
 .ld-cover .ld-gewaehlt{display:none;position:absolute;top:5px;right:5px;left:auto;padding:3px;border:1px solid var(--line);border-radius:50%;background:var(--card)}
 .ld-cover[aria-pressed=true] .ld-gewaehlt{display:inline-flex}
 .ld-cover[aria-pressed=false] .ld-huelle{filter:saturate(.32) brightness(.85)}
+.ld-cover[aria-pressed=false]{border-bottom-color:color-mix(in oklab,var(--edition) 32%,var(--muted))}
 .ld-paar summary,.ld-kauf .ld-angebot summary{font-weight:400}
 .ld-punkt{display:inline-block;width:.7em;height:.7em;margin-right:.45em;border-radius:50%;background:var(--edition);border:1px solid var(--muted)}
 .ld-variant details{margin-left:12px}.ld-anteil{display:block;margin:3px 0 7px 1em;background:var(--line);height:5px;border-radius:3px}

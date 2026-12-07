@@ -1,6 +1,13 @@
 /* Living-Dex-Planer im HOME-Reiter. Spieldaten einmal laden, Auswahl und Mengen im Browser halten. */
 "use strict";
 
+/* 0.92.0: Zahl der zusätzlichen Arten als Plakette, deren Grün mit der Zahl kräftiger wird (eine Farbe, hell bis kräftig,
+   Wurzel-Skala, damit +2 neben +157 sichtbar bleibt). Die Schrift bleibt in der Textfarbe; die Zahl steht immer da. */
+function livingDexZahl(n, max, text = `+${n}`) {
+  const anteil = max > 0 ? Math.round(12 + 58 * Math.sqrt(Math.max(0, n) / max)) : 12;
+  return `<b class="ld-zahl" style="--anteil:${anteil}%">${esc(text)}</b>`;
+}
+
 function homeUnteransichten(aktiv) {
   return `<nav class="home-sub" aria-label="HOME-Ansichten">${[
     ["boxen", "#home", "HOME-Boxen"],
@@ -541,11 +548,16 @@ async function livingDexView() {
     const beste = angebote.filter((p) => p.neu.length && p.kosten === 1).slice(0, 1);
     $("#ld-spitze", plan).innerHTML = beste.map((p) => {
       const e = d.editionen.find((e) => e.id === p.edition);
-      return `<div class="ld-rang" style="--edition:#${esc(e.farbe)}"><span>${esc(p.name)}</span><b>+${p.neu.length} Arten</b></div>`;
+      return `<div class="ld-rang" style="--edition:#${esc(e.farbe)}"><span>${esc(p.name)}</span>${livingDexZahl(p.neu.length, p.neu.length, `+${p.neu.length} Arten`)}</div>`;
     }).join("") || '<p class="hint">Ein einzelner Kauf ergänzt derzeit keine belegte Art.</p>';
-    $("#ld-plus div", plan).innerHTML = angebote.map((p, i) => `<details class="ld-angebot" data-angebot="${i}"><summary>
-      <b>+${p.neu.length}</b> ${esc(p.name)}</summary><div></div></details>`).join("") ||
-      '<p class="hint">Alle Angebote dieser Plattform sind bereits ausgewählt.</p>';
+    // Käufe ohne zusätzliche Art bringen der Liste nichts; sie stehen nur als Zahl darunter.
+    const mitNeu = angebote.map((p, i) => [p, i]).filter(([p]) => p.neu.length);
+    const max = Math.max(0, ...mitNeu.map(([p]) => p.neu.length));
+    const ohne = angebote.length - mitNeu.length;
+    $("#ld-plus div", plan).innerHTML = (mitNeu.map(([p, i]) => `<details class="ld-angebot" data-angebot="${i}"><summary>
+      ${livingDexZahl(p.neu.length, max)} ${esc(p.name)}</summary><div></div></details>`).join("") ||
+      `<p class="hint">${angebote.length ? "Kein einzelner Kauf ergänzt eine Art." : "Alle Angebote dieser Plattform sind bereits ausgewählt."}</p>`) +
+      (mitNeu.length && ohne ? `<p class="hint">${ohne} weitere ${ohne === 1 ? "Kauf bringt" : "Käufe bringen"} keine zusätzliche Art.</p>` : "");
   }
 
 
@@ -765,8 +777,9 @@ async function livingDexView() {
       const wenigeSpiele = $("#ld-kaufziel", plan).value === "spiele";
       const r = livingDexEinkauf(angebote, wenigeSpiele);
       const schritte = livingDexKaufschritte(r.produkte);
+      const max = Math.max(0, ...schritte.map((s) => s.neu.length));
       $("#ld-vorschlag", plan).innerHTML = `<p><strong>${r.zusaetzlich ? `+${r.zusaetzlich} belegte Arten mit ${r.spiele} zusätzlichen Editionen und ${r.anzahl - r.spiele} DLC-Käufen` : "Keine zusätzlich belegten Arten"}</strong></p>
-        ${schritte.map(({produkt, neu, exklusiv}) => `<details class="ld-angebot"><summary>${esc(produkt.name)} · +${neu.length} weitere Arten</summary>
+        ${schritte.map(({produkt, neu, exklusiv}) => `<details class="ld-angebot"><summary>${livingDexZahl(neu.length, max)} ${esc(produkt.name)} <span class="hint">weitere Arten</span></summary>
           <p class="hint">${exklusiv.length} davon deckt in dieser Kombination nur dieser Kauf ab.</p>${livingDexBildgruppe(neu)}</details>`).join("")}<p class="hint">${r.minimum ? "Minimum für das gewählte Kaufziel und die belegten Arten." : "Beste gefundene Kombination im Suchzeitraum."}
         Basisspiel und DLC zählen je einmal. Die Rechnung gilt für den gewählten Ausgangspunkt und Plattformfilter.</p>
         <details><summary>${restarten.length} offene Arten nach diesen Käufen</summary>
