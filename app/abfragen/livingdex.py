@@ -92,8 +92,36 @@ def laufende_aktionen(jetzt=None):
             for w in sorted(laufend, key=lambda w: w["bis"])]
 
 
+_KATALOG = {}       # 0.96.0: der Katalog im Speicher, solange sich keine seiner Quellen ändert (Schlüssel: Änderungszeiten)
+
+
+def _katalog_stand():
+    """Änderungszeiten aller Dateien, aus denen der Katalog entsteht: pokeapi.db, die Daten aus dem Abgleich (Living Form Dex,
+    Eventraids, Pokémon GO, Cover) und die gepflegten JSON-Dateien in extra/."""
+    def zeit(pfad):
+        try:
+            return os.path.getmtime(pfad)
+        except OSError:
+            return None
+    dateien = [db.pokeapi_path(), *(store._path(n) for n in (livingformdex.DATEI, eventraids.DATEI, pokemongo.DATEI)),
+               os.path.join(db.data_dir(), "cover"), *sorted(str(x) for x in LIVINGDEX_BELEGE.parent.glob("*.json"))]
+    return tuple((f, zeit(f)) for f in dateien)
+
+
 def livingdex_katalog():
-    """Ein Snapshot aus pokeapi.db, ohne Zugriff auf user.db. Dex-Mengen enthalten Art-IDs und sind null ohne Einträge."""
+    """Ein Snapshot aus pokeapi.db, ohne Zugriff auf user.db. Dex-Mengen enthalten Art-IDs und sind null ohne Einträge.
+    Seit 0.96.0 bleibt er im Speicher, bis sich eine seiner Quellen ändert (vorher etwa eine Sekunde je Aufruf)."""
+    stand = _katalog_stand()
+    if stand in _KATALOG:
+        return _KATALOG[stand]
+    katalog = _katalog_neu()
+    if katalog is not None:
+        _KATALOG.clear()
+        _KATALOG[stand] = katalog
+    return katalog
+
+
+def _katalog_neu():
     con = db.game()
     if con is None:
         return None

@@ -12,11 +12,18 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.95.0"
+VERSION = "0.96.0"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.96.0", "07.12.2026", [
+        "HOME-Boxen: „Rückgängig“ steht jetzt oben neben dem Titel und nimmt bis zu 30 Schritte zurück, auch einzelne Klicks. Weggenommene Marken kommen mit Shiny und Alpha zurück.",
+        "„alle an“ und „alle aus“ fragen vorher nach und fehlen im Auswahlmodus. Im Auswahlmodus wählt Ziehen den ganzen Bereich, auch über leere Plätze.",
+        "Living-Dex-Planer: „Was zählt zur Auswahl?“ (3DS-Bestand, Eigentausch, Boni, Events, GO) steht wieder sichtbar oben bei der Abdeckung. Überschneidungen und Schwesterversionen stehen unter den Editionen, Matrix und Gruppen lassen sich einklappen.",
+        "Die Zahlen der Kaufhilfe sind wieder einheitlich grün; bei den Schwesterversionen ist „belegt“ grün und „nur hier“ rot. Fehlende Pokémon zeigen im Tooltip, in welchen Editionen es sie gibt.",
+        "Der Planer lädt schneller: der Katalog bleibt im Speicher, bis sich seine Daten ändern. Die Statuskarte bricht lange Zeilen um.",
+    ]),
     ("0.95.0", "07.12.2026", [
         "Im Pokémon-Reiter zeigt „als Shiny erhältlich“ alle Pokémon des Spiels außer denen, die es dort nie schillernd gibt. Dort und bei „nur schillernde“ zeigen die Karten die schillernden Bilder (aus den Extras im Abgleich), und der Pokéball schaltet direkt schillernd.",
         "In den Boxen gibt es zum Übertragen jetzt eine eigene Auswahl: „⇄ Zum Übertragen auswählen“, dann Plätze anklicken oder überziehen, je Box ⇄, „Alle markierten“ oder „Keine“, Ziel wählen und übertragen. In der Shiny-Ansicht zeigen die Boxen schillernde Bilder.",

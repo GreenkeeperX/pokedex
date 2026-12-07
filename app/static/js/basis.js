@@ -480,7 +480,7 @@ function cellTip(a, v) {
 let tipTimer, cardTimer;
 document.addEventListener("mouseover", (e) => {
   if (e.pointerType === "touch") return;
-  const t = e.target.closest("[data-tip],[data-tip-type],[data-tip-cell],[data-tip-stats],[data-tip-calc],[data-tip-speed]");
+  const t = e.target.closest("[data-tip],[data-tip-type],[data-tip-cell],[data-tip-stats],[data-tip-calc],[data-tip-speed],[data-tip-html]");
   if (t) {
     clearTimeout(tipTimer);
     tipTimer = setTimeout(() => {
@@ -489,6 +489,7 @@ document.addEventListener("mouseover", (e) => {
       else if (t.dataset.tipStats) tip.innerHTML = radarTipHtml(t.dataset.tipStats.split(",").map(Number));
       else if (t.dataset.tipCalc) tip.innerHTML = TIPM.get(+t.dataset.tipCalc) || "";
       else if (t.dataset.tipSpeed) tip.innerHTML = speedListTip(...t.dataset.tipSpeed.split(":").map(Number));
+      else if (t.dataset.tipHtml) tip.innerHTML = t.dataset.tipHtml;   // nur selbst gebautes, schon maskiertes HTML
       else tip.textContent = t.dataset.tip;
       tip.classList.toggle("rich", !t.dataset.tip);
       tip.hidden = !t.isConnected || !tip.textContent.trim();
@@ -505,7 +506,7 @@ document.addEventListener("mouseover", (e) => {
 // Klick vor dem Erscheinen: keine Karte mehr (sonst blieb sie auf der nächsten Seite oben links stehen)
 document.addEventListener("pointerdown", () => { clearTimeout(cardTimer); clearTimeout(tipTimer); card.hidden = true; tip.hidden = true; }, true);
 document.addEventListener("mouseout", (e) => {
-  const t = e.target.closest("[data-tip],[data-tip-type],[data-tip-cell],[data-tip-stats],[data-tip-calc],[data-tip-speed]");
+  const t = e.target.closest("[data-tip],[data-tip-type],[data-tip-cell],[data-tip-stats],[data-tip-calc],[data-tip-speed],[data-tip-html]");
   if (t && !t.contains(e.relatedTarget)) { clearTimeout(tipTimer); tip.hidden = true; }
   const c = e.target.closest(".mon,[data-hc]");
   if (c && !c.contains(e.relatedTarget)) { clearTimeout(cardTimer); card.hidden = true; }

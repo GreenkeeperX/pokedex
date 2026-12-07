@@ -743,7 +743,7 @@ document.addEventListener("keydown", (e) => {
    was im Spiel markiert ist, gestrichelt, was nur in anderen Spielen (oder HOME) markiert ist, grau, was fehlt. Die
    Einteilung und woher ein Pokémon kommt (in) rechnet der Server (app/abfragen/home.py). Markieren: Klick oder Ziehen über
    mehrere Plätze, je Box alle an oder aus, alle gestrichelten übernehmen; die letzte Sammelaktion lässt sich zurücknehmen. */
-const HOMEV = {modus: store.get("homeModus", "arten"), shiny: store.get("homeShiny", false), luecken: store.get("homeLuecken", false), such: "", zurueck: null,
+const HOMEV = {modus: store.get("homeModus", "arten"), shiny: store.get("homeShiny", false), luecken: store.get("homeLuecken", false), such: "", verlauf: [],
   xmodus: false, xsel: new Set(), xstand: ""};   // 0.95.0: Auswahl zum Übertragen (Plätze), gilt für ein Spiel, eine Ansicht
 /* 0.93.0: Übertragen aus den Boxen eines Spiels, wie „Sammlung übertragen“ im Pokémon-Reiter (/api/uebertragen). Seit 0.95.0
    mit eigener Auswahl: „Auswählen“ schaltet Klick und Ziehen auf Auswählen um (nur markierte Plätze), ⇄ je Box wählt deren
@@ -754,11 +754,12 @@ async function homeUebertragen(d, ids) {
   if (!ids.length || !nach) return;
   if (!await ask(`${ids.length} Pokémon nach ${gameName(nach)} übertragen?`, behalten ? `Sie bleiben auch in ${d.spiel_name} markiert.`
     : `Sie gelten danach in ${gameName(nach)} als gefangen und verschwinden aus ${d.spiel_name}. „Rückgängig“ holt sie zurück.`, "Übertragen")) return;
-  const [vorher, schill] = await Promise.all([api("/api/gefangen?" + qs({spiel: nach})), api("/api/schillernd?" + qs({spiel: d.spiel}))]);
-  const da = new Set(vorher), glanz = new Set(schill);
+  const [vorher, stand] = await Promise.all([api("/api/gefangen?" + qs({spiel: nach})), homeStand(d.spiel)]);
+  const da = new Set(vorher);
   await api("/api/uebertragen", {von: d.spiel, nach, ids, behalten});
-  HOMEV.zurueck = {spiel: d.spiel, shiny: d.shiny, ids, uebertragen: {nach, neu: ids.filter((i) => !da.has(i)), behalten,
-    schillernd: ids.filter((i) => glanz.has(i))}};
+  homeVerlauf({spiel: d.spiel, name: d.spiel_name, ids, text: `${ids.length} nach ${gameName(nach)} übertragen`,
+    uebertragen: {nach, neu: ids.filter((i) => !da.has(i)), behalten},
+    schillernd: ids.filter((i) => stand.schillernd.has(i)), alpha: ids.filter((i) => stand.alpha.has(i))});
   HOMEV.xsel.clear();
   S.caughtGame = null;
   return homeView();
@@ -772,29 +773,57 @@ function homePlatz(x, d) {
   return `<button type="button" class="hp${x.hat ? " hat" : ""}${x.in.length ? " woanders" : ""}${xon ? " xon" : ""}" data-hid="${x.id}" data-hat="${x.hat ? 1 : 0}"
     data-name="${esc(x.name)}" data-wo="${esc(wo)}" data-tip="${esc(tip)}" aria-label="${esc(x.name)}" aria-pressed="${HOMEV.xmodus ? xon : x.hat}">${img(x.id, "", false, d.shiny)}</button>`;
 }
-/* Marken für mehrere Plätze auf einmal setzen (an) oder nehmen; merkt sich, was sich geändert hat, für „Rückgängig“ */
-function homeMarken(d, ids, an, sammel = true) {
-  const geaendert = ids.filter((i) => d.hat.has(i) !== an);
-  if (!geaendert.length) return Promise.resolve();
-  return api(d.shiny ? "/api/schillernd" : "/api/gefangen", {spiel: d.spiel, id: geaendert, an})
-    .then(() => {
-      HOMEV.zurueck = sammel && geaendert.length > 1 ? {spiel: d.spiel, shiny: d.shiny, ids: geaendert, an} : null;
-      S.caughtGame = null;
-      return homeView();
-    });
+/* 0.96.0: Rückgängig über mehrere Schritte. Jede Änderung in den Boxen (Klick, Ziehen, alle an/aus, gestrichelte übernehmen,
+   Übertragen) kommt in HOMEV.verlauf (höchstens 30, gilt bis zum Neuladen der Seite). Weil „nicht mehr gefangen“ auch
+   schillernd und Alpha nimmt und „schillernd“ auch gefangen setzt, merkt sich jeder Schritt diese Marken mit. */
+const HOME_VERLAUF = 30;
+async function homeStand(spiel) {
+  const [g, s, a] = await Promise.all([api("/api/gefangen?" + qs({spiel})), api("/api/schillernd?" + qs({spiel})), api("/api/alpha?" + qs({spiel}))]);
+  return {gefangen: new Set(g), schillernd: new Set(s), alpha: new Set(a.ids || [])};
 }
-function homeRueckgaengig() {
-  const z = HOMEV.zurueck;
+function homeVerlauf(schritt) {
+  HOMEV.verlauf.push(schritt);
+  if (HOMEV.verlauf.length > HOME_VERLAUF) HOMEV.verlauf.shift();
+}
+/* Marken für Plätze setzen (an) oder nehmen. Nehmen trifft die markierten Formen eines Platzes (bei Arten alle der Art) */
+async function homeMarken(d, plaetze, an) {
+  const tabelle = d.shiny ? "schillernd" : "gefangen";
+  const ids = an ? plaetze.filter((i) => !d.hat.has(i))
+    : [...new Set(plaetze.filter((i) => d.hat.has(i)).flatMap((i) => d.platzVon.get(i)?.marken?.length ? d.platzVon.get(i).marken : [i]))];
+  if (!ids.length) return;
+  const stand = await homeStand(d.spiel);
+  await api("/api/" + tabelle, {spiel: d.spiel, id: ids, an});
+  homeVerlauf({spiel: d.spiel, name: d.spiel_name, tabelle, an, ids,
+    text: `${ids.length} ${an ? "als" : "nicht mehr"} ${tabelle}${ids.length === 1 ? ` (${d.platzVon.get(plaetze[0])?.name || ""})` : ""}`,
+    gefangen: an && d.shiny ? ids.filter((i) => !stand.gefangen.has(i)) : [],          // schillernd setzt auch gefangen
+    schillernd: !an && !d.shiny ? ids.filter((i) => stand.schillernd.has(i)) : [],     // nicht gefangen nimmt auch diese
+    alpha: !an && !d.shiny ? ids.filter((i) => stand.alpha.has(i)) : []});
+  S.caughtGame = null;
+  return homeView();
+}
+async function homeRueckgaengig() {
+  const z = HOMEV.verlauf.pop();
   if (!z) return;
-  HOMEV.zurueck = null;
-  const u = z.uebertragen;
-  (u ? Promise.all([
-    u.neu.length ? api("/api/gefangen", {spiel: u.nach, id: u.neu, an: false}) : null,
-    u.behalten ? null : api("/api/gefangen", {spiel: z.spiel, id: z.ids, an: true}),
-    u.behalten || !u.schillernd.length ? null : api("/api/schillernd", {spiel: z.spiel, id: u.schillernd, an: true}),
-  ]) : api(z.shiny ? "/api/schillernd" : "/api/gefangen", {spiel: z.spiel, id: z.ids, an: !z.an}))
-    .then(() => { S.caughtGame = null; return homeView(); })
-    .catch(ungespeichert(() => { HOMEV.zurueck = z; }));
+  const setze = (tabelle, spiel, ids, an) => ids?.length ? api("/api/" + tabelle, {spiel, id: ids, an}) : null;
+  try {
+    if (z.uebertragen) {
+      const u = z.uebertragen;
+      await setze("gefangen", u.nach, u.neu, false);
+      if (!u.behalten) await setze("gefangen", z.spiel, z.ids, true);
+    } else {
+      await setze(z.tabelle, z.spiel, z.ids, !z.an);
+      await setze("gefangen", z.spiel, z.gefangen, false);
+    }
+    if (!z.uebertragen?.behalten) {
+      await setze("schillernd", z.spiel, z.schillernd, true);
+      await setze("alpha", z.spiel, z.alpha, true);
+    }
+  } catch (e) {
+    HOMEV.verlauf.push(z);
+    ungespeichert()(e);
+  }
+  S.caughtGame = null;
+  return homeView();
 }
 async function homeView() {
   const rid = RID;
@@ -803,22 +832,23 @@ async function homeView() {
   d.hat = new Set(d.boxen.flatMap((b) => b.plaetze.filter((x) => x.hat).map((x) => x.id)));
   const inHome = d.in_home;
   const marke = d.shiny ? "schillernd" : "gefangen";
-  if (HOMEV.zurueck && (HOMEV.zurueck.spiel !== d.spiel || HOMEV.zurueck.shiny !== d.shiny)) HOMEV.zurueck = null;
   const stand = [d.spiel, d.modus, d.shiny].join("|");
   if (HOMEV.xstand !== stand) { HOMEV.xsel.clear(); HOMEV.xstand = stand; }
-  const platzVon = new Map(d.boxen.flatMap((b) => b.plaetze.map((x) => [x.id, x])));
+  const platzVon = d.platzVon = new Map(d.boxen.flatMap((b) => b.plaetze.map((x) => [x.id, x])));
   for (const i of HOMEV.xsel) if (!platzVon.get(i)?.hat) HOMEV.xsel.delete(i);
   if (!d.belegt) HOMEV.xmodus = false;
   const boxen = d.boxen.filter((b) => !HOMEV.luecken || b.fehlt);
   const box = (b) => `<div class="hbox${b.fehlt ? "" : " voll"}" data-box="${b.nr}"><div class="hbk"><b>Box ${b.nr}</b>
       <span class="hint">Nr. ${b.von}–${b.bis}</span><span class="grow"></span>
       ${b.belegt && HOMEV.xmodus ? `<button type="button" class="btn small hbx" data-hxbox="${b.nr}" data-tip="Die ${b.belegt} markierten Plätze dieser Box zum Übertragen auswählen oder abwählen" aria-label="Box ${b.nr} auswählen">⇄</button>` : ""}
-      <button type="button" class="btn small hbx" data-hbox="${b.nr}" data-an="${b.fehlt ? 1 : 0}" data-tip="${b.fehlt ? `Alle ${b.plaetze.length} Plätze dieser Box als ${marke} markieren` : "Alle Marken dieser Box wegnehmen"}">${b.fehlt ? "alle an" : "alle aus"}</button>
+      ${HOMEV.xmodus ? "" : `<button type="button" class="btn small hbx" data-hbox="${b.nr}" data-an="${b.fehlt ? 1 : 0}" data-tip="${b.fehlt ? `Alle ${b.fehlt} fehlenden Plätze dieser Box als ${marke} markieren (mit Rückfrage)` : "Alle Marken dieser Box wegnehmen (mit Rückfrage)"}">${b.fehlt ? "alle an" : "alle aus"}</button>`}
       <span class="hint" data-tip="${b.fehlt ? `${b.fehlt} fehlen` : "voll"}">${b.belegt}/${b.plaetze.length}</span></div>
       <div class="hgrid" style="grid-template-columns:repeat(${d.spalten},1fr)">${b.plaetze.map((x) => homePlatz(x, d)).join("")}</div></div>`;
   const namen = [...new Set(d.boxen.flatMap((b) => b.plaetze.map((x) => x.name)))];
-  const z = HOMEV.zurueck;
-  main.innerHTML = `<div class="box"><div class="bar"><h2 style="margin:0">Boxen: ${esc(d.spiel_name)}</h2><span class="grow"></span>${homeUnteransichten("boxen")}</div><div class="bar">
+  const z = HOMEV.verlauf.at(-1);
+  main.innerHTML = `<div class="box"><div class="bar"><h2 style="margin:0">Boxen: ${esc(d.spiel_name)}</h2>
+      ${z ? `<button type="button" class="btn small hzurueck" data-hzurueck data-tip="Nimmt den letzten Schritt zurück: ${esc(z.text)} in ${esc(z.name)}. Bis zu ${HOME_VERLAUF} Schritte, bis die Seite neu lädt.">↶ Rückgängig (${HOMEV.verlauf.length})</button>` : ""}
+      <span class="grow"></span>${homeUnteransichten("boxen")}</div><div class="bar">
       <select data-hmodus data-tip="Arten: ein Platz je Art. Mit Formen: ein Platz je Form${inHome ? ", die HOME lagert" : " im Spiel"}">${d.modi.map((m) => `<option value="${esc(m.id)}"${m.id === d.modus ? " selected" : ""}>${esc(m.name)}</option>`).join("")}</select>
       <label class="hint" data-tip="Belegt ist ein Platz erst mit der Marke „schillernd“"><input type="checkbox" data-hshiny${d.shiny ? " checked" : ""}> Shiny</label>
       <label class="hint"><input type="checkbox" data-hluecken${HOMEV.luecken ? " checked" : ""}> nur Boxen mit Lücken</label>
@@ -827,7 +857,7 @@ async function homeView() {
     <div class="bar hlegende"><span class="hint"><span class="hl hat"></span> ${marke} in ${esc(d.spiel_name)}</span>
       <span class="hint"><span class="hl woanders"></span> nur anderswo ${marke}</span><span class="hint"><span class="hl"></span> fehlt</span><span class="grow"></span>
       ${d.anderswo.length ? `<button type="button" class="btn small" data-handerswo data-tip="Alle gestrichelten Plätze in ${esc(d.spiel_name)} als ${marke} markieren">Alle gestrichelten übernehmen (${d.anderswo.length})</button>` : ""}
-      ${z ? `<button type="button" class="btn small" data-hzurueck data-tip="Die letzte Sammelaktion zurücknehmen">Rückgängig (${z.ids.length} ${z.uebertragen ? `nach ${esc(gameName(z.uebertragen.nach))} übertragen` : z.an ? "markiert" : "entfernt"})</button>` : ""}</div>
+</div>
     ${d.belegt ? `<div class="bar hxfer"><button type="button" class="btn small${HOMEV.xmodus ? " on" : ""}" data-hxmodus aria-pressed="${HOMEV.xmodus}"
         data-tip="${HOMEV.xmodus ? "Auswahl beenden: Klick und Ziehen setzen wieder Marken" : "Klick und Ziehen wählen dann Plätze zum Übertragen aus, statt Marken zu setzen; ⇄ je Box wählt die ganze Box"}">⇄ ${HOMEV.xmodus ? "Auswahl beenden" : "Zum Übertragen auswählen"}</button>
       ${HOMEV.xmodus ? `<span class="hint" id="hxanzahl"></span><button type="button" class="btn small" data-hxalle>Alle markierten</button><button type="button" class="btn small" data-hxkeine>Keine</button>
@@ -891,21 +921,36 @@ async function homeView() {
     homeUebertragen(d, [...HOMEV.xsel].flatMap((i) => platzVon.get(i)?.marken || [])).catch(ungespeichert(() => homeView())));
   $("[data-handerswo]", main)?.addEventListener("click", async () => {
     if (!await ask("Alle gestrichelten übernehmen?", `${d.anderswo.length} Plätze werden in ${d.spiel_name} als ${marke} markiert. Danach lässt sich das mit „Rückgängig“ zurücknehmen.`, "Übernehmen")) return;
-    homeMarken(d, d.anderswo, true).catch(ungespeichert(() => {}));
+    homeMarken(d, d.anderswo, true).catch(ungespeichert(() => homeView()));
   });
-  $$("[data-hbox]", main).forEach((el) => el.addEventListener("click", () => {
-    const b = d.boxen.find((x) => x.nr === +el.dataset.hbox);
-    homeMarken(d, b.plaetze.map((x) => x.id), el.dataset.an === "1").catch(ungespeichert(() => {}));
+  $$("[data-hbox]", main).forEach((el) => el.addEventListener("click", async () => {
+    const b = d.boxen.find((x) => x.nr === +el.dataset.hbox), an = el.dataset.an === "1";
+    const n = an ? b.fehlt : b.belegt;
+    if (!await ask(an ? `Box ${b.nr}: ${n} Plätze markieren?` : `Box ${b.nr}: ${n} Marken wegnehmen?`,
+      an ? `Alle fehlenden Plätze dieser Box werden in ${d.spiel_name} als ${marke} markiert.`
+        : `Alle Marken dieser Box in ${d.spiel_name} verschwinden${d.shiny ? "" : ", auch schillernd und Alpha"}. „↶ Rückgängig“ oben holt sie zurück.`,
+      an ? "Markieren" : "Wegnehmen", !an)) return;
+    homeMarken(d, b.plaetze.map((x) => x.id), an).catch(ungespeichert(() => homeView()));
   }));
   /* Klick und Ziehen mit der Maus: der erste Platz bestimmt, ob gesetzt oder genommen wird; jeder überstrichene Platz zeigt
      es sofort, gespeichert wird beim Loslassen in einem Aufruf. Berührung (dort scrollt Ziehen) und Tastatur: einzelner Klick. */
+  /* Im Auswahlmodus zählt der Bereich: vom ersten bis zum aktuellen Platz in der Reihenfolge der Boxen, auch über leere
+     Plätze und Boxgrenzen hinweg; gewählt werden darin die markierten Plätze. */
   let zug = null, erledigt = false;
-  const beginn = (el) => ({an: HOMEV.xmodus ? !HOMEV.xsel.has(+el.dataset.hid) : el.dataset.hat !== "1", ids: new Set()});
+  const reihe = $$("button.hp", main).map((el) => +el.dataset.hid), stelle = new Map(reihe.map((i, n) => [i, n]));
+  const beginn = (el) => ({an: HOMEV.xmodus ? !HOMEV.xsel.has(+el.dataset.hid) : el.dataset.hat !== "1", ids: new Set(),
+    von: stelle.get(+el.dataset.hid), vorher: new Set(HOMEV.xsel)});
   const markiere = (el) => {
-    if (!zug || zug.ids.has(+el.dataset.hid)) return;
+    if (!zug) return;
+    if (HOMEV.xmodus) {
+      const bis = stelle.get(+el.dataset.hid), [a, b] = [Math.min(zug.von, bis), Math.max(zug.von, bis)];
+      HOMEV.xsel = new Set(zug.vorher);
+      waehle(reihe.slice(a, b + 1), zug.an);
+      return;
+    }
+    if (zug.ids.has(+el.dataset.hid)) return;
     zug.ids.add(+el.dataset.hid);
-    if (HOMEV.xmodus) waehle([+el.dataset.hid], zug.an);
-    else el.classList.toggle("hat", zug.an);
+    el.classList.toggle("hat", zug.an);
   };
   const ende = () => {
     if (!zug) return;
