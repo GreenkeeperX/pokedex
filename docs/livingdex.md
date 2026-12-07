@@ -14,7 +14,7 @@ Der Ausgangsstand bestand außerdem lokal mit einer echten Spieldatenbank und Ch
 | `spiel_form`, `D.in_game`, `D.in_dex` | `_derive_spiel_form` ordnet Arten der Regional-Dexe anhand von Lernlisten oder Standardformen zu. Ohne Regionaldex verwendet es Lernlisten und leere Dexnummern. Mehrfachzugehörigkeiten gehen in dieser Ansicht zugunsten der ersten Dexnummer verloren. Diese Daten beantworten keine Fragen zum selbstständigen Erhalt, zur Lagerbarkeit oder zum Transfer. |
 | `encounters`, `fundort`, `tauschliste` | PokéAPI-Begegnungen können eine konkrete `version_id` haben. Die PKHeX-Tabelle `fundort` und die Tauschliste können Einträge mit unvollständiger oder gruppenweiter Editionszuordnung enthalten. Eine fehlende Zeile belegt keine Exklusivität. |
 | `fundort_edition` | Seit Importer 28 hält der Import reguläre PKHeX-Fundortbelege aus getrennten Dateien für Strahlender Diamant und Leuchtende Perle fest. Ältere Spieldatenbanken erhalten diesen Bestand beim nächsten erfolgreichen Abgleich. |
-| `pokemon_evolution` | Strukturierte Entwicklungsregeln. In die Rechnung „selbst erhältlich“ fließen eindeutig versionierte Level-Regeln ohne zusätzliche Bedingungen ein. Der jeweilige Editionsstand und die Verfügbarkeit einer Vorstufe sind Voraussetzung. |
+| `pokemon_evolution` | Strukturierte Entwicklungsregeln. In die Rechnung „Erhältlich“ fließen eindeutig versionierte Level-Regeln ohne zusätzliche Bedingungen ein. Der jeweilige Editionsstand und die Verfügbarkeit einer Vorstufe sind Voraussetzung. |
 | `shinysperre` | `_derive_shiny` importiert aus Bulbapedia Regeln je Spiel/Form. `tausch` und `nie` beschreiben den eingelesenen Kontext. Eine fehlende Regel belegt weder selbstständigen Shiny-Erhalt noch globale Verfügbarkeit. |
 | `home_boxen`, `lagerbar`, `/api/uebertragen` | Virtuelle Einteilung und HOME-Formregeln. Quellen und offene optische Formen stehen in [Formeln](formeln.md#home-boxen). Übertragen verschiebt App-Marken. Die Route verfügt über keine vollständige Prüfung der Herkunft oder Spielkompatibilität. |
 | `gefangen`, `schillernd` | Marken je Spiel/Form. Shiny setzt auch Gefangen. Daraus lassen sich weder zwei physische Exemplare noch Herkunft, Belegung eines realen Platzes oder Benutzerprofil ableiten. |
@@ -30,7 +30,7 @@ Auswahlparameter im Aufruf ergeben 400. Die Oberfläche erkennt Editionsschlüss
 Katalogs. Die Editions- und DLC-Auswahl bleibt im Browser. Beim Abwählen einer Edition wird ihr DLC abgewählt. Persönliche App-Marken liegen außerhalb dieses Vertrags.
 
 „Nach Generation“, die Editionsauswahl und die Schwestergruppen beginnen mit der neuesten Generation.
-Käufe ergänzen selbst erhältliche Arten zum Bestand aus gewählten Editionen und aktiven Zusatzwegen. Der
+Käufe ergänzen erhältliche Arten (ohne Events) zum Bestand aus gewählten Editionen und aktiven Zusatzwegen. Der
 optionale 3DS-Ausgangsbestand setzt die Nationaldex-Arten 1 bis 807 als vorhanden voraus. Meltan und
 Melmetal kamen erst danach hinzu. Die Annahme gilt für die Artenrechnung und trägt keine persönlichen
 Sammlungsmarken ein. Die Gesamtansicht kann zusätzlich Spielstand-Boni,
@@ -94,7 +94,7 @@ Listen. Es ist kein belegtes Nein im Spiel. Die Übersicht zeigt dies auch für 
 berücksichtigt keine Besitzmarke bei der theoretischen Auswahl. Die Tabelle nennt die Editionen mit Treffer, hat
 Sortierung, Statusfilter, Seitennavigation und Links zu vorhandenen Detailseiten.
 
-„Selbst erhältlich je Edition“ berechnet erst jede gewählte Edition für sich. Belegte Fänge und Spielgeschenke sind
+„Erhältlich je Edition“ berechnet erst jede gewählte Edition für sich. Belegte Fänge und Spielgeschenke sind
 Startpunkte für einfache Level-Entwicklungen, deren Ergebnisse wieder als Vorstufen dienen können. Zeilen der PokéAPI
 für eine Regionalform (`required_pokemon_form_id`, `evolved_pokemon_form_id`, `region_id`) gelten nur für diese Form
 und bleiben bei der Artregel außen vor. Editionsgebundene Level-Entwicklungen ohne Kennung in der PokéAPI
@@ -140,7 +140,7 @@ GameTDB. Der Browser liest ausschließlich lokale Bilder. Bereits vorhandene PNG
 (`cover/<editions-id>.png` oder `.jpg`) haben Vorrang. Ohne Bild bleiben Farbe und Editionsname sichtbar.
 [Libretro Thumbnails](https://github.com/libretro-thumbnails) · [GameTDB](https://www.gametdb.com/Switch/Downloads)
 
-Der Standard ist „selbst erhältlich“: ohne Tausch mit anderen Spielern und ohne Event. Der Regionaldex ist über „Zählen nach“ oben bei der Abdeckung als
+Der Standard ist „Erhältlich“: ohne Events und ohne Tausch mit anderen Spielern. Die Überschrift nennt, was zusätzlich mitzählt („Erhältlich mit Events und Eigentausch“); kommt eine Art nur so dazu, steht in der Liste „Per Event“, „Per Bonus“ oder „Per Eigentausch“ statt „Belegt“. Der Regionaldex ist über „Zählen nach“ oben bei der Abdeckung als
 Nachschlageansicht erreichbar. Ein Klick auf ein Cover schaltet die Edition für alle Vergleiche um. Eine gespeicherte Auswahl hat Vorrang. Fehlt sie, übernimmt der Rechner beim ersten Start frühere Besitzmarken.
 
 Der Zusatznutzen ist die Menge der neuen Art-IDs gegenüber dem gesamten gewählten Ausgangspunkt. Ein DLC setzt
@@ -156,14 +156,14 @@ Die Schwesterausgaben teilen ihre belegten Arten in disjunkte Gruppen auf. Eine 
 Treffern erscheint genau einmal in der gemeinsamen Gruppe aller drei Ausgaben.
 
 Bei aktiviertem Eigentausch ergänzt die Abdeckung Tauschentwicklungen, wenn die Vorstufe in einer gewählten Edition
-selbst erhältlich ist und eine zweite gewählte Edition derselben Tauschgruppe dazukommt (`tauschgruppen` in
+erhältlich ist und eine zweite gewählte Edition derselben Tauschgruppe dazukommt (`tauschgruppen` in
 `extra/livingdex_regeln.json`: Editionen einer Generation, die miteinander tauschen, etwa Diamant mit HeartGold).
 Gepflegt sind zehn Wege ohne Item, Laukaps und Schnuthelm (der Partner muss in der Gegenausgabe erhältlich sein) sowie
 Parfinesse und Sabbaione mit den Items aus Relievera City (Y bzw. X als Ursprung). Seit 0.87.0 kommen alle übrigen
 Tauschentwicklungen aus Living Form Dex dazu, je Edition, in der der Export sie ohne Hinweis führt; für eine Art mit
 gepflegtem Weg gilt nur dieser. Offen: Der Export prüft nicht ausdrücklich, dass das nötige Item in derselben Edition
 erhältlich ist; der Planer übernimmt seine Zuordnung. Die Auswahl unterstellt zwei passende Geräte und einen echten
-Tausch im Spiel. Neu vorgeschlagene Käufe bringen nur selbst erhältliche Arten mit.
+Tausch im Spiel. Neu vorgeschlagene Käufe bringen nur erhältliche Arten ohne Events und Tausch mit.
 
 ### Sammlung, Lager und Besuch
 
@@ -196,7 +196,7 @@ Der Vorschlag verteilt auf die heute freien Zielplätze. Frei werdende Ursprungs
 nicht weiterverplant. Was keinen Platz bekommt, bleibt am Ausgangsort.
 
 Für Champions zeigt der Planer die vier für den Besuch aus Z-A ausdrücklich bestätigten Formen und den
-Beleg „selbst erhältlich“ auf Artebene separat. Saisonberechtigung, weitere Besucher und individuelle Herkunft benötigen eigene
+Beleg „Erhältlich“ auf Artebene separat. Saisonberechtigung, weitere Besucher und individuelle Herkunft benötigen eigene
 Belege. [Offizielle HOME-Kompatibilität](https://home.pokemon.com/en-us/move/)
 
 ## Prüffälle aus offiziellen Quellen
@@ -268,7 +268,7 @@ Die Ortszuordnung dient der Prüfung von Paldea, Kitakami und der Blaubeer-Akade
 brauchen eigene Belege. Der Befehl gibt den Bericht im Terminal aus und arbeitet offline.
 
 Der Verbindungstest in den Einstellungen prüft den öffentlichen Exportkatalog vom laufenden Pokédex-Server aus.
-Der Abschnitt „Selbst erhältlich je Edition“ prüft außerdem Beispiele aus PokéAPI, Living Form Dex, Pelagix, G-Takumi,
+Der Abschnitt „Erhältlich je Edition“ prüft außerdem Beispiele aus PokéAPI, Living Form Dex, Pelagix, G-Takumi,
 pokejp, pret und der Begegnungssammlung für ältere Spiele von Scotts-Thoughts. Ein auswertbarer Export belegt die
 Datenstruktur. Die Übernahme in die Berechnung setzt geprüfte Editionsschlüssel und Voraussetzungen je Weg voraus.
 [Verbindungstest](abrufe.md#verbindungstest), [Quellenrecherche](livingdex-quellen.md).

@@ -69,7 +69,7 @@ dem Vorbild von VR-Navigator und eShopKompass.
   Der Kaufvergleich zeigt zusätzliche Arten pro Edition oder DLC, Kombinationen für die gewählte Plattform und die
   verbleibenden Lücken. Jeder Schritt zeigt seinen zusätzlichen Beitrag im Boxenraster.
   Boxenraster und Belegliste lassen sich aufklappen. Der Lagerplan berücksichtigt freie Plätze, Reserven,
-  bestätigte Transferrichtungen, einzelne Exemplare und HOME Basis oder Premium. Der Platzrechner vergleicht Sammelideen mit Regionalformen, Geschlechtern, Shinys und Levelpaaren. Oben bei der Abdeckung wird zwischen „Selbst erhältlich je Edition“ und „Einträge im Regionaldex“ umgeschaltet. „Solo-Erhalt je Edition“ zeigt pro Art, wie sie in dieser Edition erhältlich ist. Der Abgleich ergänzt
+  bestätigte Transferrichtungen, einzelne Exemplare und HOME Basis oder Premium. Der Platzrechner vergleicht Sammelideen mit Regionalformen, Geschlechtern, Shinys und Levelpaaren. Oben bei der Abdeckung wird zwischen „Erhältlich je Edition“ und „Einträge im Regionaldex“ umgeschaltet. „Solo-Erhalt je Edition“ zeigt pro Art, wie sie in dieser Edition erhältlich ist. Der Abgleich ergänzt
   Editions- und DLC-Belege aus Living Form Dex. Seit 0.86.0 zählen daraus auch feste Begegnungen, Geschenke, Entwicklungen und Zucht älterer Editionen. Der Eigentausch nutzt seit 0.87.0 alle Tauschentwicklungen daraus, zwischen gewählten Editionen derselben Generation. Dazu kommen Crypto-Pokémon in Orre, die japanischen Kanto-Ausgaben,
   reguläre eigene Raids in Galar und Paldea sowie belegte Eier mit Ditto in Paldea. Bedingte Entwicklungen mit
   redaktionellem Nachweis zeigen ihre Voraussetzung, etwa 999 Gierspenst-Münzen für Monetigo.
