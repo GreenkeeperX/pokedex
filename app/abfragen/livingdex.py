@@ -286,17 +286,42 @@ def _livingdex_export(con, tabellen, ziel, export):
     """Die lokal gespeicherten Erhaltswege nach Edition und Basis/DLC aufteilen."""
     zusatzbelege, zuchtwege = {}, {}
     eltern = _livingdex_zuchteltern(con, tabellen)
+    vorstufe = dict(con.execute("SELECT id, evolves_from_species_id FROM pokemon_species WHERE evolves_from_species_id IS NOT NULL"))
+    slot2 = _livingdex_nur_slot2(con, tabellen)
     for gruppe in export.get("wege", []):
         edition, teil = gruppe["edition"], gruppe["dlc"]
         kontext = (edition, bool(teil))
         ids = sorted(ziel.intersection(gruppe["arten"]))
-        if gruppe["weg"] == "Zucht":
+        if gruppe["weg"] == livingformdex.WILD_DPPT:
+            ids = [art for art in ids if art not in slot2.get(edition, ())]
+        if gruppe["weg"] == livingformdex.ZUCHT:
             zuchtwege.setdefault(kontext, []).extend(
                 {"art": art, "von": von} for art in ids for von in eltern.get(art, ()))
+        elif gruppe["weg"] == livingformdex.ENTWICKLUNG:
+            # Je Art ein Beleg mit Vorstufe. Der Planer zählt ihn erst, wenn die Vorstufe in der Edition erreichbar ist.
+            for art in ids:
+                if art in vorstufe:
+                    zusatzbelege.setdefault(kontext, []).append({"titel": "Living Form Dex", "url": livingformdex.PROJEKT,
+                        "umfang": teil or "Basisspiel", "weg": "Entwicklung", "arten": [art], "von": vorstufe[art]})
         elif ids:
             zusatzbelege.setdefault(kontext, []).append({"titel": "Living Form Dex", "url": livingformdex.PROJEKT,
                 "umfang": teil or "Basisspiel", "weg": gruppe["weg"], "arten": ids})
     return zusatzbelege, zuchtwege
+
+
+def _livingdex_nur_slot2(con, tabellen):
+    """Arten, die die PokéAPI in einer Edition nur mit einem GBA-Modul im zweiten Schacht führt (gibt es nur in Sinnoh auf dem DS)."""
+    if not {"encounters", "versions", "pokemon", "encounter_condition_value_map", "encounter_condition_values"} <= tabellen:
+        return {}
+    mit, ohne = {}, {}
+    for edition, art, slot2 in con.execute(
+        "SELECT v.identifier, p.species_id, MAX(CASE WHEN c.identifier LIKE 'slot2-%' AND c.identifier <> 'slot2-none' "
+        "THEN 1 ELSE 0 END) FROM encounters e JOIN versions v ON v.id = e.version_id JOIN pokemon p ON p.id = e.pokemon_id "
+        "LEFT JOIN encounter_condition_value_map m ON m.encounter_id = e.id "
+        "LEFT JOIN encounter_condition_values c ON c.id = m.encounter_condition_value_id GROUP BY e.id"
+    ):
+        (mit if slot2 else ohne).setdefault(edition, set()).add(art)
+    return {edition: arten - ohne.get(edition, set()) for edition, arten in mit.items()}
 
 
 def _livingdex_belege(con, tabellen, ziel):

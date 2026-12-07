@@ -65,17 +65,39 @@ def wege(daten, editionen):
                 yield zeile, gruppe, weg
 
 
+WILD_DPPT = "Wildfang ohne Slot-2-Prüfung"
+ENTWICKLUNG = "Entwicklung im Spiel"
+ZUCHT = "Zucht"
+
+
 def _methode(gruppe, zeile, weg):
     if any(weg[k] for k in ("ended", "needs_other_game", "unverified", "note", "until")):
         return None
     art, methode = zeile["dex"], weg["method"]
-    if methode == "Wild" and gruppe != "DPPt":
-        # In den DS-Sinnoh-Tabellen fehlen die Slot-2-Bedingungen. Dort gilt die PokéAPI-Prüfung.
-        return "Wildfang"
+    if methode == "Wild":
+        # In den DS-Sinnoh-Tabellen fehlen die Slot-2-Bedingungen. Die Abfrage zieht dort Arten ab, die die PokéAPI
+        # nur mit eingestecktem GBA-Modul führt.
+        return WILD_DPPT if gruppe == "DPPt" else "Wildfang"
+    # 0.86.0: Ohne Markierung gelten Entwicklung, Zucht, feste Begegnung und Geschenk auch vor Paldea. Living Form Dex
+    # führt Tauschentwicklungen nicht als „Evolve“. Die Entwicklung zählt nur, wenn die Vorstufe in derselben
+    # Edition erreichbar ist, die Zucht nur mit Ditto und einem Elternteil (beides prüft der Planer).
+    ort = weg.get("place") or ""
+    # Tauschentwicklungen stehen als „Vorstufe (trade)“ und gehören zum Eigentausch; der Pokéwalker ist ein eigenes Gerät.
+    if "(trade" in ort or "Pokéwalker" in ort:
+        return None
+    if methode == "Evolve" and gruppe not in ("SV", "ZA"):
+        return ENTWICKLUNG
+    if methode == "Breed" and not zeile["form"] and gruppe not in ("SV", "ZA"):
+        return ZUCHT
+    # Die Galar-Vögel streifen erst mit „Die Schneelande der Krone“ durch Galar; im Export fehlt dort die DLC-Kennung.
+    if gruppe == "SwSh" and methode == "Static" and art in (144, 145, 146) and not weg["dlc"]:
+        return None
+    if methode in ("Static", "Gift") and gruppe not in ("SV", "ZA"):
+        return "Feste Begegnung" if methode == "Static" else "Spielgeschenk"
     if gruppe == "SV":
         # Galar fasst bei Raids auch DLC-Nester unter „Pokémon Den“ ohne DLC-Kennung zusammen.
         if methode == "Breed" and not zeile["form"] and weg["place"] == zeile["name"]:
-            return "Zucht"
+            return ZUCHT
         if methode == "Raid":
             return "Regulärer Tera-Raid"
         # Schätze des Unheils, Reit-Pokémon und die vier Paradox-Funde aus der Indigoblauen Scheibe.
@@ -117,7 +139,10 @@ def auswerten(body):
             for edition in versionen:
                 funde[edition, teil, methode].add(zeile["dex"])
         else:
+            ort = weg.get("place") or ""
             grund = ("Anderes Spiel erforderlich" if weg["needs_other_game"] else
+                     "Tauschentwicklung" if "(trade" in ort else
+                     "Pokéwalker erforderlich" if "Pokéwalker" in ort else
                      "Zeitgebundener Weg" if weg["ended"] or weg["until"] else
                      "Tausch mit Spielfigur · Gegenleistung ungeprüft" if weg["method"] == "In-game trade" else
                      "Tauschweg" if "trade" in weg["method"].lower() else

@@ -3473,6 +3473,27 @@ class MitDatenbank(TempData):
         self.assertNotIn(179, e["firered"]["fang"])  # Voltilamm nur nach Mystery Gift
         self.assertIn(41, e["firered"]["fang"])
 
+    def test_livingdex_alte_editionen_aus_living_form_dex(self):
+        """0.86.0: Mit dem Export zählen feste Begegnungen, Geschenke und Entwicklungen auch vor Paldea."""
+        pfad = os.environ.get("LIVINGFORMDEX_GZ")
+        if not pfad:
+            self.skipTest("LIVINGFORMDEX_GZ: Pfad zu dex.json.gz von Living Form Dex")
+        with open(pfad, "rb") as f:
+            wege, hinweise, varianten = livingformdex.auswerten(f.read())
+        store.save_json(livingformdex.DATEI, {"stand": "2026-12-07T00:00:00+00:00", "hash": "test", "wege": wege,
+                                              "hinweise": hinweise, "varianten": varianten, "eventarchiv": True})
+        e = {x["id"]: x for x in abfragen.livingdex_katalog()["editionen"]}
+        def direkt(edition):
+            return {art for b in e[edition]["belege"] if b.get("von") is None for art in b["arten"]}
+        def entwickelt(edition):
+            return {art: b["von"] for b in e[edition]["belege"] if b.get("von") is not None for art in b["arten"]}
+        self.assertTrue({131, 133, 143, 144, 145, 146} <= direkt("red"))   # Lapras, Evoli, Relaxo, Vögel
+        self.assertEqual(entwickelt("red").get(59), 58)                     # Arkani aus Fukano
+        self.assertNotIn(65, entwickelt("red"))                             # Simsala nur per Tausch
+        self.assertNotIn(145, direkt("sword"))                              # Galar-Zapdos erst mit DLC
+        self.assertIn(133, direkt("diamond"))                               # Evoli von Bebe
+        self.assertNotIn(37, direkt("diamond"))                             # Vulpix nur mit Feuerrot im Schacht
+
     def test_livingdex_sondereditionen_und_raidbedingungen(self):
         e = {x["id"]: x for x in abfragen.livingdex_katalog()["editionen"]}
         def arten(edition, weg):
@@ -4030,6 +4051,53 @@ class LivingDexRegeln(unittest.TestCase):
         """)
         tabellen = {r[0] for r in con.execute("SELECT name FROM sqlite_master")}
         self.assertEqual(abfragen._livingdex_fang(con, tabellen)["firered"], {41})   # Zubat ja, Voltilamm nur per Event
+
+
+class LivingFormDexWege(unittest.TestCase):
+    """0.86.0: Wege ohne Markierung zählen auch vor Paldea, Tauschentwicklung und Pokéwalker nicht."""
+
+    @staticmethod
+    def weg(methode, ort="Testort", **mehr):
+        return {"versions": ["RD"], "method": methode, "place": ort, "dlc": None, "ended": False,
+                "needs_other_game": False, "unverified": False, "note": None, "until": None} | mehr
+
+    def methode(self, gruppe, art, weg, form=""):
+        return livingformdex._methode(gruppe, {"dex": art, "form": form, "name": "Test"}, weg)
+
+    def test_methoden(self):
+        self.assertEqual(self.methode("RBY", 131, self.weg("Static")), "Feste Begegnung")         # Lapras in Silph Co.
+        self.assertEqual(self.methode("DPPt", 133, self.weg("Gift")), "Spielgeschenk")            # Evoli in Herzhofen
+        self.assertEqual(self.methode("RBY", 59, self.weg("Evolve", "Growlithe")), livingformdex.ENTWICKLUNG)
+        self.assertEqual(self.methode("GSC", 172, self.weg("Breed", "Pichu")), livingformdex.ZUCHT)
+        self.assertEqual(self.methode("DPPt", 37, self.weg("Wild")), livingformdex.WILD_DPPT)
+        self.assertIsNone(self.methode("RBY", 65, self.weg("Evolve", "Kadabra (trade)")))
+        self.assertIsNone(self.methode("HGSS", 25, self.weg("Gift", "Pokéwalker")))
+        self.assertIsNone(self.methode("SwSh", 145, self.weg("Static", "Rolling Fields (Wild Area)"), "Galar"))
+        self.assertIsNone(self.methode("GSC", 251, self.weg("Static", note="Virtual Console")))
+        self.assertIsNone(self.methode("SV", 1, self.weg("Static")))   # Paldea behält die eigene Liste
+
+    def test_entwicklung_mit_vorstufe_und_slot2(self):
+        con = sqlite3.connect(":memory:")
+        con.executescript("""
+            CREATE TABLE pokemon_species (id INTEGER, evolves_from_species_id INTEGER);
+            CREATE TABLE versions (id INTEGER, identifier TEXT);
+            CREATE TABLE pokemon (id INTEGER, species_id INTEGER);
+            CREATE TABLE encounters (id INTEGER, version_id INTEGER, pokemon_id INTEGER);
+            CREATE TABLE encounter_condition_values (id INTEGER, identifier TEXT);
+            CREATE TABLE encounter_condition_value_map (encounter_id INTEGER, encounter_condition_value_id INTEGER);
+            INSERT INTO pokemon_species VALUES (58, NULL), (59, 58), (37, NULL), (41, NULL);
+            INSERT INTO versions VALUES (12, 'diamond');
+            INSERT INTO pokemon VALUES (37, 37), (41, 41);
+            INSERT INTO encounter_condition_values VALUES (1, 'slot2-firered'), (2, 'slot2-none');
+            INSERT INTO encounters VALUES (1, 12, 37), (2, 12, 41);
+            INSERT INTO encounter_condition_value_map VALUES (1, 1), (2, 2);
+        """)
+        tabellen = {r[0] for r in con.execute("SELECT name FROM sqlite_master")}
+        export = {"wege": [{"edition": "red", "dlc": "", "weg": livingformdex.ENTWICKLUNG, "arten": [59]},
+                           {"edition": "diamond", "dlc": "", "weg": livingformdex.WILD_DPPT, "arten": [37, 41, 74]}]}
+        belege, _ = abfragen._livingdex_export(con, tabellen, {59, 37, 41, 74}, export)
+        self.assertEqual([(b["arten"], b["von"]) for b in belege[("red", False)]], [([59], 58)])
+        self.assertEqual(belege[("diamond", False)][0]["arten"], [41, 74])  # Vulpix nur mit Feuerrot im zweiten Schacht
 
 
 class Spiele(unittest.TestCase):
