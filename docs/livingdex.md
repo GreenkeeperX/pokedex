@@ -149,7 +149,9 @@ Rubin/Saphir und ORAS, Koraidon/Miraidon.
 
 `livingDexDurchgaenge` rechnet so: Eine Art braucht keinen Durchgang, wenn eine gewählte Edition sie ohne Wahl bietet
 (Rechnung je Edition ohne alle Wahlarten) oder, mit „Vollständige Sammlung bis 3DS“, wenn sie bis Zeraora reicht (`vorhanden`,
-seit 0.99.16; Sammlungsmarken bleiben unberührt, Entscheidung 08.12.2026). Die übrigen Arten verteilt der Plan auf die Durchgänge der Editionen, die sie
+seit 0.99.16; Sammlungsmarken bleiben unberührt, Entscheidung 08.12.2026). Bietet eine Edition dann nichts außerhalb des
+Bestands, entfällt sie ganz (`entfallen`, seit 0.99.23, Entscheidung 08.12.2026: alle Editionen bis 3DS ohne Durchgang; die Regel
+folgt den Daten, daher fallen auch Let's Go und Strahlender Diamant/Leuchtende Perle weg). Die übrigen Arten verteilt der Plan auf die Durchgänge der Editionen, die sie
 anbieten, zuerst die Arten mit den wenigsten Angeboten, zuerst in freie Plätze vorhandener Durchgänge, sonst mit einem
 weiteren. Bieten mehrere Editionen eine Option, gewinnt (seit 0.99.4) der Ort ohne weiteren Durchgang, dann der mit der
 kleinsten zusätzlichen Spieltiefe (Spielbeginn 1, Geschichte 2, Liga 3; Durchgang 1 zählt als ganz gespielt), dann die

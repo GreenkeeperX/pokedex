@@ -12,11 +12,14 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.22"
+VERSION = "0.99.23"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.23", "08.12.2026", [
+        "Durchgänge: Mit „Vollständige Sammlung bis 3DS“ brauchen Editionen, die nichts darüber hinaus bieten (alle bis 3DS, dazu Let's Go und Strahlender Diamant/Leuchtende Perle), keinen Durchgang mehr. Sie stehen in einer Zeile über dem Plan statt in der Liste.",
+    ]),
     ("0.99.22", "08.12.2026", [
         "Durchgänge: Yancy (männliche Spielfigur) und Curtis (weibliche) in Schwarz 2/Weiß 2 sind jetzt zugeordnet; in XD gibt es nur zwei Feuersteine (höchstens zwei von Vulnona, Arkani und Flamara).",
         "Regigigas zählt nur noch, wenn die nötigen Regis in derselben Edition erreichbar sind; mit der Krone-Schneefelder also nur mit mehreren Durchgängen (Regieleki und Regidrago sind eine Wahl).",

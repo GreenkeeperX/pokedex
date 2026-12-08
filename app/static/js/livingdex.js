@@ -211,12 +211,14 @@ function livingDexAbdeckung(editionen, wahl, erweiterungen, istErhalt, ohne = nu
 /* 0.99.6: fest: was du in einem Durchgang schon gewählt oder festgelegt hast, je Edition und Wahl die Option je Durchgang
    ({"x|Starterwahl (Kalos)": {"0": "650"}}). Feste Optionen stehen vorab; der Rest verteilt sich um sie herum. */
 // vorhanden: Arten, die schon als vorhanden gelten (Option „Vollständige Sammlung bis 3DS“); ihre Wahlen kosten keinen Durchgang.
+// 0.99.23: Bietet eine Edition nichts außerhalb von vorhanden (alle Editionen bis 3DS), braucht sie keinen Durchgang: Sie steht
+// unter entfallen statt in den Plänen.
 function livingDexDurchgaenge(editionen, wahl, erweiterungen, allein = true, pokedex = false, fest = {}, vorhanden = null) {
   // Eine Option ist eine Art oder ein Bündel, etwa Serpifeu mit Sodamak in Schwarz/Weiß. Für den Pokédex (registrieren statt
   // besitzen) ist sie eine Entwicklungslinie, wo die Wahl eine hat (Generation 1: Bisasam, Bisaknosp und Bisaflor aus einem Starter).
   const optionen = (g) => (pokedex && g.linien?.length ? g.linien : null) || g.optionen || g.arten.map((art) => [art]);
   const schluessel = (option) => option.join("+");
-  const gruppen = new Map(), frei = new Map(), formen = new Map();
+  const gruppen = new Map(), frei = new Map(), formen = new Map(), entfallen = [];
   for (const e of editionen) {
     if (!wahl.has(e.id)) continue;
     const dlc = erweiterungen.has(e.id) ? e.dlc : null;
@@ -224,11 +226,14 @@ function livingDexDurchgaenge(editionen, wahl, erweiterungen, allein = true, pok
     // Ein DLC-Bündel ersetzt die Starterwahl (Digda-Suche); Formwahlen (Wulaosu) ändern keine Art und stehen nur im Plan.
     const ersetzt = new Set(aktiv.map((g) => g.ersetzt).filter(Boolean));
     const eigene = aktiv.filter((g) => !g.form && !ersetzt.has(g.name));
+    const solo = [...livingDexSoloarten(e, dlc, new Set(eigene.flatMap((g) => g.arten)), false).keys()];
+    if (vorhanden?.size && !aktiv.some((g) => g.form) && [...solo, ...eigene.flatMap((g) => g.arten)].every((art) => vorhanden.has(art))) {
+      entfallen.push(e);
+      continue;
+    }
     gruppen.set(e.id, eigene);
     if (aktiv.some((g) => g.form)) formen.set(e.id, aktiv.filter((g) => g.form));
-    for (const art of livingDexSoloarten(e, dlc, new Set(eigene.flatMap((g) => g.arten)), false).keys()) {
-      if (!frei.has(art)) frei.set(art, e);
-    }
+    for (const art of solo) if (!frei.has(art)) frei.set(art, e);
   }
   for (const art of vorhanden || []) if (!frei.has(art)) frei.set(art, {id: "bestand", name: "deiner Sammlung bis 3DS"});
   const angebote = new Map();
@@ -292,7 +297,7 @@ function livingDexDurchgaenge(editionen, wahl, erweiterungen, allein = true, pok
     // Allein: so viele Durchgänge, wie die Edition ohne die übrigen gewählten bräuchte.
     allein: allein ? livingDexDurchgaenge([e], new Set([e.id]), erweiterungen, false, pokedex, {}, vorhanden).summe || 1 : null,
     gruppen: gruppen.get(e.id).map((g, i) => ({...g, optionen: optionen(g), plaetze: plaetze.get(`${e.id}|${i}`) || []}))}));
-  return {plaene, frei, zuteilung, ausschluss, pokedex, bestand: !!vorhanden?.size, summe: plaene.reduce((n, p) => n + p.laeufe, 0)};
+  return {plaene, frei, zuteilung, ausschluss, pokedex, entfallen, bestand: !!vorhanden?.size, summe: plaene.reduce((n, p) => n + p.laeufe, 0)};
 }
 
 const LD_ZEIT = {start: 0, story: 1, liga: 2};
@@ -322,7 +327,10 @@ function livingDexDurchgangsplan(ergebnis, artenNachId, erledigt = new Set()) {
   const optionName = (k) => k.split("+").map((art) => esc(name(Number(art)))).join(" + ");
   const edName = (e) => e.farbe ? livingDexEdName(e) : esc(e.name);
   const reihen = new Map(ergebnis.plaene.map((p) => [p, livingDexLaeufe(p)]));
-  if (!ergebnis.plaene.length) return '<p class="hint">In deiner Auswahl gibt es keine belegte Entweder-oder-Wahl. Ein Durchgang je Edition genügt.</p>';
+  // 0.99.23: Editionen, die nichts außerhalb der Sammlung bis 3DS bieten, stehen in einer Zeile statt im Plan.
+  const entfallen = ergebnis.entfallen?.length ? `<p class="hint ld-entfallen">Keine Durchgänge nötig dank deiner Sammlung bis 3DS:
+    ${ergebnis.entfallen.map(edName).join(" · ")}. Alles, was ${ergebnis.entfallen.length === 1 ? "diese Edition bietet" : "diese Editionen bieten"}, ist dort schon enthalten.</p>` : "";
+  if (!ergebnis.plaene.length) return entfallen || '<p class="hint">In deiner Auswahl gibt es keine belegte Entweder-oder-Wahl. Ein Durchgang je Edition genügt.</p>';
   const mehr = ergebnis.plaene.filter((p) => p.laeufe > 1);
   const editionen = `${ergebnis.plaene.length} ${ergebnis.plaene.length === 1 ? "Edition" : "Editionen"}`;
   const fertig = ergebnis.plaene.reduce((n, p) => n + Array.from({length: p.laeufe}, (_, k) => erledigt.has(`${p.edition.id}|${k}`)).filter(Boolean).length, 0);
@@ -337,6 +345,7 @@ function livingDexDurchgangsplan(ergebnis, artenNachId, erledigt = new Set()) {
     <div class="ld-durchgangsstand">${pbar(fertig, ergebnis.summe)}<span><b class="ld-z-hat">${fertig}</b> von ${ergebnis.summe} erledigt</span></div>
     <p class="hint">${naechstText}</p>
     ${ergebnis.bestand ? '<p class="hint">„Vollständige Sammlung bis 3DS“ ist an: Wahlen, deren Arten alle bis Zeraora reichen, brauchen keinen Durchgang.</p>' : ""}
+    ${entfallen}
     <details class="ld-erklaerung"><summary>So funktioniert der Plan</summary>
     <p>Hake erledigte Durchgänge ab; was du in einem Durchgang anders gewählt hast, stellst du in seiner Zeile um. Der Plan verteilt
       den Rest neu. Je Edition stehen die Durchgänge, die du früh abbrichst, vor dem ganzen. Gespeichert in diesem Browser.</p>

@@ -221,9 +221,14 @@
           fgPlan.includes("1× Anfang, 1× ganz"), "Späte Wahl verlängert einen kurzen Durchgang oder der Haltepunkt fehlt");
         // 0.99.16: Kurze Durchgänge stehen vor dem ganzen; Sammlung bis 3DS spart Wahlen, deren Arten schon vorhanden sind
         prüfe(fgPlan.indexOf("nur bis Abgeben geht") < fgPlan.indexOf("ganz durchspielen"), "Ganzer Durchgang steht nicht zuletzt");
-        const mitBestand = win.livingDexDurchgaenge([wf, wg], new Set(["f", "g"]), new Set(), true, false, {}, new Set([10, 11, 20, 21, 30, 31]));
-        prüfe(mitBestand.summe === 2 && mitBestand.bestand && win.livingDexDurchgangsplan(mitBestand, new Map()).includes("Sammlung bis 3DS"),
-          "Sammlung bis 3DS spart keine Durchgänge");
+        // 0.99.23: Eine Edition, die nur Vorhandenes bietet (g), braucht gar keinen Durchgang mehr
+        const mitBestand = win.livingDexDurchgaenge([wf, wg], new Set(["f", "g"]), new Set(), true, false, {}, new Set([10, 11, 20, 21, 30]));
+        const bestandPlan = win.livingDexDurchgangsplan(mitBestand, new Map());
+        prüfe(mitBestand.summe === 1 && mitBestand.bestand && mitBestand.plaene.length === 1 && mitBestand.entfallen.map((e) => e.id).join() === "g" &&
+          bestandPlan.includes("Sammlung bis 3DS") && bestandPlan.includes("Keine Durchgänge nötig"), "Sammlung bis 3DS spart keine Durchgänge");
+        const alleDa = win.livingDexDurchgaenge([wf, wg], new Set(["f", "g"]), new Set(), true, false, {}, new Set([10, 11, 20, 21, 30, 31]));
+        prüfe(alleDa.summe === 0 && alleDa.entfallen.length === 2 && win.livingDexDurchgangsplan(alleDa, new Map()).includes("Keine Durchgänge nötig"),
+          "Editionen ohne Neues bleiben im Durchgangsplan");
         // 0.99.6: Festgelegte Wahl bleibt in ihrem Durchgang, abgehakte Durchgänge zählen im Stand
         const festLauf = win.livingDexDurchgaenge([wa, wb], new Set(["a", "b"]), new Set(), true, false, {"a|Starterwahl": {"0": "7"}});
         prüfe(festLauf.zuteilung.get("7")?.edition === "a" && festLauf.zuteilung.get("7")?.lauf === 1 && festLauf.summe === 3,
