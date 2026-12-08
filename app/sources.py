@@ -12,11 +12,16 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.43"
+VERSION = "0.99.44"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.44", "08.12.2026", [
+        "Pokopia-Dorf: Häufigkeit farbig (häufig grün, selten gelb, extrem selten rot), Tooltips an Bausteinen mit "
+        "Beschreibung und Fundorten, Klick auf ein Item öffnet es im Reiter Items, Klick auf ein Gebiet sucht danach, "
+        "Ball je Pokémon zum Abhaken und gefangene Pokémon je Habitat und im ganzen Dorf gezählt",
+    ]),
     ("0.99.43", "08.12.2026", [
         "Pokopia: Der Reiter Team zeigt das Dorf: alle Habitate (Habitatdex, Events, Blubbmeeria) mit Aufbau, Pokémon, "
         "Häufigkeit, Tageszeit, Wetter und Gebiet (Quelle: PokéWiki), mit Marke „gebaut“ und dem Filter „Pokémon fehlen“ "

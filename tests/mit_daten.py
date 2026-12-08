@@ -196,6 +196,8 @@ class Welt(MitMiniDatenbank):
         gras, becken = r["habitate"]
         self.assertEqual((gras["id"], gras["name"], becken["id"], becken["pokemon"]), ("haupt-1", "Grünes Gras", "becken-1", []))
         self.assertEqual([(a["name"], a["n"], a["item"]) for a in gras["aufbau"]], [("Alte Vase", 1, "altevase"), ("Beliebiger Tisch", 2, None)])
+        # 0.99.44: Bausteine bringen Beschreibung und Fundorte des Items für den Tooltip mit
+        self.assertEqual([(a["text"], a["orte"]) for a in gras["aufbau"]], [("Eine alte Vase.", "Trübküstia, Begutachten"), ("", "")])
         self.assertEqual([(m["name"], m["zusatz"], m["rate"], m["zeiten"]) for m in gras["pokemon"]],
                          [("Keimling", "", "Häufig", ["morgen", "mittag", "abend", "nacht"]), ("Glutli", "", "Selten", ["nacht"]),
                           ("Lohrax", "Koch", "Häufig", [])])
@@ -1124,7 +1126,7 @@ class Selbsttest(HttpMitDaten):
         # 0.99.41: Items in Pokopia: Gruppen von Serebii statt der Taschen
         schritte.append({"spiel": "pokopia", "ansicht": "#items", "sieht": ["Twig", "Alte Vase", "Eine alte Vase.", "Aus kleinen Fundsachen", "PokéWiki", "1 von 2"]})
         # 0.99.43: Team in Pokopia: das Dorf mit den Habitaten
-        schritte.append({"spiel": "pokopia", "ansicht": "#team", "sieht": ["Dorf in", "Grünes Gras", "Keimling", "Nacht", "Blubbmeeria", "0 von 2 gebaut"],
+        schritte.append({"spiel": "pokopia", "ansicht": "#team", "sieht": ["Dorf in", "Grünes Gras", "Keimling", "Nacht", "Blubbmeeria", "0/2 gebaut", "Häufig", "Pokémon gefangen"],
                          "sieht_nicht": ["Teams in"]})
         return {"breite": self.BREITE, "hoehe": self.HOEHE, "grenze": self.GRENZE, "ruhe": 60, "version": sources.VERSION,
                 "schritte": schritte}

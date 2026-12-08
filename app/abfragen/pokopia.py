@@ -49,8 +49,8 @@ HABITAT_DEXE = (("haupt", "Habitatdex"), ("events", "Events"), ("becken", "Blubb
 
 def pokopia_habitate(p):
     """0.99.43: Habitate für den Reiter Team (Dorf): {spiel, dexe: [{id, name}], habitate: [{id, dex, nr, name, text,
-    aufbau: [{name, n, item, bild}], pokemon: [{form, art, name, zusatz, rate, zeiten, wetter, gebiete}]}]}. item: Kennung des
-    Pokopia-Items mit demselben deutschen Namen (für das Bild), sonst None. Nur in Spielen mit dem Profilfeld dorf, sonst leer.
+    aufbau: [{name, n, item, bild, text, orte}], pokemon: [{form, art, name, zusatz, rate, zeiten, wetter, gebiete}]}]}. item:
+    Kennung des Pokopia-Items mit demselben deutschen Namen (für Bild und Tooltip: Beschreibung, Fundorte), sonst None. Nur in Spielen mit dem Profilfeld dorf, sonst leer.
     Die Marke „gebaut“ liegt wie „gelernt“ in user.db (gefunden, Karte „habitat“)."""
     D = data()
     g = game_of(D, p.get("spiel"))[0] if D else None
@@ -62,8 +62,8 @@ def pokopia_habitate(p):
         habs = con.execute("SELECT * FROM pokopia_habitat ORDER BY reihe").fetchall()
         zeilen = con.execute("SELECT * FROM pokopia_habitat_pkmn ORDER BY habitat, reihe").fetchall()
         items = {}
-        for r in con.execute("SELECT id, name_de FROM pokopia_item WHERE name_de != ''"):
-            items.setdefault(r["name_de"], r["id"])
+        for r in con.execute("SELECT id, name_de, text, text_de, orte_de FROM pokopia_item WHERE name_de != ''"):
+            items.setdefault(r["name_de"], {"id": r["id"], "text": r["text_de"] or r["text"], "orte": r["orte_de"]})
     except Exception as err:
         fehler.melden(err)
         return leer
@@ -79,8 +79,11 @@ def pokopia_habitate(p):
                                                 "wetter": json.loads(z["wetter"] or "[]"), "gebiete": json.loads(z["gebiete"] or "[]")})
     out = []
     for h in habs:
-        aufbau = [{"name": a.get("name", ""), "n": a.get("n", 1), "item": items.get(a.get("name")),
-                   "bild": items.get(a.get("name")) in have} for a in json.loads(h["aufbau"] or "[]")]
+        aufbau = []
+        for a in json.loads(h["aufbau"] or "[]"):
+            it = items.get(a.get("name")) or {}
+            aufbau.append({"name": a.get("name", ""), "n": a.get("n", 1), "item": it.get("id"), "bild": it.get("id") in have,
+                           "text": it.get("text", ""), "orte": it.get("orte", "")})
         out.append({"id": h["id"], "dex": h["dex"], "nr": h["nr"], "name": h["name"], "text": h["text"], "aufbau": aufbau,
                     "pokemon": je.get(h["id"], [])})
     dexe = [{"id": k, "name": n} for k, n in HABITAT_DEXE if any(h["dex"] == k for h in out)]

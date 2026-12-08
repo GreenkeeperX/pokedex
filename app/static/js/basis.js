@@ -372,6 +372,7 @@ function redrawMarks() {
     el.classList.toggle("inteam", S.team.ids.includes(+el.dataset.id));
     el.classList.toggle("gefangen", isCaught(+el.dataset.id));
   });
+  document.dispatchEvent(new CustomEvent("marken"));     // 0.99.44: Ansichten mit Zählern (Dorf in Pokopia) zählen neu
 }
 const cmpList = () => store.get("cmpMerk", []);
 const cmpMarked = (id) => cmpList().includes(id);

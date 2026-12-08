@@ -48,7 +48,8 @@ async function itemsView() {
   if (rid !== RID) return;
   const items = d.items || [];
   const nOdd = items.filter((x) => x.unfertig).length;
-  let pocket = store.get("itemPocket", ""), q = "", art = "", odd = false;
+  let pocket = store.get("itemPocket", ""), q = store.get("itemSuche", ""), art = "", odd = false;
+  if (q) { store.set("itemSuche", ""); pocket = ""; }      // 0.99.44: vom Dorf (Pokopia) mit einem Baustein hierher: danach suchen
   // 0.53: Maschinen abhaken (gefunden, Karte „tm“) und wo es sie gibt (Kartenpunkte); Filter alle / habe ich / fehlen
   const tmGot = await api("/api/gefunden?" + qs({spiel: S.game, karte: "tm"})).catch(teil("Abgehakte Maschinen", {}));
   if (rid !== RID) return;
@@ -61,7 +62,7 @@ async function itemsView() {
   const tmKey = (x) => { const m = /\b(TM|VM|TP|HM|TR)\s*0*(\d{1,3})\b/.exec(x.name || ""); return m ? ({HM: "VM", TR: "TP"}[m[1]] || m[1]) + (+m[2]) : ""; };
   if (!(d.taschen || []).includes(pocket) && !(pocket === HERSTELLEN && d.rezepte)) pocket = "";
   main.innerHTML = `<div class="box"><div class="bar"><h2 style="margin:0">Items</h2><span class="hint">Spiel</span><select class="gamesel"></select>
-      <input id="itemq" type="search" placeholder="Name oder Beschreibung" style="width:220px">
+      <input id="itemq" type="search" placeholder="Name oder Beschreibung" style="width:220px" value="${esc(q)}">
       <select id="itemart" aria-label="Art"></select>
       ${nOdd ? `<label data-tip="Einträge, deren Text in den Spieldaten noch Platzhalter wie [VAR] enthält"><input type="checkbox" id="itemodd"> unfertige Einträge (${nOdd})</label>` : ""}
 </div>
