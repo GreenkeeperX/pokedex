@@ -17,7 +17,7 @@ function livingDexSammlung(el, d, marken, bilderZeigen = () => {}) {
       if (ziel.has(k)) (m.shiny ? shiny : normal).add(k);
     }
     $("[data-bilanz]", el).innerHTML = marken === null ? '<p class="hint">Sammlungsmarken nicht verfügbar.</p>' :
-      `<p><b>${shiny.size} / ${ziel.size}</b> schillernd markiert · ${normal.size} nur normal.
+      `<p><b class="ld-z-hat">${shiny.size}</b> / ${ziel.size} schillernd markiert · <b class="ld-z-offen">${normal.size}</b> nur normal.
         <a href="#home">Einzeln in den HOME-Boxen</a> · <a href="#fortschritt">Fortschritt</a></p>`;
     const es = d.editionen.filter((e) => auswahl.has(e.id));
     $("[data-shiny]", el).innerHTML = es.map((e) => {
@@ -25,7 +25,7 @@ function livingDexSammlung(el, d, marken, bilderZeigen = () => {}) {
       const sperrgruppen = Object.entries(sperre).map(([stufe, ids]) => [stufe, ids.filter((id) => formen.has(id))]);
       const anzahl = sperrgruppen.reduce((n, [, ids]) => n + ids.length, 0);
       const positiv = d.regeln.shiny.filter((b) => b.editionen.includes(e.id) && formen.has(b.form));
-      return `<details><summary>${esc(e.name)} · ${positiv.length} geprüfte Shiny-Wege · ${anzahl} Formsperren</summary>
+      return `<details><summary>${livingDexEdName(e)} · <b class="ld-z-hat">${positiv.length}</b> geprüfte Shiny-Wege · <b class="ld-z-keine">${anzahl}</b> Formsperren</summary>
         ${positiv.map((b) => `<div class="ld-shinyweg">${livingDexBildgruppe([-b.form], "formen")}<p>${esc(b.weg)} · <a href="${esc(b.quelle)}" target="_blank" rel="noopener">Beleg</a></p></div>`).join("")}
         <p class="hint">${e.gen === 1 ? "Generation I zeigt keine schillernden Pokémon. " : ""}${anzahl ? "" : "Keine Formsperre im Import."}
           Weitere Shiny-Wege sind ungeklärt.</p>${sperrgruppen.map(([stufe, ids]) => `<details><summary>${stufe === "tausch" ? "Nur per Tausch" : "Nie schillernd"} · ${ids.length}</summary>${livingDexBildgruppe(ids, "formen")}</details>`).join("")}</details>`;

@@ -249,7 +249,8 @@ button.tb.out{opacity:1;border-color:var(--brand);box-shadow:0 0 0 1px var(--car
 .hc-head b{font-size:17px;color:var(--ink-hi)}
 .hc-body{display:flex;gap:6px;align-items:flex-start}
 .hc-info{margin-top:8px;padding-top:7px;border-top:1px solid var(--line);font-size:12.5px;line-height:1.45}
-.hc-info.hc-seite{flex:1;min-width:0;margin-top:0;padding:0 0 0 10px;border-top:0;border-left:1px solid var(--line)}
+.hc-info.hc-seite{flex:1;min-width:0;margin-top:0;padding:8px 10px;border-top:0;border-radius:8px;
+  background:color-mix(in srgb,var(--line) 45%,transparent)}   /* 0.99.16: eigene Fläche wie die Typwirkung der normalen Karte */
 #hc.eng{max-height:calc(100vh - 16px);overflow:hidden}
 .edname{color:color-mix(in srgb,var(--edition) 60%,var(--ink));font-weight:600}   /* 0.99.13: mit Textfarbe gemischt, lesbar hell und dunkel (Kontrast ab 4,2) */
 #tip .edname{color:color-mix(in srgb,var(--edition) 60%,#eef2f1)}   /* 0.99.14: Tooltip ist immer dunkel */
@@ -997,7 +998,8 @@ details>summary{color:var(--ink-hi)}   /* 0.46: alle Klapp-Titel in derselben Fa
 .list.grau .mon:not(.gefangen) .sp img,.list.grau .mon:not(.gefangen)>svg{opacity:.3;filter:grayscale(1)}.list.grau .mon:not(.gefangen) .mi{opacity:.6}   /* 0.99.8 */
 .ld-kurz{padding:8px 0 12px;border-bottom:1px solid var(--line);margin-bottom:10px}
 .ld-gohinweis{margin-left:4px;color:var(--muted);font-size:.9em;font-weight:400;cursor:help}.ld-gohinweis .ld-z-go,.ld-z-go{color:var(--info)}   /* 0.99.13: leise statt Kästchen */
-#ld-zahlen .ld-z-hat{color:var(--go)}#ld-zahlen .ld-z-offen,#ld-zahlen .ld-z-anders{color:var(--warn)}#ld-zahlen .ld-z-keine{color:var(--stop)}#ld-zahlen .ld-z-go{color:var(--info)}#ld-zahlen .ld-z-spaeter{color:var(--muted)}
+.ld-z-hat{color:var(--go)}.ld-z-offen,.ld-z-anders{color:var(--warn)}.ld-z-keine{color:var(--stop)}.ld-z-go{color:var(--info)}.ld-z-spaeter{color:var(--muted)}   /* 0.99.16: Zahlfarben im ganzen Planer */
+#tip .ld-z-hat{color:#5fd0a5}#tip .ld-z-offen{color:#f2c14e}#tip .ld-z-keine{color:#ff8a80}   /* Tooltip ist immer dunkel */
 .ld-z-teile{display:block;margin-top:3px;font-size:.9em;color:var(--muted)}.ld-z-teile b{font-weight:600}   /* 0.99.11 */
 .ld-kurz h3,.ld-kurz p{margin:0}
 .ld-kurz p:not(:empty){margin-top:5px}
@@ -1116,9 +1118,10 @@ b.ld-zahl{color:var(--go);font-variant-numeric:tabular-nums}.ld-nurhier{color:va
 .ld-matrix thead th{top:0;text-align:center;z-index:1}
 .ld-matrix tbody th{left:0;max-width:14em;overflow:hidden;text-overflow:ellipsis}
 .ld-matrix tbody th>span:not(.edname){display:inline-block;min-width:1.6em;color:var(--ink)}
-.ld-matrix td{min-width:2.6em;padding:.25em .3em;text-align:right;border-radius:4px;cursor:pointer;color:var(--ink);
+.ld-matrix td{min-width:2.6em;padding:.25em .3em;text-align:center;vertical-align:middle;border-radius:4px;cursor:pointer;color:var(--ink);
   background:color-mix(in srgb,var(--info) var(--anteil),var(--card))}
-.ld-matrix td.diag{font-weight:600;background:var(--chip)}
+.ld-matrix td.diag{font-weight:600;background:none;color:var(--muted);outline:1px dashed var(--line);outline-offset:-2px}   /* 0.99.16: Edition selbst, keine Paarfarbe */
+.ld-matrix th{vertical-align:middle}.ld-tipkopf{font-weight:600;margin-bottom:2px}.ld-tipliste1{margin:2px 0 3px}
 .ld-matrix td:hover,.ld-matrix td.gewaehlt{outline:2px solid var(--ink);outline-offset:-1px}
 .ld-upset{display:flex;gap:.6em;align-items:flex-end;overflow-x:auto;padding-bottom:.3em}
 .ld-upnamen{display:grid;grid-template-rows:repeat(var(--zeilen),1.3rem);font-size:.8rem;white-space:nowrap;color:var(--muted)}

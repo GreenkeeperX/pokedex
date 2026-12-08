@@ -12,11 +12,18 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.15"
+VERSION = "0.99.16"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.16", "08.12.2026", [
+        "Durchgänge je Edition: Editionen in ihrer Farbe, „erledigt“ grün, kurze Durchgänge (früh abbrechen) vor dem ganzen, Erklärungen klappbar. Statt „keine Wahl festgelegt“ steht „frei wählen“ mit Erklärung im Tooltip.",
+        "Mit „Vollständige Sammlung bis 3DS“ brauchen Wahlen, deren Arten alle bis Zeraora reichen, keinen Durchgang mehr; ein Hinweis nennt die Option. Deine Marken in Liste und Boxen bleiben davon unberührt.",
+        "Gemeinsame Arten je Paar: Zahlen mittig, die Diagonale (die Edition selbst) gestrichelt statt dunkel gefüllt; Tooltips mit Generation, Plattform, Arten und „nur hier“ an den Editionen. Die größten Gruppen: Tooltips je Säule mit den Editionen in Farbe, Namen mit denselben Edition-Tooltips, Erklärung verständlicher.",
+        "Tooltips über breiten Zeilen erscheinen am Mauszeiger statt in der Mitte der Zeile. Hover-Karten mit Zusatz neben dem Diagramm trennen ihn als eigene Fläche ab.",
+        "Shiny-Bilanz, Kaufvorschlag und Erhaltswege je Art: Zahlen in den Planerfarben, Editionen in ihrer Farbe.",
+    ]),
     ("0.99.15", "08.12.2026", [
         "Hover-Karten im Planer: Alle Editionen stehen einheitlich halbfett in ihrer Farbe; die Fett-Markierung der gewählten und der Hinweis dazu entfallen.",
     ]),

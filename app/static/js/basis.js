@@ -453,12 +453,14 @@ const MOVES = {};         // Attacken-ID → {name, typ, ...}, was die Oberfläc
 
 /* Neben das Ziel setzen, nie darüber: Hover-Karten rechts, sonst links, sonst darunter oder darüber; Hinweise (below)
    darunter, sonst darüber, damit sie nichts rechts daneben verdecken */
-function place(el, target, below = false) {
+// mausX: bei Elementen, die breiter sind als der Tooltip, steht er unter dem Mauszeiger statt unter der Mitte (0.99.16).
+function place(el, target, below = false, mausX = null) {
   const r = target.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight, m = 8;
   const vw = document.documentElement.clientWidth, vh = window.innerHeight;
   let x, y;
   if (below) {
-    x = Math.max(m, Math.min(vw - w - m, r.left + r.width / 2 - w / 2));
+    const mitte = mausX !== null && r.width > w ? mausX : r.left + r.width / 2;
+    x = Math.max(m, Math.min(vw - w - m, mitte - w / 2));
     y = r.bottom + 6 + h <= vh ? r.bottom + 6 : r.top - 6 - h;
   } else if (r.right + m + w <= vw) { x = r.right + m; y = r.top; }
   else if (r.left - m - w >= 0) { x = r.left - m - w; y = r.top; }
@@ -494,6 +496,7 @@ document.addEventListener("mouseover", (e) => {
   const t = e.target.closest("[data-tip],[data-tip-type],[data-tip-cell],[data-tip-stats],[data-tip-calc],[data-tip-speed],[data-tip-html]");
   if (t) {
     clearTimeout(tipTimer);
+    const mausX = e.clientX;
     tipTimer = setTimeout(() => {
       if (t.dataset.tipType) tip.innerHTML = typeTipHtml(t.dataset.tipType);
       else if (t.dataset.tipCell) tip.innerHTML = cellTip(...t.dataset.tipCell.split(":"));
@@ -504,7 +507,7 @@ document.addEventListener("mouseover", (e) => {
       else tip.textContent = t.dataset.tip;
       tip.classList.toggle("rich", !t.dataset.tip);
       tip.hidden = !t.isConnected || !tip.textContent.trim();
-      place(tip, t, true);
+      place(tip, t, true, mausX);
     }, 220);
   }
   // Hover-Karte: Karten der Liste und alles mit data-hc (Team, Leiste, Verbesserungen, Gegner)
