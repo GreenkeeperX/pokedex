@@ -102,6 +102,7 @@ def _pokewiki(st, log, at):
 
 
 WIKI_TEXT_KINDS = ("pokemon", "attacken", "faehigkeiten")
+WIKI_TEXT_FORMAT = 2            # 0.99.45: Pokémon-Seiten tragen auch Pokopia (Bewohner); ein anderes Format holt alles neu
 _WIKI_SUFFIX = {"attacken": " (Attacke)", "faehigkeiten": " (Fähigkeit)"}
 
 
@@ -114,11 +115,11 @@ def wiki_text_titles(con):
             "faehigkeiten": names("SELECT name FROM ability_names WHERE local_language_id = 6 AND ability_id < 10000")}
 
 
-def _wiki_page(kind, wt):
+def _wiki_page(kind, wt, titel=""):
     """Was aus einer Seite übernommen wird, oder None, wenn sie nichts davon trägt (etwa eine Begriffsklärung)."""
     if kind == "pokemon":
-        v = {"texte": pokewiki.dex_texts(wt), "aufgaben": pokewiki.research_tasks(wt)}
-        return v if v["texte"] or v["aufgaben"] else None
+        v = {"texte": pokewiki.dex_texts(wt), "aufgaben": pokewiki.research_tasks(wt), "pokopia": pokewiki.pokopia_bewohner(wt, titel)}
+        return v if v["texte"] or v["aufgaben"] or v["pokopia"] else None
     v = pokewiki.move_texts(wt) if kind == "attacken" else pokewiki.ability_texts(wt)
     return {"texte": v} if v else None
 
@@ -141,8 +142,8 @@ def _wiki_texts(src, log, at):
     finally:
         con.close()
     age = _ago(old.get("stand"), at)
-    full = age is None or age >= timedelta(days=WIKI_TEXT_TAGE)
-    out = {"stand": old.get("stand"), "gefragt": dict(old.get("gefragt") or {})}
+    full = age is None or age >= timedelta(days=WIKI_TEXT_TAGE) or old.get("format") != WIKI_TEXT_FORMAT
+    out = {"stand": old.get("stand"), "format": old.get("format"), "gefragt": dict(old.get("gefragt") or {})}
     asked = 0
     labels = {"pokemon": "Pokédex-Einträge", "attacken": "Attackentexte", "faehigkeiten": "Fähigkeitstexte"}
 
@@ -163,7 +164,7 @@ def _wiki_texts(src, log, at):
                 log(f"PokéWiki: Antwort nicht lesbar ({e})")
                 got = {}
             for title in part:
-                v = _wiki_page(kind, got[title]) if title in got else None
+                v = _wiki_page(kind, got[title], title) if title in got else None
                 if v:
                     have[names[title]] = v
                 else:
@@ -184,7 +185,7 @@ def _wiki_texts(src, log, at):
         if todo and not src.stopped:
             out["gefragt"][kind] = sorted(set(titles[kind]) - set(have))      # ohne Texte: erst beim nächsten vollen Lauf
     if full and not src.stopped:
-        out["stand"] = _iso(at)
+        out["stand"], out["format"] = _iso(at), WIKI_TEXT_FORMAT
     if asked:
         n = {k: len(out.get(k) or {}) for k in WIKI_TEXT_KINDS}
         log(f"PokéWiki: Texte für {n['pokemon']} Pokémon, {n['attacken']} Attacken und {n['faehigkeiten']} Fähigkeiten"

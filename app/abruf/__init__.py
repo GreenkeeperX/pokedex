@@ -48,7 +48,7 @@ from .medien import (_editionscover, IMAGES, EXTRAS, ITEM_HQ, ITEM_HQ_MAX, SEREB
     DISK_TILES, DISK_CACHE_S, _disk, _du, disk_known, disk_usage, media_inventory, file_kind, _images, SEREBII, GAMERGUIDES,
     POKEBIP, MAP_TILES, MAP_ZOOM, map_tiles, _tiles, _sprites)
 from .quellen import _eventraids, _livingformdex, _pokemongo, _pkhex, _spawns, _altissimo, _companion
-from .wiki import wiki_titles, _pokewiki, WIKI_TEXT_KINDS, _WIKI_SUFFIX, wiki_text_titles, _wiki_page, _wiki_texts, _pokopia_items_de, _pokopia_habitate
+from .wiki import wiki_titles, _pokewiki, WIKI_TEXT_KINDS, WIKI_TEXT_FORMAT, _WIKI_SUFFIX, wiki_text_titles, _wiki_page, _wiki_texts, _pokopia_items_de, _pokopia_habitate
 from .seiten import (SEREBII_PAUSE, _serebii, BISA_PAUSE, _bisafans, SHINY_DAYS, SHINY_PAGE, _shiny, TRAINER_DAYS,
     _trainer)
 from .karten import (mg_dir, _mapgenie, _pkcompletion, _save_maps, _ign, _dittobase, _rankedboost, _ironmon,

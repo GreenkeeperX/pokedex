@@ -24,10 +24,10 @@ Soul-Link (0.73.0, 0.74.0) sind erledigt.
    verrutscht). Gebaut wird in dieser Reihenfolge, je Schritt eine Version: Filter im Pokémon-Reiter (0.99.39 erledigt),
    „Attacken“ mit Dittos Attacken (0.99.40 erledigt), „Items“
    mit den Pokopia-Items (Serebii: Gruppen, Bild, Herkunft; 0.99.41 erledigt), „Team“ als Dorf (Bewohner, Lebensräume mit Marke
-   „gebaut“, Anfragen; Habitate 0.99.43 erledigt, offen: Bewohner mit Lieblingsdingen und Umgebung, Anfragen), „Typen“ als Übersicht der Spezialitäten. Offen: deutsche Namen der Spezialitäten (bisher eigene
-   Übersetzung), ob Shinys über Events kommen, welche Gerichte welche Attacke Dittos verstärken, Rezepte der Items (das PokéWiki führt sie
-   in `{{Pokopia Herstellung}}`). Die Spezialitäten heißen im PokéWiki „Talente“ (Vorlage `{{Spin-off/Pokopia}}` auf den
-   Pokémon-Seiten, mit Lebensräumen, Tageszeit, Wetter und Lieblingsdingen): Namen mit dem Schritt „Team“/„Typen“ übernehmen.
+   „gebaut“, Anfragen; Habitate 0.99.43 und Bewohner 0.99.45 erledigt, offen: Anfragen), „Typen“ als Übersicht der Spezialitäten
+   (Talente; deutsche Namen seit 0.99.45). Offen: ob Shinys über Events kommen, welche Gerichte welche Attacke Dittos verstärken,
+   Rezepte der Items (das PokéWiki führt sie in `{{Pokopia Herstellung}}`), Bewohner, die keine Art sind (EF-eM, Schlappchu)
+   oder deren Seite anders heißt (Chefkoch Schlaraffel, Bauleiter Granforgita): der Abgleich fragt nur Seiten nach Artnamen.
    Englisch ist sonst noch: Rezepte und Zutaten in Legenden: Arceus (Altissimo), Texte der Kartenpunkte (Map Genie u. a.),
    Trainer und Orte der Crypto-Pokémon (PKHeX), Eventnamen in GO (ScrapedDuck); das PokéWiki hätte zum Teil deutsche Seiten.
 3. **Funktionen**, in dieser Reihenfolge:

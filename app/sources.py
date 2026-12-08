@@ -12,11 +12,17 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.44"
+VERSION = "0.99.45"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.45", "08.12.2026", [
+        "Pokopia-Dorf: neue Ansicht „Bewohner“ im Reiter Team mit Talenten, Umgebung (farbig), Lieblingsdingen und Habitaten "
+        "jedes Pokémon (PokéWiki). Talent, Umgebung und Lieblingsding filtern per Klick, ein Habitat springt zur Habitat-Ansicht",
+        "Pokopia: Spezialitäten tragen jetzt die offiziellen deutschen Namen (im Spiel „Talente“, etwa Düngen, Plattwalzen, Aufspüren)",
+        "Pokopia: „Was fehlt mir noch“ nennt Habitate als Weg und kein Ei mehr",
+    ]),
     ("0.99.44", "08.12.2026", [
         "Pokopia-Dorf: Häufigkeit farbig (häufig grün, selten gelb, extrem selten rot), Tooltips an Bausteinen mit "
         "Beschreibung und Fundorten, Klick auf ein Item öffnet es im Reiter Items, Klick auf ein Gebiet sucht danach, "

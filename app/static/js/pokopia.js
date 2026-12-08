@@ -57,10 +57,26 @@ const HAB_RATE = {"Häufig": ["h", "Häufig: erscheint oft, sobald das Habitat s
 const habZahl = (n, von, tip) => `<b class="hz ${n >= von && von ? "voll" : n ? "teil" : "null"}" data-tip="${esc(tip)}">${n}/${von}</b>`;
 
 let dorfMarken = null;       // Zuhörer für neu gesetzte Bälle, je Ansicht einer
+// Zeiten und Wetter als kurzer Text; alle Zeiten oder jedes Wetter bleiben weg (keine Einschränkung)
+const habWann = (m) => {
+  const z = m.zeiten.length && m.zeiten.length < 4 ? m.zeiten.map((k) => HAB_ZEIT[k] || k).join(", ") : "";
+  const w = m.wetter.length && m.wetter.length < 3 ? m.wetter.map((k) => HAB_WETTER[k] || k).join(", ") : "";
+  return [z, w].filter(Boolean).join(" · ");
+};
+// 0.99.45: Umschalter Habitate/Bewohner im Dorf; die Wahl bleibt gespeichert
+const dorfSicht = () => `<span class="seg">${[["habitate", "Habitate", "Alle Habitate: Aufbau und welche Pokémon sie anlocken"],
+  ["bewohner", "Bewohner", "Alle Pokémon: Talente, Umgebung, Lieblingsdinge und ihre Habitate"]].map(([k, n, t]) =>
+  `<button class="${store.get("dorfSicht", "habitate") === k ? "on" : ""}" data-dsicht="${k}" data-tip="${t}">${n}</button>`).join("")}</span>`;
+const dorfSichtKlick = () => main.querySelectorAll("[data-dsicht]").forEach((b) => b.addEventListener("click", () => {
+  store.set("dorfSicht", b.dataset.dsicht); route(); }));
+// Umgebung als Farbe der passenden Typfarbe (hell = Elektro, warm = Feuer, kühl = Eis, feucht = Wasser, trocken = Boden, dunkel = Unlicht)
+const UMGEBUNG = {"Hell": "t13", "Warm": "t10", "Kühl": "t15", "Feuchte Luft": "t11", "Trockene Luft": "t5", "Dunkel": "t17"};
+const umgChip = (u, n) => u ? `<span class="umg ${UMGEBUNG[u] || ""}" data-bumg="${esc(u)}" data-tip="Umgebung, in der es sich wohlfühlt${n ? ` (${n} Pokémon)` : ""}; Klick: alle mit dieser Umgebung">${esc(u)}</span>` : "";
 
 async function dorfView() {
+  if (store.get("dorfSicht", "habitate") === "bewohner") return bewohnerView();
   const rid = RID, q = store.get("dorfQ", ""), mode = store.get("dorfMode", "alle"), dex = store.get("dorfDex", "");
-  main.innerHTML = `<div class="box"><div class="bar"><b>Dorf in</b> <select class="gamesel"></select>
+  main.innerHTML = `<div class="box"><div class="bar"><b>Dorf in</b> <select class="gamesel"></select> ${dorfSicht()}
       <input id="hq" class="grow" type="search" placeholder="Suchen: Habitat, Pokémon, Aufbau, Gebiet" value="${esc(q)}">
       <span class="seg" id="hdex"></span>
       <span class="seg">${[["alle", "Alle"], ["offen", "Nicht gebaut"], ["gebaut", "Gebaut"], ["fehlt", "Pokémon fehlen"]].map(([k, n]) =>
@@ -76,13 +92,8 @@ async function dorfView() {
   const dexName = Object.fromEntries((d.dexe || []).map((x) => [x.id, x.name]));
   $("#hdex").innerHTML = [{id: "", name: "Alle"}, ...(d.dexe || [])].map((x) => `<button class="${x.id === dex ? "on" : ""}" data-hdex="${x.id}">${esc(x.name)}</button>`).join("");
   const fehlt = (h) => h.pokemon.some((m) => m.form && !isCaught(m.form));
-  const wann = (m) => {
-    const z = m.zeiten.length && m.zeiten.length < 4 ? m.zeiten.map((k) => HAB_ZEIT[k] || k).join(", ") : "";
-    const w = m.wetter.length && m.wetter.length < 3 ? m.wetter.map((k) => HAB_WETTER[k] || k).join(", ") : "";
-    return [z, w].filter(Boolean).join(" · ");
-  };
   const mon = (m) => {
-    const w = wann(m), r = HAB_RATE[m.rate] || ["", m.rate];
+    const w = habWann(m), r = HAB_RATE[m.rate] || ["", m.rate];
     const gebiete = m.gebiete.map((x) => `<a class="hab-geb" data-hgeb="${esc(x)}" data-tip="Nur in diesem Gebiet; Klick: alle Habitate mit ${esc(x)}">${esc(x)}</a>`).join(", ");
     return `<li data-id="${m.form || ""}">${m.form ? `<a href="#pokemon/${m.form}" data-hc="${m.form}">${img(m.form, "sm")}${esc(m.name)}</a>` : esc(m.name)}${m.zusatz ? ` <span class="hint" data-tip="Sonderform in Pokopia">(${esc(m.zusatz)})</span>` : ""}
       <span class="cls rate-${r[0]}" data-tip="${esc(r[1])}">${esc(m.rate)}</span>${m.form ? acts(m.form) : ""}
@@ -95,7 +106,8 @@ async function dorfView() {
   };
   const draw = () => {
     const ql = ($("#hq")?.value || "").trim().toLowerCase(), m = store.get("dorfMode", "alle"), dx = store.get("dorfDex", "");
-    const hs = hs0.filter((h) => (!dx || h.dex === dx)
+    const genau = hs0.some((h) => h.name.toLowerCase() === ql);       // Name eines Habitats (etwa aus den Bewohnern): nur dieses
+    const hs = hs0.filter((h) => (!dx || h.dex === dx) && (!genau || h.name.toLowerCase() === ql)
       && (m === "alle" || (m === "gebaut" && gebaut.has(h.id)) || (m === "offen" && !gebaut.has(h.id)) || (m === "fehlt" && fehlt(h)))
       && (!ql || [h.name, h.text, ...h.aufbau.map((a) => a.name), ...h.pokemon.flatMap((x) => [x.name, x.zusatz, ...x.gebiete])].join(" ").toLowerCase().includes(ql)));
     const alle = hs0.filter((h) => !dx || h.dex === dx);
@@ -113,6 +125,7 @@ async function dorfView() {
         || `<p class="hint">Nichts gefunden.</p>`}</div>`;
   };
   draw();
+  dorfSichtKlick();
   $("#hq").addEventListener("input", () => { store.set("dorfQ", $("#hq").value); draw(); });
   main.querySelectorAll("[data-hmode]").forEach((b) => b.addEventListener("click", () => {
     store.set("dorfMode", b.dataset.hmode); main.querySelectorAll("[data-hmode]").forEach((x) => x.classList.toggle("on", x === b)); draw(); }));
@@ -136,5 +149,74 @@ async function dorfView() {
     const setzen = (v) => { if (v) gebaut.add(k); else gebaut.delete(k); draw(); };
     setzen(an);
     api("/api/gefunden", {spiel: S.game, karte: "habitat", objekt: k, an}).catch(ungespeichert(() => setzen(!an)));
+  });
+}
+
+
+// 0.99.45: Bewohner des Dorfs (Reiter Team, Ansicht „Bewohner“): je Pokémon Talente, Umgebung, Lieblingsdinge und Habitate aus
+// dem PokéWiki. Talent, Umgebung und Lieblingsding anklicken filtert (noch einmal: Filter weg), ein Habitat führt zur
+// Habitat-Ansicht mit diesem Habitat; der Ball hakt ab wie im Pokémon-Reiter.
+const BW_DEX = {haupt: ["", "Pokédex"], becken: ["B", "Pokédex des Sprudelbeckens"], event: ["E", "Event-Pokédex"]};
+
+async function bewohnerView() {
+  const rid = RID, q = store.get("bwQ", "");
+  main.innerHTML = `<div class="box"><div class="bar"><b>Dorf in</b> <select class="gamesel"></select> ${dorfSicht()}
+      <input id="bwq" class="grow" type="search" placeholder="Suchen: Pokémon, Talent, Lieblingsding, Habitat, Gebiet" value="${esc(q)}">
+      <select id="bwtal" data-tip="Nur Pokémon mit diesem Talent"></select>
+      <span class="seg" id="bwumg"></span>
+      <span class="seg">${[["alle", "Alle"], ["offen", "Nicht gefangen"]].map(([k, n]) =>
+        `<button class="${k === store.get("bwMode", "alle") ? "on" : ""}" data-bwmode="${k}"${k === "offen" ? ` data-tip="Nur Pokémon, die du noch nicht gefangen hast (Ball)"` : ""}>${n}</button>`).join("")}</span>
+      <span id="bwn" class="hint"></span></div>
+    <div id="bwlieb" class="bw-lieb"></div>
+    <div id="bwlist"><p class="hint">Lädt …</p></div>
+    <p class="hint">Quelle: <a href="https://www.pokewiki.de/Pok%C3%A9mon_Pokopia" target="_blank" rel="noopener">PokéWiki</a>, Pokémon-Seiten (Abschnitt Pokémon Pokopia). Talente heißen in der Liste „Spezialität“.</p></div>`;
+  header();
+  const d = await api("/api/pokopia/bewohner?" + qs({spiel: S.game})).catch(teil("Bewohner", {bewohner: [], talente: [], lieblinge: [], umgebungen: []}));
+  if (rid !== RID) return;
+  const bs = d.bewohner || [], nUmg = Object.fromEntries((d.umgebungen || []).map((x) => [x.name, x.n]));
+  const nLieb = Object.fromEntries((d.lieblinge || []).map((x) => [x.name, x.n])), nTal = Object.fromEntries((d.talente || []).map((x) => [x.name, x.n]));
+  const segUmg = () => { $("#bwumg").innerHTML = [{name: "", n: bs.length}, ...(d.umgebungen || [])].map((x) =>
+    `<button class="${x.name === store.get("bwUmg", "") ? "on" : ""}" data-bumg="${esc(x.name)}" data-tip="${x.name ? `Umgebung ${esc(x.name)}` : "Jede Umgebung"} (${x.n} Pokémon)">${x.name ? `<span class="umg-punkt ${UMGEBUNG[x.name] || ""}"></span>${esc(x.name)}` : "Alle"}</button>`).join(""); };
+  const selTal = () => { $("#bwtal").innerHTML = `<option value="">Talent: alle</option>` + (d.talente || []).slice().sort((a, b) => a.name.localeCompare(b.name, "de")).map((x) =>
+    `<option value="${esc(x.name)}"${x.name === store.get("bwTal", "") ? " selected" : ""}>${esc(x.name)} (${x.n})</option>`).join(""); };
+  const chip = (attr, wert, an, tip) => `<span class="cls bw-chip${an ? " on" : ""}" ${attr}="${esc(wert)}" data-tip="${esc(tip)}">${esc(wert)}</span>`;
+  const draw = () => {
+    const ql = ($("#bwq")?.value || "").trim().toLowerCase(), umg = store.get("bwUmg", ""), tal = store.get("bwTal", "");
+    const lieb = store.get("bwLieb", ""), mode = store.get("bwMode", "alle");
+    const zeig = bs.filter((b) => (!umg || b.umgebung === umg) && (!tal || b.talente.includes(tal)) && (!lieb || b.lieblinge.includes(lieb))
+      && (mode !== "offen" || !b.form || !isCaught(b.form))
+      && (!ql || [b.name, b.zusatz, b.umgebung, ...b.talente, ...b.lieblinge, ...b.habitate.map((h) => h.name), ...b.gebiete].join(" ").toLowerCase().includes(ql)));
+    const formen = [...new Set(bs.map((b) => b.form).filter(Boolean))];
+    $("#bwn").innerHTML = `${habZahl(formen.filter((x) => isCaught(x)).length, formen.length, "Gefangene Bewohner")} gefangen` + (zeig.length < bs.length ? ` · ${zeig.length} gezeigt` : "");
+    $("#bwlieb").innerHTML = lieb ? `<span class="hint">Lieblingsding</span> ${chip("data-blieb", lieb, true, "Klick: Filter aufheben")}
+      <span class="hint">${zeig.length} Pokémon mögen das.</span>` : "";
+    $("#bwlist").innerHTML = !bs.length ? `<p class="hint">Noch keine Bewohner: Sie kommen mit dem nächsten Abgleich aus dem PokéWiki.</p>`
+      : !zeig.length ? `<p class="hint">Nichts gefunden.</p>`
+      : `<table class="rows lines bw"><thead><tr><th class="num" data-tip="Nummer im Pokédex von Pokopia (B: Sprudelbecken, E: Event)">Nr.</th><th>Pokémon</th><th>Talente</th><th>Umgebung</th><th>Lieblingsdinge</th><th>Habitate</th></tr></thead><tbody>
+        ${zeig.map((b) => {
+          const w = habWann(b), geb = b.gebiete.length ? "nur " + b.gebiete.join(", ") : "", extra = [w, geb].filter(Boolean).join(" · ");
+          return `<tr data-id="${b.form || ""}"><td class="num"${BW_DEX[b.dex] ? ` data-tip="Nummer im ${BW_DEX[b.dex][1]}"` : ""}>${b.nr != null ? (BW_DEX[b.dex]?.[0] || "") + String(b.nr).padStart(3, "0") : ""}</td>
+          <td class="bw-mon">${b.form ? `<a href="#pokemon/${b.form}" data-hc="${b.form}">${img(b.form, "sm")}${esc(b.name)}</a>` : esc(b.name)}${b.zusatz ? ` <span class="hint" data-tip="Variante in Pokopia">(${esc(b.zusatz)})</span>` : ""}${b.form ? acts(b.form) : ""}
+            ${extra ? `<div class="hint" data-tip="Erscheint nur zu diesen Zeiten, bei diesem Wetter oder in diesen Gebieten">${esc(extra)}</div>` : ""}</td>
+          <td>${b.talente.map((t) => chip("data-btal", t, t === store.get("bwTal", ""), `${nTal[t] || 0} Pokémon mit diesem Talent; Klick: nur diese`)).join(" ")}</td>
+          <td>${umgChip(b.umgebung, nUmg[b.umgebung])}</td>
+          <td class="bw-liebs">${b.lieblinge.map((l) => chip("data-blieb", l, l === lieb, `${nLieb[l] || 0} Pokémon mögen das; Klick: alle zeigen`)).join(" ")}</td>
+          <td>${b.habitate.map((h) => h.id ? `<a class="hab-geb" data-bhab="${esc(h.name)}" data-tip="Klick: dieses Habitat im Dorf zeigen">${esc(h.name)}</a>` : esc(h.name)).join("<br>")}</td></tr>`;
+        }).join("")}</tbody></table>`;
+  };
+  segUmg(); selTal(); draw(); dorfSichtKlick();
+  document.removeEventListener("marken", dorfMarken);
+  dorfMarken = () => { if (rid === RID) draw(); };
+  document.addEventListener("marken", dorfMarken);
+  $("#bwq").addEventListener("input", () => { store.set("bwQ", $("#bwq").value); draw(); });
+  $("#bwtal").addEventListener("change", () => { store.set("bwTal", $("#bwtal").value); draw(); });
+  main.querySelectorAll("[data-bwmode]").forEach((b) => b.addEventListener("click", () => {
+    store.set("bwMode", b.dataset.bwmode); main.querySelectorAll("[data-bwmode]").forEach((x) => x.classList.toggle("on", x === b)); draw(); }));
+  main.querySelector(".box").addEventListener("click", (e) => {
+    const u = e.target.closest("[data-bumg]"), t = e.target.closest("[data-btal]"), l = e.target.closest("[data-blieb]"), h = e.target.closest("[data-bhab]");
+    if (u) { store.set("bwUmg", store.get("bwUmg", "") === u.dataset.bumg ? "" : u.dataset.bumg); segUmg(); draw(); }
+    else if (t) { store.set("bwTal", store.get("bwTal", "") === t.dataset.btal ? "" : t.dataset.btal); selTal(); draw(); }
+    else if (l) { store.set("bwLieb", store.get("bwLieb", "") === l.dataset.blieb ? "" : l.dataset.blieb); draw(); window.scrollTo({top: 0}); }
+    else if (h) { e.preventDefault(); store.set("dorfQ", h.dataset.bhab); store.set("dorfMode", "alle"); store.set("dorfDex", ""); store.set("dorfSicht", "habitate"); route(); }
   });
 }

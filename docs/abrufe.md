@@ -99,6 +99,10 @@ Fehlschlag). Was schon geholt war, bleibt: CSV-Texte im Zwischenspeicher, Bilder
    Lauf, gelesen mit `pokewiki.pokopia_habitate` (Abschnitte Habitatdex, Events, Blubbmeeria; Aufbau, Pokémon über die
    nationale Nummer oder den Namen einer Sonderform, Häufigkeit, Tageszeit, Wetter, Gebiet); Ergebnis in
    `pokewiki_habitate.json`, Tabellen `pokopia_habitat` und `pokopia_habitat_pkmn` (`importer._derive_habitate`).
+   **Bewohner von Pokopia** (0.99.45): ohne eigene Anfrage aus den Pokémon-Seiten, die die deutschen Texte ohnehin holen
+   (`_wiki_page`, `pokewiki.pokopia_bewohner`: Vorlagen `{{Spin-off/Pokopia}}` mit Varianten aus der Zeile „;…“ davor), gespeichert
+   unter „pokopia“ je Seite in `pokewiki_texte.json`, Tabelle `pokopia_bewohner` (`importer._derive_bewohner`). Ändert sich, was
+   eine Seite liefert, steigt `WIKI_TEXT_FORMAT`; ein anderes Format in der Datei holt beim nächsten Abgleich alle Seiten neu.
 4. Hat sich nichts geändert (Commit, Prüfsumme von Showdown, PKHeX, PokéWiki, Altissimo und `extra/`, `importer.VERSION`), bleibt die
    Datenbank. Sonst alle CSV-Dateien holen (raw.githubusercontent.com; bei unverändertem Commit aus
    `pokeapi-csv.json.gz` im Datenordner), in `pokeapi.db.neu` bauen und nach

@@ -2576,6 +2576,30 @@ rect 0 0 9 9 [[Außerhalb]]"""
         self.assertEqual((o["angriff"], o["verteidigung"], o["kp"]), (schaden.stat_old(154, 50), schaden.stat_old(105, 50, exp=0), schaden.stat_old(250, 50, exp=0, hp=True)))
         self.assertEqual(o["stab"], 1.5)
 
+    def test_wiki_texte_neues_format(self):
+        """0.99.45: Ein anderes Format in pokewiki_texte.json (etwa ohne Pokopia bei den Pokémon) holt alle Seiten neu, auch
+        wenn der Stand frisch ist; mit dem aktuellen Format nur, was fehlt."""
+        from app.abruf import wiki
+        at = datetime.now(timezone.utc)
+
+        class Quelle:
+            stopped = False
+
+            def __init__(self):
+                self.urls = []
+
+            def get(self, url):
+                self.urls.append(url)
+                return json.dumps({"query": {"pages": []}})
+        titel = {"pokemon": ["Pikachu"], "attacken": [], "faehigkeiten": []}
+        for fmt, anfragen in ((None, 2), (wiki.WIKI_TEXT_FORMAT, 0)):
+            alt = {"stand": wiki._iso(at), "format": fmt, "pokemon": {"Pikachu": {"texte": {"sv": "Text"}, "aufgaben": []}}}
+            src = Quelle()
+            with mock.patch.object(wiki, "wiki_text_titles", return_value=titel), mock.patch.object(wiki.db, "game", return_value=mock.MagicMock()), \
+                    mock.patch.object(wiki.store, "load_json", return_value=alt), mock.patch.object(wiki.store, "save_json"):
+                wiki._wiki_texts(src, lambda *a: None, at)
+            self.assertEqual(len(src.urls), anfragen, fmt)
+
     def test_serebii(self):
         import sqlite3
         from app import importer as _imp, serebii
@@ -2599,7 +2623,7 @@ rect 0 0 9 9 [[Außerhalb]]"""
         rows = serebii.pokopia_dex(pk)
         self.assertEqual([(r["nr"], r["national"], r["form"], r["name"], r["spezial"]) for r in rows],
                          [(1, 1, "", "Bulbasaur", ["grow"]), (79, 25, "peakychu", "Peakychu", ["generate", "litter"])])
-        self.assertEqual((serebii.spezial_de("grow"), serebii.spezial_de("neu-art")), ("Wachsen lassen", "Neu Art"))
+        self.assertEqual((serebii.spezial_de("grow"), serebii.spezial_de("neu-art")), ("Düngen", "Neu Art"))
         con = sqlite3.connect(":memory:")
         con.execute("CREATE TABLE attacke (id INTEGER, kennung TEXT)")
         con.execute("INSERT INTO attacke VALUES (453, 'aqua-jet'), (151, 'acid-armor')")
@@ -2656,6 +2680,20 @@ rect 0 0 9 9 [[Außerhalb]]"""
             {"national": 1, "spezial": "", "rate": "Häufig", "zeiten": ["morgen", "mittag", "abend", "nacht"], "wetter": ["sonne"],
              "gebiete": ["Welkwüstia", "Online-Insel"]},
             {"national": None, "spezial": "Pikachu (Blass)", "rate": "Selten", "zeiten": ["nacht"], "wetter": ["regen"], "gebiete": []}])
+        # 0.99.45: Bewohner aus der Pokémon-Seite (erfunden): Varianten über die Zeile „;…“, Zusatz ohne Seitentitel, „ja“ in jeder
+        # Schreibung, fehlende Zeit heißt nicht; Listen in Nummernfolge (Talent10 nach Talent2)
+        seite = ("==== Pokémon Pokopia ====\n;Pikachu\n{{Spin-off/Pokopia\n|Nr=079\n|Habitat1=Picknicktisch\n|Gebiet=[[Welkwüstia]], [[Online-Insel]]\n"
+                 "|Morgen=Ja|Mittag=ja|Abend=nein\n|Sonne=ja\n|Talent1=Elektrisieren\n|Talent10=Party\n|Talent2=Erleuchten\n|Umgebung=Hell\n"
+                 "|Lieblingsding1=Etwas Elektrisches\n|Lieblingsding2=[[Etwas Rundes]]\n|Lieblingsding3=\n}}\n\n"
+                 ";Pikachu (Blass)\n{{Spin-off/Pokopia\n|Nr=079\n|Habitat1=Ruhige Ecke\n|Talent1=Erleuchten\n}}\n"
+                 ";Westliches Meer\n{{Spin-off/Pokopia\n|Nr=080\n}}")
+        bw = pokewiki.pokopia_bewohner(seite, "Pikachu")
+        self.assertEqual(bw[0], {"zusatz": "", "nr": 79, "habitate": ["Picknicktisch"], "talente": ["Elektrisieren", "Erleuchten", "Party"],
+                                 "umgebung": "Hell", "lieblinge": ["Etwas Elektrisches", "Etwas Rundes"], "zeiten": ["morgen", "mittag"],
+                                 "wetter": ["sonne"], "gebiete": ["Welkwüstia", "Online-Insel"]})
+        self.assertEqual([(b["zusatz"], b["nr"], b["habitate"]) for b in bw], [("", 79, ["Picknicktisch"]), ("Blass", 79, ["Ruhige Ecke"]),
+                                                                              ("Westliches Meer", 80, [])])
+        self.assertEqual(pokewiki.pokopia_bewohner("{{Infobox Pokémon|Nr=25}}", "Pikachu"), [])
         _imp._derive_serebii(con, {"pokopia_items": items + [{"id": "y", "gruppe": "unbekannt"}]},
                              {"Alte Vase (Tapete)": dict(de, text="Tapete."), "Alte Vase": de})     # die Seite ohne Zusatz gewinnt
         self.assertEqual(con.execute("SELECT id, nr, gruppen, herkunft, name_de, text_de, orte_de FROM pokopia_item ORDER BY nr").fetchall(),
@@ -4369,7 +4407,7 @@ class Spiele(unittest.TestCase):
     # 0.98.0: Pokémon GO kam nach den alten Listen dazu (ohne Fähigkeiten, Zucht und EVs)
     NO_ABILITIES = {"legends-arceus", "lets-go-pikachu-lets-go-eevee", "pokemon-go"}           # dazu Generation 1 und 2
     NO_BREEDING = {"red-green-japan", "blue-japan", "red-blue", "yellow", "colosseum", "xd", "lets-go-pikachu-lets-go-eevee",
-                   "legends-arceus", "legends-za", "mega-dimension", "champions", "pokemon-go"}  # dazu Generation 1
+                   "legends-arceus", "legends-za", "mega-dimension", "champions", "pokemon-go", "pokopia"}  # dazu Generation 1
     QUEST_GAMES = {"legends-arceus": "legends-arceus", "legends-za": "legends-za", "mega-dimension": "legends-za"}
     REQ_GAMES = {**QUEST_GAMES, "scarlet-violet": "the-indigo-disk", "the-teal-mask": "the-indigo-disk",
                  "the-indigo-disk": "the-indigo-disk"}                                         # app.js

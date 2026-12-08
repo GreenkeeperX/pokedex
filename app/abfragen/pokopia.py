@@ -1,5 +1,5 @@
 """Pokopia (0.99.40): Attacken, die Ditto (die Spielfigur) von Pokémon lernt, für den Reiter Attacken; Habitate für den
-Reiter Team (0.99.43, Dorf).
+Reiter Team (0.99.43, Dorf) und seine Bewohner (0.99.45).
 
 Teil des Pakets app.abfragen; alle Namen sind auch dort erreichbar. Die Liste ist gepflegt (extra/pokopia_ditto.json, mit
 Quellen) und wird direkt gelesen; die Marke „gelernt“ liegt wie die Haken der Aufträge in user.db (gefunden, Karte „ditto“).
@@ -88,3 +88,46 @@ def pokopia_habitate(p):
                     "pokemon": je.get(h["id"], [])})
     dexe = [{"id": k, "name": n} for k, n in HABITAT_DEXE if any(h["dex"] == k for h in out)]
     return {"spiel": g["kennung"], "dexe": dexe, "habitate": out}
+
+
+def pokopia_bewohner(p):
+    """0.99.45: Bewohner für den Reiter Team (Dorf, Ansicht „Bewohner“): {spiel, bewohner: [{form, art, name, zusatz, dex, nr,
+    habitate: [{name, id}], talente, umgebung, lieblinge, zeiten, wetter, gebiete}], talente: [{name, n}], lieblinge: [{name, n}],
+    umgebungen: [{name, n}]}. dex, nr: erster Pokédex des Spiels mit der Art (haupt, becken, event; Tabelle pokopia), sonst ""
+    und die Nummer aus dem PokéWiki; danach sortiert. id: das Habitat gleichen Namens (None, wenn die Habitatliste es nicht
+    kennt); n: wie viele Bewohner es nennen. Nur in Spielen mit dem Profilfeld dorf, sonst leer."""
+    D = data()
+    g = game_of(D, p.get("spiel"))[0] if D else None
+    leer = {"spiel": g["kennung"] if g else "", "bewohner": [], "talente": [], "lieblinge": [], "umgebungen": []}
+    if not g or not profil(g)["dorf"]:
+        return leer
+    con = db.game()
+    try:
+        zeilen = con.execute("SELECT * FROM pokopia_bewohner ORDER BY art, reihe").fetchall()
+        dex = {}
+        for art, d, nr in con.execute("SELECT art, dex, nr FROM pokopia ORDER BY CASE dex WHEN 'haupt' THEN 0 WHEN 'becken' THEN 1 ELSE 2 END, nr"):
+            dex.setdefault(art, (d, nr))
+        hab = {}
+        for r in con.execute("SELECT id, name FROM pokopia_habitat ORDER BY reihe"):
+            hab.setdefault(r["name"], r["id"])
+    except Exception as err:
+        fehler.melden(err)
+        return leer
+    finally:
+        con.close()
+    out, zahl = [], {"talente": {}, "lieblinge": {}, "umgebungen": {}}
+    for z in zeilen:
+        f = D.forms.get(z["form"])
+        d, nr = dex.get(z["art"], ("", z["nr"]))
+        b = {"form": z["form"], "art": z["art"], "name": f["name"] if f else "", "zusatz": z["zusatz"], "dex": d, "nr": nr,
+             "habitate": [{"name": h, "id": hab.get(h)} for h in json.loads(z["habitate"] or "[]")],
+             "talente": json.loads(z["talente"] or "[]"), "umgebung": z["umgebung"], "lieblinge": json.loads(z["lieblinge"] or "[]"),
+             "zeiten": json.loads(z["zeiten"] or "[]"), "wetter": json.loads(z["wetter"] or "[]"), "gebiete": json.loads(z["gebiete"] or "[]")}
+        out.append(b)
+        for k, werte in (("talente", b["talente"]), ("lieblinge", b["lieblinge"]), ("umgebungen", [b["umgebung"]] if b["umgebung"] else [])):
+            for w in werte:
+                zahl[k][w] = zahl[k].get(w, 0) + 1
+    reihe = {"haupt": 0, "becken": 1, "event": 2, "": 3}
+    out.sort(key=lambda b: (reihe.get(b["dex"], 3), b["nr"] is None, b["nr"] or 0, b["art"]))
+    return {"spiel": g["kennung"], "bewohner": out,
+            **{k: [{"name": n, "n": c} for n, c in sorted(v.items(), key=lambda x: (-x[1], x[0]))] for k, v in zahl.items()}}

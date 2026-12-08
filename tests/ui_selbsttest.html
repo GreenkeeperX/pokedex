@@ -115,6 +115,25 @@
         await warte(250);
         if (main.querySelector("#list.grau")) melde(`${jetzt}: Ausgrauen lässt sich nicht abschalten`);
       }
+      // 0.99.45: Dorf in Pokopia: Ansicht „Bewohner“ zeigt Talente und Lieblingsdinge; ein Lieblingsding filtert, ein Habitat
+      // führt zurück zu den Habitaten (nur noch dieses)
+      const bewohner = s.ansicht === "#team" && main.querySelector('[data-dsicht="bewohner"]');
+      if (bewohner) {
+        bewohner.click();
+        await warte(20); await beruhigt(plan.grenze);
+        const zeilen = () => doc.querySelectorAll("#main table.bw tbody tr").length, alle = zeilen();
+        if (!alle || !doc.getElementById("main").textContent.includes("Etwas Süßes")) melde(`${jetzt}: Bewohner fehlen`);
+        doc.querySelector('#main [data-blieb="Erde"]')?.click();
+        await warte(50);
+        if (zeilen() !== 1) melde(`${jetzt}: Lieblingsding „Erde“ filtert nicht (${zeilen()} von ${alle})`);
+        doc.querySelector('#main #bwlieb [data-blieb]')?.click();
+        await warte(50);
+        doc.querySelector("#main [data-bhab]")?.click();
+        await warte(20); await beruhigt(plan.grenze);
+        if (doc.querySelectorAll("#main .hab").length !== 1) melde(`${jetzt}: Habitat aus den Bewohnern zeigt nicht genau ein Habitat`);
+        const q = doc.getElementById("hq");
+        if (q) { q.value = ""; q.dispatchEvent(new Event("input", {bubbles: true})); }
+      }
       // 0.99.36: Hover in Kreuztabellen (Items, Typen …) ändert keine Zeilenhöhe
       const zelle = main.querySelector("table.cross tbody tr[data-r] td[data-c]");
       if (zelle) {

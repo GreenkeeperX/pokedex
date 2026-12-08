@@ -180,7 +180,7 @@ SPIELE = {
                   "home": "rein", "erschienen": "2026-04-08"},
     "pokopia": {"gen": 9, "eigen": "Pokopia", "werte": "ohne", "eigene_dexe": True, "ableger": True, "fundorte": False,
                 "home": "nein", "team": False, "erschienen": "2026-03-05", "kaempfe": False, "shiny": False, "spezialitaeten": True,
-                "ditto": True, "eigene_items": True, "dorf": True},
+                "ditto": True, "eigene_items": True, "dorf": True, "zucht": False},
     # Entscheidung 07.12.2026: GO als Spiel in der Auswahl mit eigenen Reitern (Pokédex und Werte von PvPoke)
     "pokemon-go": {"gen": 9, "eigen": "Pokémon GO", "werte": "ohne", "faehigkeiten": False, "zucht": False, "fangformel": "keine",
                    "typfaktoren": "go", "go": True, "ligen": True, "ableger": True, "fundorte": False,
