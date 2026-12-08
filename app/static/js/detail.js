@@ -78,7 +78,7 @@ async function detailView(id, slot = null) {
       </div>
       ${d.go ? goWegeHtml(d) : ""}
       <div class="stack">
-        ${goHtml(d)}
+        ${goHtml(d)}${d.go?.pvp ? goLigenHtml(d.go.pvp) : ""}
         <div class="box"><h2 data-fold="def" data-tip="Verteidigung: so stark treffen Attacken eines Typs ${esc(d.name)}">Verteidigung: Typwirkung gegen ${esc(d.name)}</h2>
           ${d.faehigkeit_wirkt ? `<p class="hint">Mit Fähigkeit eingerechnet.</p>` : ""}
           ${defHtml(Object.fromEntries(Object.entries(d.wirkung).map(([t, f]) => [t, f])))}
@@ -318,6 +318,32 @@ function goHtml(d) {
       ${g.marken.length ? `<tr><th>Merkmale</th><td>${g.marken.map((m) => esc(marke[m] || m)).join(", ")}</td></tr>` : ""}</table>
     ${goAttackenHtml(g.schnell, g.lade)}
     <p class="hint">Attackenwerte für Kämpfe gegen Trainer (PvP). In Raids und Arenen gelten andere Werte.</p></div>`;
+}
+/* 0.99.26: Ligen im Kampf gegen Trainer: je Liga Level und WP mit 15/15/15 unter der Grenze, die Werte mit dem höchsten
+   Wertprodukt und der Rang laut PvPoke (Wertung, Rollen, empfohlene Attacken, gute Paarungen, Konter). */
+function goLigenHtml(p) {
+  const komma = (x) => Number(x).toLocaleString("de-DE");
+  const gegner = (xs) => xs.map((g) => g.id ? `<a href="#pokemon/${g.id}" data-hc="${g.id}">${esc(g.name)}</a>${g.crypto ? " (Crypto)" : ""}` :
+    esc(g.name)).join(", ");
+  const zeile = (l) => {
+    const w = l.werte;
+    if (!w) return `<tr><th>${esc(l.name)}</th><td colspan="3" class="hint">Schon auf Level 1 über ${deZahl(l.grenze)} WP.</td></tr>`;
+    const grenze = l.grenze < 10000;
+    const beste = w.voll.level === p.hoechstlevel ? `15/15/15 <span class="hint">(Grenze nicht erreicht)</span>` : `<b>${w.beste.iv.join("/")}</b> · Level ${komma(w.beste.level)} · WP ${deZahl(w.beste.wp)} · Produkt ${komma(w.beste.produkt)}`;
+    const rang = l.rang.map((r) => `<div class="gorang"><b data-tip="Platz in der Gesamt-Rangliste von PvPoke (Wertung ${komma(r.wertung)} von 100)">${r.crypto ? "Crypto: " : ""}Platz ${deZahl(r.rang)}</b>
+      <span class="hint">von ${deZahl(r.von)} · Wertung ${komma(r.wertung)}</span><br>
+      <span data-tip="Empfohlene Attacken laut PvPoke">${r.moveset.map((m) => esc(m.name)).join(" · ")}</span><br>
+      <span class="hint" data-tip="${esc(r.rollen.map((x) => `${x.name}: ${komma(x.wertung)}`).join("\n"))}">Rollen: ${r.rollen.slice().sort((a, b) => b.wertung - a.wertung).slice(0, 2).map((x) => esc(x.name)).join(", ")}</span>
+      ${r.paarungen.length ? `<br><span class="hint">Schlägt gut:</span> ${gegner(r.paarungen)}` : ""}${r.konter.length ? `<br><span class="hint">Konter:</span> ${gegner(r.konter)}` : ""}</div>`).join("");
+    return `<tr><th>${esc(l.name)}<br><span class="hint">${grenze ? `bis ${deZahl(l.grenze)} WP` : "ohne Grenze"}</span></th>
+      <td>Level ${komma(w.voll.level)} · WP ${deZahl(w.voll.wp)}<br><span class="hint">Produkt ${komma(w.voll.produkt)}</span></td>
+      <td>${grenze ? beste : `<span class="hint">wie 15/15/15</span>`}</td><td>${rang || '<span class="hint">nicht in der Rangliste</span>'}</td></tr>`;
+  };
+  return `<div class="box"><h2 data-fold="goligen">Pokémon GO: Ligen</h2>
+    <table class="rows goligen"><thead><tr><th>Liga</th><th data-tip="Höchstes Level bis ${p.hoechstlevel} mit 15/15/15 unter der WP-Grenze">Mit 15/15/15</th>
+      <th data-tip="Werte (Angriff/Verteidigung/KP) mit dem höchsten Wertprodukt unter der Grenze; Wertprodukt = Angriff × Verteidigung × KP im Kampf, in Tausend">Bestes Wertprodukt</th><th>Rangliste</th></tr></thead>
+    <tbody>${p.ligen.map(zeile).join("")}</tbody></table>
+    <p class="hint">Bis Level ${p.hoechstlevel} ohne Kumpel-Bonus. Rangliste von <a href="https://pvpoke.com/" target="_blank" rel="noopener">PvPoke</a>${p.stand ? `, Stand ${esc(deTime(p.stand))}` : " (erscheint nach dem nächsten Abgleich)"}.</p></div>`;
 }
 /* Reiter „Aktuell“ (Pokémon GO): Raids, Eier, Feldforschung und Events von Leek Duck (über ScrapedDuck), Stand des Abgleichs */
 async function goAktuellView() {

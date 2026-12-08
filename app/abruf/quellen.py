@@ -54,6 +54,16 @@ def _pokemongo(st, log, at):
                 daten.update(attacken=pokemongo.attacken(body))
                 store.save_json(pokemongo.DATEI, daten)
                 log(f"Pokémon GO: {len(daten['attacken'])} Attacken gespeichert")
+            # 0.99.26: Ranglisten der drei Ligen; eine fehlende oder unlesbare behält ihren letzten Stand
+            raenge = dict(daten.get("rang") or {})
+            for grenze, name in pokemongo.LIGEN:
+                body = src.get(pokemongo.RANGLISTE.format(grenze), raw=True)
+                if not body:
+                    break
+                raenge[str(grenze)] = pokemongo.rangliste(body)
+                log(f"Pokémon GO: Rangliste {name} mit {len(raenge[str(grenze)])} Einträgen")
+            daten.update(rang=raenge, rang_stand=_iso(at))
+            store.save_json(pokemongo.DATEI, daten)
         except (ValueError, TypeError, AttributeError) as e:
             src.errors += 1
             src.stopped = "Liste nicht übernommen"

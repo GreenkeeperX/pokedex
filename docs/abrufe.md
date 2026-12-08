@@ -253,6 +253,11 @@ laufen gleichzeitig (`DIAG_PARALLEL`); mehr überlastete auf dem Heimserver die 
   Spiel „Pokémon GO“ (`importer._derive_go`, Tabellen `go_form` und `go_attacke`; ändern sie sich, baut der nächste
   Abgleich neu). ScrapedDuck liefert zusätzlich `events.min.json`; Einträge mit Form, WP und Shiny und die Events stehen
   für den Reiter „Aktuell“ in `pokemon-go.json` (`liste`, `events`).
+  Seit 0.99.26 kommen nach `moves.json` die Gesamt-Ranglisten der Super-, Hyper- und Meisterliga von PvPoke
+  (`src/data/rankings/all/overall/rankings-<grenze>.json`, je 0,4 bis 1,2 MB), gekürzt mit `pokemongo.rangliste` auf
+  Wertung, sechs Teilwertungen, Moveset, fünf Paarungen und fünf Konter, in `pokemon-go.json` (`rang`, `rang_stand`).
+  Die Detailseite liest sie direkt (`abfragen.go_ligen`), ohne neuen Bau der Datenbank. Eine fehlende Rangliste bricht ab
+  und lässt den letzten Stand stehen; weniger als 100 Einträge gelten als unlesbar.
 - Items: `items.csv` und `item_flavor_text.csv` der PokéAPI, `items.ts` von Showdown, deutsche Itemnamen aus PKHeX,
 - Fundorte aus den Spieldaten: Begegnungsdateien von PKHeX (GPL-3.0) für Legenden: Arceus (mit Alpha und Level
   von–bis, `abruf.pkhex_areas` liest sie), Karmesin/Purpur und Legenden: Z-A, dazu deutsche Ortsnamen, Beherrschung

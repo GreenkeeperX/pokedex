@@ -63,6 +63,90 @@ def wp(ang, vert, ausd, level, iv=(15, 15, 15)):
     return max(10, math.floor((ang + iv[0]) * math.sqrt(vert + iv[1]) * math.sqrt(ausd + iv[2]) * m * m / 10))
 
 
+# 0.99.26: Ligen im Kampf gegen Trainer (WP-Grenze, Name) und die Gesamt-Ranglisten von PvPoke dazu
+LIGEN = ((1500, "Superliga"), (2500, "Hyperliga"), (10000, "Meisterliga"))
+RANGLISTE = "https://raw.githubusercontent.com/pvpoke/pvpoke/master/src/data/rankings/all/overall/rankings-{}.json"
+# Teilwertungen im Feld scores, in dieser Reihenfolge (geprüft am 08.12.2026 gegen die Ranglisten je Rolle)
+ROLLEN = ("Lead", "Closer", "Switch", "Charger", "Attacker", "Consistency")
+HOECHSTLEVEL = 50          # wie PvPoke ohne Kumpel-Bonus (docs/formeln.md)
+
+
+def werte(ang, vert, ausd, level, iv=(15, 15, 15)):
+    """Werte im Kampf: Angriff und Verteidigung (Basis + IV) · CPM, KP abgerundet (Ausdauer + IV) · CPM; Wertprodukt
+    = Angriff · Verteidigung · KP (PvPoke, Pokemon.js; in der Rangliste stats.product in Tausend)."""
+    m = cpm(level)
+    a, v, kp = (ang + iv[0]) * m, (vert + iv[1]) * m, math.floor((ausd + iv[2]) * m)
+    # Angriff und Verteidigung auf eine Stelle abgeschnitten wie in den Ranglisten von PvPoke (120,96 → 120,9)
+    return {"ang": math.floor(a * 10) / 10, "vert": math.floor(v * 10) / 10, "kp": kp, "produkt": round(a * v * kp / 1000, 1)}
+
+
+def _stufen():
+    return [1 + i / 2 for i in range(int((HOECHSTLEVEL - 1) * 2) + 1)]
+
+
+def hoechstes_level(ang, vert, ausd, grenze, iv=(15, 15, 15)):
+    """Höchstes Level bis HOECHSTLEVEL, auf dem die WP die Grenze nicht übersteigen (WP steigt mit dem Level), sonst None."""
+    stufen = _stufen()
+    if wp(ang, vert, ausd, stufen[0], iv) > grenze:
+        return None
+    lo, hi = 0, len(stufen) - 1
+    while lo < hi:
+        mitte = (lo + hi + 1) // 2
+        if wp(ang, vert, ausd, stufen[mitte], iv) <= grenze:
+            lo = mitte
+        else:
+            hi = mitte - 1
+    return stufen[lo]
+
+
+def liga(ang, vert, ausd, grenze):
+    """Je Liga: mit 15/15/15 das höchste Level unter der Grenze (Level, WP, Werte) und die Werte (IV) mit dem höchsten
+    Wertprodukt unter der Grenze (bei Gleichstand der höhere Angriff, dann die kleinere Summe). None, wenn schon Level 1
+    darüber liegt."""
+    lv = hoechstes_level(ang, vert, ausd, grenze)
+    if lv is None:
+        return None
+    voll = {"level": lv, "wp": wp(ang, vert, ausd, lv), **werte(ang, vert, ausd, lv)}
+    if lv == HOECHSTLEVEL:                    # die Grenze bremst nicht: 15/15/15 auf dem Höchstlevel ist am besten
+        return {"voll": voll, "beste": dict(voll, iv=[15, 15, 15])}
+    beste, schluessel = None, None
+    for a in range(16):
+        for v in range(16):
+            for s in range(16):
+                iv = (a, v, s)
+                stufe = hoechstes_level(ang, vert, ausd, grenze, iv)
+                if stufe is None:
+                    continue
+                w = werte(ang, vert, ausd, stufe, iv)
+                m = cpm(stufe)
+                k = ((ang + a) * m * (vert + v) * m * math.floor((ausd + s) * m), (ang + a) * m, -(a + v + s))
+                if schluessel is None or k > schluessel:
+                    schluessel = k
+                    beste = {"level": stufe, "wp": wp(ang, vert, ausd, stufe, iv), "iv": list(iv), **w}
+    return {"voll": voll, "beste": beste}
+
+
+def rangliste(body):
+    """Gesamt-Rangliste einer Liga (PvPoke, rankings-<grenze>.json), gekürzt: Kennung, Wertung, sechs Teilwertungen
+    (ROLLEN), empfohlenes Moveset, fünf beste Paarungen und fünf Konter (Kennung, Wertung 0 bis 1000; über 500 gewonnen)."""
+    daten = json.loads(body)
+    if not isinstance(daten, list):
+        raise ValueError("Liste der Rangliste erwartet")
+    out = []
+    for r in daten:
+        if not isinstance(r, dict) or not isinstance(r.get("speciesId"), str) or type(r.get("score")) not in (int, float):
+            raise ValueError(f"Eintrag ohne Kennung oder Wertung: {r!r:.80}")
+        teile = r.get("scores") if isinstance(r.get("scores"), list) and len(r["scores"]) == len(ROLLEN) else None
+        paar = lambda xs: [[str(x["opponent"]), int(x["rating"])] for x in (xs or [])[:5]
+                           if isinstance(x, dict) and isinstance(x.get("opponent"), str) and type(x.get("rating")) in (int, float)]
+        out.append({"id": r["speciesId"], "wertung": r["score"], "teile": teile,
+                    "moveset": [str(m) for m in (r.get("moveset") or [])][:3],
+                    "paarungen": paar(r.get("matchups")), "konter": paar(r.get("counters"))})
+    if len(out) < 100:
+        raise ValueError(f"Nur {len(out)} Einträge in der Rangliste")
+    return out
+
+
 def kennung(pvpoke):
     """Kennung der Form in der PokéAPI zu einer Kennung bei PvPoke (raichu_alolan → raichu-alola)."""
     if pvpoke in KENNUNG:

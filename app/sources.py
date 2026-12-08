@@ -12,11 +12,14 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.25"
+VERSION = "0.99.26"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.26", "08.12.2026", [
+        "Pokémon GO: Die Detailseite zeigt je Liga (Super-, Hyper-, Meisterliga) Level und WP mit 15/15/15 unter der Grenze, die Werte mit dem höchsten Wertprodukt und den Platz in der Rangliste von PvPoke mit Rollen, empfohlenen Attacken, guten Paarungen und Kontern.",
+    ]),
     ("0.99.25", "08.12.2026", [
         "Pokémon GO: Der Reiter Attacken zeigt die Attacken im Kampf gegen Trainer mit Stärke, Energie, Runden und den Kennzahlen DPT und EPT (Sofort-Attacken) sowie DPE (Lade-Attacken); filterbar nach Typ, Art und Top-TM, mit den Pokémon, die sie lernen.",
     ]),

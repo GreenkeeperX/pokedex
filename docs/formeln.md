@@ -317,6 +317,19 @@ Quelle für Werte, Formel und Faktoren ist PvPoke (MIT-Lizenz), das GO-Kämpfe n
   Damage per energy“, „Each turn lasts for 0.5s“). Ohne Eigentyp und Typwirkung, auf zwei Stellen gerundet. Vergleichswerte
   im Test aus `moves.json` (Konter, Lehmschuss, Zielschuss, Aquahaubitze, Fauna-Statue, Spukball).
 
+- **Ligen und Wertprodukt** (`pokemongo.werte`, `pokemongo.liga`, seit 0.99.26): Angriff und Verteidigung im Kampf =
+  (Basis + IV) · CPM, KP = abgerundet (Ausdauer + IV) · CPM; Wertprodukt = Angriff · Verteidigung · KP, in Tausend wie
+  `stats.product` in den Ranglisten von PvPoke ([Pokemon.js](https://github.com/pvpoke/pvpoke/blob/master/src/js/pokemon/Pokemon.js)).
+  Je Liga (WP-Grenze 1500, 2500, ohne) das höchste Level bis 50 mit WP unter der Grenze; die besten Werte sind die
+  4096 IV-Kombinationen mit dem höchsten Wertprodukt auf ihrem höchsten Level (Gleichstand: mehr Angriff, dann kleinere
+  Summe). Vergleichswerte im Test: Melmetal mit den Standardwerten der Superliga (Level 15,5, 4/10/14) Angriff 120,9,
+  Verteidigung 105,1, KP 146, Produkt 1858; Azumarill (Level 43, 4/15/13) 2400; das beste Azumarill der Superliga ist
+  0/15/15 auf Level 45,5 mit 1499 WP. Bis Level 50 wie PvPoke ohne Kumpel-Bonus (Entscheidung 08.12.2026, offen im
+  Kurzkonzept); Angriff und Verteidigung zeigt der Pokédex wie PvPoke auf eine Stelle abgeschnitten.
+- **Rollen in der Rangliste**: Das Feld `scores` hat sechs Teilwertungen in der Reihenfolge Lead, Closer, Switch,
+  Charger, Attacker, Consistency (`pokemongo.ROLLEN`; geprüft am 08.12.2026 gegen die Ranglisten je Rolle: Melmetal
+  87,7 / 86,6 / 91 / 94,6 / 85,1 / 94 in beiden).
+
 Offen: WP von Crypto- und Mega-Pokémon im Kampf (Angriff ×1,2 und Verteidigung ×0,83 bei Crypto) rechnet der Pokédex nicht.
 
 ## Spiele ohne eigene Formel

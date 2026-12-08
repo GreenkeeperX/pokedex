@@ -54,7 +54,62 @@ def go_form(con, fid):
             "schnell": _attacken(con, json.loads(r["schnell"] or "[]"), top),
             "lade": _attacken(con, json.loads(r["lade"] or "[]"), top),
             "kumpel": r["kumpel"], "dritte": r["dritte"], "marken": json.loads(r["marken"] or "[]"), "crypto": bool(r["crypto"]),
+            "pvp": go_ligen(con, r),
             "aktuell": [e for e in _aktuell_roh()["liste"] if e["art"] == _art_of(fid)]}
+
+
+_RANG = [None]
+
+
+def _raenge():
+    """Ranglisten aus dem Datenordner, je Liga {Kennung: (Rang, Eintrag)}; einmal je Stand gelesen."""
+    daten = store.load_json(pokemongo.DATEI, {}) or {}
+    stand = daten.get("rang_stand", "")
+    if _RANG[0] is None or _RANG[0][0] != stand:
+        _RANG[0] = (stand, {g: {e["id"]: (i + 1, e) for i, e in enumerate(liste)} for g, liste in (daten.get("rang") or {}).items()})
+    return _RANG[0][1], stand
+
+
+def _pvpoke_formen(con):
+    """Kennung bei PvPoke → (Form, Name); Crypto-Einträge (_shadow) zeigen auf die Form ohne Endung."""
+    D = data()
+    return {k: (fid, D.forms[fid]["name"] if D and fid in D.forms else k)
+            for fid, k in con.execute("SELECT form, pvpoke FROM go_form")}
+
+
+def _gegner(liste, formen):
+    out = []
+    for k, wertung in liste:
+        crypto = k.endswith("_shadow")
+        fid, name = formen.get(k[:-7] if crypto else k, (None, k.replace("_", " ").title()))
+        out.append({"id": fid, "name": name, "crypto": crypto, "wertung": wertung})
+    return out
+
+
+def go_ligen(con, r):
+    """0.99.26: Je Liga WP-Grenze, Level und Werte mit 15/15/15, die Werte mit dem höchsten Wertprodukt (pokemongo.liga)
+    und der Eintrag der Rangliste von PvPoke (Rang, Wertung, Rollen, Moveset, Paarungen, Konter), auch für die Crypto-Form."""
+    raenge, stand = _raenge()
+    formen = _pvpoke_formen(con) if raenge else {}
+    namen = {}
+    out = []
+    for grenze, name in pokemongo.LIGEN:
+        werte = pokemongo.liga(r["ang"], r["vert"], r["ausd"], grenze)
+        eintraege = []
+        for k, crypto in ((r["pvpoke"], False), (r["pvpoke"] + "_shadow", True)):
+            treffer = raenge.get(str(grenze), {}).get(k)
+            if not treffer:
+                continue
+            rang, e = treffer
+            ids = [m for m in e["moveset"] if m not in namen]
+            if ids:
+                namen.update({m["id"]: m["name"] for m in _attacken(con, ids, set())})
+            eintraege.append({"crypto": crypto, "rang": rang, "von": len(raenge[str(grenze)]), "wertung": e["wertung"],
+                              "rollen": [{"name": n, "wertung": w} for n, w in zip(pokemongo.ROLLEN, e["teile"] or [])],
+                              "moveset": [{"id": m, "name": namen.get(m, m)} for m in e["moveset"]],
+                              "paarungen": _gegner(e["paarungen"], formen), "konter": _gegner(e["konter"], formen)})
+        out.append({"grenze": grenze, "name": name, "werte": werte, "rang": eintraege})
+    return {"ligen": out, "stand": stand, "hoechstlevel": pokemongo.HOECHSTLEVEL}
 
 
 def _art_of(fid):
