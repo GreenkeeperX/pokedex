@@ -213,7 +213,7 @@
           "Erhaltsweg lässt sich in der Artenliste nicht öffnen");
         const statusVon = (art) => [...q("tbody").rows].find((r) => r.cells[0].textContent === String(art))?.cells[3];
         const statusText = (art) => (statusVon(art)?.querySelector("summary") || statusVon(art))?.textContent.trim();
-        prüfe(statusText(3) === "Belegt · X" && statusText(5) === "Ungeklärt", "Levelweg wird nicht je Edition berechnet");
+        prüfe(statusText(3) === "Belegt · X" && statusText(5)?.startsWith("Fehlt · "), "Levelweg wird nicht je Edition berechnet");
         prüfe(q("#ld-schwestern .ld-bildgruppe") && q("#ld-schwestern").textContent.includes("Überschneidung"),
           "Der Schwesterversionsvergleich zeigt keine Boxengruppen und Überschneidungen");
         prüfe(q("#ld-generationen .ld-gesamt").textContent.includes("Insgesamt"), "Gesamtstand fehlt");
@@ -246,7 +246,9 @@
         wahl("x");
         wahl("y");
         wahl("sword");
-        prüfe(zählt(0) && q("#ld-zahlen").textContent.includes("ungeklärt"), "Ohne Belege bleibt der Erhalt nicht ungeklärt");
+        prüfe(zählt(0) && q("#ld-zahlen").textContent.includes("fehlen in deiner Auswahl"), "Ohne Belege fehlen die Arten nicht in der Auswahl");
+        // 0.99.5: Zugewinn steht auch abgewählt da (grau), Event-Fach klappbar
+        prüfe(q("#ld-eventplus") && q("#ld-altplus").classList.contains("aus"), "Zugewinn einer abgewählten Option ist nicht grau markiert");
         q('[data-ld-dlc="sword"]').click();
         prüfe(zählt(erhalt_dlc), "Der Erhalt berücksichtigt den falschen DLC-Stand");
         wahl("sword");

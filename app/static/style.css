@@ -1123,3 +1123,18 @@ b.ld-zahl{color:var(--go);font-variant-numeric:tabular-nums}.ld-nurhier{color:va
 .ld-tiped{display:inline-block;white-space:nowrap;margin-right:6px}
 .ld-durchgang ol{margin:4px 0 4px 1.4em;padding:0}.ld-durchgang ul{margin:2px 0 8px 1.2em;padding:0}
 .ld-ziel { display: block; margin: 6px 0; }
+/* 0.99.5: Planer-Hierarchie, Zugewinn, Event-Fach, Tooltips je Generation */
+.ld .haupt>summary{font-size:1.08rem;font-weight:650;color:var(--ink-hi)}
+.ld .haupt details>summary{font-size:.95rem;font-weight:500}
+.ld .haupt>summary .slinks{font-size:12.5px;font-weight:400}
+.ld-optionplus.aus{color:var(--muted)}
+.ld-aktionsfach{margin-top:10px;padding:6px 10px;border-left:3px solid var(--go);background:var(--panel);border-radius:4px}
+.ld-aktionsfach>summary{cursor:pointer}
+.ld-aktionsart{color:var(--go)}
+.ld-aktionszeit{color:var(--ink-hi);font-weight:600}
+.ld-aktionsfach .ld-aktionen li{background:transparent}
+.ld-erklaerung{font-size:.9rem;margin:4px 0 8px}
+.ld-erklaerung>summary{cursor:pointer;color:var(--muted)}
+#tip.rich:has(.ld-tipgen){max-width:440px}
+#tip .ld-tipgen{color:#a6b3b1;font-size:11.5px}
+#tip .ld-tiped{white-space:nowrap}
