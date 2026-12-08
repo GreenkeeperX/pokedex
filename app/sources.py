@@ -12,11 +12,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.29"
+VERSION = "0.99.30"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.30", "08.12.2026", [
+        "Einstellungen: „Letzter Abgleich je Quelle“ lässt sich einklappen und zeigt oben, wie viele Quellen in Ordnung sind; bei einem Problem ist es offen.",
+        "Karte: Spiele ohne Fundorte in den Daten (Pokopia, Champions, GO) zeigen keinen Knopf „Gebiete“ mehr, und der Hinweis verweist nicht mehr auf die Karte von Legenden: Arceus.",
+    ]),
     ("0.99.29", "08.12.2026", [
         "Pokopia: neue Karten von PokeTools, eine je Gebiet (Palette Town, Withered Wasteland, Bleak Beach, Rocky Ridges, Sparkling Skylands, Bubbly Basin, Dream Islands) mit Werkbänken, Toren, PCs, Pokémon-Centern samt Reparaturkosten, Sammelobjekten und Items. Sie stehen vor den Karten von Map Genie; Bilder und Punkte holt der Abgleich.",
     ]),
