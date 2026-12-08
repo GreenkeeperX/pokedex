@@ -12,11 +12,14 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.35"
+VERSION = "0.99.36"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.36", "08.12.2026", [
+        "Items und andere Tabellen: Beim Darüberfahren schrumpfte die Zeile und alles verrutschte (ein Stil der HOME-Legende galt auch für die Hover-Markierung). Behoben.",
+    ]),
     ("0.99.35", "08.12.2026", [
         "Pokopia: Marken zählen nur für Pokopia. Übertragen von oder nach Pokopia ist gesperrt (nur Freilassen), und „Shiny-Ziele je Edition“ im Living-Dex-Planer lässt Pokopia-Marken weg.",
         "Pokopia: Der Reiter Team bleibt an seinem Platz, ist aber ausgegraut (bis ein eigener Pokopia-Reiter dort steht); Team- und Favoritenknöpfe an Karten und Detailseite fallen weg (Profilfeld team).",

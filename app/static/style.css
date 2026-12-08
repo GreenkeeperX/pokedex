@@ -544,8 +544,10 @@ table.prog tr.click{cursor:pointer}
 .hp:hover{background:var(--hov)}.hp .spr{width:36px;height:36px;opacity:.28;filter:grayscale(1)}.hp.hat .spr{opacity:1;filter:none}
 .hp.woanders:not(.hat){border:1px dashed var(--info)}.hp.such{outline:2px solid var(--warn);outline-offset:1px}
 .hboxen .hp{user-select:none}.hbx{padding:0 6px;font-size:.75rem}
-.hlegende{gap:12px}.hxfer{gap:8px;flex-wrap:wrap}.hp.xon{outline:3px solid var(--info);outline-offset:-1px}.hstand{align-items:flex-start;flex-wrap:nowrap}.hstand>p{margin:0;flex:0 1 auto}.hzurueck{flex:none;white-space:nowrap}.hl{display:inline-block;width:14px;height:14px;vertical-align:-2px;border:1px solid var(--line);border-radius:4px;background:var(--card);opacity:.5}
-.hl.hat{background:var(--go);opacity:1;border-color:transparent}.hl.woanders{border:1px dashed var(--info);opacity:1}
+.hlegende{gap:12px}.hxfer{gap:8px;flex-wrap:wrap}.hp.xon{outline:3px solid var(--info);outline-offset:-1px}.hstand{align-items:flex-start;flex-wrap:nowrap}.hstand>p{margin:0;flex:0 1 auto}.hzurueck{flex:none;white-space:nowrap}
+/* 0.99.36: Kästchen der Legende nur in der Legende; „hl“ heißt in Kreuztabellen die Hover-Markierung (Items: Zeilen verrutschten) */
+.hlegende .hl{display:inline-block;width:14px;height:14px;vertical-align:-2px;border:1px solid var(--line);border-radius:4px;background:var(--card);opacity:.5}
+.hlegende .hl.hat{background:var(--go);opacity:1;border-color:transparent}.hlegende .hl.woanders{border:1px dashed var(--info);opacity:1}
 .nzks{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.nzk{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:3px 8px 3px 3px;border:1px solid var(--line);border-radius:8px;font-size:14px}
 .nzk .spr,.nzw .spr{width:40px;height:40px}.nzk.tot{opacity:.6}.nzk.ueber{border-color:var(--warn)}.nzw{display:flex;align-items:center;gap:6px}
 .nzsp{min-width:90px;font-size:13px}.nzr{display:flex;flex-wrap:wrap;gap:6px 16px;margin:6px 0}table.nzg td{vertical-align:middle}table.nzg select[data-nzneu]{max-width:420px}

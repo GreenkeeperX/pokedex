@@ -115,6 +115,15 @@
         await warte(250);
         if (main.querySelector("#list.grau")) melde(`${jetzt}: Ausgrauen lässt sich nicht abschalten`);
       }
+      // 0.99.36: Hover in Kreuztabellen (Items, Typen …) ändert keine Zeilenhöhe
+      const zelle = main.querySelector("table.cross tbody tr[data-r] td[data-c]");
+      if (zelle) {
+        const zeile = zelle.closest("tr"), hoehe = zeile.getBoundingClientRect().height;
+        zelle.dispatchEvent(new MouseEvent("mouseover", {bubbles: true}));
+        const neu = zeile.getBoundingClientRect().height;
+        if (!zeile.querySelector(".hl") || Math.abs(neu - hoehe) > 0.5) melde(`${jetzt}: Hover in der Tabelle ändert die Zeile (${hoehe} → ${neu} px)`);
+        zelle.closest("table").dispatchEvent(new MouseEvent("mouseleave"));
+      }
       // 0.99.32: Sortierung „Nationale Nummer“ zeigt auch die nationale Nummer auf den Karten
       const sortierung = s.ansicht === "#pokemon" && main.querySelector('[data-f="sort"]');
       if (sortierung) {
