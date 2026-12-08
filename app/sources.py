@@ -19,6 +19,7 @@ VERSION = "0.99.30"
 NEUIGKEITEN = [
     ("0.99.30", "08.12.2026", [
         "Einstellungen: „Letzter Abgleich je Quelle“ lässt sich einklappen und zeigt oben, wie viele Quellen in Ordnung sind; bei einem Problem ist es offen.",
+        "Spielauswahl: Pokémon GO, Champions und Pokopia stehen in einer eigenen Gruppe „Ableger“ unter „Sammlung“ statt bei Generation 9.",
         "Karte: Spiele ohne Fundorte in den Daten (Pokopia, Champions, GO) zeigen keinen Knopf „Gebiete“ mehr, und der Hinweis verweist nicht mehr auf die Karte von Legenden: Arceus.",
     ]),
     ("0.99.29", "08.12.2026", [

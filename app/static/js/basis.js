@@ -299,7 +299,7 @@ const teamFull = () => S.team.ids.length >= 6;
 const isFav = (id) => S.favs.some((f) => f.id === id);
 /* 0.60.0: Was im gewählten Spiel gilt, sagt das Spielprofil des Servers (app/spiele.py, in /api/meta je Spiel als profil);
    die Oberfläche fragt Eigenschaften, nicht die Kennung des Spiels. Felder und Werte: docs/spiele.md */
-const PROFIL = () => S.meta?.spiele?.find((g) => g.kennung === S.game)?.profil || {};
+const PROFIL = (kennung = S.game) => S.meta?.spiele?.find((g) => g.kennung === kennung)?.profil || {};   // Profil des gewählten (oder genannten) Spiels
 /* Kampfspiel (Champions): „im Kader“ statt gefangen, kein Schillernd, keine Fangchance, „Kampf“ statt „Karte“ */
 const BATTLE = () => !!PROFIL().kampf;
 /* Pokémon GO: GO-Werte und WP auf der Detailseite, Reiter „Aktuell“ statt „Karte“, keine Fundorte und Lernlisten */

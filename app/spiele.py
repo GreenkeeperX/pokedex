@@ -53,12 +53,13 @@ FELDER = {
     "ligen": bool,              # Team für die Ligen im Kampf gegen Trainer: drei Plätze, Liga mit WP-Grenze, Rangliste (0.99.27)
     "spawnkarten": bool,        # Einzelkarten mit Spawnpunkten, Tageszeit und Wetter
     "eigene_dexe": bool,        # eigene Pokédexe aus der Tabelle pokopia
+    "ableger": bool,            # kein Hauptspiel: eigene Gruppe „Ableger“ in der Spielauswahl (Entscheidung 08.12.2026)
     "fundorte": bool,           # Fundorte je Gebiet (Liste „Gebiete“); nein: Spiel ohne wilde Begegnungen in den Daten (0.99.30)
     "sammlung": bool,           # Sammlung (HOME): Detailseite zeigt Erhaltswege aller Editionen statt Fundorte (0.99.7)
 }
 # Was die Oberfläche braucht: diese Felder gibt der Server je Spiel in /api/meta mit (basis.js: PROFIL())
 OBERFLAECHE = ("fangformel", "baelle", "werte", "faehigkeiten", "tera", "raids", "auftraege", "forschung", "kampf", "spawnkarten",
-               "go", "ligen", "fundorte", "sammlung")
+               "go", "ligen", "ableger", "fundorte", "sammlung")
 # Fangformel: bei diesen Werten zeigt die Tabelle nur eine Richtung (das Spiel rechnet anders als die Formel ab Generation 3)
 FANG_GROB = ("gen12", "letsgo", "legenden")
 
@@ -70,7 +71,7 @@ def grund(gen):
             "fangformel": "gen12" if gen <= 2 else "genau", "baelle": "standard", "werte": "dv" if gen <= 2 else "ev",
             "faehigkeiten": gen >= 3, "zucht": gen >= 2, "eiattacken": "zucht", "tera": False, "raids": "", "auftraege": "", "blaubeer": False,
             "forschung": False, "crypto": False, "kampf": False, "go": False, "ligen": False, "spawnkarten": False, "eigene_dexe": False,
-            "fundorte": True, "sammlung": False}
+            "ableger": False, "fundorte": True, "sammlung": False}
 
 
 _ORRE = {"zucht": False, "crypto": True}
@@ -150,11 +151,11 @@ SPIELE = {
     "the-indigo-disk": {"gen": 9, **_ERWEITERUNG_KAPU},
     "legends-za": {"gen": 9, "fangformel": "legenden", "zucht": False, "auftraege": "legends-za", "boost_attacken": True},
     "mega-dimension": {"gen": 9, "hauptspiel": "legends-za"},
-    "champions": {"gen": 9, "fangformel": "keine", "werte": "ohne", "zucht": False, "kampf": True, "fundorte": False},
-    "pokopia": {"gen": 9, "eigen": "Pokopia", "werte": "ohne", "eigene_dexe": True, "fundorte": False},
+    "champions": {"gen": 9, "fangformel": "keine", "werte": "ohne", "zucht": False, "kampf": True, "ableger": True, "fundorte": False},
+    "pokopia": {"gen": 9, "eigen": "Pokopia", "werte": "ohne", "eigene_dexe": True, "ableger": True, "fundorte": False},
     # Entscheidung 07.12.2026: GO als Spiel in der Auswahl mit eigenen Reitern (Pokédex und Werte von PvPoke)
     "pokemon-go": {"gen": 9, "eigen": "Pokémon GO", "werte": "ohne", "faehigkeiten": False, "zucht": False, "fangformel": "keine",
-                   "typfaktoren": "go", "go": True, "ligen": True, "fundorte": False},
+                   "typfaktoren": "go", "go": True, "ligen": True, "ableger": True, "fundorte": False},
 }
 NEUESTE = max(e["gen"] for e in SPIELE.values())
 # Spiele, die die PokéAPI (noch) nicht führt: (Kennung, Name, Generation); der Importer legt sie an

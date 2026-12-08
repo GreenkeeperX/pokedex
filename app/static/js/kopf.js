@@ -14,9 +14,11 @@ function ago(iso) {
 /* Spielauswahl nach Generation gruppiert (neueste oben); die Gruppen machen die lange Liste überschaubar */
 function gameOptions(skip = null, all = true) {
   const gs = (S.meta?.spiele || []).filter((g) => g.kennung !== skip), groups = [], home = gs.filter((g) => g.home);
-  gs.filter((g) => !g.home).forEach((g) => { if (!groups.length || groups.at(-1)[0] !== g.gen) groups.push([g.gen, []]); groups.at(-1)[1].push(g); });
+  const abl = gs.filter((g) => !g.home && PROFIL(g.kennung).ableger);   // Entscheidung 08.12.2026: GO, Champions, Pokopia für sich
+  gs.filter((g) => !g.home && !PROFIL(g.kennung).ableger).forEach((g) => { if (!groups.length || groups.at(-1)[0] !== g.gen) groups.push([g.gen, []]); groups.at(-1)[1].push(g); });
   return (all ? `<option value="">Alle Spiele (neueste Werte)</option>` : "")
     + (home.length ? `<optgroup label="Sammlung">${home.map((g) => `<option value="${esc(g.kennung)}">${esc(g.name)}</option>`).join("")}</optgroup>` : "")
+    + (abl.length ? `<optgroup label="Ableger">${abl.map((g) => `<option value="${esc(g.kennung)}">${esc(g.name)}</option>`).join("")}</optgroup>` : "")
     + groups.map(([gen, xs]) => `<optgroup label="Generation ${gen}">`
     + xs.map((g) => `<option value="${esc(g.kennung)}">${esc(g.name)}</option>`).join("") + `</optgroup>`).join("");
 }
