@@ -146,8 +146,11 @@ Rubin/Saphir und ORAS, Koraidon/Miraidon.
 `livingDexDurchgaenge` rechnet so: Eine Art braucht keinen Durchgang, wenn eine gewählte Edition sie ohne Wahl bietet
 (Rechnung je Edition ohne alle Wahlarten). Die übrigen Arten verteilt der Plan auf die Durchgänge der Editionen, die sie
 anbieten, zuerst die Arten mit den wenigsten Angeboten, zuerst in freie Plätze vorhandener Durchgänge, sonst mit einem
-weiteren. Das ist eine Näherung; bei den heutigen Wahlen (gleiche Arten in Schwesterausgaben) trifft sie die kleinste
-Zahl. Ein Durchgang endet nach seiner spätesten Wahl (`zeit`), Durchgang 1 wird ganz gespielt; „allein“ ist dieselbe
+weiteren. Bieten mehrere Editionen eine Option, gewinnt (seit 0.99.4) der Ort ohne weiteren Durchgang, dann der mit der
+kleinsten zusätzlichen Spieltiefe (Spielbeginn 1, Geschichte 2, Liga 3; Durchgang 1 zählt als ganz gespielt), dann die
+Edition mit weniger Durchgängen. Jede Wahl belegt ihre Durchgänge von vorn, späte Wahlen teilen sich also Durchgänge. Das ist
+eine Näherung; bei den heutigen Wahlen (gleiche Arten in Schwesterausgaben) trifft sie die kleinste Zahl. Ein Durchgang endet
+nach seiner spätesten Wahl (`zeit`) und frühestens, wenn der Spielstand abgeben kann (`abgabe`); Durchgang 1 wird ganz gespielt; „allein“ ist dieselbe
 Rechnung nur mit dieser Edition. Ohne „Mehrere Durchgänge je Edition“ zählt je Edition nur, was der erste Durchgang wählt; die Linie der übrigen
 Arten fehlt dann mit (`ausschluss`). Die Kaufhilfe zählt weiter alle Wahlen.
 
