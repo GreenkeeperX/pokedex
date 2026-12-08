@@ -102,6 +102,10 @@ Farbtokens in `:root` (wie im VR-Navigator), dunkle Ansicht über `prefers-color
 
 - Karten zeigen nach kurzer Pause eine Hover-Karte neben sich (rechts, sonst links, sonst darunter), nie darüber.
   Hinweise (`data-tip`) erscheinen unter dem Ziel.
+- Hover-Karte für alles mit `data-hc="<id>"` (und `.mon`). Was nur in dieser Ansicht zählt, steht unter dem Wertediagramm:
+  `data-hc-info` als Text (Zeilen mit `\n`) oder `data-hc-html` als schon maskiertes HTML. Beispiele: HOME-Boxen (Platz,
+  Stand im Spiel, wo du es sonst hast, was ein Klick tut), Bilder im Living-Dex-Planer (Editionen mit Weg). Ein Element mit
+  Hover-Karte trägt kein `data-tip`, sonst erscheint nur der Hinweis.
 - `data-tip-type`: Typ-Hinweise rechnet die Oberfläche aus der Typtabelle des Spiels.
 - Rechenwege (Schaden, Werte, Effort Levels, Fangchance) liegen als HTML in `TIPM`; das Element trägt nur
   `data-tip-calc="n"` (`tipRef(html)`), gebaut von `partsTip`, `dmgTip`, `catchTip` und `speedTip`. Lange Listen

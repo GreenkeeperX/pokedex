@@ -456,7 +456,8 @@ function livingDexBildseiten(plan, d, woErhaeltlich = null, gewaehlt = null) {
       const a = el.dataset.quelle === "formen" ? formen.get(Math.abs(id)) : arten.get(Math.abs(id));
       if (!a) return "";
       const name = a.name + (id < 0 ? " ✦" : "");
-      const tip = woErhaeltlich && el.dataset.quelle !== "formen" ? ` data-tip-html="${esc(livingDexEditionenTip(name, woErhaeltlich(a.art), gewaehlt))}"` : ` title="${esc(name)}"`;
+      const tip = woErhaeltlich && el.dataset.quelle !== "formen" ? (a.id ? ` data-hc="${a.id}" data-hc-html="${esc(livingDexEditionenTip(name, woErhaeltlich(a.art), gewaehlt))}"` :
+        ` data-tip-html="${esc(livingDexEditionenTip(name, woErhaeltlich(a.art), gewaehlt))}"`) : a.id ? ` data-hc="${a.id}"` : ` title="${esc(name)}"`;
       return a.id ? `<a class="hp hat" href="#pokemon/${a.id}"${tip}>${img(a.id)}<span>${esc(name)}</span></a>` :
         `<span class="hp">${esc(name)}</span>`;
     });
@@ -1019,7 +1020,7 @@ async function livingDexView() {
         if (ausAltbestand.has(a.art)) status = "Im angenommenen 3DS-Bestand";
       }
       return `<${tag} class="hp${treffer.has(a.art) ? " hat" : ""}" ${a.id ? `href="#pokemon/${a.id}"` : ""}
-        aria-label="${esc(a.name)} · ${status}" data-tip-html="${esc(livingDexEditionenTip(a.name, woErhaeltlich(a.art), wahl, status))}">
+        aria-label="${esc(a.name)} · ${status}" ${a.id ? `data-hc="${a.id}" data-hc-html` : "data-tip-html"}="${esc(livingDexEditionenTip(a.name, woErhaeltlich(a.art), wahl, status))}">
         ${a.id ? img(a.id) : ""}<span>${esc(a.name)}</span></${tag}>`;
     }).join("");
     tbody.innerHTML = seitenarten.map((a) => {

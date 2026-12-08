@@ -67,6 +67,8 @@ dem Vorbild von VR-Navigator und eShopKompass.
   Klick, Ziehen über mehrere Plätze, „alle an/aus“ je Box oder „Alle gestrichelten übernehmen“, mit „Rückgängig“.
   Übertragen aus den Boxen eines Spiels mit eigener Auswahl (Klick, Ziehen, je Box ⇄, alle markierten) nach HOME oder in ein anderes Spiel.
   Welche Formen HOME lagert, mit Quellen in `docs/formeln.md`.
+- **Hover-Karten** auch in den HOME-Boxen und im Living-Dex-Planer, unter dem Wertediagramm mit dem, was in der Ansicht
+  zählt (Platz und Stand, Editionen mit Weg).
 - **Pokémon-Liste**: Option „nicht gefangene ausgrauen“ (nur Ansicht, die Liste bleibt vollständig).
 - **Detailseite in Pokémon HOME**: statt Fundorten die Erhaltswege der Art in allen Editionen (erst deine Auswahl aus dem
   Living-Dex-Planer, dann die übrigen, je Generation), dazu Events, Boni und Aktionen und Pokémon GO.

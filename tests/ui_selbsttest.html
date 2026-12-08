@@ -99,6 +99,10 @@
       if (text.trim().length < 20) melde(`${jetzt}: Ansicht ist leer`);
       const breit = doc.documentElement.scrollWidth - doc.documentElement.clientWidth;
       if (breit > 1) melde(`${jetzt}: Seite ist ${breit} px breiter als das Fenster`);
+      // 0.99.10: Hover-Karte und Hinweis schließen sich aus (mit data-tip erscheint nur der Hinweis)
+      const doppelt = main.querySelector("[data-hc][data-tip]");
+      if (doppelt) melde(`${jetzt}: Element mit Hover-Karte trägt auch data-tip: ${doppelt.outerHTML.slice(0, 120)}`);
+      if (s.ansicht === "#home" && main.querySelector(".hp[data-hid]:not([data-hc])")) melde(`${jetzt}: HOME-Platz ohne Hover-Karte`);
       // 0.99.8: „nicht gefangene ausgrauen“ ist nur Ansicht: Klasse an der Liste, keine neue Abfrage, Karten bleiben
       const grau = s.ansicht === "#pokemon" && main.querySelector('[data-f="grau"]');
       if (grau) {
