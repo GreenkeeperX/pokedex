@@ -10,7 +10,7 @@ import threading
 import time
 from datetime import timedelta
 
-from .. import (db, dittobase, fehler, ign, ironmon, mapgenie, pkcompletion, pokearth, pokewiki, raidnester,
+from .. import (db, dittobase, fehler, ign, ironmon, mapgenie, pkcompletion, pokearth, poketools, pokewiki, raidnester,
     rankedboost, sources, store)
 
 from .grundlage import (MG_403_MAX, MG_PAUSE, MG_STOCK_PAUSE, MG_TILE_PAUSE, MISS_DAYS, MISS_FILE, PAUSE, STATE,
@@ -313,6 +313,46 @@ def _raidnester(log):
     return src.result(dateien=found)
 
 
+def _poketools(log):
+    """Pokopia von PokeTools: Kartenseite (Gebiete und Punkte) und einmal je Gebiet das Bild (kacheln/pt/<Gebiet>.webp);
+    mapgenie/pokopia.pt.json. Ein Bild wird neu geholt, wenn die Seite eine andere Größe nennt."""
+    src = _Source("poketools", log, pause=MG_PAUSE)
+    STATE["step"] = "PokeTools: Pokopia"
+    d = poketools.extract(src.get(poketools.PAGE, absent=(404,)) or "")
+    if not d:
+        if not src.stopped:
+            log("PokeTools: keine Kartendaten auf der Seite")
+        return src.result(dateien=0)
+    maps, fehlen = [], []
+    for slug, titel, w, h in poketools.regions(d):
+        f = mg_dir("kacheln", "pt", slug + ".webp")
+        size = None
+        if os.path.isfile(f):
+            with open(f, "rb") as fh:
+                size = ironmon.webp_size(fh.read(64))
+        if size != (w, h) and not src.stopped:
+            STATE["step"] = f"PokeTools: Bild {titel}"
+            body = src.get(poketools.bild_url(slug), raw=True, absent=(404,))
+            if body and ironmon.webp_size(body[:64]):
+                os.makedirs(os.path.dirname(f), exist_ok=True)
+                with open(f + ".neu", "wb") as fh:
+                    fh.write(body)
+                os.replace(f + ".neu", f)
+                size = ironmon.webp_size(body[:64])
+        if not size:
+            fehlen.append(titel)
+            continue
+        m = poketools.parse(d, slug, *size, titel=titel)
+        if m:
+            maps.append(m)
+    for spiel in poketools.GAMES:
+        if maps:
+            _save_maps(spiel, "pt", maps)
+    log(f"PokeTools: {len(maps)} Gebiete mit {sum(len(m['orte']) for m in maps)} Punkten"
+        + (f", ohne Bild: {', '.join(fehlen)}" if fehlen else ""))
+    return src.result(dateien=len(maps))
+
+
 def tile_convert_state(spiel, karte):
     """Umwandlung einer Bildkarte in Kacheln (HGSS IronMON Map): {fertig, bild, w, h, z, min, kachel, fehlen} oder None."""
     m = _mg_map(spiel, karte)
@@ -456,8 +496,8 @@ def mg_image(spiel, karte, nr):
     return f if os.path.isfile(f) else None
 
 
-MAP_GAMES = tuple(dict.fromkeys((*mapgenie.GAMES, *pkcompletion.GAMES, *ign.GAMES, *dittobase.GAMES, *rankedboost.GAMES, *ironmon.GAMES, *raidnester.GAMES, *pokearth.GAMES)))   # Spiele mit eigener Karte
-MAP_FILES = ("", ".pc", ".ign", ".rn", ".db", ".rb", ".im", ".se")   # je Spiel eine Datei je Quelle; die Karten erscheinen in dieser Reihenfolge
+MAP_GAMES = tuple(dict.fromkeys((*mapgenie.GAMES, *pkcompletion.GAMES, *ign.GAMES, *dittobase.GAMES, *rankedboost.GAMES, *ironmon.GAMES, *raidnester.GAMES, *pokearth.GAMES, *poketools.GAMES)))   # Spiele mit eigener Karte
+MAP_FILES = (".pt", "", ".pc", ".ign", ".rn", ".db", ".rb", ".im", ".se")   # je Spiel eine Datei je Quelle; die Karten erscheinen in dieser Reihenfolge
 
 
 def mg_maps(spiel):
@@ -682,7 +722,7 @@ def mg_tile(spiel, karte, z, x, y, pause=MG_TILE_PAUSE, stock=False):
         return f
 
 
-TILE_SRC = {"pokemoncompletion": pkcompletion, "ign": ign, "dittobase": dittobase, "rankedboost": rankedboost, "ironmon": ironmon, "raidnester": raidnester, "pokearth": pokearth}     # Kartenquellen mit eigenem Kachelschema
+TILE_SRC = {"pokemoncompletion": pkcompletion, "ign": ign, "dittobase": dittobase, "rankedboost": rankedboost, "ironmon": ironmon, "raidnester": raidnester, "pokearth": pokearth, "poketools": poketools}     # Kartenquellen mit eigenem Kachelschema
 
 
 def _cdn_tile(rel, url, f, pause, quelle):

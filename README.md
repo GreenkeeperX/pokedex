@@ -141,7 +141,8 @@ dem Vorbild von VR-Navigator und eShopKompass.
   DittoBase (Kristall und Gold/Silber, aus den Spieldaten gezeichnet, mit Trainern samt Team und den wilden Pokémon je Gebiet; was in
   Häusern und Höhlen liegt, steht am Eingang) und RankedBoost (Let’s Go, Feuerrot/Blattgrün: je Ort ein Bild und ein Punkt mit den
   Pokémon je Fangart). HeartGold/SoulSilver hat Johto und Kanto als ganze Welt mit Trainern und Items (HGSS IronMON Map),
-  Schwert/Schild und seine Erweiterungen Karten mit allen Raid-Nestern. Alle übrigen Spiele bekommen die Regionskarte von
+  Schwert/Schild und seine Erweiterungen Karten mit allen Raid-Nestern, Pokopia je Gebiet eine Karte von PokeTools (sieben
+  Gebiete samt Bubbly Basin und Traum-Inseln, Werkbänke, Tore, Pokémon-Center, Sammelobjekte und Items). Alle übrigen Spiele bekommen die Regionskarte von
   Serebii mit einem Punkt je Ort und den Pokémon dort.
 - **Effort Levels** (Legenden: Arceus, Detailseite): Stufe 0 bis 10 je Wert mit Wertrechnung, Ziel und Planer für
   Leistungssand, -kies, -stein und -fels; im Team je Platz gespeichert. Im Reiter Team der Stand aller Mitglieder und was dem
@@ -180,6 +181,7 @@ dem Vorbild von VR-Navigator und eShopKompass.
 | [RankedBoost](https://rankedboost.com) | Let’s Go, Feuerrot/Blattgrün: Ortsbilder als Karte und die Pokémon je Ort und Fangart; nur im Datenordner, für den privaten Gebrauch | Daten und Bilder von RankedBoost, Spielgrafik von Nintendo |
 | [BisaFans](https://www.bisafans.de) | Aufträge (Nebenmissionen) und Hauptmissionen (Komplettlösung) in Legenden: Arceus, Nebenmissionen in Legenden: Z-A auf Deutsch | Daten von BisaFans, für den privaten Gebrauch |
 | [HGSS IronMON Map](https://github.com/kelseyyoung/HGSSIronmonMap) | HeartGold/SoulSilver: Weltkarten Johto und Kanto, Trainer mit Level, Items; nur im Datenordner | MIT (Code), Spielgrafik von Nintendo |
+| [PokeTools](https://www.poketools.com/pokopia-map) | Pokopia: ein Bild je Gebiet und die Punkte darauf; nur im Datenordner, für den privaten Gebrauch | Daten und Bilder von PokeTools, Spielgrafik von Nintendo |
 | [PKHeX Raid Plugin](https://github.com/Leanny/PKHeX_Raid_Plugin) | Schwert/Schild: Lage und Inhalt der Raid-Nester, Karten der Naturzone, Insel der Rüstung, Schneelande; nur im Datenordner | Daten und Bilder des Projekts, Spielgrafik von Nintendo |
 | [Serebii PokéEarth](https://www.serebii.net/pokearth/) | Regionskarten (Johto, Kanto, Hoenn, Sinnoh, Einall, Orre) für die Spiele ohne andere Karte; nur im Datenordner | Bilder von Serebii, Spielgrafik von Nintendo |
 | [PokéWiki](https://www.pokewiki.de/) und [Bulbapedia-Archiv](https://archives.bulbagarden.net/) | Regionskarte Kalos (X/Y): Orte aus der Bildkarte des PokéWiki, Bild in groß von Bulbapedia; Inselkarten Alola (Sonne/Mond, USUM) aus den Bildkarten des PokéWiki; nur im Datenordner | Spielgrafik von Nintendo |

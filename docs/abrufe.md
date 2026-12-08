@@ -127,6 +127,11 @@ Fehlschlag). Was schon geholt war, bleibt: CSV-Texte im Zwischenspeicher, Bilder
 7. **Raid-Nester** (`app/raidnester.py`, Quelle „raidnester“, GitHub, PKHeX Raid Plugin): `Nests/NestLocations.cs`,
    `Raid/RaidParameters.cs`, `Nests/RaidTables.cs` (Pokémon je Nest) und einmal die drei Bilder nach `mapgenie/kacheln/rn/<Teil>.png`; je Spiel
    `mapgenie/<Spiel>.rn.json` (Schwert/Schild, Insel der Rüstung, Schneelande der Krone).
+7. **PokeTools** (`app/poketools.py`, Quelle „poketools“): für Pokopia die Kartenseite `/pokopia-map` (Next.js; in
+   `self.__next_f.push` steht ein Objekt mit `regions` (Kürzel, Titel, Breite, Höhe) und `pins` (Gebiet, Gruppe,
+   Kategorie, Titel, Text, x und y als Anteil des Bilds)). Je Gebiet eine Karte `pt-<Gebiet>` nach
+   `mapgenie/pokopia.pt.json`; das Bild `/art/pokopia-map/<Gebiet>.webp` kommt nach `mapgenie/kacheln/pt/<Gebiet>.webp`,
+   neu nur, wenn die Seite eine andere Größe nennt. PokeTools-Karten stehen vor denen von Map Genie (`MAP_FILES`).
 7. **RankedBoost** (`app/rankedboost.py`, Quelle „rankedboost“): je Spiel in `rankedboost.GAMES` (Let’s Go, Feuerrot/Blattgrün)
    die Fundortseite, darin die Adresse der Kartendaten (`megamap-<Spiel>-<Prüfsumme>.json`; ohne Treffer die zuletzt
    bekannte), daraus Orte und Pokémon nach `mapgenie/<Spiel>.rb.json`. Die Ortsbilder (webp) kommen einmal nach
