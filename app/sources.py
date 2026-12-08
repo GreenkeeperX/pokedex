@@ -12,11 +12,14 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.14"
+VERSION = "0.99.15"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.15", "08.12.2026", [
+        "Hover-Karten im Planer: Alle Editionen stehen einheitlich halbfett in ihrer Farbe; die Fett-Markierung der gewählten und der Hinweis dazu entfallen.",
+    ]),
     ("0.99.14", "08.12.2026", [
         "Editionen stehen überall als Name in ihrer Farbe statt mit Punkt davor: in Tooltips, Hover-Karten, Matrix, UpSet, Event-Zeile und auf der HOME-Detailseite.",
         "HOME-Detailseite: Jedes Spiel hat bei „Erhalt in den Editionen“ eine eigene Zeile (etwa Sonne / Mond und Ultrasonne / Ultramond getrennt).",
