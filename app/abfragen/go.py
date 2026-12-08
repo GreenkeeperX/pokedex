@@ -10,7 +10,8 @@ from datetime import datetime, timezone
 
 from .. import db, fehler, pokemongo, store
 
-from .basis import data
+from .. import typen
+from .basis import chart_of, data
 
 # Fangen in Raids und Forschung: Level 20 (mit Wetterbonus 25) und Werte ab 10 (docs/formeln.md, „Pokémon GO“)
 FANG_LEVEL = ((20, "Raid und Forschung"), (25, "mit Wetterbonus"))
@@ -110,6 +111,131 @@ def go_ligen(con, r):
                               "paarungen": _gegner(e["paarungen"], formen), "konter": _gegner(e["konter"], formen)})
         out.append({"grenze": grenze, "name": name, "werte": werte, "rang": eintraege})
     return {"ligen": out, "stand": stand, "hoechstlevel": pokemongo.HOECHSTLEVEL}
+
+
+GO_TEAM = 3              # Plätze im Team für eine Liga
+GO_KANDIDATEN = 150      # so viele der Rangliste kommen als Vorschlag in Frage
+
+
+def go_team(p):
+    """0.99.27: Team für eine Liga im Kampf gegen Trainer. p: liga (WP-Grenze aus pokemongo.LIGEN), m (bis zu drei
+    Mitglieder, „184“ oder „184c“ für die Crypto-Form). Je Mitglied der Eintrag der Rangliste (Platz, Rollen, Moveset,
+    Konter) und die Werte für die Liga; dazu gemeinsame Schwächen (zwei oder mehr Mitglieder anfällig, keines
+    widersteht), Lücken (Konter eines Mitglieds, gegen den keine empfohlene Attacke des Teams sehr effektiv ist) und
+    Vorschläge für einen freien Platz (wer die meisten Lücken schließt, bei Gleichstand der bessere Platz).
+    Die Kandidaten für die Suche sind die Rangliste der Liga."""
+    D = data()
+    grenzen = dict(pokemongo.LIGEN)
+    try:
+        grenze = int(p.get("liga") or 1500)
+    except ValueError:
+        grenze = 1500
+    if grenze not in grenzen:
+        grenze = 1500
+    leer = {"liga": {"grenze": grenze, "name": grenzen[grenze]}, "ligen": [{"grenze": g, "name": n} for g, n in pokemongo.LIGEN],
+            "mitglieder": [], "schwaechen": [], "luecken": [], "vorschlaege": [], "kandidaten": [], "stand": "", "plaetze": GO_TEAM}
+    con = db.game()
+    if not D or con is None:
+        return leer
+    try:
+        raenge, stand = _raenge()
+        liste = raenge.get(str(grenze), {})
+        formen = {}
+        for r in con.execute("SELECT form, pvpoke, ang, vert, ausd, typen FROM go_form"):
+            formen[r["pvpoke"]] = dict(r, typen=json.loads(r["typen"] or "[]"))
+        nach_form = {f["form"]: k for k, f in formen.items()}
+        go = D.game_by.get("pokemon-go")
+        chart = chart_of(D, go, 9) if go else {}
+        typ_von = {r["id"]: r["typ"] for r in con.execute("SELECT id, typ FROM go_attacke")}
+
+        def kennung(fid, crypto):
+            k = nach_form.get(fid)
+            return (k + "_shadow" if crypto else k) if k else None
+
+        def eintrag(k):
+            """Rangliste einer Kennung → (Platz, Eintrag) oder None; Form über die Kennung ohne _shadow."""
+            return liste.get(k) if k else None
+
+        def name(fid, crypto=False):
+            f = D.forms.get(fid)
+            return (f["name"] if f else f"#{fid}") + (" (Crypto)" if crypto else "")
+
+        def typen_von(k):
+            f = formen.get(k[:-7] if k.endswith("_shadow") else k)
+            return f["typen"] if f else []
+
+        def attackentypen(e):
+            return {typ_von.get(m) for m in (e["moveset"] if e else []) if typ_von.get(m)}
+
+        mitglieder = []
+        for teil in str(p.get("m") or "").split(",")[:GO_TEAM]:
+            teil = teil.strip()
+            crypto = teil.endswith("c")
+            try:
+                fid = int(teil[:-1] if crypto else teil)
+            except ValueError:
+                continue
+            k = kennung(fid, crypto)
+            f = formen.get(nach_form.get(fid))
+            if not f:
+                continue
+            treffer = eintrag(k)
+            r = {"id": fid, "crypto": crypto, "name": name(fid, crypto), "typen": f["typen"],
+                 "werte": pokemongo.liga(f["ang"], f["vert"], f["ausd"], grenze), "rang": None}
+            if treffer:
+                platz, e = treffer
+                namen = {m["id"]: m["name"] for m in _attacken(con, e["moveset"], set())}
+                r["rang"] = {"rang": platz, "von": len(liste), "wertung": e["wertung"],
+                             "rollen": [{"name": n, "wertung": w} for n, w in zip(pokemongo.ROLLEN, e["teile"] or [])],
+                             "moveset": [{"id": m, "name": namen.get(m, m), "typ": typ_von.get(m)} for m in e["moveset"]],
+                             "konter": _gegner(e["konter"], {kk: (ff["form"], name(ff["form"])) for kk, ff in formen.items()})}
+                r["_typen"] = attackentypen(e)
+                r["_konter"] = [kk for kk, _ in e["konter"]]
+            mitglieder.append(r)
+        sehr = lambda atk, defs: typen.product(chart, atk, defs) >= 1.6
+        # Gemeinsame Schwächen: Angriffstypen, gegen die zwei oder mehr anfällig sind und keines widersteht
+        schwaechen = []
+        for atk in sorted(chart):
+            anfaellig = [m["name"] for m in mitglieder if typen.product(chart, atk, m["typen"]) >= 1.6]
+            widersteht = [m["name"] for m in mitglieder if typen.product(chart, atk, m["typen"]) <= 0.625]
+            if len(anfaellig) >= 2 and not widersteht:
+                schwaechen.append({"typ": atk, "mitglieder": anfaellig})
+        team_typen = set().union(*(m.get("_typen", set()) for m in mitglieder)) if mitglieder else set()
+        offen = {}
+        for m in mitglieder:
+            for k in m.get("_konter", []):
+                if not any(sehr(t, typen_von(k)) for t in team_typen):
+                    offen.setdefault(k, []).append(m["name"])
+        luecken = []
+        for k, wer in offen.items():
+            crypto = k.endswith("_shadow")
+            f = formen.get(k[:-7] if crypto else k)
+            luecken.append({"id": f["form"] if f else None, "crypto": crypto,
+                            "name": name(f["form"], crypto) if f else k, "gegen": wer})
+        drin = {(m["id"], m["crypto"]) for m in mitglieder}
+        kandidaten, vorschlaege = [], []
+        for k, (platz, e) in sorted(liste.items(), key=lambda x: x[1][0]):
+            crypto = k.endswith("_shadow")
+            f = formen.get(k[:-7] if crypto else k)
+            if not f:
+                continue
+            kandidaten.append({"id": f["form"], "crypto": crypto, "name": name(f["form"], crypto), "rang": platz,
+                               "wertung": e["wertung"], "typen": f["typen"]})
+            if platz <= GO_KANDIDATEN and (f["form"], crypto) not in drin and len(mitglieder) < GO_TEAM:
+                deckt = [k2 for k2 in offen if any(sehr(t, typen_von(k2)) for t in attackentypen(e))]
+                vorschlaege.append({"id": f["form"], "crypto": crypto, "name": name(f["form"], crypto), "rang": platz,
+                                    "wertung": e["wertung"], "deckt": len(deckt)})
+        vorschlaege.sort(key=lambda v: (-v["deckt"], v["rang"]))
+    except Exception as err:
+        fehler.melden(err)
+        return leer
+    finally:
+        con.close()
+    for m in mitglieder:
+        m.pop("_typen", None)
+        m.pop("_konter", None)
+    return dict(leer, mitglieder=mitglieder, schwaechen=schwaechen, luecken=luecken, vorschlaege=vorschlaege[:5],
+                kandidaten=kandidaten, stand=stand)
 
 
 def _art_of(fid):

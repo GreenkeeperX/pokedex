@@ -50,13 +50,14 @@ FELDER = {
     "crypto": bool,             # Crypto-Pokémon (Colosseum, XD)
     "kampf": bool,              # Kampfspiel: Kader statt Sammlung, Reiter Kampf statt Karte, Level 50 fest, Doppelkampf
     "go": bool,                 # Pokémon GO: GO-Werte und WP auf der Detailseite, Reiter Aktuell statt Karte
+    "ligen": bool,              # Team für die Ligen im Kampf gegen Trainer: drei Plätze, Liga mit WP-Grenze, Rangliste (0.99.27)
     "spawnkarten": bool,        # Einzelkarten mit Spawnpunkten, Tageszeit und Wetter
     "eigene_dexe": bool,        # eigene Pokédexe aus der Tabelle pokopia
     "sammlung": bool,           # Sammlung (HOME): Detailseite zeigt Erhaltswege aller Editionen statt Fundorte (0.99.7)
 }
 # Was die Oberfläche braucht: diese Felder gibt der Server je Spiel in /api/meta mit (basis.js: PROFIL())
 OBERFLAECHE = ("fangformel", "baelle", "werte", "faehigkeiten", "tera", "raids", "auftraege", "forschung", "kampf", "spawnkarten",
-               "go", "sammlung")
+               "go", "ligen", "sammlung")
 # Fangformel: bei diesen Werten zeigt die Tabelle nur eine Richtung (das Spiel rechnet anders als die Formel ab Generation 3)
 FANG_GROB = ("gen12", "letsgo", "legenden")
 
@@ -67,7 +68,7 @@ def grund(gen):
             "schaden": "hauptreihe", "typfaktoren": "hauptreihe",
             "fangformel": "gen12" if gen <= 2 else "genau", "baelle": "standard", "werte": "dv" if gen <= 2 else "ev",
             "faehigkeiten": gen >= 3, "zucht": gen >= 2, "eiattacken": "zucht", "tera": False, "raids": "", "auftraege": "", "blaubeer": False,
-            "forschung": False, "crypto": False, "kampf": False, "go": False, "spawnkarten": False, "eigene_dexe": False,
+            "forschung": False, "crypto": False, "kampf": False, "go": False, "ligen": False, "spawnkarten": False, "eigene_dexe": False,
             "sammlung": False}
 
 
@@ -152,7 +153,7 @@ SPIELE = {
     "pokopia": {"gen": 9, "eigen": "Pokopia", "werte": "ohne", "eigene_dexe": True},
     # Entscheidung 07.12.2026: GO als Spiel in der Auswahl mit eigenen Reitern (Pokédex und Werte von PvPoke)
     "pokemon-go": {"gen": 9, "eigen": "Pokémon GO", "werte": "ohne", "faehigkeiten": False, "zucht": False, "fangformel": "keine",
-                   "typfaktoren": "go", "go": True},
+                   "typfaktoren": "go", "go": True, "ligen": True},
 }
 NEUESTE = max(e["gen"] for e in SPIELE.values())
 # Spiele, die die PokéAPI (noch) nicht führt: (Kennung, Name, Generation); der Importer legt sie an

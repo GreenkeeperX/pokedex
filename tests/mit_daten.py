@@ -412,6 +412,29 @@ class Welt(MitMiniDatenbank):
         self.assertEqual(sl["rang"][0]["paarungen"], [{"id": 8, "name": "Zappel", "crypto": False, "wertung": 700}])
         self.assertEqual([(g["id"], g["crypto"]) for g in sl["rang"][0]["konter"]], [(1, True), (None, False)])
         self.assertEqual(pvp["ligen"][1]["rang"], [])                                    # Hyperliga ohne Rangliste
+        # 0.99.27: Team für eine Liga. Keimling und Dornwald (Pflanze) teilen Schwächen; der Konter Zappel (Elektro) ist eine
+        # Lücke, weil im Team keine Attacke ihn sehr effektiv trifft. Vorschläge nach geschlossenen Lücken, dann nach Platz;
+        # ein Mitglied ohne Form in GO (999) fällt weg.
+        rang = lambda k, w, mv, konter: {"id": k, "wertung": w, "teile": [1, 2, 3, 4, 5, 6], "moveset": mv, "paarungen": [],
+                                        "konter": [[x, 300] for x in konter]}
+        store.save_json(pokemongo.DATEI, {"rang_stand": "2026-12-08T07:00:00+00:00", "rang": {"1500": [
+            rang("zappel", 95, ["FUNKENSCHLAG_FAST"], []), rang("dornwald", 90, ["REMPLER_FAST", "BLATTSCHLAG"], ["zappel"]),
+            rang("keimling_shadow", 85, ["REMPLER_FAST", "BLATTSCHLAG"], ["zappel"]), rang("steinchen_fest", 80, ["REMPLER_FAST"], [])]}})
+        try:
+            t = abfragen.go_team({"liga": "1500", "m": "3,1c,999"})
+            voll = abfragen.go_team({"liga": "1500", "m": "3,1c,8"})
+            fremd = abfragen.go_team({"liga": "7", "m": ""})
+        finally:
+            store.save_json(pokemongo.DATEI, {})
+        self.assertEqual([(m["id"], m["crypto"], m["rang"]["rang"]) for m in t["mitglieder"]], [(3, False, 2), (1, True, 3)])
+        self.assertEqual(t["mitglieder"][1]["name"], "Keimling (Crypto)")
+        self.assertEqual(t["mitglieder"][0]["rang"]["moveset"][1], {"id": "BLATTSCHLAG", "name": "Blattschlag", "typ": 12})
+        self.assertIn({"typ": 10, "mitglieder": ["Dornwald", "Keimling (Crypto)"]}, t["schwaechen"])  # Feuer trifft beide
+        self.assertEqual(t["luecken"], [{"id": 8, "crypto": False, "name": "Zappel", "gegen": ["Dornwald", "Keimling (Crypto)"]}])
+        self.assertEqual([(v["id"], v["deckt"]) for v in t["vorschlaege"]], [(8, 0), (10, 0)])
+        self.assertEqual([k["rang"] for k in t["kandidaten"]], [1, 2, 3, 4])
+        self.assertEqual((len(voll["mitglieder"]), voll["vorschlaege"]), (3, []))                     # voll: keine Vorschläge
+        self.assertEqual((fremd["liga"]["grenze"], t["plaetze"]), (1500, 3))                         # unbekannte Liga → Superliga
         # Typtabelle: ×1,6, ×0,625 und ×0,390625 statt ×0; mehrere Typen als Produkt
         ch = abfragen.type_chart({"spiel": "pokemon-go"})["tabelle"]
         self.assertEqual((ch["12"]["11"], ch["12"]["10"], ch["1"]["8"]), (1.6, 0.625, 0.390625))

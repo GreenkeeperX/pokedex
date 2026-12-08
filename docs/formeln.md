@@ -330,6 +330,12 @@ Quelle für Werte, Formel und Faktoren ist PvPoke (MIT-Lizenz), das GO-Kämpfe n
   Charger, Attacker, Consistency (`pokemongo.ROLLEN`; geprüft am 08.12.2026 gegen die Ranglisten je Rolle: Melmetal
   87,7 / 86,6 / 91 / 94,6 / 85,1 / 94 in beiden).
 
+- **Team für die Ligen** (`abfragen.go_team`, seit 0.99.27): eine gemeinsame Schwäche ist ein Angriffstyp, der zwei oder
+  mehr Mitglieder sehr effektiv trifft (Faktor ≥ 1,6), während keines widersteht (≤ 0,625). Eine Lücke ist ein Konter
+  eines Mitglieds aus der Rangliste, gegen den keine empfohlene Attacke des Teams sehr effektiv ist. Vorschläge kommen aus
+  den ersten 150 der Rangliste, geordnet nach geschlossenen Lücken, dann nach Platz. Das ist eine eigene Faustregel, keine
+  Kampfrechnung; PvPoke simuliert die Kämpfe selbst.
+
 Offen: WP von Crypto- und Mega-Pokémon im Kampf (Angriff ×1,2 und Verteidigung ×0,83 bei Crypto) rechnet der Pokédex nicht.
 
 ## Spiele ohne eigene Formel
