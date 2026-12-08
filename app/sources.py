@@ -18,7 +18,7 @@ VERSION = "0.99.18"
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
     ("0.99.18", "08.12.2026", [
-        "Gemeinsame Arten je Paar: wieder eine blaue Skala, jetzt in beiden Modi „dunkler und satter = mehr gemeinsam“; die Diagonale (die Edition selbst) ist am dunkelsten.",
+        "Gemeinsame Arten je Paar: wieder die Farben wie bis 0.99.15 (Rot–Gelb–Grün und die gestrichelte Diagonale sind zurückgenommen); Zahlen bleiben mittig, Tooltips bleiben.",
     ]),
     ("0.99.17", "08.12.2026", [
         "Hover-Karten im Planer: Die japanischen Ausgaben heißen dort kurz etwa „Rot (JP)“ und „Grüne (JP)“, damit die Zeile nicht umbricht.",
