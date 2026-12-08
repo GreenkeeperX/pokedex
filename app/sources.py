@@ -12,11 +12,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.1"
+VERSION = "0.99.2"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.2", "08.12.2026", [
+        "Durchgänge: alle belegten Entweder-oder-Wahlen der Bulbapedia-Liste, etwa Starter mit Entwicklungsstufen, Evoli und Fossilien in Generation 1, die Entwicklungssteine in Gold/Silber, Mondstein, Latias oder Latios in Smaragd, das legendäre Tier zum Starter in Feuerrot/Blattgrün, Fossil in Platin, Yancy oder Curtis, Sannahs Tausch und die Vögel in X/Y, Evoli in XD und die Digda-Suche auf der Insel der Rüstung.",
+        "Formwahlen wie Wulaosus Stil stehen im Plan je Edition, ohne eine Art zu zählen. Bei mehreren Durchgängen steht dabei, ab wann der Spielstand Pokémon abgeben kann.",
+    ]),
     ("0.99.1", "07.12.2026", [
         "Durchgänge: weitere belegte Wahlen (Kicklee oder Nockchan, der Affe im Traumhof je nach Starter, Johto-, Einall- und Sinnoh-Starter von Birch in Smaragd und Omega Rubin/Alpha Saphir, Kanto-Starter von Eich in HeartGold/SoulSilver, Starter in Strahlender Diamant/Leuchtende Perle und Karmesin/Purpur, Bisasam oder Schiggy im Meisterdojo).",
         "Der Plan sagt je Durchgang, was du wählen musst und wie weit du spielen musst: ganz durch oder nur bis zur letzten Wahl, dann übertragen und neu beginnen. Je Edition steht dazu, wie viele Durchgänge sie allein bräuchte.",

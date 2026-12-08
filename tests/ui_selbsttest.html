@@ -180,6 +180,17 @@
           !buendel.ausschluss.get("c").has(1) && buendel.ausschluss.get("c").has(511),
           "Bündel aus Starter und Affe zählt als eine Option, ausgeschlossen wird das ganze andere Bündel");
         prüfe(win.livingDexDurchgangsplan(buendel, new Map()).includes("bis Traumhof"), "Weiterer Durchgang endet nicht nach seiner letzten Wahl");
+        // 0.99.2: Eine DLC-Wahl ersetzt die Starterwahl nur mit DLC; Formwahlen stehen im Plan, zählen aber keine Art
+        const wd = {...leer, id: "d", name: "D", dlc: {...leer, name: "DLC"}, abgabe: {wann: "nach dem Pokédex", quelle: "https://example.org/"},
+          wahlen: [{name: "Starterwahl (Test)", arten: [1, 4], dlc: false, zeit: "start", wann: "Beginn"},
+                   {name: "Digda", arten: [1, 4, 722, 725], optionen: [[1, 722], [4, 725]], dlc: true, ersetzt: "Starterwahl (Test)", zeit: "story", wann: "Digda"},
+                   {name: "Stil", arten: [], optionen: [], form: ["Fokus", "Fluss"], dlc: true, zeit: "story", wann: "Turm", quelle: "Q", url: "https://example.org/"}]};
+        const ohneDlc = win.livingDexDurchgaenge([wd], new Set(["d"]), new Set());
+        const mitDlc = win.livingDexDurchgaenge([wd], new Set(["d"]), new Set(["d"]));
+        prüfe(ohneDlc.zuteilung.has("1") && !ohneDlc.plaene[0].formen.length && mitDlc.zuteilung.has("1+722") && !mitDlc.zuteilung.has("1") &&
+          mitDlc.plaene[0].formen.length === 1 && mitDlc.summe === 2, "DLC-Wahl ersetzt die Starterwahl nicht oder Formwahl zählt mit");
+        const dPlan = win.livingDexDurchgangsplan(mitDlc, new Map());
+        prüfe(dPlan.includes("Fokus oder Fluss") && dPlan.includes("nach dem Pokédex"), "Plan nennt Formwahl oder Abgabe nicht");
         prüfe(win.livingDexDurchgaenge([wa], new Set(["a"]), new Set()).plaene[0].laeufe === 3 &&
           q("#ld-durchgaenge")?.closest("#ld-zaehlweise") && q("#ld-durchgangsfach"), "Durchgangsplan oder Einstellung fehlt");
         q("#ld-liste").open = true;

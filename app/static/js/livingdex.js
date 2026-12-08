@@ -26,7 +26,7 @@ function livingDexSoloarten(e, dlc, ohne = null, mitWahlen = true) {
     [e.nester, "Reguläres Dyna-Raid-Nest · PokéAPI"],
     [e.starter, "Starterwahl · PokéAPI"],
     [e.geschenke, "Spielgeschenk · PokéAPI"],
-    ...(mitWahlen ? (e.wahlen || []).filter((g) => !g.dlc || dlc).map((g) => [g.arten, `Entweder-oder-Wahl · ${g.name} · ${g.quelle}`]) : []),
+    ...(mitWahlen ? (e.wahlen || []).filter((g) => (!g.dlc || dlc) && !g.form).map((g) => [g.arten, `Entweder-oder-Wahl · ${g.name} · ${g.quelle}`]) : []),
     ...(dlc ? [[dlc.nester, `Reguläres Dyna-Raid-Nest · ${dlc.name}`], [dlc.fang, `PokéAPI-Fundort · ${dlc.name}`], [dlc.geschenke, `Spielgeschenk · ${dlc.name}`]] : []),
     ...quellen.filter((b) => b.von == null).map((b) => [b.arten, `${b.weg} · ${b.titel} · ${b.umfang}`]),
   ]) {
@@ -100,12 +100,16 @@ function livingDexDurchgaenge(editionen, wahl, erweiterungen, allein = true) {
   // Eine Option ist eine Art oder ein Bündel, etwa Serpifeu mit Sodamak in Schwarz/Weiß.
   const optionen = (g) => g.optionen || g.arten.map((art) => [art]);
   const schluessel = (option) => option.join("+");
-  const gruppen = new Map(), frei = new Map();
+  const gruppen = new Map(), frei = new Map(), formen = new Map();
   for (const e of editionen) {
     if (!wahl.has(e.id)) continue;
     const dlc = erweiterungen.has(e.id) ? e.dlc : null;
-    const eigene = (e.wahlen || []).filter((g) => !g.dlc || dlc);
+    const aktiv = (e.wahlen || []).filter((g) => !g.dlc || dlc);
+    // Ein DLC-Bündel ersetzt die Starterwahl (Digda-Suche); Formwahlen (Wulaosu) ändern keine Art und stehen nur im Plan.
+    const ersetzt = new Set(aktiv.map((g) => g.ersetzt).filter(Boolean));
+    const eigene = aktiv.filter((g) => !g.form && !ersetzt.has(g.name));
     gruppen.set(e.id, eigene);
+    if (aktiv.some((g) => g.form)) formen.set(e.id, aktiv.filter((g) => g.form));
     for (const art of livingDexSoloarten(e, dlc, new Set(eigene.flatMap((g) => g.arten)), false).keys()) {
       if (!frei.has(art)) frei.set(art, e);
     }
@@ -140,7 +144,8 @@ function livingDexDurchgaenge(editionen, wahl, erweiterungen, allein = true) {
     const behalten = new Set(erste.split("+").map(Number));
     return g.arten.filter((art) => !behalten.has(art));
   }))]));
-  const plaene = editionen.filter((e) => laeufe.has(e.id)).map((e) => ({edition: e, laeufe: laeufe.get(e.id),
+  for (const id of formen.keys()) if (!laeufe.has(id)) laeufe.set(id, 1);
+  const plaene = editionen.filter((e) => laeufe.has(e.id)).map((e) => ({edition: e, laeufe: laeufe.get(e.id), formen: formen.get(e.id) || [],
     // Allein: so viele Durchgänge, wie die Edition ohne die übrigen gewählten bräuchte.
     allein: allein ? livingDexDurchgaenge([e], new Set([e.id]), erweiterungen, false).summe || 1 : null,
     gruppen: gruppen.get(e.id).map((g, i) => ({...g, optionen: optionen(g), plaetze: plaetze.get(`${e.id}|${i}`) || []}))}));
@@ -164,6 +169,8 @@ function livingDexDurchgangsplan(ergebnis, artenNachId) {
     ${ergebnis.plaene.map((p) => {
       // Je Durchgang die festgelegten Optionen; ein weiterer Durchgang endet nach seiner spätesten Wahl.
       const laeufe = Array.from({length: p.laeufe}, (_, k) => p.gruppen.filter((g) => g.plaetze[k]).map((g) => ({g, k: g.plaetze[k]})));
+      const abgabe = p.edition.abgabe ? `Abgeben (Tausch) geht ${esc(p.edition.abgabe.wann)} (<a href="${esc(p.edition.abgabe.quelle)}" target="_blank" rel="noopener">Beleg</a>).` :
+        "Ab wann dieser Spielstand Pokémon abgeben kann, ist nicht belegt.";
       const bis = (teile, k) => {
         if (!k) return "ganz durchspielen";
         const letzte = teile.reduce((a, t) => (LD_ZEIT[t.g.zeit] ?? 1) >= (LD_ZEIT[a.g.zeit] ?? 1) ? t : a);
@@ -174,14 +181,16 @@ function livingDexDurchgangsplan(ergebnis, artenNachId) {
         <small class="hint">(allein ${p.allein})</small></summary>
         <ol>${laeufe.map((teile, k) => `<li>${teile.length ? `<strong>${bis(teile, k)}</strong>: ${teile.map((t) =>
           `${optionName(t.k)} <small class="hint">(${esc(t.g.name)}, ${esc(t.g.wann)})</small>`).join(", ")}` : "keine Wahl festgelegt"}</li>`).join("")}</ol>
-        ${p.laeufe > 1 ? '<p class="hint">Was hier nicht steht, ist frei wählbar. Abbrechen geht erst, wenn du die Pokémon aus dem Spielstand bekommst (Tausch, Bank oder HOME).</p>' : ""}
+        ${p.laeufe > 1 ? `<p class="hint">Was hier nicht steht, ist frei wählbar. Abbrechen geht erst, wenn du die Pokémon aus dem Spielstand bekommst. ${abgabe}</p>` : ""}
+        ${p.formen.map((g) => `<p class="hint">Nur für Formen: ${esc(g.form.join(" oder "))} (${esc(g.wann)}, <a href="${esc(g.url)}" target="_blank" rel="noopener">${esc(g.quelle)}</a>):
+          je Durchgang eine; für alle ${g.form.length} Formen ${g.form.length} Durchgänge.</p>`).join("")}
         <ul class="hint">${p.gruppen.map((g) => `<li>${g.url ? `<a href="${esc(g.url)}" target="_blank" rel="noopener">${esc(g.name)}</a>` : esc(g.name)}
           (${esc(g.wann)} · ${esc(g.quelle)}): ${g.optionen.map((option) => {
             const k = option.join("+"), weg = ergebnis.zuteilung.get(k);
             const anderswo = option.every((art) => ergebnis.frei.has(art)) ? ergebnis.frei.get(option[0]) : null;
             return optionName(k) + (anderswo ? ` <small>(auch in ${esc(anderswo.name)})</small>` :
               weg && weg.edition !== p.edition.id ? ` <small>(in ${esc(ergebnis.plaene.find((q) => q.edition.id === weg.edition).edition.name)})</small>` : "");
-          }).join(" oder ")}</li>`).join("")}</ul></details>`;
+          }).join(" oder ")}${g.kopplung ? ` <small>${esc(g.kopplung)}</small>` : ""}</li>`).join("")}</ul></details>`;
     }).join("")}`;
 }
 

@@ -759,16 +759,24 @@ class Vertrag(HttpMitDaten):
         self.assertEqual(ld._livingdex_wahlen(orte, [], "x", {152}), [])       # nur eine Art im Ziel: keine Wahl
         gepflegt = json.loads(ld.LIVINGDEX_BELEGE.with_name("livingdex_wahlen.json").read_text(encoding="utf-8"))["wahlen"]
         sword = ld._livingdex_wahlen({}, gepflegt, "sword", set(range(1, 1100)))
-        self.assertEqual([(w["arten"], w["dlc"]) for w in sword], [([894, 895], True), ([896, 897], True), ([1, 7], True)])
+        self.assertEqual([(w["arten"], w["dlc"]) for w in sword], [([894, 895], True), ([896, 897], True), ([1, 7], True),
+                                                                   ([722, 725, 728, 810, 813, 816], True), ([], True)])
+        # 0.99.2: Digda-Suche ersetzt die Starterwahl nur mit DLC, Wulaosu ist eine Formwahl ohne eigene Art
+        self.assertEqual(sword[3]["ersetzt"], "Starterwahl (Galar)")
+        self.assertEqual(sword[4]["form"], ["Fokussierter Stil", "Fließender Stil"])
+        rot = ld._livingdex_wahlen({"pallet-town": {1, 4, 7}}, gepflegt, "red", set(range(1, 1100)))
+        self.assertNotIn("Starterwahl (Kanto)", [w["name"] for w in rot])   # Wahl mit Entwicklungsstufen ersetzt sie
+        self.assertIn([[a] for a in range(1, 10)], [w["optionen"] for w in rot])   # Gen I ohne Zucht: eine von neun
         # 0.99.1: Bündel ersetzen die Starterwahl (Schwarz: Starter mit Affe), gepflegte Wahlen die gleiche der PokéAPI
         schwarz = ld._livingdex_wahlen({"nuvema-town": {495, 498, 501}}, gepflegt, "black", set(range(1, 1100)))
         self.assertEqual([w["optionen"] for w in schwarz], [[[564], [566]], [[495, 515], [498, 511], [501, 513]]])
         hg = ld._livingdex_wahlen({"pallet-town": {1, 4, 7}}, gepflegt, "heartgold", set(range(1, 1100)))
         self.assertEqual([(w["arten"], w["zeit"]) for w in hg if 1 in w["arten"]], [([1, 4, 7], "liga")])
         for w in gepflegt:   # jede Wahl mit Beleg, Zeitpunkt, Namen je Option und bekannten Editionen
-            self.assertTrue(w["quelle"].startswith(("https://bulbapedia.bulbagarden.net/wiki/", "https://serebii.net/",
+            self.assertTrue(w["quelle"].startswith(("https://bulbapedia.bulbagarden.net/wiki/",
+                                                    "https://m.bulbapedia.bulbagarden.net/wiki/", "https://serebii.net/",
                                                     "https://www.serebii.net/")) and w["beleg"], w["name"])
-            optionen = w.get("buendel") or w["arten"]
+            optionen = w["optionen"] if w.get("form") else (w.get("buendel") or w["arten"])
             self.assertEqual(len(w["optionen"]), len(optionen), w["name"])
             self.assertGreater(len(optionen), 1, w["name"])
             self.assertIn(w["zeit"], ("start", "story", "liga"), w["name"])
@@ -776,7 +784,11 @@ class Vertrag(HttpMitDaten):
             self.assertLessEqual(set(w["editionen"]), {
                 "red-japan", "green-japan", "blue-japan", "red", "blue", "yellow", "firered", "leafgreen", "ruby", "sapphire",
                 "emerald", "omega-ruby", "alpha-sapphire", "black", "white", "black-2", "white-2", "x", "y", "heartgold",
-                "soulsilver", "brilliant-diamond", "shining-pearl", "sword", "shield", "scarlet", "violet"}, w["name"])
+                "soulsilver", "brilliant-diamond", "shining-pearl", "sword", "shield", "scarlet", "violet", "gold", "silver",
+                "platinum", "xd", "legends-za"}, w["name"])
+        abgabe = json.loads(ld.LIVINGDEX_BELEGE.with_name("livingdex_wahlen.json").read_text(encoding="utf-8"))["abgabe"]
+        for edition, a in abgabe.items():   # ab wann sich Pokémon weitergeben lassen: mit Beleg
+            self.assertTrue(a is None or (a["wann"] and a["beleg"]), edition)
 
     def test_livingdex_katalog_bleibt_lesend(self):
         self.json("/api/schillernd", {"spiel": "pokemon-home", "id": 8})
