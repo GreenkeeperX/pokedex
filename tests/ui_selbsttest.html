@@ -205,6 +205,11 @@
           "Festgelegte Wahl wird nicht übernommen");
         const festPlan = win.livingDexDurchgangsplan(festLauf, new Map(), new Set(["a|0"]));
         prüfe(festPlan.includes("1 von 3 erledigt") && festPlan.includes('data-ld-erledigt="a|0" checked'), "Abgehakter Durchgang fehlt im Stand");
+        // 0.99.7: Erhaltswege als Marken für die Detailseite in HOME (Quellennamen im Tooltip, gleiche Kurzform einmal)
+        const marken = win.livingDexWegChips(["PokéAPI-Fundort", "Entweder-oder-Wahl · Fossil · Bulbapedia", "Feste Begegnung · Living Form Dex · Basisspiel",
+          "PKHeX-Fundort"]);
+        prüfe(marken.includes(">Fundort<") && marken.split(">Fundort<").length === 2 && marken.includes(">Entweder-oder-Wahl (Fossil)<") &&
+          marken.includes(">Feste Begegnung<") && marken.includes("Living Form Dex"), "Erhaltswege als Marken falsch");
         // 0.99.3: Ziel Pokédex zählt eine Entwicklungslinie als eine Option, Living Dex jede Stufe einzeln
         const we = {...leer, id: "e", name: "E", wahlen: [{name: "Starter mit Stufen", arten: [1, 2, 4, 5], linien: [[1, 2], [4, 5]], dlc: false, zeit: "story", wann: "Beginn"}]};
         prüfe(win.livingDexDurchgaenge([we], new Set(["e"]), new Set()).summe === 4 &&

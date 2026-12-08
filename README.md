@@ -67,6 +67,8 @@ dem Vorbild von VR-Navigator und eShopKompass.
   Klick, Ziehen über mehrere Plätze, „alle an/aus“ je Box oder „Alle gestrichelten übernehmen“, mit „Rückgängig“.
   Übertragen aus den Boxen eines Spiels mit eigener Auswahl (Klick, Ziehen, je Box ⇄, alle markierten) nach HOME oder in ein anderes Spiel.
   Welche Formen HOME lagert, mit Quellen in `docs/formeln.md`.
+- **Detailseite in Pokémon HOME**: statt Fundorten die Erhaltswege der Art in allen Editionen (erst deine Auswahl aus dem
+  Living-Dex-Planer, dann die übrigen, je Generation), dazu Events, Boni und Aktionen und Pokémon GO.
 - **Living-Dex-Planer** (Reiter HOME, `#home/planer`): Editionen und DLC über die Cover auswählen. Die Auswahl bleibt im Browser gespeichert.
   Auf breiten Bildschirmen stehen bis zu fünf Editionen nebeneinander. Schwesterversionen bleiben in derselben Reihe.
   Der Kaufvergleich zeigt zusätzliche Arten pro Edition oder DLC (nur Käufe mit mindestens einer Art; die Zahl wird mit
