@@ -23,6 +23,7 @@ from .. import db, fehler, spiele
 
 from .basis import HOME, data, form_types, game_of
 from .fortschritt import vertreter
+from .karten import shiny_locks
 
 MODI = (("arten", "Arten"), ("formen", "mit Formen"))
 _FRAGLICH = re.compile(spiele.HOME_FRAGLICH)
@@ -127,13 +128,16 @@ def home_boxen(p):
             else:
                 liste.append((f, f["id"] in marken, je_form.get(f["id"], [])))
     gen = D.max_gen
+    # 0.99.34: Schillernd übertragen ändert nichts am Schillern; nur wo es im Spiel nie schillernd gibt (Shiny-Sperre „nie“,
+    # Bulbapedia zählt Tausch und Übertragen schon als „~“), kommt auch kein schillerndes hin
+    gesperrt = set(shiny_locks(spiel)["nie"]) if shiny and spiel != HOME else set()
     plaetze = []
     for n, (f, hat, wo) in enumerate(liste):
         r = n % spiele.HOME_BOX
         plaetze.append({"id": f["id"], "art": f["art"], "name": f["name"], "typen": form_types(D, f, gen),
                         "nr": nummer.get(f["id"]) or f["art"],
                         "platz": n + 1, "reihe": r // 6 + 1, "spalte": r % 6 + 1, "hat": hat,
-                        "in": [] if hat else spiele_von(wo),
+                        "in": [] if hat or f["id"] in gesperrt else spiele_von(wo),
                         "marken": ([f["id"]] if hat else []) if modus == "formen" else marken_je_art.get(f["art"], [])})
     boxen = []
     for b in einteilen(plaetze, spiele.HOME_BOX):

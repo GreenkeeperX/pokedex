@@ -12,11 +12,14 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.33"
+VERSION = "0.99.34"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.34", "08.12.2026", [
+        "HOME-Boxen mit Shiny: Wo es ein Pokémon im Spiel nie schillernd gibt (Shiny-Sperre), steht kein „übertragbar“ mehr und der Platz ist nicht gestrichelt.",
+    ]),
     ("0.99.33", "08.12.2026", [
         "HOME-Boxen: „aus … übertragbar“ und die gestrichelten Plätze nur noch, wo ein Pokémon über HOME wirklich hinkommt. Alte Spiele, Let’s Go, GO und Pokopia empfangen nichts aus HOME; Legenden: Z-A gibt nur an Champions weiter; ältere Spiele nennen ihren Weg (etwa über Pokémon Bank).",
     ]),
