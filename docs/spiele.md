@@ -59,6 +59,7 @@ Generation und steht im Fehlerregister („Spiel ohne Profil“), ebenso eine ab
 | `kaempfe` | ja/nein | Kämpfe mit Typwirkung und Basiswerten; nein bei Pokopia: kein „stark gegen“, keine Mega- und Gigadynamax-Formen, keine Basiswerte (Filter, Sortierung, Karte), kein Nuzlocke (0.99.39) | `filterBar`, `filterQuery`, `monCard` |
 | `shiny` | ja/nein | schillernde Pokémon gibt es im Spiel; nein bei Pokopia (unten „Schillernd in Pokopia“): keine Marke „schillernd“, keine Shiny-Filter, kein Shiny-Modus der HOME-Boxen, keine Shiny-Jagd (0.99.39) | `candidates`, `shinyLock`, `filterBar`, `homeView` |
 | `spezialitaeten` | ja/nein | Spezialitäten je Pokémon (Tabelle `pokopia`, Serebii): Filter „Spezialität“ und Anzeige auf den Karten der Liste (0.99.39) | `candidates`, `search`, `meta`, `filterBar` |
+| `ditto` | ja/nein | der Reiter Attacken zeigt die Attacken, die Ditto (die Spielfigur) von Pokémon lernt, mit Marke „gelernt“; Liste in `extra/pokopia_ditto.json` (Quellen dort), ja bei Pokopia (0.99.40) | `ditto_attacken`, `movesView` |
 | `sammlung` | ja/nein | Sammlung über alle Spiele (nur Pokémon HOME): die Detailseite zeigt statt der Fundorte die Erhaltswege in allen Editionen (Living-Dex-Katalog), getrennt nach deiner Auswahl und den übrigen | `profil`, `SAMMLUNG()` |
 
 Die Spiele mit Abweichungen: Rot/Grün und Blau (Japan) mit Hauptspiel Rot/Blau; Colosseum und XD (Crypto, keine Zucht);

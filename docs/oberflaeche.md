@@ -24,6 +24,7 @@ je Reiter zum Nachschlagen.
 | `livingdex.js` | HOME-Unteransichten, Editionsauswahl und Regionaldex-Abdeckung |
 | `items.js` | Items und Typtabelle |
 | `kampf.js` | Vergleich, Initiative-Liste, Kampf (Champions), Schadensrechner |
+| `pokopia.js` | Pokopia: Reiter Attacken mit den Attacken, die Ditto von Pokémon lernt (`dittoView`) |
 | `einstellungen.js` | Einstellungen, Abgleich, Sicherung, Seite untersuchen, Verbindungstest |
 | `start.js` | Klicks und Start (ruft als einziger Teil `refreshMeta()` beim Laden) |
 

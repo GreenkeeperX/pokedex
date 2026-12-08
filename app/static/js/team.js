@@ -398,6 +398,7 @@ const VERDICT = {schicken: ["Vorteil", "im Vorteil, gut einzusetzen"], geht: ["a
 /* ------------------------------------------------------------------ Attacken */
 async function movesView() {
   if (GO()) return goMovesView();
+  if (PROFIL().ditto) return dittoView();       // 0.99.40: Pokopia: Attacken, die Ditto von Pokémon lernt (pokopia.js)
   const f = Object.assign({q: "", typen: [], klasse: "", lernbar: true, min: "", prio: false, kontakt: "", gen: "", genmodus: "bis", team: false}, store.get("mfilter2", {}));
   // Attacken des aktuellen Teams: Attacke → Mitglieder, die sie haben
   const teamMoves = {};

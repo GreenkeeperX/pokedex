@@ -1,0 +1,41 @@
+{
+  "_info": "Pokopia: Attacken, die Ditto (die Spielfigur) von Pokémon lernt, in der Reihenfolge der Seite von BisaFans (deutsche Namen). Texte eigene Kurzfassung. Gebiete aus den Abschnitten der Quellen. verstaerkbar: ein gekochtes Gericht verstärkt die Attacke. kennung: PokéAPI-Kennung der Form (Bild, Link zur Detailseite).",
+  "quellen": [
+    {"name": "BisaFans: Erlernbare Attacken in Pokopia", "url": "https://www.bisafans.de/spiele/spin-offs/pokopia/erlernbare-attacken.php"},
+    {"name": "Pokopia Guide: Ditto Moves", "url": "https://pokopiaguide.com/guides/ditto-moves-guide"},
+    {"name": "Nintendo Life: All Ditto Transformations and Skills", "url": "https://www.nintendolife.com/guides/pokemon-pokopia-all-ditto-transformations-and-skills"}
+  ],
+  "attacken": [
+    {"id": "aquaknarre", "name": "Aquaknarre", "von": "Schiggy", "kennung": "squirtle", "gebiet": "Welkwüstia",
+     "freischaltung": "von selbst im Laufe der Geschichte", "wirkung": "bewässert Boden und belebt Pflanzen, löscht Feuer", "groesse": "2×3 als Kreuz", "verstaerkbar": true},
+    {"id": "blattwerk", "name": "Blattwerk", "von": "Bisasam", "kennung": "bulbasaur", "gebiet": "Welkwüstia",
+     "freischaltung": "Bisasams Wunsch erfüllen, dann 10 Grasbüschel mit Aquaknarre gießen", "wirkung": "lässt Gras auf dem Boden und Ranken an Wänden wachsen (nicht auf Sand und Fels)", "groesse": "1×1", "verstaerkbar": true},
+    {"id": "zertruemmerer", "name": "Zertrümmerer", "von": "Nockchan", "kennung": "hitmonchan", "gebiet": "Welkwüstia",
+     "freischaltung": "Nockchans Wunsch erfüllen und 2 Steine geben", "wirkung": "zerschlägt Erde und Fels; die Brocken lassen sich aufheben und neu setzen", "groesse": "1×1", "verstaerkbar": true},
+    {"id": "zerschneider", "name": "Zerschneider", "von": "Sichlor", "kennung": "scyther", "gebiet": "Welkwüstia",
+     "freischaltung": "Sichlors Wunsch erfüllen und 2 Äste geben", "wirkung": "fällt Bäume und schneidet Gras", "groesse": "1×2", "verstaerkbar": true},
+    {"id": "platscher", "name": "Platscher", "von": "Karpador", "kennung": "magikarp", "gebiet": "Welkwüstia (Südküste)",
+     "freischaltung": "Karpadors Wunsch erfüllen und seinen Lebensraum bauen (Angel, Wasser, Sitzgelegenheit)", "wirkung": "Sprung mit R", "groesse": "2 Felder hoch", "verstaerkbar": false},
+    {"id": "pflueger", "name": "Pflüger", "von": "Rotomurf", "kennung": "drilbur", "gebiet": "Welkwüstia (Osten, hinter einer Steinwand beim Pokémon-Center)",
+     "freischaltung": "Rotomurfs Wunsch erfüllen und den Boden mit Aquaknarre gießen", "wirkung": "macht Boden zum Beet für Samen (ZR)", "groesse": "1×1", "verstaerkbar": false},
+    {"id": "imitator", "name": "Imitator", "von": "Zorua", "kennung": "zorua", "gebiet": "Trübküstia",
+     "freischaltung": "Zorua als Block neben dem Pokémon-Center finden, seinen Wunsch erfüllen und einen Bausatz zeigen", "wirkung": "Ditto verwandelt sich in einen Gegenstand", "groesse": "Gegenstand", "verstaerkbar": false},
+    {"id": "surfer", "name": "Surfer", "von": "Lapras", "kennung": "lapras", "gebiet": "Trübküstia",
+     "freischaltung": "nach Imitator: Plinfas Wunsch erfüllen, Lapras treffen", "wirkung": "schwimmen mit B", "groesse": "nach Ausdauer", "verstaerkbar": true},
+    {"id": "staerke", "name": "Stärke", "von": "Maschock", "kennung": "machoke", "gebiet": "Kargbergia",
+     "freischaltung": "nach dem Hinweis von Hopplo: Maschocks Auftrag erfüllen (5 Steine)", "wirkung": "schwere Gegenstände schieben (A halten)", "groesse": "nach Ausdauer", "verstaerkbar": false},
+    {"id": "walzer", "name": "Walzer", "von": "Georok", "kennung": "graveler", "gebiet": "Kargbergia",
+     "freischaltung": "nach der Geschichte: auf Maschocks Bitte Georoks Lebensraum bauen und es ansprechen", "wirkung": "schnell rollen; ZR zerstört Wandblöcke 2×2", "groesse": "nach Ausdauer", "verstaerkbar": false},
+    {"id": "gleiten", "name": "Gleiten", "von": "Dragoran", "kennung": "dragonite", "gebiet": "Glitzerwolkia",
+     "freischaltung": "nach dem Gespräch mit Froxy Dragorans Lebensraum bauen und es ansprechen", "wirkung": "durch die Luft gleiten (R in der Luft halten), nur abwärts", "groesse": "nach Ausdauer", "verstaerkbar": false},
+    {"id": "magnetflug", "name": "Magnetflug", "von": "Magnetilo", "kennung": "magnemite", "gebiet": "Welkwüstia",
+     "freischaltung": "nach dem Abspann einen Lebensraum für Magnetilo bauen", "wirkung": "frei fliegen (L und R: ab und auf), hebt und senkt Blöcke beim Bauen", "groesse": "nach Ausdauer", "verstaerkbar": false},
+    {"id": "aufsaugen", "name": "Flüssigkeiten aufsaugen", "von": "Paldea-Felino", "kennung": "wooper-paldea", "gebiet": "Trübküstia",
+     "freischaltung": "Plinfas Wunsch nach einem Wasserfall erfüllen", "wirkung": "im Wasser Y halten saugt Wasser auf, ZR gibt es woanders wieder ab", "groesse": "nach Ausdauer", "verstaerkbar": false},
+    {"id": "kaskade", "name": "Kaskade", "von": "Garados", "kennung": "gyarados", "gebiet": "Glitzerwolkia (Insel im Nordwesten)",
+     "freischaltung": "Garados ein Vulkanbrot geben", "wirkung": "mit A einen Wasserfall hinaufschwimmen", "groesse": "nach Ausdauer", "verstaerkbar": false},
+    {"id": "taucher", "name": "Taucher", "von": "Manaphy", "kennung": "manaphy", "gebiet": "Trübküstia",
+     "freischaltung": "mit Umweltstufe 5 in Trübküstia und Surfer und Platscher Manaphy ansprechen", "wirkung": "unter Wasser frei bewegen", "groesse": "unbegrenzt", "verstaerkbar": false,
+     "seit": "Update im August 2026"}
+  ]
+}

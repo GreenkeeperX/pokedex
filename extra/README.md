@@ -10,5 +10,8 @@ Nintendo 3DS. Die Art-IDs je Edition stammen aus `app.livingformdex.auswerten`, 
 stehen in der Datei. Die Daten stammen aus [Living Form Dex](https://github.com/luff211/living-form-dex),
 GPL-3.0-or-later ([Lizenztext](livingdex_eventarchiv_LIZENZ.txt)). Spielgrafiken und Beschreibungen sind nicht enthalten.
 
+`pokopia_ditto.json` führt die 15 Attacken, die Ditto in Pokopia von Pokémon lernt (Reihenfolge, deutsche Namen und
+Gebiete nach BisaFans; Texte eigene Kurzfassung), mit Quellen. Der Server liest die Datei direkt (`app/abfragen/pokopia.py`).
+
 `livingdex_wahlen.json` führt Entweder-oder-Wahlen außer der Starterwahl (Fossilien, einige Geschenke), je mit Editionen,
 Arten, Bulbapedia-Seite und wörtlichem Beleg. Der Living-Dex-Planer rechnet daraus die Durchgänge je Edition.
