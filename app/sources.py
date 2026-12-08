@@ -18,6 +18,7 @@ VERSION = "0.99.31"
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
     ("0.99.31", "08.12.2026", [
+        "HOME-Boxen von Pokopia: kein „aus … übertragbar“ mehr, denn Pokopia ist nicht mit HOME verbunden (Profilfeld home); die Boxen bleiben als Sammelliste.",
         "Living-Dex-Planer: Die Pokémon in den Tooltips der Fehlzahlen sind nicht mehr ausgegraut.",
         "Pokémon GO: Würggeschoss von Schalellos (mit Pfeilhechti oder Pikachu) heißt jetzt deutsch; der Wächter meldet es nicht mehr als Attacke ohne Namen.",
     ]),
