@@ -2694,6 +2694,20 @@ rect 0 0 9 9 [[Außerhalb]]"""
         self.assertEqual([(b["zusatz"], b["nr"], b["habitate"]) for b in bw], [("", 79, ["Picknicktisch"]), ("Blass", 79, ["Ruhige Ecke"]),
                                                                               ("Westliches Meer", 80, [])])
         self.assertEqual(pokewiki.pokopia_bewohner("{{Infobox Pokémon|Nr=25}}", "Pikachu"), [])
+        # 0.99.48: Challenges (erfunden, Aufbau wie im Artikel): Kopf mit Kommentar, leere Zelle, Link, Titel doppelt, Tägliche ohne Level
+        kopf = '{| class="t" style="x"\n! style="a" | Titel\n! style="a" | Aufgabe\n! style="a" | Belohnung\n'
+        art = ("=== Habitate ===\nText\n=== Challenges ===\n" + kopf + '! style="a" | erf<!--x-->. Umgebungslevel\n! style="a" | Beschreibung\n'
+               "|-\n| Neue Freundschaften (1)\n| mit 6× Pokémon anfreunden\n| 50 Münzen\n| 1\n| Baue Habitate.\n"
+               "|-\n| Bauen macht Laune! (1)\n| \n| 100 Münzen\n| 2\n| \n"
+               "|-\n| Neue Freundschaften (1)\n| doppelt\n| 1\n| 1\n| x\n|-\n|}\n"
+               "==== Tägliche Challenges ====\n" + kopf + '! style="a" | Beschreibung\n'
+               "|-\n| Kostbare Federn\n| 1× [[Buntschwinge]] sammeln\n| 300 Münzen\n| Sammle eine [[Buntschwinge]].\n|-\n|}\n"
+               "== Gebiete ==\n{|\n|-\n| Fremd\n| x\n|}")
+        self.assertEqual(pokewiki.pokopia_challenges(art), [
+            {"titel": "Neue Freundschaften (1)", "aufgabe": "mit 6× Pokémon anfreunden", "belohnung": "50 Münzen", "level": 1, "text": "Baue Habitate.", "taeglich": False},
+            {"titel": "Bauen macht Laune! (1)", "aufgabe": "", "belohnung": "100 Münzen", "level": 2, "text": "", "taeglich": False},
+            {"titel": "Kostbare Federn", "aufgabe": "1× Buntschwinge sammeln", "belohnung": "300 Münzen", "level": None, "text": "Sammle eine Buntschwinge.", "taeglich": True}])
+        self.assertEqual(pokewiki.pokopia_challenges("== Nichts =="), [])
         _imp._derive_serebii(con, {"pokopia_items": items + [{"id": "y", "gruppe": "unbekannt"}]},
                              {"Alte Vase (Tapete)": dict(de, text="Tapete."), "Alte Vase": de})     # die Seite ohne Zusatz gewinnt
         self.assertEqual(con.execute("SELECT id, nr, gruppen, herkunft, name_de, text_de, orte_de FROM pokopia_item ORDER BY nr").fetchall(),

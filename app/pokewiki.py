@@ -680,3 +680,40 @@ def pokopia_bewohner(wt, titel=""):
                     "zeiten": [v for k, v in POKOPIA_ZEITEN.items() if k in ja], "wetter": [v for k, v in POKOPIA_WETTER.items() if k in ja],
                     "gebiete": [g.strip() for g in clean(p.get("Gebiet", "")).split(",") if g.strip()]})
     return out
+
+
+POKOPIA_SPIEL = "Pokémon Pokopia"
+
+
+def _abschnitt(wt, titel):
+    """Text unter der Überschrift titel (beliebige Ebene) bis zur nächsten Überschrift derselben oder höheren Ebene."""
+    m = re.search(r"(?m)^(=+)\s*" + re.escape(titel) + r"\s*\1\s*$", wt or "")
+    if not m:
+        return ""
+    ebene = len(m.group(1))
+    ende = re.search(r"(?m)^={2,%d}[^=].*$" % ebene, wt[m.end():])
+    return wt[m.end():m.end() + ende.start()] if ende else wt[m.end():]
+
+
+def pokopia_challenges(wt):
+    """0.99.48: PokéLife-Challenges aus dem Artikel „Pokémon Pokopia“ (Abschnitte „Challenges“ und „Tägliche Challenges“, je
+    eine Wikitabelle mit einer Zelle je Zeile) → [{"titel", "aufgabe", "belohnung", "level" (erforderliches Umgebungslevel oder
+    None), "text", "taeglich"}] in Seitenfolge; ein Titel zweimal zählt einmal."""
+    haupt = _abschnitt(wt, "Challenges")
+    taeglich = _abschnitt(wt, "Tägliche Challenges")
+    if taeglich:
+        haupt = haupt.split(taeglich)[0]
+    out, gesehen = [], set()
+    for teil, tg in ((haupt, False), (taeglich, True)):
+        for zeile in [z for rows in wikitables(teil).values() for z in rows]:
+            z = (zeile + [""] * 5)[:5]
+            titel = z[0].strip()
+            if not titel or titel in gesehen:
+                continue
+            gesehen.add(titel)
+            if tg:
+                aufgabe, belohnung, level, text = z[1], z[2], None, z[3]
+            else:
+                aufgabe, belohnung, level, text = z[1], z[2], _num(z[3]), z[4]
+            out.append({"titel": titel, "aufgabe": aufgabe, "belohnung": belohnung, "level": level, "text": text, "taeglich": tg})
+    return out

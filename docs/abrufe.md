@@ -103,6 +103,9 @@ Fehlschlag). Was schon geholt war, bleibt: CSV-Texte im Zwischenspeicher, Bilder
    (`_wiki_page`, `pokewiki.pokopia_bewohner`: Vorlagen `{{Spin-off/Pokopia}}` mit Varianten aus der Zeile „;…“ davor), gespeichert
    unter „pokopia“ je Seite in `pokewiki_texte.json`, Tabelle `pokopia_bewohner` (`importer._derive_bewohner`). Ändert sich, was
    eine Seite liefert, steigt `WIKI_TEXT_FORMAT`; ein anderes Format in der Datei holt beim nächsten Abgleich alle Seiten neu.
+   **Challenges von Pokopia** (0.99.48): eine Anfrage auf den Artikel „Pokémon Pokopia“ (`_pokopia_challenges`,
+   `pokewiki.pokopia_challenges`: Tabellen im Abschnitt „Challenges“, die Unterüberschrift „Tägliche Challenges“ als täglich,
+   doppelte Titel nur einmal); Ergebnis in `pokewiki_challenges.json`, Tabelle `pokopia_challenge` (`importer._derive_challenges`).
 4. Hat sich nichts geändert (Commit, Prüfsumme von Showdown, PKHeX, PokéWiki, Altissimo und `extra/`, `importer.VERSION`), bleibt die
    Datenbank. Sonst alle CSV-Dateien holen (raw.githubusercontent.com; bei unverändertem Commit aus
    `pokeapi-csv.json.gz` im Datenordner), in `pokeapi.db.neu` bauen und nach

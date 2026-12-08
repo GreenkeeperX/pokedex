@@ -204,6 +204,13 @@ class Welt(MitMiniDatenbank):
         for spiel in SPIELE + ("", "gibt-es-nicht"):
             self.assertEqual(abfragen.pokopia_habitate({"spiel": spiel})["habitate"], [], spiel)
 
+    def test_pokopia_challenges(self):
+        """0.99.48: Challenges nur in Pokopia, in Seitenfolge, ein Titel nur einmal."""
+        r = abfragen.pokopia_challenges({"spiel": "pokopia"})["challenges"]
+        self.assertEqual([(c["titel"], c["level"], c["taeglich"]) for c in r], [("Neue Freundschaften (1)", 1, False), ("Kostbare Federn", None, True)])
+        for spiel in SPIELE + ("", "gibt-es-nicht"):
+            self.assertEqual(abfragen.pokopia_challenges({"spiel": spiel})["challenges"], [], spiel)
+
     def test_pokopia_was_fehlt(self):
         """0.99.45: Was fehlt in Pokopia: Habitate als Weg, kein Ei (keine Zucht im Spielprofil)."""
         x = {m["name"]: m for m in abfragen.missing({"spiel": "pokopia"})["fehlt"]}
@@ -762,7 +769,7 @@ class ServerMitDaten(HttpMitDaten):
                 "/api/export", "/api/fehler", "/api/typen", "/api/diag", "/api/speicher", "/healthz"]
         je_spiel = ("pokemon", "attacken", "items", "typen", "fehlt", "gebiete", "favoriten", "gefangen", "schillernd", "alpha",
                     "gefunden", "shinysperre", "raids", "trainer", "auftraege", "kampftagebuch", "smogon", "mapgenie", "sammeln",
-                    "tmorte", "pokopia/ditto", "pokopia/habitate", "pokopia/bewohner")
+                    "tmorte", "pokopia/ditto", "pokopia/habitate", "pokopia/bewohner", "pokopia/challenges")
         ids = [a[0] for a in minidb.ARTEN] + [f[0] for f in minidb.FORMEN]
         for spiel in SPIELE + OHNE_DATEN + EIGENE:
             wege += [f"/api/{w}?spiel={spiel}" for w in je_spiel]

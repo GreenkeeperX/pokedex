@@ -12,11 +12,16 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.47"
+VERSION = "0.99.48"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.48", "08.12.2026", [
+        "Pokopia-Dorf: neue Ansicht „Challenges“ im Reiter Team mit den PokéLife-Challenges (Aufgabe, Belohnung, "
+        "Umgebungslevel, Text) zum Abhaken, Suche und Filter offen/erledigt; darunter die täglichen Challenges (PokéWiki). "
+        "Die Wünsche einzelner Pokémon führt keine Quelle als Liste",
+    ]),
     ("0.99.47", "08.12.2026", [
         "Pokopia: Der Reiter Typen zeigt die Talente: je Talent die Pokémon damit (mit Ball und weiteren Talenten), wie viele du "
         "schon hast, Suche, „Mit ungefangenen“ und ein Sprung in die nach dem Talent gefilterte Liste",
