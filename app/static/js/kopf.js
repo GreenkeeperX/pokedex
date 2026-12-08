@@ -12,10 +12,12 @@ function ago(iso) {
   return `vor ${Math.round(d / 1440)} Tagen`;
 }
 /* Spielauswahl nach Generation gruppiert (neueste oben); die Gruppen machen die lange Liste überschaubar */
+const erschienen = (g) => PROFIL(g.kennung).erschienen || "";
 // verbunden: nur Spiele, die mit anderen Spielen verbunden sind (Ziele beim Übertragen; 0.99.35: ohne Pokopia)
 function gameOptions(skip = null, all = true, verbunden = false) {
   const gs = (S.meta?.spiele || []).filter((g) => g.kennung !== skip && !(verbunden && PROFIL(g.kennung).home === "nein")), groups = [], home = gs.filter((g) => g.home);
-  const abl = gs.filter((g) => !g.home && PROFIL(g.kennung).ableger);   // Entscheidung 08.12.2026: GO, Champions, Pokopia für sich
+  const abl = gs.filter((g) => !g.home && PROFIL(g.kennung).ableger)   // Entscheidung 08.12.2026: GO, Champions, Pokopia für sich
+    .sort((a, b) => erschienen(b).localeCompare(erschienen(a)));   // 0.99.37: neueste oben
   gs.filter((g) => !g.home && !PROFIL(g.kennung).ableger).forEach((g) => { if (!groups.length || groups.at(-1)[0] !== g.gen) groups.push([g.gen, []]); groups.at(-1)[1].push(g); });
   return (all ? `<option value="">Alle Spiele (neueste Werte)</option>` : "")
     + (home.length ? `<optgroup label="Sammlung">${home.map((g) => `<option value="${esc(g.kennung)}">${esc(g.name)}</option>`).join("")}</optgroup>` : "")

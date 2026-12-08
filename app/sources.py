@@ -12,11 +12,14 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.36"
+VERSION = "0.99.37"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.37", "08.12.2026", [
+        "Spielauswahl: Die Ableger stehen nach Erscheinen, das neueste oben (Champions, Pokopia, Pokémon GO).",
+    ]),
     ("0.99.36", "08.12.2026", [
         "Items und andere Tabellen: Beim Darüberfahren schrumpfte die Zeile und alles verrutschte (ein Stil der HOME-Legende galt auch für die Hover-Markierung). Behoben.",
     ]),

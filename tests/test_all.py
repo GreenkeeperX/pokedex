@@ -4245,6 +4245,12 @@ class LivingFormDexWege(unittest.TestCase):
 
 class Spiele(unittest.TestCase):
     """0.60.0: Spielprofile (app/spiele.py): eine Beschreibung je Spiel statt verstreuter Listen in Server und Oberfläche."""
+
+    def test_ableger_erschienen(self):
+        """0.99.37: jeder Ableger hat einen Erscheinungstag (Reihenfolge in der Spielauswahl, neueste oben)."""
+        abl = {k: spiele.profil(k)["erschienen"] for k in spiele.SPIELE if spiele.profil(k)["ableger"]}
+        self.assertTrue(abl and all(re.fullmatch(r"\d{4}-\d{2}-\d{2}", v) for v in abl.values()), abl)
+        self.assertEqual(sorted(abl, key=abl.get, reverse=True), ["champions", "pokopia", "pokemon-go"])
     ROOT = os.path.join(os.path.dirname(__file__), "..")
     # Die Listen, wie sie bis 0.59.0 in abfragen.py und app.js standen (dort entfernt). Das Profil muss dasselbe sagen.
     SV = {"scarlet-violet", "the-teal-mask", "the-indigo-disk"}
