@@ -88,6 +88,48 @@ def _form_zu(D, art, zusatz):
     return std
 
 
+def go_kennzahlen(staerke, energie, gewinn, runden, schnell):
+    """Kennzahlen im Kampf gegen Trainer (docs/formeln.md, „Pokémon GO“): Sofort-Attacken Schaden je Runde (dpt = Stärke /
+    Runden) und Energie je Runde (ept = Energie / Runden), Lade-Attacken Schaden je Energie (dpe = Stärke / Energie).
+    Ohne Eigentyp und Typwirkung; gerundet auf zwei Stellen."""
+    if schnell:
+        return {"dpt": round(staerke / runden, 2) if runden else None, "ept": round(gewinn / runden, 2) if runden else None, "dpe": None}
+    return {"dpt": None, "ept": None, "dpe": round(staerke / energie, 2) if energie else None}
+
+
+def go_attacken(p=None):
+    """Reiter „Attacken“ in Pokémon GO (0.99.25): alle Attacken im Kampf gegen Trainer mit deutschem Namen, Werten und
+    Kennzahlen (go_kennzahlen), dazu die Formen, die sie lernen (formen), und davon die, bei denen sie Top-TM ist (top)."""
+    con = db.game()
+    if con is None:
+        return {"attacken": [], "quelle": pokemongo.PROJEKT}
+    try:
+        lernen, elite = {}, {}
+        for fid, schnell, lade, top in con.execute("SELECT form, schnell, lade, top FROM go_form ORDER BY form"):
+            obere = set(json.loads(top or "[]"))
+            for mid in json.loads(schnell or "[]") + json.loads(lade or "[]"):
+                lernen.setdefault(mid, []).append(fid)
+                if mid in obere:
+                    elite.setdefault(mid, []).append(fid)
+        out = []
+        for r in con.execute("SELECT g.*, a.name AS name_de FROM go_attacke g LEFT JOIN attacke a ON a.id = g.attacke"):
+            schnell = bool(r["schnell"])
+            # Durengard lädt in der Schildform mit eigenen Fassungen (ohne Schaden); sie hießen sonst wie die Attacke selbst
+            name = (r["name_de"] or r["name"]) + (" (Durengard, Schildform)" if r["id"].startswith("AEGISLASH_CHARGE_") else "")
+            out.append({"id": r["id"], "attacke": r["attacke"], "name": name, "typ": r["typ"], "schnell": schnell,
+                        "staerke": r["staerke"], "energie": r["energie"], "gewinn": r["gewinn"], "runden": r["runden"],
+                        **go_kennzahlen(r["staerke"], r["energie"], r["gewinn"], r["runden"], schnell),
+                        "effekt": json.loads(r["effekt"]) if r["effekt"] else None,
+                        "formen": lernen.get(r["id"], []), "top": elite.get(r["id"], [])})
+    except Exception as err:
+        fehler.melden(err)
+        return {"attacken": [], "quelle": pokemongo.PROJEKT}
+    finally:
+        con.close()
+    out.sort(key=lambda m: (not m["schnell"], m["name"].lower()))
+    return {"attacken": out, "quelle": pokemongo.PROJEKT}
+
+
 def go_aktuell(p, jetzt=None):
     """Reiter „Aktuell“: Raids nach Stufe, Eier nach Distanz, Feldforschung nach Aufgabe (je mit Form, deutschem Namen, WP
     und ob Shiny möglich), dazu laufende und kommende Events. Abgelaufene Events (Ende vor jetzt) fallen weg."""

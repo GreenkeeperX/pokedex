@@ -396,6 +396,7 @@ const VERDICT = {schicken: ["Vorteil", "im Vorteil, gut einzusetzen"], geht: ["a
 
 /* ------------------------------------------------------------------ Attacken */
 async function movesView() {
+  if (GO()) return goMovesView();
   const f = Object.assign({q: "", typen: [], klasse: "", lernbar: true, min: "", prio: false, kontakt: "", gen: "", genmodus: "bis", team: false}, store.get("mfilter2", {}));
   // Attacken des aktuellen Teams: Attacke → Mitglieder, die sie haben
   const teamMoves = {};
@@ -460,6 +461,59 @@ async function movesView() {
   $("#mgen").addEventListener("change", (e) => { f.gen = e.target.value; draw(); });
   $("#mgm").addEventListener("change", (e) => { f.genmodus = e.target.value; draw(); });
   await load();
+}
+
+/* 0.99.25: Attacken in Pokémon GO (Kampf gegen Trainer, Werte von PvPoke): Sofort-Attacken mit Schaden und Energie je Runde,
+   Lade-Attacken mit Schaden je Energie (docs/formeln.md, „Pokémon GO“). Lernen: Formen, die sie haben; Top-TM getrennt. */
+async function goMovesView() {
+  const f = Object.assign({q: "", typen: [], art: "", top: false}, store.get("goMfilter", {}));
+  const rid = RID;
+  main.innerHTML = `<div class="bar"><span class="hint">Spiel</span><select class="gamesel"></select>
+    <input id="mq" class="grow" type="search" placeholder="Attacke suchen" value="${esc(f.q)}"></div>
+    <div class="bubbles">${Object.entries(S.types).map(([t, n]) => `<button class="tb t t${t}${f.typen.includes(t) ? " in" : ""}" data-mt="${t}">${esc(n)}</button>`).join("")}</div>
+    <div class="bar"><span class="seg">${[["", "Alle"], ["schnell", "Sofort-Attacken"], ["lade", "Lade-Attacken"]].map(([k, n]) => `<button data-ma="${k}" class="${f.art === k ? "on" : ""}">${n}</button>`).join("")}</span>
+      <label data-tip="Nur Attacken, die mindestens ein Pokémon nur per Top-TM oder aus Events lernt (Elite-Attacken)"><input type="checkbox" id="mtop"${f.top ? " checked" : ""}> mit Top-TM</label>
+      <button data-act="goreset">Zurücksetzen</button><span class="hint grow" id="mcnt"></span></div>
+    <div id="mv"><p class="hint">Lädt …</p></div>
+    <p class="hint">Werte im Kampf gegen Trainer laut <a href="https://github.com/pvpoke/pvpoke" target="_blank" rel="noopener">PvPoke</a>. Eine Runde dauert 0,5 Sekunden.
+      Die Kennzahlen gelten ohne Eigentyp-Bonus (×1,2) und Typwirkung; Raids und Arenen rechnen mit anderen Werten.</p>`;
+  header();
+  const d = await api("/api/go/attacken?" + qs({spiel: S.game})).catch(teil("Attacken in GO", {attacken: []}));
+  if (rid !== RID) return;
+  const rows = d.attacken || [];
+  const zahl = (x) => x == null ? "" : Number(x).toLocaleString("de-DE");
+  const namen = (ids) => ids.slice(0, 30).map((id) => ROWS[id]?.name || `#${id}`).join(", ") + (ids.length > 30 ? ` und ${ids.length - 30} weitere` : "");
+  const wirkung = (e) => `${e.ziel === "self" ? "Eigene" : "Gegnerische"} Werte: Angriff ${e.werte[0] > 0 ? "+" : ""}${e.werte[0]}, Verteidigung ${e.werte[1] > 0 ? "+" : ""}${e.werte[1]} (${Math.round((+e.chance || 0) * 100)} %)`;
+  const draw = () => {
+    store.set("goMfilter", f);
+    const q = f.q.trim().toLowerCase();
+    const xs = rows.filter((m) => (!f.typen.length || f.typen.includes(String(m.typ))) && (!q || m.name.toLowerCase().includes(q)) &&
+      (!f.art || (f.art === "schnell") === m.schnell) && (!f.top || m.top.length));
+    $("#mcnt").textContent = `${xs.length} von ${rows.length} Attacken in Pokémon GO`;
+    $("#mv").innerHTML = xs.length ? `<div class="box scroll sticky"><table class="sort fixed lines goattliste" style="min-width:980px"><colgroup><col style="width:24%"><col style="width:84px"><col style="width:84px"><col style="width:70px"><col style="width:74px"><col style="width:64px"><col style="width:64px"><col style="width:64px"><col style="width:64px"><col style="width:74px"><col></colgroup>
+      <thead><tr>${th("Attacke")}${thc("Typ")}${thc("Art", "Sofort-Attacken laden Energie auf, Lade-Attacken verbrauchen sie")}${thc("Stärke", "Stärke im Kampf gegen Trainer")}
+      ${thc("Energie", "Sofort-Attacke: Energie, die sie auflädt (+); Lade-Attacke: Energie, die sie kostet")}${thc("Runden", "Dauer einer Sofort-Attacke in Runden zu 0,5 Sekunden")}
+      ${thc("DPT", "Schaden je Runde (Stärke ÷ Runden), nur Sofort-Attacken")}${thc("EPT", "Energie je Runde (Energie ÷ Runden), nur Sofort-Attacken")}
+      ${thc("DPE", "Schaden je Energie (Stärke ÷ Energie), nur Lade-Attacken")}${thc("Lernen", "So viele Pokémon (und Formen) haben die Attacke in GO")}${th("Wirkung", "Änderung der Werte (Angriff, Verteidigung) mit Wahrscheinlichkeit", true)}</tr></thead><tbody>
+      ${xs.map((m) => `<tr data-r="${esc(m.id)}"><td data-s="${esc(m.name)}"><b>${esc(m.name)}</b>${m.top.length ? ` <span class="cls" data-tip="${esc("Nur per Top-TM oder aus Events: " + namen(m.top))}">Top-TM${m.top.length > 1 ? " ×" + m.top.length : ""}</span>` : ""}</td>
+        <td class="c" data-s="${m.typ ? esc(tname(m.typ)) : ""}">${m.typ ? tchip(m.typ) : ""}</td><td class="c" data-s="${m.schnell ? 0 : 1}"><span class="cls">${m.schnell ? "Sofort" : "Lade"}</span></td>
+        <td class="c num" data-s="${m.staerke ?? 0}">${zahl(m.staerke)}</td><td class="c num" data-s="${m.schnell ? m.gewinn : -m.energie}">${m.schnell ? "+" + m.gewinn : m.energie}</td>
+        <td class="c num" data-s="${m.schnell ? m.runden : 0}">${m.schnell ? m.runden : ""}</td>
+        <td class="c num" data-s="${m.dpt ?? -1}">${zahl(m.dpt)}</td><td class="c num" data-s="${m.ept ?? -1}">${zahl(m.ept)}</td><td class="c num" data-s="${m.dpe ?? -1}">${zahl(m.dpe)}</td>
+        <td class="c num" data-s="${m.formen.length}"${m.formen.length ? ` data-tip="${esc(namen(m.formen))}"` : ""}>${m.formen.length || ""}</td>
+        <td class="kurz">${m.effekt ? esc(wirkung(m.effekt)) : ""}</td></tr>`).join("")}</tbody></table></div>` :
+      `<p class="hint">${rows.length ? "Keine Attacke passt zum Filter." : "Die Attacken erscheinen nach dem nächsten Abgleich (Quelle PvPoke)."}</p>`;
+  };
+  $("#mq").addEventListener("input", (e) => { f.q = e.target.value; draw(); });
+  $$("[data-mt]").forEach((b) => b.addEventListener("click", () => {
+    const t = b.dataset.mt;
+    f.typen = f.typen.includes(t) ? f.typen.filter((x) => x !== t) : [...f.typen, t];
+    b.classList.toggle("in");
+    draw();
+  }));
+  $$("[data-ma]").forEach((b) => b.addEventListener("click", () => { f.art = b.dataset.ma; $$("[data-ma]").forEach((x) => x.classList.toggle("on", x === b)); draw(); }));
+  $("#mtop").addEventListener("change", (e) => { f.top = e.target.checked; draw(); });
+  draw();
 }
 
 /* ------------------------------------------------------------------ Nuzlocke */

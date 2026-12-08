@@ -125,7 +125,8 @@ dem Vorbild von VR-Navigator und eShopKompass.
 - **Raids** (Karmesin/Purpur): alle Tera-Raids aus den Spieldaten mit Tera-Typ, Attacken und Kontern aus dem eigenen Team.
 - **Pokémon GO** (als Spiel in der Auswahl): Pokédex der in GO erschienenen Pokémon (PvPoke), auf der Detailseite GO-Werte,
   höchste WP (Level 40, 50, 51), WP beim Fang aus Raids und Forschung, Kumpel-Distanz, Crypto und Sofort- und Lade-Attacken;
-  Typwirkung mit den Faktoren von GO; Reiter „Aktuell“ statt „Karte“ mit Raids, Eiern, Feldforschung und Events (Leek Duck).
+  Typwirkung mit den Faktoren von GO; Reiter „Aktuell“ statt „Karte“ mit Raids, Eiern, Feldforschung und Events (Leek Duck);
+  Reiter Attacken mit den Werten im Kampf gegen Trainer und DPT, EPT und DPE.
 - **Crypto-Pokémon** (Colosseum, XD): auf der Detailseite, mit Trainer, Ort, Level und Attacken.
 - **Vergleich**: zwei Pokémon nebeneinander (Werte mit Unterschied, Kurzfazit, Typwirkung, Fähigkeiten, Attacken), über
   „Vergleichen“ auf der Detailseite; „Zum Vergleich merken“ und Favoriten stehen dort zur schnellen Wahl.

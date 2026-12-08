@@ -1694,6 +1694,17 @@ class Abgleich(TempData):
         self.assertEqual(store.load_json(pokemongo.DATEI, {}), daten)
         self.assertRaises(ValueError, pokemongo.auswerten, json.dumps([{"dex": "1", "released": True}]))
 
+    def test_pokemongo_kennzahlen(self):
+        """0.99.25: Kennzahlen der Attacken im Kampf gegen Trainer. Vergleichswerte aus moves.json von PvPoke (08.12.2026):
+        Konter 8/+6/2 Runden, Lehmschuss 3/+9/2, Zielschuss 1/+5/1; Aquahaubitze 80/40, Fauna-Statue 100/45, Spukball 90/50."""
+        from app import abfragen
+        k = abfragen.go_kennzahlen
+        self.assertEqual(k(8, 0, 6, 2, True), {"dpt": 4.0, "ept": 3.0, "dpe": None})
+        self.assertEqual(k(3, 0, 9, 2, True), {"dpt": 1.5, "ept": 4.5, "dpe": None})
+        self.assertEqual(k(1, 0, 5, 1, True), {"dpt": 1.0, "ept": 5.0, "dpe": None})
+        self.assertEqual([k(*w, 0, 1, False)["dpe"] for w in ((80, 40), (100, 45), (90, 50))], [2.0, 2.22, 1.8])
+        self.assertEqual(k(5, 0, 0, 0, False)["dpe"], None)                                    # ohne Energie keine Teilung
+
     def test_pokemongo_werte(self):
         """0.98.0: WP nach der Formel von PvPoke, Kennungen von PvPoke zu Formen und Attacken der PokéAPI, Crypto-Formen."""
         # Vergleichswerte: Bisaknosp (151/143/155) hat bei PvPoke level25CP 1002 (Level 25, Werte 0/0/0);
