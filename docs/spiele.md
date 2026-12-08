@@ -50,7 +50,8 @@ Generation und steht im Fehlerregister („Spiel ohne Profil“), ebenso eine ab
 | `ligen` | ja/nein | Team für die Ligen im Kampf gegen Trainer: drei Plätze, Liga mit WP-Grenze, Rangliste von PvPoke (`/api/go/team`, seit 0.99.27) | `teamView`, `PROFIL().ligen` |
 | `spawnkarten` | ja/nein | Einzelkarten mit Spawnpunkten, eigene Punkte auf der Karte von Map Genie | `_mg_map` (eigene Punkte in der zusammengeführten Karte), Karte in `karte.js` |
 | `eigene_dexe` | ja/nein | eigene Pokédexe (Tabelle `pokopia`) | `_pokopia` |
-| `home` | ja/nein | mit Pokémon HOME verbunden (nein: Pokopia); sonst zeigen die HOME-Boxen des Spiels nicht, woher sich Fehlendes übertragen lässt | `home_boxen` |
+| `home` | beide, rein, hin, bank, transporter, kette, vc, nein | Verbindung mit Pokémon HOME (unten „Verbindung mit HOME“); die HOME-Boxen eines Spiels nennen nur Spiele, aus denen ein Pokémon dorthin kommt | `home_weg`, `home_boxen` |
+| `home_nach` | Spiele | wohin Pokémon des Spiels über HOME weiter dürfen; leer: in jedes Spiel, das empfängt (Legenden: Z-A: nur Z-A und Champions) | `home_weg` |
 | `ableger` | ja/nein | kein Hauptspiel (GO, Champions, Pokopia): eigene Gruppe „Ableger“ in der Spielauswahl statt unter seiner Generation (Entscheidung 08.12.2026) | `profil`, `gameOptions` |
 | `fundorte` | ja/nein | Fundorte je Gebiet in den Daten: nein bei Pokopia, Champions und GO (ohne wilde Begegnungen); dann gibt es keinen Knopf „Gebiete“ | `profil` |
 | `sammlung` | ja/nein | Sammlung über alle Spiele (nur Pokémon HOME): die Detailseite zeigt statt der Fundorte die Erhaltswege in allen Editionen (Living-Dex-Katalog), getrennt nach deiner Auswahl und den übrigen | `profil`, `SAMMLUNG()` |
@@ -81,6 +82,33 @@ als eigene Werte daneben (0.75.0, gelesen von `app/abfragen/home.py`): `HOME_BOX
 Kampfformen) und `HOME_FRAGLICH` (Muster auf Kennungen, bei denen das offen ist). Quellen: `docs/formeln.md`,
 „HOME-Boxen“.
 
+### Verbindung mit HOME (0.99.33)
+
+`spiele.home_weg(von, nach, art)` sagt, ob ein Pokémon aus `von` über HOME nach `nach` kommt. Die Boxen eines Spiels
+zeigen „aus … übertragbar“ und die gestrichelten Plätze nur für solche Wege; bei Spielen ohne direkte Verbindung steht der
+Weg dahinter (`HOME_UEBER`).
+
+| Wert | Spiele | Richtung |
+|---|---|---|
+| `beide` | Schwert/Schild, Strahlender Diamant/Leuchtende Perle, Legenden: Arceus, Karmesin/Purpur (mit Erweiterungen), Legenden: Z-A | nach HOME und aus HOME |
+| `rein` | Champions | aus HOME ins Spiel |
+| `hin` | Let’s Go Pikachu/Evoli, Pokémon GO | nur nach HOME, nichts zurück |
+| `bank` | Generation 6 und 7 (3DS) | über Pokémon Bank nach HOME, nichts zurück |
+| `transporter` | Generation 5 | über Poké Transporter und Bank |
+| `kette` | Generation 3 und 4, Colosseum und XD | über Pal Park oder Poké Transfer, Transporter und Bank |
+| `vc` | Generation 1 und 2 | nur die Virtual-Console-Ausgaben über Transporter und Bank |
+| `nein` | Pokopia | keine Verbindung |
+
+Belege (abgerufen 08.12.2026):
+- Nintendo, „Which Games are Compatible with Pokémon HOME?“ (nintendo.co.uk): Schwert/Schild, SDLP, Legenden: Arceus,
+  Karmesin/Purpur in beide Richtungen; GO und Pokémon Bank nur nach HOME, aus Bank nichts zurück; aus Let’s Go in neuere
+  Spiele, dann nicht mehr zurück.
+- Bulbapedia, „Pokémon HOME“: in Let’s Go kommen nur Pokémon, die aus Let’s Go stammen (darum `hin`: aus den Boxen anderer
+  Spiele nichts übertragbar); Bank nur nach HOME (Premium-Plan); Pandir wechselt nicht zwischen HOME und SDLP
+  (`HOME_GESPERRT`).
+- Geeks + Gamers, 03.04.2026: HOME-Verbindung von Legenden: Z-A seit 02.04.2026; Pokémon aus Z-A gehen über HOME nach
+  Champions, nicht zurück in ältere Hauptspiele (`home_nach`). Game Rant (12.03.2026): Z-A in beide Richtungen.
+
 ## Was nicht im Profil steht
 
 - Regeln, die nur an der Generation hängen: Schaden je Generation (`schaden.py`), Typtabelle (`typen.py`), physisch
@@ -93,6 +121,10 @@ Kampfformen) und `HOME_FRAGLICH` (Muster auf Kennungen, bei denen das offen ist)
 - Einstiegswerte der Karten je Spiel (`MGSTART`, `MGFIRST`, `MG_EDITION` in `karte.js`): Darstellung, keine Spielregel.
 
 ## Offen
+
+HOME (0.99.33): ob Pokémon aus Champions zurück nach HOME gehen, ist nicht belegt (bis dahin `rein`); welche Pokémon
+Legenden: Z-A aus HOME annimmt, ist nur über die Arten seines Pokédex begrenzt angenommen; Formen und Einzelregeln je Spiel
+(etwa Gigadynamax-Pokémon aus GO) prüft `home_weg` nicht.
 
 Angenommen statt belegt (Einzelheiten in `docs/formeln.md`, „Spiele ohne eigene Formel“): Legenden: Z-A und
 Mega-Dimension rechnen wie die Hauptreihe der Generation 9; Pokopia bekommt die Fangtabelle der Generation 9.

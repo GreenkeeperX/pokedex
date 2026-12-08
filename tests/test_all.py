@@ -5353,8 +5353,8 @@ class HomeBoxen(HttpMitDaten):
         plaetze = [x for b in d["boxen"] for x in b["plaetze"]]
         self.assertEqual([x["nr"] for x in plaetze], sorted(rep[a][2] for a in rep))      # Reihenfolge und Nummer des Spiels
         self.assertEqual(d["boxen"][0]["von"], plaetze[0]["nr"])
-        self.assertEqual((plaetze[1]["hat"], plaetze[1]["in"]), (False, ["Pokémon HOME"]))
-        self.assertEqual(d["anderswo"], [plaetze[1]["id"]])
+        # 0.99.33: Smaragd empfängt nichts aus HOME: kein „übertragbar“, nichts gestrichelt
+        self.assertEqual((plaetze[1]["hat"], plaetze[1]["in"], d["empfaengt"], d["anderswo"]), (False, [], False, []))
         self.assertEqual((plaetze[0]["marken"], plaetze[1]["marken"]), ([plaetze[0]["id"]], []))         # 0.93.0: zum Übertragen
         # Arten: marken nennt die markierte Form, auch wenn der Platz eine andere zeigt (Hisui-Flutor auf dem Platz von Flutor)
         self._marke("gefangen", self.HOME, 10002)
@@ -5365,6 +5365,33 @@ class HomeBoxen(HttpMitDaten):
         h = self.json("/api/home?spiel=pokemon-home")
         self.assertEqual((h["spiel"], h["in_home"], h["eintraege"]), (self.HOME, True, len(minidb.ARTEN)))
         self.assertEqual(self.json("/api/home?spiel=emerald&modus=formen")["spiel"], "emerald")
+        self.assertIn(abfragen.data().game_by["emerald"]["name"], [u["spiel"] for u in h["ueber"]])     # nur über Transfer und Bank
+        # Karmesin/Purpur empfängt aus HOME; Legenden: Z-A gibt nichts an ältere Spiele ab
+        self._marke("gefangen", self.HOME, 1)
+        self._marke("gefangen", "legends-za", 4)
+        k = {p["art"]: p for b in self.json("/api/home?spiel=scarlet-violet")["boxen"] for p in b["plaetze"]}
+        self.assertEqual(k[1]["in"], ["Pokémon HOME", g["name"]])          # aus Smaragd über Transfer und Bank
+        self.assertEqual(k[4]["in"], [])
+
+    def test_home_weg(self):
+        """0.99.33: Wege über HOME je Spielprofil (Belege: docs/spiele.md, „Verbindung mit HOME“)."""
+        w = spiele.home_weg
+        self.assertTrue(w(self.HOME, "scarlet-violet"))
+        self.assertTrue(w("emerald", self.HOME))                        # über Transfer, Transporter und Bank
+        self.assertTrue(w("emerald", "sword-shield"))
+        self.assertFalse(w(self.HOME, "emerald"))                       # nichts zurück in alte Spiele
+        self.assertFalse(w(self.HOME, "lets-go-pikachu-lets-go-eevee"))
+        self.assertTrue(w("lets-go-pikachu-lets-go-eevee", "sword-shield"))
+        self.assertTrue(w("pokemon-go", self.HOME))
+        self.assertFalse(w(self.HOME, "pokemon-go"))
+        self.assertFalse(w(self.HOME, "pokopia") or w("pokopia", self.HOME))
+        self.assertFalse(w("legends-za", "scarlet-violet"))
+        self.assertTrue(w("mega-dimension", "champions"))               # Erweiterung folgt Z-A
+        self.assertTrue(w("scarlet-violet", "legends-za"))
+        self.assertFalse(w("champions", self.HOME))                     # offen: zurück aus Champions nicht belegt
+        self.assertFalse(w(self.HOME, "brilliant-diamond-shining-pearl", 327))
+        self.assertTrue(w(self.HOME, "brilliant-diamond-shining-pearl", 25))
+        self.assertFalse(w("x-y", "x-y"))
 
     def test_fraglich_und_boxen(self):
         from app.abfragen import home

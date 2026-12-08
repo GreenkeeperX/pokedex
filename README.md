@@ -62,8 +62,9 @@ dem Vorbild von VR-Navigator und eShopKompass.
   `docs/formeln.md`.
 - **HOME-Boxen** (Reiter HOME, `#home`): eine Living Dex in Boxen zu 30 für das gewählte Spiel (sein Pokédex mit der
   Nummer im Spiel) oder, mit Pokémon HOME, die Boxen in HOME nach Nationaldex; je Art oder mit Formen, wahlweise als
-  Shiny-Living-Dex. Farbig ist, was im Spiel markiert ist, gestrichelt, was nur anderswo markiert ist (der Tooltip nennt
-  die Spiele). Lücken je Box, freie Plätze im Premium-Plan und „Wo gehört … hin?“ mit Box, Reihe und Spalte. Markieren per
+  Shiny-Living-Dex. Farbig ist, was im Spiel markiert ist, gestrichelt, was anderswo markiert ist und über HOME hierher
+  kommt (der Tooltip nennt die Spiele und bei alten Spielen den Weg, etwa über Pokémon Bank; alte Spiele, Let’s Go, GO und
+  Pokopia empfangen nichts aus HOME). Lücken je Box, freie Plätze im Premium-Plan und „Wo gehört … hin?“ mit Box, Reihe und Spalte. Markieren per
   Klick, Ziehen über mehrere Plätze, „alle an/aus“ je Box oder „Alle gestrichelten übernehmen“, mit „Rückgängig“.
   Übertragen aus den Boxen eines Spiels mit eigener Auswahl (Klick, Ziehen, je Box ⇄, alle markierten) nach HOME oder in ein anderes Spiel.
   Welche Formen HOME lagert, mit Quellen in `docs/formeln.md`.

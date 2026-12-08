@@ -25,6 +25,12 @@ HOME = "pokemon-home"       # kein Spiel der PokéAPI: alle Pokémon mit den neu
 HOME_BOX = 30
 HOME_PLAETZE = {"basis": 30, "premium": 9000}
 HOME_NICHT_LAGERBAR = ("giratina-origin", "dialga-origin", "palkia-origin", "kyurem-black", "kyurem-white")
+# Arten, die zwischen HOME und einem Spiel nicht wechseln, obwohl sie dort vorkommen (Bulbapedia, „Pokémon HOME“: Pandir und
+# Strahlender Diamant/Leuchtende Perle)
+HOME_GESPERRT = {"brilliant-diamond-shining-pearl": (327,)}
+# Weg nach HOME je Wert von „home“ (Text in den HOME-Boxen hinter dem Spiel); ohne Eintrag: direkt
+HOME_UEBER = {"bank": "über Pokémon Bank", "transporter": "über Poké Transporter und Pokémon Bank",
+              "kette": "über Poké Transfer, Poké Transporter und Pokémon Bank", "vc": "nur aus der Virtual Console, über Pokémon Bank"}
 HOME_FRAGLICH = (r"-totem|-eternamax$|-starter$|^necrozma-(dusk|dawn)$|^calyrex-(ice|shadow)$|^ogerpon-.+-mask$"
                  r"|^minior-(red|orange|yellow|green|blue|indigo|violet)$|-power-construct$|-battle-bond$|-own-tempo$")
 
@@ -53,7 +59,12 @@ FELDER = {
     "ligen": bool,              # Team für die Ligen im Kampf gegen Trainer: drei Plätze, Liga mit WP-Grenze, Rangliste (0.99.27)
     "spawnkarten": bool,        # Einzelkarten mit Spawnpunkten, Tageszeit und Wetter
     "eigene_dexe": bool,        # eigene Pokédexe aus der Tabelle pokopia
-    "home": bool,               # mit Pokémon HOME verbunden: HOME-Boxen des Spiels zeigen, woher sich Fehlendes übertragen lässt (0.99.31)
+    # Verbindung mit Pokémon HOME (0.99.33; Belege in docs/spiele.md): beide Richtungen; nur hinein (empfängt aus HOME);
+    # nur nach HOME; über Pokémon Bank (3DS); über Poké Transporter und Bank (Gen 5); über Pal Park oder Poké Transfer, Transporter
+    # und Bank (Gen 3 und 4); nur aus der Virtual Console über Bank (Gen 1 und 2); gar nicht. Die HOME-Boxen eines Spiels nennen
+    # nur Spiele, aus denen ein Pokémon dorthin kommt.
+    "home": {"beide", "rein", "hin", "bank", "transporter", "kette", "vc", "nein"},
+    "home_nach": tuple,         # wohin Pokémon dieses Spiels über HOME weiter dürfen (Spiele); leer: in jedes Spiel, das empfängt
     "ableger": bool,            # kein Hauptspiel: eigene Gruppe „Ableger“ in der Spielauswahl (Entscheidung 08.12.2026)
     "fundorte": bool,           # Fundorte je Gebiet (Liste „Gebiete“); nein: Spiel ohne wilde Begegnungen in den Daten (0.99.30)
     "sammlung": bool,           # Sammlung (HOME): Detailseite zeigt Erhaltswege aller Editionen statt Fundorte (0.99.7)
@@ -72,7 +83,8 @@ def grund(gen):
             "fangformel": "gen12" if gen <= 2 else "genau", "baelle": "standard", "werte": "dv" if gen <= 2 else "ev",
             "faehigkeiten": gen >= 3, "zucht": gen >= 2, "eiattacken": "zucht", "tera": False, "raids": "", "auftraege": "", "blaubeer": False,
             "forschung": False, "crypto": False, "kampf": False, "go": False, "ligen": False, "spawnkarten": False, "eigene_dexe": False,
-            "home": True, "ableger": False, "fundorte": True, "sammlung": False}
+            "home": "beide" if gen >= 8 else "bank" if gen >= 6 else "transporter" if gen == 5 else "kette" if gen >= 3 else "vc",
+            "home_nach": (), "ableger": False, "fundorte": True, "sammlung": False}
 
 
 _ORRE = {"zucht": False, "crypto": True}
@@ -138,7 +150,7 @@ SPIELE = {
     "sun-moon": {"gen": 7},
     "ultra-sun-ultra-moon": {"gen": 7},
     "lets-go-pikachu-lets-go-eevee": {"gen": 7, "schaden": "lgpe", "fangformel": "letsgo", "werte": "av",
-                                      "faehigkeiten": False, "zucht": False},
+                                      "faehigkeiten": False, "zucht": False, "home": "hin"},
     "sword-shield": {"gen": 8},
     "the-isle-of-armor": {"gen": 8, **_ERWEITERUNG_SWSH},
     "the-crown-tundra": {"gen": 8, **_ERWEITERUNG_SWSH},
@@ -150,14 +162,17 @@ SPIELE = {
                        "eiattacken": "spiegelkraut"},
     "the-teal-mask": {"gen": 9, **_ERWEITERUNG_KAPU},
     "the-indigo-disk": {"gen": 9, **_ERWEITERUNG_KAPU},
-    "legends-za": {"gen": 9, "fangformel": "legenden", "zucht": False, "auftraege": "legends-za", "boost_attacken": True},
+    "legends-za": {"gen": 9, "fangformel": "legenden", "zucht": False, "auftraege": "legends-za", "boost_attacken": True,
+                   "home_nach": ("legends-za", "champions")},
     "mega-dimension": {"gen": 9, "hauptspiel": "legends-za"},
-    "champions": {"gen": 9, "fangformel": "keine", "werte": "ohne", "zucht": False, "kampf": True, "ableger": True, "fundorte": False},
+    "champions": {"gen": 9, "fangformel": "keine", "werte": "ohne", "zucht": False, "kampf": True, "ableger": True, "fundorte": False,
+                  "home": "rein"},
     "pokopia": {"gen": 9, "eigen": "Pokopia", "werte": "ohne", "eigene_dexe": True, "ableger": True, "fundorte": False,
-                "home": False},
+                "home": "nein"},
     # Entscheidung 07.12.2026: GO als Spiel in der Auswahl mit eigenen Reitern (Pokédex und Werte von PvPoke)
     "pokemon-go": {"gen": 9, "eigen": "Pokémon GO", "werte": "ohne", "faehigkeiten": False, "zucht": False, "fangformel": "keine",
-                   "typfaktoren": "go", "go": True, "ligen": True, "ableger": True, "fundorte": False},
+                   "typfaktoren": "go", "go": True, "ligen": True, "ableger": True, "fundorte": False,
+                   "home": "hin"},
 }
 NEUESTE = max(e["gen"] for e in SPIELE.values())
 # Spiele, die die PokéAPI (noch) nicht führt: (Kennung, Name, Generation); der Importer legt sie an
@@ -193,6 +208,23 @@ def fuer_oberflaeche(p):
 def basis(kennung):
     """Das Spiel, dessen Texte und Trainer gelten: das Hauptspiel einer Erweiterung, sonst das Spiel selbst."""
     return SPIELE.get(kennung or "", {}).get("hauptspiel") or kennung
+
+
+def home_weg(von, nach, art=None):
+    """Kommt ein Pokémon aus Spiel von (oder HOME) über HOME nach Spiel nach (oder HOME)? art: nationale Nummer für
+    HOME_GESPERRT. Regeln und Belege: docs/spiele.md, „Verbindung mit HOME“."""
+    if von == nach:
+        return False
+    if nach != HOME:
+        ziel = profil(nach)
+        if ziel["home"] not in ("beide", "rein") or art in HOME_GESPERRT.get(basis(nach), ()):
+            return False
+    if von == HOME:
+        return True
+    quelle = profil(von)
+    if quelle["home"] in ("rein", "nein") or (art is not None and art in HOME_GESPERRT.get(basis(von), ())):
+        return False
+    return nach == HOME or not quelle["home_nach"] or basis(nach) in quelle["home_nach"]
 
 
 def pruefe():

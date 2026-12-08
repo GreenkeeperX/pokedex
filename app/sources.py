@@ -12,11 +12,14 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.32"
+VERSION = "0.99.33"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.33", "08.12.2026", [
+        "HOME-Boxen: „aus … übertragbar“ und die gestrichelten Plätze nur noch, wo ein Pokémon über HOME wirklich hinkommt. Alte Spiele, Let’s Go, GO und Pokopia empfangen nichts aus HOME; Legenden: Z-A gibt nur an Champions weiter; ältere Spiele nennen ihren Weg (etwa über Pokémon Bank).",
+    ]),
     ("0.99.32", "08.12.2026", [
         "Pokémon-Reiter: Bei der Sortierung „Nationale Nummer“ zeigen die Karten auch die nationale Nummer statt der Nummer im Pokédex des Spiels.",
     ]),
