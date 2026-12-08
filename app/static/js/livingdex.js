@@ -1163,10 +1163,25 @@ async function livingDexView() {
     // 0.99.11: nur die Zahlen farbig; die Aufteilung der fehlenden Arten steht ohne Klammern in einer eigenen Zeile
     const zahl = (n, art) => `<b class="ld-z-${art}">${format.format(n)}</b>`;
     const goFehlt = fehlen.filter((a) => goSet.has(a.art)).length;
+    // 0.99.21: Tooltips zu den Zahlen der fehlenden Arten (Wunsch User): was die Zahl zählt und welche Arten es sind
+    // Die Arten als Bildraster wie in den Bildgruppen (Bild und Name), mit mitWo darunter die Zahl der Editionen mit Weg
+    const artenTip = (kopf, text, arten, mitWo = false) => {
+      const felder = arten.slice(0, 25).map((a) => {
+        const wo = mitWo ? woErhaeltlich(a.art) : [];
+        return `<span class="hp">${a.id ? img(a.id) : ""}<span>${esc(a.name)}</span>${wo.length ?
+          `<small>in ${wo.length} ${wo.length === 1 ? "Edition" : "Editionen"}</small>` : ""}</span>`;
+      }).join("");
+      return esc(`<div class="ld-tipkopf">${kopf}</div><div class="muted ld-tiptext">${text}</div>
+        <div class="hgrid ld-raster ld-tipraster">${felder}</div>${arten.length > 25 ? `<div class="muted">und ${arten.length - 25} weitere</div>` : ""}`);
+    };
+    const fehlenAnders = fehlen.filter((a) => woErhaeltlich(a.art).length), fehlenKeine = fehlen.filter((a) => !woErhaeltlich(a.art).length);
     const offenText = istErhalt() ? `<span data-tip="Arten bis zur neuesten gewählten Generation, für die deine Auswahl mit den gewählten Zusatzwegen keinen Weg hat.">${zahl(offen, "offen")} fehlen in deiner Auswahl</span>` :
       `${zahl(offen, "offen")} ${luecken.length ? "ungeklärt" : "ohne Eintrag im Import"}`;
-    const teile = istErhalt() && offen ? `<span class="ld-z-teile">davon ${zahl(anderswo, "anders")} in anderen Editionen · ${zahl(offen - anderswo, "keine")} in keiner Edition belegt${goFehlt && !goZaehlt() ?
-      ` · <span data-tip="${esc(goTip(goFehlt, "der fehlenden Arten"))}">${zahl(goFehlt, "go")} auch in GO</span>` : ""}</span>` : "";
+    const teile = istErhalt() && offen ? `<span class="ld-z-teile">davon <span data-tip-html="${artenTip(`${zahl(anderswo, "anders")} in anderen Editionen`,
+        "Fehlen in deiner Auswahl, eine andere Edition hat einen Weg (ohne Events und Tausch). Die Kaufhilfe unten sucht die passende.", fehlenAnders, true)}">${zahl(anderswo, "anders")} in anderen Editionen</span>
+      · <span data-tip-html="${artenTip(`${zahl(offen - anderswo, "keine")} in keiner Edition belegt`,
+        "Keine Edition hat einen belegten Weg ohne Events; meist Event-Arten. Events und Boni lassen sich unter „Was zählt zur Auswahl?“ dazunehmen.", fehlenKeine)}">${zahl(offen - anderswo, "keine")} in keiner Edition belegt</span>${goFehlt && !goZaehlt() ?
+      ` · <span data-tip-html="${artenTip(`${zahl(goFehlt, "go")} auch in GO`, esc(goTip(goFehlt, "der fehlenden Arten")), fehlen.filter((a) => goSet.has(a.art)))}">${zahl(goFehlt, "go")} auch in GO</span>` : ""}</span>` : "";
     zahlen.innerHTML = `<strong>${zahl(treffer.size, "hat")} von ${format.format(nenner)} Arten</strong> ${status} ·
       ${offenText}${danach ? ` · ${zahl(danach, "spaeter")} erst später eingeführt` : ""}${teile}`;
     lueckenEl.textContent = istErhalt() ? `${mitAltbestand ? "Der 3DS-Bestand zählt als vorhanden. Die Boxen zeigen auch die belegten Erhaltswege deiner Editionen." : "Die Boxen zeigen, für welche Arten ein Weg vorliegt."}${luecken.length ?

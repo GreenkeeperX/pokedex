@@ -170,7 +170,7 @@ Zuordnung nicht), Perlu als Schmerbe oder Saganabyss (Entwicklung nur per Tausch
 Spiel; HOME-Übertragbarkeit und der tatsächliche Besitz mehrerer Exemplare sind eigene Fragen.
 
 Arten ohne Weg in der Auswahl „fehlen in deiner Auswahl“ (seit 0.99.5, vorher „ungeklärt“); Zahl und Status trennen, ob
-eine andere Edition die Art bietet („in anderen Editionen“) oder keine („in keiner Edition belegt“, meist Event-Arten). Der Schwesterversionsvergleich stellt die Basisspiele nebeneinander,
+eine andere Edition die Art bietet („in anderen Editionen“) oder keine („in keiner Edition belegt“, meist Event-Arten); seit 0.99.21 zeigt der Tooltip jeder dieser Zahlen (und von „auch in GO“) die Arten als Bildraster, höchstens 25. Der Schwesterversionsvergleich stellt die Basisspiele nebeneinander,
 einschließlich geprüfter kostenloser Updates. Eine einzeln ausgewiesene Art hat ihren Nachweis innerhalb der angezeigten Schwestergruppe nur in dieser Edition.
 Schlurp zählt in Rot und Blau über den Tausch gegen Lahmus auf Route 18. Gelb hat einen Wildfang.
 Die hinterlegten Tauschangebote verwenden die tatsächlichen Editionen, die geforderte Art und gegebenenfalls den

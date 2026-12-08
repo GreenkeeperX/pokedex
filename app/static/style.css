@@ -1121,7 +1121,10 @@ b.ld-zahl{color:var(--go);font-variant-numeric:tabular-nums}.ld-nurhier{color:va
 .ld-matrix td{min-width:2.6em;padding:.25em .3em;text-align:center;vertical-align:middle;border-radius:4px;cursor:pointer;color:var(--ink);
   background:color-mix(in srgb,var(--info) var(--anteil),var(--card))}
 .ld-matrix td.diag{font-weight:600;background:var(--chip)}   /* 0.99.18: Farben wie bis 0.99.15 (Wunsch User) */
-.ld-matrix th{vertical-align:middle}.ld-tipkopf{font-weight:600;margin-bottom:2px}.ld-tipliste1{margin:2px 0 3px}
+.ld-matrix th{vertical-align:middle}.ld-tipkopf{font-weight:600;margin-bottom:2px}.ld-tipliste1{margin:2px 0 3px}.ld-tiptext{max-width:420px}
+.ld-tipraster{width:420px;margin:6px 0 2px;grid-template-columns:repeat(5,minmax(0,1fr))}.ld-tipraster .hp{min-height:48px;padding:2px;background:rgba(255,255,255,.05);cursor:default}
+.ld-tipraster .hp span{color:#eef2f1;font-size:.72rem}.ld-tipraster .hp small{font-size:.66rem;line-height:1.1;text-align:center;color:#a9b6b3}
+.ld-tipraster .spr{width:36px;height:36px}   /* 0.99.21: Arten im Tooltip der Fehlzahlen */
 .ld-matrix td:hover,.ld-matrix td.gewaehlt{outline:2px solid var(--ink);outline-offset:-1px}
 .ld-upset{display:flex;gap:.6em;align-items:flex-end;overflow-x:auto;padding-bottom:.3em}
 .ld-upnamen{display:grid;grid-template-rows:repeat(var(--zeilen),1.3rem);font-size:.8rem;white-space:nowrap;color:var(--muted)}
