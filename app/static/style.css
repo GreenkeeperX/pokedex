@@ -253,6 +253,7 @@ button.tb.out{opacity:1;border-color:var(--brand);box-shadow:0 0 0 1px var(--car
 #hc.eng{max-height:calc(100vh - 16px);overflow:hidden}
 .edname{color:color-mix(in srgb,var(--edition) 60%,var(--ink));font-weight:600}   /* 0.99.13: mit Textfarbe gemischt, lesbar hell und dunkel (Kontrast ab 4,2) */
 #tip .edname{color:color-mix(in srgb,var(--edition) 60%,#eef2f1);font-weight:400}#tip .edname b{font-weight:700}   /* 0.99.14: Tooltip ist immer dunkel */
+.ld-tipliste .edname{font-weight:400}.ld-tipliste .edname b{font-weight:700}   /* 0.99.15: gewählte Editionen fett, übrige normal */
 .dgrid:has(>.links2){grid-template-rows:auto 1fr}.dgrid:has(>.links2)>.stack{grid-row:1/span 2}.dgrid>.links2{grid-column:1}
 .hp.nie{opacity:.25;cursor:not-allowed}
 .ld-tipliste .ld-tipgen{white-space:nowrap}.ld-tipliste{display:grid;grid-template-columns:auto 1fr;column-gap:8px;margin:2px 0 4px}.ld-tipliste .ld-tiped{display:block}
