@@ -374,6 +374,7 @@ table.sort th[data-dir=asc]::after{content:" ▲";font-size:10px}
 table.sort th[data-dir=desc]::after{content:" ▼";font-size:10px}
 th{font-weight:600;color:var(--muted);font-size:12.5px;white-space:nowrap}
 tr.off td{opacity:.55}
+.dittoliste .spr{width:32px;height:32px;vertical-align:middle;margin-right:4px}   /* 0.99.40: Pokopia, Dittos Attacken */
 tr.off td:has(> .a.req.on){opacity:1}   /* 0.99.38: erledigt grau, das grüne Häkchen bleibt kräftig (Wunsch User) */
 .why{color:var(--muted);font-size:12.5px}
 .scroll{overflow-x:auto}

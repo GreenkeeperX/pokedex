@@ -4252,6 +4252,20 @@ class Spiele(unittest.TestCase):
         self.assertTrue(abl and all(re.fullmatch(r"\d{4}-\d{2}-\d{2}", v) for v in abl.values()), abl)
         self.assertEqual(sorted(abl, key=abl.get, reverse=True), ["champions", "pokopia", "pokemon-go"])
 
+    def test_pokopia_ditto_liste(self):
+        """0.99.40: extra/pokopia_ditto.json: 15 Attacken (BisaFans), eindeutig, alle Felder, Quellen über https."""
+        from app.abfragen import pokopia
+        d = pokopia._ditto_liste()
+        xs = d["attacken"]
+        self.assertEqual(len(xs), 15)
+        self.assertEqual(len({x["id"] for x in xs}), 15)
+        for x in xs:
+            self.assertTrue(all(x.get(k) not in (None, "") for k in pokopia.DITTO_FELDER if k != "verstaerkbar"), x["id"])
+            self.assertIsInstance(x["verstaerkbar"], bool)
+        self.assertTrue(d["quellen"] and all(q["url"].startswith("https://") for q in d["quellen"]))
+        self.assertEqual([x["name"] for x in xs if x["verstaerkbar"]], ["Aquaknarre", "Blattwerk", "Zertrümmerer", "Zerschneider", "Surfer"])
+        self.assertEqual({k for k in spiele.SPIELE if spiele.profil(k)["ditto"]}, {"pokopia"})
+
     def test_ohne_kaempfe_und_shinys(self):
         """0.99.39: nur Pokopia ist ohne Kämpfe, ohne Shinys und mit Spezialitäten (Filter der Liste)."""
         for feld, erwartet in (("kaempfe", False), ("shiny", False), ("spezialitaeten", True)):

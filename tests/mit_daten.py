@@ -162,6 +162,16 @@ class Welt(MitMiniDatenbank):
         self.assertEqual(sv["n"], len(erwartete_liste("scarlet-violet")))
         self.assertNotIn("spezial", sv["rows"][0])
 
+    def test_pokopia_ditto(self):
+        """0.99.40: Dittos Attacken nur in Pokopia, in der Reihenfolge der Liste; Formen nur, wo die Datenbank sie kennt."""
+        from app.abfragen import pokopia
+        r = abfragen.ditto_attacken({"spiel": "pokopia"})
+        self.assertEqual([x["id"] for x in r["attacken"]], [x["id"] for x in pokopia._ditto_liste()["attacken"]])
+        self.assertEqual({x["form"] for x in r["attacken"]}, {None})      # die erfundene Welt hat keine dieser Arten
+        self.assertTrue(r["quellen"])
+        for spiel in SPIELE + ("", "gibt-es-nicht"):
+            self.assertEqual(abfragen.ditto_attacken({"spiel": spiel})["attacken"], [], spiel)
+
     def test_liste_je_spiel(self):
         for spiel in SPIELE:
             r = abfragen.search({"spiel": spiel, "limit": 500})
@@ -698,7 +708,7 @@ class ServerMitDaten(HttpMitDaten):
                 "/api/export", "/api/fehler", "/api/typen", "/api/diag", "/api/speicher", "/healthz"]
         je_spiel = ("pokemon", "attacken", "items", "typen", "fehlt", "gebiete", "favoriten", "gefangen", "schillernd", "alpha",
                     "gefunden", "shinysperre", "raids", "trainer", "auftraege", "kampftagebuch", "smogon", "mapgenie", "sammeln",
-                    "tmorte")
+                    "tmorte", "pokopia/ditto")
         ids = [a[0] for a in minidb.ARTEN] + [f[0] for f in minidb.FORMEN]
         for spiel in SPIELE + OHNE_DATEN + EIGENE:
             wege += [f"/api/{w}?spiel={spiel}" for w in je_spiel]
@@ -1078,6 +1088,9 @@ class Selbsttest(HttpMitDaten):
         # 0.99.39: Pokopia ohne Kämpfe und Shinys: keine Kampf- und Shiny-Filter, keine Basiswerte; Spezialitäten statt dessen
         schritte.append({"spiel": "pokopia", "ansicht": "#pokemon", "sieht": ["Spezialität", "Anzünden", "Glutli", "Lohrax"],
                          "sieht_nicht": ["stark gegen", "Basiswerte", "Gigadynamax", "nur schillernde", "Shiny-Jagd", "Nuzlocke"]})
+        # 0.99.40: Attacken in Pokopia: was Ditto von wem lernt, statt der Kampfattacken
+        schritte.append({"spiel": "pokopia", "ansicht": "#attacken", "sieht": ["Dittos Attacken", "Aquaknarre", "Schiggy", "von 15 gelernt"],
+                         "sieht_nicht": ["Physisch", "Team-Attacken"]})
         return {"breite": self.BREITE, "hoehe": self.HOEHE, "grenze": self.GRENZE, "ruhe": 60, "version": sources.VERSION,
                 "schritte": schritte}
 
