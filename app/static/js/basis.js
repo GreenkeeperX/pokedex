@@ -49,13 +49,19 @@ function normTeam(t) {
   t.details = t.ids.map((id, i) => (Array.isArray(old) ? old[i] : old?.[id]) || {});
   return t;
 }
-async function api(path, body) {
+// 0.99.19: merken (nur GET): eine Antwort mit ETag einmal lesen. Bleibt die Kennung gleich (der Browser fragt nach und
+// bekommt 304), gilt das schon gelesene Objekt weiter. Nur für Antworten, die die Oberfläche nicht verändert (Planer-Katalog).
+const API_MERK = new Map();
+async function api(path, body, merken = false) {
   const opt = body === undefined ? {} : {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)};
   let r;
   for (let n = 0; ; n++) {          // Netzfehler (Server kurz beschäftigt, Verbindung neu): zweimal nachfassen
     try { r = await fetch(path, opt); break; } catch (e) { if (n >= 2) throw e; await new Promise((ok) => setTimeout(ok, 400 * (n + 1))); }
   }
+  const tag = merken && body === undefined && r.ok && !r.headers.get("X-Pokedex-Fehler") && r.headers.get("ETag");
+  if (tag && API_MERK.get(path)?.tag === tag) return API_MERK.get(path).d;
   const d = await r.json().catch(() => null);
+  if (tag && d !== null) API_MERK.set(path, {tag, d});
   // status am Fehler: 404 heißt „gibt es hier nicht“; eine Antwort 200, die sich nicht lesen lässt, ist ein Fehler und kein leeres Ergebnis
   if (!r.ok || d === null) throw Object.assign(new Error(d?.error || (r.ok ? "Antwort nicht lesbar" : `HTTP ${r.status}`)), {status: r.status});
   const f = r.headers.get("X-Pokedex-Fehler");

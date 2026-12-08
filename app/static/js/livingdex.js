@@ -44,7 +44,7 @@ let LD_KATALOG = null;
 let LD_FARBEN = null;
 async function livingDexSpielfarben() {
   if (LD_FARBEN) return LD_FARBEN;
-  LD_KATALOG = LD_KATALOG || api("/api/livingdex").catch((e) => { LD_KATALOG = null; throw e; });
+  LD_KATALOG = LD_KATALOG || api("/api/livingdex", undefined, true).catch((e) => { LD_KATALOG = null; throw e; });
   const d = await LD_KATALOG.catch(teil("Editionsfarben", {editionen: []}));
   LD_FARBEN = new Map((S.meta?.spiele || []).map((g) => [g.name, d.editionen.filter((e) => e.spiel === g.kennung)]));
   return LD_FARBEN;
@@ -62,7 +62,7 @@ function livingDexSpielFarbig(name) {
 }
 function livingDexErhaltBox(el, art, formId) {
   if (!el) return;
-  LD_KATALOG = LD_KATALOG || api("/api/livingdex").catch((e) => { LD_KATALOG = null; throw e; });
+  LD_KATALOG = LD_KATALOG || api("/api/livingdex", undefined, true).catch((e) => { LD_KATALOG = null; throw e; });
   LD_KATALOG.then((d) => {
     if (!el.isConnected) return;
     const artenNachId = new Map(d.arten.map((a) => [a.art, a]));
@@ -117,7 +117,19 @@ function livingDexErhaltBox(el, art, formId) {
 
 // ohne: Arten aus Entweder-oder-Wahlen, die in diesem Durchgang nicht gewählt sind; ihre Linie fehlt dann mit.
 // mitWahlen: Arten aus Entweder-oder-Wahlen zählen als Weg (für die Durchgänge aus, dort ohnehin ausgeschlossen).
+// 0.99.19: Ohne Ausschluss hängt das Ergebnis nur an Edition und DLC. Es bleibt je Katalogobjekt gemerkt (der Katalog
+// bleibt beim erneuten Öffnen derselbe, siehe api(…, true)); niemand verändert die zurückgegebene Map.
+const LD_SOLO = new WeakMap();
 function livingDexSoloarten(e, dlc, ohne = null, mitWahlen = true) {
+  if (!ohne?.size && mitWahlen) {
+    const merk = LD_SOLO.get(e) || new Map();
+    LD_SOLO.set(e, merk);
+    if (!merk.has(dlc || null)) merk.set(dlc || null, livingDexSoloartenNeu(e, dlc, null, true));
+    return merk.get(dlc || null);
+  }
+  return livingDexSoloartenNeu(e, dlc, ohne, mitWahlen);
+}
+function livingDexSoloartenNeu(e, dlc, ohne, mitWahlen) {
   const belege = new Map();
   const quellen = [...e.belege, ...(dlc?.belege || [])];
   for (const [arten, text] of [
@@ -420,12 +432,14 @@ function livingDexZusatzwege(editionen, wahl, dlc, regeln, mitSonderwegen, mitAr
   return funde;
 }
 
+// 0.99.19: ein Format für alle Daten (toLocaleString legt bei jedem Aufruf ein neues an)
+const LD_DATUM = new Intl.DateTimeFormat("de-DE", {dateStyle: "long", timeStyle: "short"});
 // Zeitlich begrenzte Wege (z. B. PokéPortal-Eventraids) unabhängig von der Auswahl ankündigen. 0.99.5: klappbar, eingeklappt
 // eine Zeile mit Art (in der Farbe der Edition) und frühestem Ende; ausgeblendete Hinweise oben lassen sich hier wieder zeigen.
 function livingDexAktionen(d, jetzt = Date.now()) {
   const arten = new Map(d.arten.map((a) => [a.art, a.name])), editionen = new Map(d.editionen.map((e) => [e.id, e]));
   const tag = 24 * 3600 * 1000;
-  const datum = (t) => new Date(t).toLocaleString("de-DE", {dateStyle: "long", timeStyle: "short"});
+  const datum = (t) => LD_DATUM.format(new Date(t));
   const namen = (ids) => ids.map((id) => editionen.has(id) ? livingDexEdName(editionen.get(id)) : esc(id)).join(", ");
   const artName = (r) => esc(arten.get(r.art) || String(r.art));
   const kurzArt = (r) => r.editionen.length === 1 && editionen.has(r.editionen[0]) ? livingDexEdName(editionen.get(r.editionen[0]), artName(r)) :
@@ -507,8 +521,11 @@ function livingDexBildseiten(plan, d, woErhaeltlich = null) {
        <span>${start + 1}–${Math.min(ids.length, start + 30)} von ${ids.length}</span>
        <button type="button" class="small" data-blatt="1" ${start + 30 >= ids.length ? "disabled" : ""}>Weiter</button></div>` : ""}`;
   }
+  // 0.99.19: erst alle sichtbaren Gruppen sammeln, dann zeichnen. Vorher erzwang jede Prüfung nach dem Zeichnen der
+  // vorigen Gruppe ein neues Layout der ganzen Seite (auf langsamen Rechnern einige hundert Millisekunden).
   function sichtbar() {
-    for (const el of $$(".ld-bildgruppe:not([data-seite])", plan)) if (el.getClientRects().length && !el.closest("details:not([open])")) zeichnen(el, 0);
+    const offen = $$(".ld-bildgruppe:not([data-seite])", plan).filter((el) => !el.closest("details:not([open])"));
+    for (const el of offen.filter((x) => x.getClientRects().length)) zeichnen(el, 0);
   }
   plan.addEventListener("toggle", () => requestAnimationFrame(sichtbar), true);
   plan.addEventListener("click", (ev) => {
@@ -625,7 +642,7 @@ function livingDexUeberschneidung(arten, mengen) {
 
 async function livingDexView() {
   const rid = RID;
-  const [d, marken] = await Promise.all([api("/api/livingdex"),
+  const [d, marken] = await Promise.all([api("/api/livingdex", undefined, true),
     api("/api/livingdex/sammlung").catch(teil("Sammlungsmarken", null))]);
   if (rid !== RID) return;
 
