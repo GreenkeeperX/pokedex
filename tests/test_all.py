@@ -606,6 +606,45 @@ rect 50 60 70 80 [[Konikoni City]]
             pokewiki.pages(json.dumps({"error": {"code": "x", "info": "kaputt"}}))
         self.assertIn("titles=Tackle%7CDonnerblitz", pokewiki.batch_url(["Tackle", "Donnerblitz"], True))
 
+    def test_pokopia_items_de_abruf(self):
+        """0.99.42: Item-Liste je Lauf, Itemseiten nur neue (voll nach WIKI_TEXT_TAGE); Sperre: der letzte Stand gilt."""
+        from datetime import datetime, timezone
+        from app import pokewiki, store
+
+        def seite(de, en):
+            return {"title": de, "revisions": [{"slots": {"main": {"content": f"{{{{Item Infobox\n|Name_de={de}\n|Name_en={en}\n}}}}"}}}]}
+
+        class Quelle:
+            stopped = False
+
+            def __init__(self, liste):
+                self.urls, self.liste = [], liste
+
+            def get(self, url, absent=()):
+                self.urls.append(url)
+                if "Item-Liste" in url:
+                    return json.dumps({"query": {"pages": [{"title": pokewiki.POKOPIA_ITEMLISTE, "revisions": [{"slots": {"main": {
+                        "content": "".join(f"{{{{Gallery/Box|x.png|[[{t}]]}}}}" for t in self.liste)}}}]}]}})
+                return json.dumps({"query": {"pages": [seite("Lagerkiste", "Storage box"), seite("Honig", "Honey"),
+                                                       {"title": "Apfelkuchen", "revisions": [{"slots": {"main": {"content": "{{Item Infobox\n|Name_de=Apfelkuchen\n}}"}}}]}]}})
+
+        gespeichert = {}
+        at = datetime(2026, 12, 8, tzinfo=timezone.utc)
+        with mock.patch.object(store, "load_json", lambda name, default=None: gespeichert.get(name, default)), \
+             mock.patch.object(store, "save_json", lambda name, v: gespeichert.__setitem__(name, json.loads(json.dumps(v)))):
+            q = Quelle(["Lagerkiste", "Honig", "Apfelkuchen"])
+            got = abruf._pokopia_items_de(q, lambda s: None, at)
+            self.assertEqual(sorted(got), ["Honig", "Lagerkiste"])
+            self.assertEqual(gespeichert["pokewiki_pokopia.json"]["ohne"], ["Apfelkuchen"])
+            self.assertEqual(len(q.urls), 2)
+            q = Quelle(["Lagerkiste", "Honig", "Apfelkuchen"])         # nichts Neues: nur die Liste
+            self.assertEqual(sorted(abruf._pokopia_items_de(q, lambda s: None, at)), ["Honig", "Lagerkiste"])
+            self.assertEqual(len(q.urls), 1)
+            q = Quelle(["Lagerkiste", "Honig", "Apfelkuchen"])
+            q.stopped = True                                            # Sperre: der letzte Stand
+            self.assertEqual(sorted(abruf._pokopia_items_de(q, lambda s: None, at)), ["Honig", "Lagerkiste"])
+            self.assertEqual(q.urls, [])
+
     def test_pokewiki_in_der_datenbank(self):
         import sqlite3
         from types import SimpleNamespace
@@ -2591,9 +2630,23 @@ rect 0 0 9 9 [[Außerhalb]]"""
                           ("oldvase", "materials", ["materials", "lostrelics(s)"], "Dekoration", ["Trübküstia"])])
         con.execute("DROP TABLE pokopia")
         con.execute("DROP TABLE pokopia_item")
-        _imp._derive_serebii(con, {"pokopia_items": items + [{"id": "y", "gruppe": "unbekannt"}]})
-        self.assertEqual(con.execute("SELECT id, nr, gruppen, herkunft FROM pokopia_item ORDER BY nr").fetchall(),
-                         [("twig", 0, '["materials"]', '["Welkwüstia", "Trees"]'), ("oldvase", 1, '["materials", "lostrelics(s)"]', '["Trübküstia"]')])
+        # 0.99.42: deutsche Namen aus dem PokéWiki (Itemliste und Itemseite, erfunden), zugeordnet über den englischen Namen
+        from app import pokewiki
+        liste = ("== Sammlung ==\n{{Gallery|\n{{Gallery/Box|Itemsprite Alte Vase POKO.png|[[Alte Vase]]|colorlight=d5e46e}}\n"
+                 "{{Gallery/Box|Itemsprite Melone POKO.png|[[Melone (Item)|Melone]]}}\n{{Gallery/Box|Itemsprite Alte Vase POKO.png|[[Alte Vase]]}}\n}}")
+        self.assertEqual(pokewiki.pokopia_itemliste(liste), ["Alte Vase", "Melone (Item)"])
+        seite = ("{{Item Infobox\n|Name_de=Alte Vase\n|Name_en=Old vase\n|Spiele={{sk|POKO}}\n}}\n"
+                 "{{Item Tabelle|mode=Beschreibungen|color=d5e46e\n|poko=Eine '''alte''' Vase.\n}}\n"
+                 "{{Item Tabelle|mode=Fundorte|color=d5e46e\n|poko=[[Trübküstia]], Begutachten einer [[Kleine Fundsache|Kleinen Fundsache]]\n}}")
+        de = pokewiki.pokopia_item(seite)
+        self.assertEqual(de, {"de": "Alte Vase", "en": "Old vase", "text": "Eine alte Vase.", "orte": "Trübküstia, Begutachten einer Kleinen Fundsache"})
+        self.assertIsNone(pokewiki.pokopia_item("{{Item Infobox\n|Name_de=Apfelkuchen\n}}"))        # ohne englischen Namen
+        _imp._derive_serebii(con, {"pokopia_items": items + [{"id": "y", "gruppe": "unbekannt"}]},
+                             {"Alte Vase (Tapete)": dict(de, text="Tapete."), "Alte Vase": de})     # die Seite ohne Zusatz gewinnt
+        self.assertEqual(con.execute("SELECT id, nr, gruppen, herkunft, name_de, text_de, orte_de FROM pokopia_item ORDER BY nr").fetchall(),
+                         [("twig", 0, '["materials"]', '["Welkwüstia", "Trees"]', "", "", ""),
+                          ("oldvase", 1, '["materials", "lostrelics(s)"]', '["Trübküstia"]', "Alte Vase", "Eine alte Vase.",
+                           "Trübküstia, Begutachten einer Kleinen Fundsache")])
 
     def test_0_43_0_karten_dex_und_routentrainer(self):
         """Kartenpunkte eindeutschen und Bilder herauslösen, Nummer je Regional-Dex, Trainer von Ortsseiten (erfunden)."""

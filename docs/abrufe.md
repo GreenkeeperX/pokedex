@@ -90,6 +90,11 @@ Fehlschlag). Was schon geholt war, bleibt: CSV-Texte im Zwischenspeicher, Bilder
    nationale Nummer aus dem Bild, Name, Spezialitäten), dazu die Items von Pokopia (`serebii.pokopia_items`, 0.99.41:
    Gruppe, Name, Beschreibung, Schlagwort, Herkunft; Tabelle `pokopia_item`). Ergebnis in `serebii.json`; was ein Lauf nicht bekommt, gilt vom
    letzten weiter. Beim Bauen läuft es mit dem PokéWiki zusammen (`importer._derive_serebii`).
+   **Pokopia-Items auf Deutsch** (0.99.42, `abruf._pokopia_items_de` im Lauf des PokéWiki): die Seite „Item-Liste (Pokémon
+   Pokopia)“ (`pokewiki.pokopia_itemliste`) bei jedem Lauf, die Itemseiten (`pokewiki.pokopia_item`: Name_de, Name_en,
+   Beschreibung und Fundorte aus `{{Item Tabelle|mode=…|poko=…}}`) je 50 auf einmal, alle 30 Tage ganz, sonst nur neue
+   Titel; Seiten ohne englischen Namen merkt sich `ohne`. Ergebnis in `pokewiki_pokopia.json`. Zugeordnet wird über den
+   englischen Namen (`pokewiki.en_schluessel`), was nicht passt, bleibt englisch (Spalten `name_de`, `text_de`, `orte_de`).
 4. Hat sich nichts geändert (Commit, Prüfsumme von Showdown, PKHeX, PokéWiki, Altissimo und `extra/`, `importer.VERSION`), bleibt die
    Datenbank. Sonst alle CSV-Dateien holen (raw.githubusercontent.com; bei unverändertem Commit aus
    `pokeapi-csv.json.gz` im Datenordner), in `pokeapi.db.neu` bauen und nach

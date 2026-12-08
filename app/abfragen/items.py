@@ -27,7 +27,8 @@ ITEMS_GENAU = 50            # ab so vielen Items mit Beschreibung im Spiel gilt 
 def _pokopia_items(gen):
     """0.99.41: Items von Pokopia (Serebii, Tabelle pokopia_item) in der Form von item_list: Tasche = Gruppe (deutsch),
     Art = Schlagwort, Text englisch, fundorte = Herkunft; bild_url, wo das Bild geladen ist. gruppen: alle Gruppen des Items
-    (Relikte und Fossilien stehen zusätzlich in einer anderen)."""
+    (Relikte und Fossilien stehen zusätzlich in einer anderen). Name und Text deutsch aus dem PokéWiki, wo zugeordnet (0.99.42),
+    name_en immer englisch; Fundorte deutsch aus dem PokéWiki, sonst die Herkunft bei Serebii."""
     con = db.game()
     try:
         rows = con.execute("SELECT * FROM pokopia_item ORDER BY nr").fetchall()
@@ -41,10 +42,13 @@ def _pokopia_items(gen):
     out = []
     for r in rows:
         gruppen = [serebii.POKOPIA_GRUPPEN.get(k, k) for k in json.loads(r["gruppen"] or "[]")]
-        out.append({"id": r["id"], "name": r["name"], "tasche": serebii.POKOPIA_GRUPPEN.get(r["gruppe"], r["gruppe"]), "gruppen": gruppen,
-                    "text": r["text"], "englisch": True, "preis": None, "art": r["schlagwort"], "wirkung": "", "wert": None,
+        de = r["name_de"] if "name_de" in r.keys() else ""       # Datenbank vor 0.99.42: noch ohne Spalte
+        text_de = r["text_de"] if "text_de" in r.keys() else ""
+        orte_de = r["orte_de"] if "orte_de" in r.keys() else ""
+        out.append({"id": r["id"], "name": de or r["name"], "name_en": r["name"], "tasche": serebii.POKOPIA_GRUPPEN.get(r["gruppe"], r["gruppe"]),
+                    "gruppen": gruppen, "text": text_de or r["text"], "englisch": not text_de, "name_englisch": not de, "preis": None, "art": r["schlagwort"], "wirkung": "", "wert": None,
                     "unfertig": False, "bild": r["id"] in have, "bild_url": f"pokopiaitem/{r['id']}",
-                    "fundorte": json.loads(r["herkunft"] or "[]")})
+                    "fundorte": [orte_de] if orte_de else json.loads(r["herkunft"] or "[]"), "orte_englisch": not orte_de})
     order = list(serebii.POKOPIA_GRUPPEN.values())
     return {"gen": gen, "items": out, "taschen": [t for t in order if any(t in x["gruppen"] for x in out)], "hinweis": "",
             "rezepte": 0, "eigene": True}

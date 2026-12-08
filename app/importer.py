@@ -20,7 +20,7 @@ import sqlite3
 
 from . import altissimo, companion, fehler, pokemongo, pokewiki, serebii, shiny, showdown, spiele
 
-VERSION = "32"                 # erhöhen, wenn sich die aufbereiteten Tabellen ändern: dann baut der nächste Abgleich neu
+VERSION = "33"                 # erhöhen, wenn sich die aufbereiteten Tabellen ändern: dann baut der nächste Abgleich neu
 DE, EN = 6, 9
 _INT = re.compile(r"-?\d+")
 
@@ -1488,20 +1488,30 @@ def _derive_mission(con, bisa):
     return n
 
 
-def _derive_serebii(con, ser):
+def _derive_serebii(con, ser, de=None):
     """Aus Serebii (abruf._serebii): Abklingzeiten in Legenden: Z-A (attacke_spiel.abklingzeit) und die Pokémon in Pokopia
     (Tabelle pokopia, dazu spiel_form für den Haupt-Pokédex). ser = {"za": {Schlüssel: {...}}, "pokopia": {Dex: [...]}}.
-    Gibt (Attacken, Pokopia-Einträge) zurück."""
+    de: Pokopia-Items auf Deutsch aus dem PokéWiki ({Seitentitel: {"de", "en", "text"}}, 0.99.42), zugeordnet über den
+    englischen Namen (pokewiki.en_schluessel). Gibt (Attacken, Pokopia-Einträge) zurück."""
     ser = ser or {}
     con.execute("CREATE TABLE pokopia (dex TEXT, nr INTEGER, art INTEGER, form INTEGER, name TEXT, spezial TEXT)")
     # 0.99.41: Items von Pokopia (Serebii), Reihenfolge der Seite; gruppen und herkunft als JSON-Listen
+    # 0.99.42: name_de, text_de und orte_de aus dem PokéWiki, leer, wo es kein Gegenstück gibt
     con.execute("CREATE TABLE pokopia_item (id TEXT PRIMARY KEY, nr INTEGER, name TEXT, gruppe TEXT, gruppen TEXT, text TEXT, "
-                "schlagwort TEXT, herkunft TEXT)")
+                "schlagwort TEXT, herkunft TEXT, name_de TEXT, text_de TEXT, orte_de TEXT)")
+    # Mehrere Seiten mit demselben englischen Namen (Boden und „Boden (Tapete)“, „Ast (Magnetflug)“): die Seite ohne Zusatz
+    # in Klammern gewinnt, dann „(Item)“, dann die erste
+    deutsch = {}
+    for titel, v in sorted((de or {}).items(), key=lambda kv: (0 if " (" not in kv[0] else 1 if kv[0].endswith("(Item)") else 2, kv[0])):
+        if isinstance(v, dict) and v.get("en") and v.get("de"):
+            deutsch.setdefault(pokewiki.en_schluessel(v["en"]), v)
     for n, it in enumerate(ser.get("pokopia_items") or []):
         if it.get("id") and it.get("gruppe") in serebii.POKOPIA_GRUPPEN:
-            con.execute("INSERT OR IGNORE INTO pokopia_item VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            d = deutsch.get(pokewiki.en_schluessel(it.get("name"))) or {}
+            con.execute("INSERT OR IGNORE INTO pokopia_item VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                         (str(it["id"])[:80], n, str(it.get("name") or "")[:120], it["gruppe"], json.dumps(it.get("gruppen") or [it["gruppe"]]),
-                         str(it.get("text") or "")[:600], str(it.get("schlagwort") or "")[:40], json.dumps(it.get("herkunft") or [], ensure_ascii=False)))
+                         str(it.get("text") or "")[:600], str(it.get("schlagwort") or "")[:40], json.dumps(it.get("herkunft") or [], ensure_ascii=False),
+                         str(d.get("de") or "")[:120], str(d.get("text") or "")[:600], str(d.get("orte") or "")[:600]))
     moves = {k.replace("-", ""): i for i, k in con.execute("SELECT id, kennung FROM attacke")}
     n_moves = 0
     for k, v in (ser.get("za") or {}).items():
@@ -1654,7 +1664,7 @@ def build(path, csvs, sd_texts=None, extra=None, strict=True, pkhex=None, spawns
         n_mission = _derive_mission(con, (wiki or {}).get("bisafans"))
         n_blaubeer = _derive_blaubeer(con, (wiki or {}).get("bisafans"))
         n_trainer = _derive_trainer(con, (wiki or {}).get("trainer"))
-        n_abkling, n_pokopia = _derive_serebii(con, (wiki or {}).get("serebii"))
+        n_abkling, n_pokopia = _derive_serebii(con, (wiki or {}).get("serebii"), (wiki or {}).get("pokopia_items"))
         n_wiki_karte = _derive_wiki_karte(con, wiki)
         n_orte = _derive_companion(con, alt)
         n_go = _derive_go(con, go)

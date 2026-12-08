@@ -90,14 +90,15 @@ def spezial_de(k):
 
 
 # Pokopia, Items (pokemonpokopia/items.shtml, 0.99.41): alle Gruppen stehen als Abschnitte auf einer Seite, je Abschnitt eine
-# Tabelle mit Bild, Name, Beschreibung, Schlagwort und Herkunft. Gruppen, Schlagwörter und Gebiete auf Deutsch: Gebiete nach
-# BisaFans (Attacken-Seite), sonst eigene Übersetzung; Unbekanntes bleibt englisch.
+# Tabelle mit Bild, Name, Beschreibung, Schlagwort und Herkunft. Gruppen, Schlagwörter und Gebiete auf Deutsch: Gruppen nach den
+# Sammlungskategorien im PokéWiki (0.99.42; Serebiis „Lost Relics“ sind dort die Fundsachen, die man begutachten lässt), Gebiete nach BisaFans
+# (Attacken-Seite), Schlagwörter eigene Übersetzung; Unbekanntes bleibt englisch.
 POKOPIA_ITEMS = BASE + "pokemonpokopia/items.shtml"
 POKOPIA_ITEMBILD = BASE + "pokemonpokopia/items/"
-POKOPIA_GRUPPEN = {"materials": "Materialien", "food": "Essen", "furniture": "Möbel", "outdoor": "Draußen", "utilities": "Nützliches",
-                   "nature": "Natur", "buildings": "Gebäude", "blocks": "Blöcke", "kits": "Bausätze", "keyitems": "Basis-Items",
-                   "lostrelics(l)": "Relikte (groß)", "lostrelics(s)": "Relikte (klein)", "fossils": "Fossilien",
-                   "misc.": "Sonstiges", "other": "Andere"}
+POKOPIA_GRUPPEN = {"materials": "Materialien", "food": "Nahrung", "furniture": "Möbel", "outdoor": "Außenbereich",
+                   "utilities": "Nützliches", "nature": "Natur", "buildings": "Gebäudeteile", "blocks": "Blöcke", "kits": "Bausätze",
+                   "keyitems": "Wichtiges", "lostrelics(l)": "Aus großen Fundsachen", "lostrelics(s)": "Aus kleinen Fundsachen", "fossils": "Fossilien",
+                   "misc.": "Verschiedenes", "other": "Sonstiges"}
 POKOPIA_SCHLAGWORT = {"Decoration": "Dekoration", "Toy": "Spielzeug", "Relaxation": "Entspannung", "Road": "Weg", "Food": "Essen"}
 POKOPIA_GEBIET = {"Withered Wastelands": "Welkwüstia", "Bleak Beach": "Trübküstia", "Rocky Ridges": "Kargbergia",
                   "Sparkling Skylands": "Glitzerwolkia"}

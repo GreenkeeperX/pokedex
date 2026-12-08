@@ -369,6 +369,13 @@ def diagnose(proben=None, stand=None):
         return (f"{len(ts)} Teams ({', '.join(sorted({g for t in ts for g in t['spiele']}))}); "
                 f"{len(bbq)} Blaubeer-Missionen ({', '.join(sorted({x['bereich'] for x in bbq}))})")
     probe("PokéWiki, Trainerteams und Blaubeer-Missionen", pokewiki.batch_url(["Rocko", "Nemila", pokewiki.BBQ_PAGE]), wiki_trainer)
+    # 0.99.42: Pokopia-Items auf Deutsch (Item-Liste und zwei Itemseiten)
+    def wiki_pokopia(text):
+        got = pokewiki.pages(text)
+        liste = pokewiki.pokopia_itemliste(got.get(pokewiki.POKOPIA_ITEMLISTE, ""))
+        items = [v for k, wt in got.items() if k != pokewiki.POKOPIA_ITEMLISTE for v in [pokewiki.pokopia_item(wt)] if v]
+        return f"{len(liste)} Items in der Liste; " + "; ".join(f"{x['de']} = {x['en']}, {len(x['text'])} Zeichen Text" for x in items)
+    probe("PokéWiki, Items von Pokopia (Leser)", pokewiki.batch_url([pokewiki.POKOPIA_ITEMLISTE, "Lagerkiste", "Honig"]), wiki_pokopia)
     probe("PokéWiki, Kategorie Arenaleiter", pokewiki.category_url("Arenaleiter"),
           lambda t: f"{len(pokewiki.category_members(t)[0])} Seiten")
     # 0.48.6: Trainer in Legenden: Arceus (Charaktere aus Hisui; Kamado und Wächterin Irida als Stichprobe)

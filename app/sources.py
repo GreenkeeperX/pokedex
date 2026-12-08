@@ -12,11 +12,16 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.41"
+VERSION = "0.99.42"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.42", "08.12.2026", [
+        "Pokopia: Items auf Deutsch. Namen, Beschreibungen und Fundorte kommen aus dem PokéWiki, wo ein Item dort steht "
+        "(zugeordnet über den englischen Namen; der englische Name steht im Tooltip). Die Gruppen heißen wie im Spiel "
+        "(Außenbereich, Nahrung, Gebäudeteile, Wichtiges, Verschiedenes, Sonstiges), Relikte heißen „Aus kleinen/großen Fundsachen“",
+    ]),
     ("0.99.41", "08.12.2026", [
         "Pokopia: Der Reiter Items zeigt die Items von Pokopia (Serebii) mit Gruppe, Schlagwort, Herkunft und Beschreibung; "
         "Relikte und Fossilien stehen zusätzlich unter ihrer eigenen Gruppe. Namen und Texte sind noch englisch, die Bilder "

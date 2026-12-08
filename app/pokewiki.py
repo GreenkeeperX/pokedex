@@ -577,3 +577,34 @@ def bbq_missions(wt):
                 bp = _num(re.sub(r"[.\s]", "", cols[3]) if cols[3] else "")
                 out.append({"bereich": bereich.replace("\n", " "), "art": cols[1].replace("\n", " "), "text": cols[2].replace("\n", " "), "bp": bp})
     return out
+
+
+# Pokopia, Items auf Deutsch (0.99.42): die Item-Liste nennt alle Itemseiten; jede Seite hat die Item Infobox mit Name_de und
+# Name_en, in {{Item Tabelle|mode=Beschreibungen|poko=…}} die deutsche Spielbeschreibung und in mode=Fundorte die Fundorte.
+POKOPIA_ITEMLISTE = "Item-Liste (Pokémon Pokopia)"
+_GALLERY_LINK = re.compile(r"\{\{\s*Gallery/Box\s*\|[^|{}]*\|\s*\[\[([^|\]]+)(?:\|[^\]]*)?\]\]")
+
+
+def pokopia_itemliste(wt):
+    """Seitentitel der Items in der Item-Liste von Pokopia, in Seitenfolge, jeder einmal."""
+    return list(dict.fromkeys(t.strip() for t in _GALLERY_LINK.findall(wt or "") if t.strip()))
+
+
+def pokopia_item(wt):
+    """Eine Itemseite → {"de", "en", "text", "orte"} oder None (ohne Infobox oder ohne englischen Namen, dann ist nichts
+    zuzuordnen). text: Spielbeschreibung, orte: Fundorte als ein Text (beide aus {{Item Tabelle|mode=…|poko=…}})."""
+    p = template(wt, "Item Infobox")
+    de, en = clean(p.get("Name_de", "")), clean(p.get("Name_en", ""))
+    if not de or not en:
+        return None
+    out = {"de": de, "en": en, "text": "", "orte": ""}
+    for _, q in templates_all(wt, "Item Tabelle"):
+        k = {"Beschreibungen": "text", "Fundorte": "orte"}.get(q.get("mode"))
+        if k and not out[k]:
+            out[k] = clean(q.get("poko", ""))
+    return out
+
+
+def en_schluessel(name):
+    """Englischer Itemname als Schlüssel zum Zuordnen (Serebii schreibt „Poké Ball Table“, das PokéWiki „Poké Ball table“)."""
+    return re.sub(r"[^a-z0-9]", "", (name or "").lower().replace("é", "e"))
