@@ -75,6 +75,7 @@ def candidates(D, p):
     # nur, was es im gewählten Spiel selbst schillernd gibt); in Generation I gilt alles als nur per Tausch, die Liste bleibt leer.
     sperren = shiny_locks(p.get("spiel")) if p.get("nur") == "shinyok" else {"nie": [], "tausch": []}
     nie = set(sperren["nie"]) | set(sperren["tausch"])
+    keine_shinys = bool(sperren.get("gen1"))      # 0.99.12: Generation I hat keine Shinys (das Flag galt im Filter noch nicht)
     mn = _int(p.get("min")) or 0
     formen = p.get("formen") or "relevant"
     out = []
@@ -89,7 +90,7 @@ def candidates(D, p):
             continue
         if mine is not None and f["id"] not in mine:
             continue
-        if f["id"] in nie:
+        if keine_shinys or f["id"] in nie:
             continue
         if area is not None and f["id"] not in area:
             continue

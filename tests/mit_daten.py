@@ -508,6 +508,8 @@ class Welt(MitMiniDatenbank):
         self.assertEqual((ok["n"], 1 in [r["id"] for r in ok["rows"]]), (alle - 1, False))
         with im_paket(abfragen, "shiny_locks", return_value={"tausch": [1], "nie": [], "gen1": False}):    # 0.99.11: nur per Tausch zählt nicht
             self.assertEqual(abfragen.search({"spiel": "scarlet-violet", "nur": "shinyok", "limit": 500})["n"], alle - 1)
+        with im_paket(abfragen, "shiny_locks", return_value={"tausch": [], "nie": [], "gen1": True}):     # 0.99.12: Generation I leer
+            self.assertEqual(abfragen.search({"spiel": "scarlet-violet", "nur": "shinyok", "limit": 500})["n"], 0)
         r = abfragen.team_caught({"spiel": "scarlet-violet", "ids": [5, 7]})
         self.assertEqual(r["gefangen"], 1)
         self.assertTrue(r["alternativen"] or r["potential"])

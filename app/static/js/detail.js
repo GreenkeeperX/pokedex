@@ -76,6 +76,7 @@ async function detailView(id, slot = null) {
           : noAbil() ? `<p class="hint">In ${esc(gameName())} gibt es keine Fähigkeiten${GEN() <= 2 ? " (erst ab Generation 3)" : ""}.</p>` : ""}
         ${GEN() <= 3 ? `<p class="hint">Bis Generation 3 hängt physisch oder speziell am Typ der Attacke: Normal, Kampf, Flug, Gift, Boden, Gestein, Käfer, Geist und Stahl sind physisch, die übrigen speziell.${GEN() === 1 ? " In Generation 1 gab es statt Sp.-Angriff und Sp.-Verteidigung einen gemeinsamen Spezial-Wert." : ""}</p>` : ""}
       </div>
+      ${d.go ? goWegeHtml(d) : ""}
       <div class="stack">
         ${goHtml(d)}
         <div class="box"><h2 data-fold="def" data-tip="Verteidigung: so stark treffen Attacken eines Typs ${esc(d.name)}">Verteidigung: Typwirkung gegen ${esc(d.name)}</h2>
@@ -300,21 +301,21 @@ function goWegeHtml(d) {
   if (m.has("mega")) wege.push("<li>Mega-Entwicklung mit Mega-Energie aus Mega-Raids</li>");
   if (g.crypto) wege.push("<li>Crypto-Pokémon von Team GO Rocket (Kampf gewinnen, dann fangen und erlösen)</li>");
   if (m.has("untradeable")) wege.push("<li>Nicht tauschbar: nur selbst fangen</li>");
-  return `<h3>So bekommst du es</h3><ul class="ld-erhaltliste">${wege.join("")}</ul>
-    <p class="hint">Was gerade läuft, steht unter Aktuell (Leek Duck über ScrapedDuck); die übrigen Zeilen sind die üblichen Wege laut den Merkmalen aus PvPoke, kein Termin. Nach Pokémon HOME übertragbar, nicht zurück.</p>`;
+  // 0.99.12: eigene Box links unter der Hauptkarte (wie die Erhaltswege in HOME), getrennt von WP und Attacken
+  return `<div class="box links2"><h2 data-fold="gowege">So bekommst du es in GO</h2><ul class="ld-erhaltliste">${wege.join("")}</ul>
+    <p class="hint">Was gerade läuft, steht unter Aktuell (Leek Duck über ScrapedDuck); die übrigen Zeilen sind die üblichen Wege laut den Merkmalen aus PvPoke, kein Termin. Nach Pokémon HOME übertragbar, nicht zurück.</p></div>`;
 }
 function goHtml(d) {
   const g = d.go;
   if (!g) return GO() ? `<div class="box"><h2>Pokémon GO</h2><p class="hint">${d.im_spiel ? "Keine GO-Daten zu dieser Form." : "In Pokémon GO (noch) nicht erschienen."}</p></div>` : "";
   const marke = {legendary: "Legendär", mythical: "Mysteriös", ultrabeast: "Ultrabestie", mega: "Mega", regional: "Regional", untradeable: "nicht tauschbar"};
-  return `<div class="box"><h2 data-fold="go">Pokémon GO</h2>
+  return `<div class="box"><h2 data-fold="go">Pokémon GO: WP und Attacken</h2>
     <table class="kv"><tr><th data-tip="Mit besten Werten (15/15/15)">Höchste WP</th><td>${g.wp.filter((w) => w.level >= 40).map((w) => `Level ${w.level}: <b>${deZahl(w.wp)}</b>`).join(" · ")}</td></tr>
       ${g.fang.map((f) => `<tr><th data-tip="Level ${f.level}, Werte von 10/10/10 bis 15/15/15">${esc(f.text)}</th><td>WP ${deZahl(f.von)} bis ${deZahl(f.bis)}</td></tr>`).join("")}
       <tr><th>Kumpel</th><td>${g.kumpel ? `${String(g.kumpel).replace(".", ",")} km je Bonbon` : "–"}</td></tr>
       ${g.dritte ? `<tr><th data-tip="Sternenstaub für eine zweite Lade-Attacke (dazu Bonbons)">Zweite Lade-Attacke</th><td>${deZahl(g.dritte)} Sternenstaub</td></tr>` : ""}
       <tr><th>Crypto</th><td>${g.crypto ? "gibt es als Crypto-Pokémon" : "nicht als Crypto-Pokémon"}</td></tr>
       ${g.marken.length ? `<tr><th>Merkmale</th><td>${g.marken.map((m) => esc(marke[m] || m)).join(", ")}</td></tr>` : ""}</table>
-    ${goWegeHtml(d)}
     ${goAttackenHtml(g.schnell, g.lade)}
     <p class="hint">Attackenwerte für Kämpfe gegen Trainer (PvP). In Raids und Arenen gelten andere Werte.</p></div>`;
 }

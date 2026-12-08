@@ -12,11 +12,17 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.11"
+VERSION = "0.99.12"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.12", "08.12.2026", [
+        "„Als Shiny erhältlich“ ist in Spielen der Generation I jetzt leer; das Spiel kannte noch keine Shinys.",
+        "HOME-Boxen im Shiny-Modus: Abwählen heißt nicht gefangen (wie in der Shiny-Liste), was es im Spiel nie schillernd gibt, ist gesperrt, und in Generation I gibt es den Shiny-Modus nicht.",
+        "„aus … übertragbar“ in den Hover-Karten der HOME-Boxen nennt die Spiele in ihren Editionsfarben statt mit Punkt.",
+        "Pokémon GO: „So bekommst du es in GO“ steht als eigener Kasten links unter der Hauptkarte; rechts heißt der Kasten „WP und Attacken“. Das × im Suchfeld ist größer.",
+    ]),
     ("0.99.11", "08.12.2026", [
         "Living-Dex-Planer: Oben sind nur noch die Zahlen farbig. Die Aufteilung der fehlenden Arten (andere Editionen, keine Edition, auch in GO) steht ohne Klammern in einer eigenen Zeile.",
         "Hover-Karten im Planer zeigen neben dem Wertediagramm die Editionen untereinander, je Generation in Erscheinungsfolge (Rot/Blau vor Gelb), ohne die Typwirkung. Passt eine Karte sonst nicht ins Fenster, rückt ihr Zusatz ebenso neben das Diagramm. In Shiny-Ansichten zeigen die Karten das schillernde Bild.",
