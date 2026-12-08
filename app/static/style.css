@@ -386,7 +386,15 @@ tr.off td{opacity:.55}
 .hab-aufbau .ibild{width:24px;height:24px}
 .hab-mon li{padding:3px 0;border-top:1px dashed var(--line)}.hab-mon li:first-child{border-top:0}
 .hab-mon .spr{width:32px;height:32px;vertical-align:middle;margin-right:4px}
-.hab-mon .hint{margin-left:36px}.hab-mon .hab-ok{color:var(--go);font-weight:600}
+.hab-mon .hint{margin-left:36px}.hab-mon .acts{margin-left:4px;vertical-align:middle}
+.hab-mon .acts .a:not(.on){opacity:.35}.hab-mon li:hover .acts .a:not(.on){opacity:1}   /* Ball wie im Pokémon-Reiter, ungefangen leise sichtbar */
+.hab header .hz{font-size:12px}
+.cls.rate-h{color:var(--go);border-color:var(--go);background:var(--go-bg)}
+.cls.rate-s{color:var(--warn);border-color:var(--warn);background:var(--warn-bg)}
+.cls.rate-x{color:var(--stop);border-color:var(--stop);background:var(--stop-bg)}
+.hz.voll{color:var(--go)}.hz.teil{color:var(--warn)}.hz.null{color:var(--muted)}
+.hab-item{cursor:pointer}.hab-item:hover{color:var(--ink-hi);text-decoration:underline}
+.hab-geb{cursor:pointer;color:inherit;text-decoration:underline dotted}
 tr.off td:has(> .a.req.on){opacity:1}   /* 0.99.38: erledigt grau, das grüne Häkchen bleibt kräftig (Wunsch User) */
 .why{color:var(--muted);font-size:12.5px}
 .scroll{overflow-x:auto}

@@ -47,9 +47,16 @@ async function dittoView() {
 
 // 0.99.43: Reiter Team in Pokopia (Spielprofil dorf): das Dorf mit allen Habitaten aus dem PokéWiki. Je Habitat Aufbau (mit
 // Item-Bildern), Pokémon mit Häufigkeit, Tageszeit, Wetter und Gebiet; Marke „gebaut“ (gefunden, Karte „habitat“). Gefangene
-// Pokémon (Ball im Pokémon-Reiter) tragen einen Haken; „Pokémon fehlen“ zeigt Habitate, die noch Ungefangenes bringen.
+// Pokémon tragen den Ball wie im Pokémon-Reiter; „Pokémon fehlen“ zeigt Habitate, die noch Ungefangenes bringen.
 const HAB_ZEIT = {morgen: "Morgen", mittag: "Mittag", abend: "Abend", nacht: "Nacht"};
 const HAB_WETTER = {sonne: "Sonne", "bewölkt": "Wolken", regen: "Regen"};
+// 0.99.44: Häufigkeit farbig wie Ampelwerte (häufig grün, selten gelb, extrem selten rot), Erklärung im Tooltip
+const HAB_RATE = {"Häufig": ["h", "Häufig: erscheint oft, sobald das Habitat steht"], "Selten": ["s", "Selten: braucht oft etwas Geduld"],
+  "Extrem selten": ["x", "Extrem selten: kann lange dauern"]};
+// Zahl farbig: alles erreicht grün, etwas erreicht gelb, nichts gedämpft (nur die Zahl, nicht der Text)
+const habZahl = (n, von, tip) => `<b class="hz ${n >= von && von ? "voll" : n ? "teil" : "null"}" data-tip="${esc(tip)}">${n}/${von}</b>`;
+
+let dorfMarken = null;       // Zuhörer für neu gesetzte Bälle, je Ansicht einer
 
 async function dorfView() {
   const rid = RID, q = store.get("dorfQ", ""), mode = store.get("dorfMode", "alle"), dex = store.get("dorfDex", "");
@@ -75,21 +82,30 @@ async function dorfView() {
     return [z, w].filter(Boolean).join(" · ");
   };
   const mon = (m) => {
-    const got = m.form && isCaught(m.form), extra = [wann(m), m.gebiete.length ? "nur " + m.gebiete.join(", ") : ""].filter(Boolean).join(" · ");
-    return `<li class="${got ? "got" : ""}">${m.form ? `<a href="#pokemon/${m.form}" data-hc="${m.form}">${img(m.form, "sm")}${esc(m.name)}</a>` : esc(m.name)}${m.zusatz ? ` <span class="hint">(${esc(m.zusatz)})</span>` : ""}
-      ${got ? `<span class="hab-ok" data-tip="gefangen">✓</span>` : ""} <span class="cls${m.rate === "Häufig" ? "" : " selten"}">${esc(m.rate)}</span>${extra ? `<div class="hint">${esc(extra)}</div>` : ""}</li>`;
+    const w = wann(m), r = HAB_RATE[m.rate] || ["", m.rate];
+    const gebiete = m.gebiete.map((x) => `<a class="hab-geb" data-hgeb="${esc(x)}" data-tip="Nur in diesem Gebiet; Klick: alle Habitate mit ${esc(x)}">${esc(x)}</a>`).join(", ");
+    return `<li data-id="${m.form || ""}">${m.form ? `<a href="#pokemon/${m.form}" data-hc="${m.form}">${img(m.form, "sm")}${esc(m.name)}</a>` : esc(m.name)}${m.zusatz ? ` <span class="hint" data-tip="Sonderform in Pokopia">(${esc(m.zusatz)})</span>` : ""}
+      <span class="cls rate-${r[0]}" data-tip="${esc(r[1])}">${esc(m.rate)}</span>${m.form ? acts(m.form) : ""}
+      ${w || gebiete ? `<div class="hint">${w ? `<span data-tip="Erscheint nur zu diesen Zeiten und bei diesem Wetter">${esc(w)}</span>` : ""}${w && gebiete ? " · " : ""}${gebiete ? "nur " + gebiete : ""}</div>` : ""}</li>`;
   };
-  const baustein = (a) => `<li>${a.bild ? `<img class="ibild" src="pokopiaitem/${esc(a.item)}" alt="" loading="lazy">` : a.item ? `<span class="ibild none"></span>` : ""}${a.n > 1 ? `${a.n}× ` : ""}${esc(a.name)}</li>`;
+  const baustein = (a) => {
+    const tip = a.item ? `<b>${esc(a.name)}</b>${a.text ? `<br>${esc(a.text)}` : ""}${a.orte ? `<br><span class="hint">Fundorte: ${esc(a.orte)}</span>` : ""}<br><span class="hint">Klick: im Reiter Items</span>`
+      : "Beliebiges Teil dieser Art (Gruppe, kein bestimmtes Item)";
+    return `<li${a.item ? ` class="hab-item" data-hitem="${esc(a.name)}"` : ""} data-tip-html="${esc(tip)}">${a.bild ? `<img class="ibild" src="pokopiaitem/${esc(a.item)}" alt="" loading="lazy">` : a.item ? `<span class="ibild none"></span>` : ""}${a.n > 1 ? `<b>${a.n}×</b> ` : ""}${esc(a.name)}</li>`;
+  };
   const draw = () => {
     const ql = ($("#hq")?.value || "").trim().toLowerCase(), m = store.get("dorfMode", "alle"), dx = store.get("dorfDex", "");
     const hs = hs0.filter((h) => (!dx || h.dex === dx)
       && (m === "alle" || (m === "gebaut" && gebaut.has(h.id)) || (m === "offen" && !gebaut.has(h.id)) || (m === "fehlt" && fehlt(h)))
       && (!ql || [h.name, h.text, ...h.aufbau.map((a) => a.name), ...h.pokemon.flatMap((x) => [x.name, x.zusatz, ...x.gebiete])].join(" ").toLowerCase().includes(ql)));
     const alle = hs0.filter((h) => !dx || h.dex === dx);
-    $("#hn").textContent = `${alle.filter((h) => gebaut.has(h.id)).length} von ${alle.length} gebaut` + (hs.length < alle.length ? ` · ${hs.length} gezeigt` : "");
+    const mons = [...new Set(alle.flatMap((h) => h.pokemon.map((x) => x.form)).filter(Boolean))];
+    $("#hn").innerHTML = `${habZahl(alle.filter((h) => gebaut.has(h.id)).length, alle.length, "Gebaute Habitate")} gebaut · `
+      + `${habZahl(mons.filter((x) => isCaught(x)).length, mons.length, "Gefangene Pokémon aus diesen Habitaten")} Pokémon gefangen` + (hs.length < alle.length ? ` · ${hs.length} gezeigt` : "");
     $("#hlist").innerHTML = !hs0.length ? `<p class="hint">Noch keine Habitate: Sie kommen mit dem nächsten Abgleich aus dem PokéWiki.</p>`
       : `<div class="habgrid">${hs.map((h) => `<section class="hab${gebaut.has(h.id) ? " on" : ""}">
-          <header><span class="hint">${esc(dexName[h.dex] || "")} ${String(h.nr).padStart(3, "0")}</span> <b>${esc(h.name)}</b>
+          <header><span class="hint" data-tip="Nummer im ${esc(dexName[h.dex] || "")}">${esc(dexName[h.dex] || "")} ${String(h.nr).padStart(3, "0")}</span> <b>${esc(h.name)}</b>
+            ${h.pokemon.length ? habZahl(h.pokemon.filter((x) => x.form && isCaught(x.form)).length, h.pokemon.filter((x) => x.form).length, "Pokémon dieses Habitats gefangen") : ""}
             <span class="a req${gebaut.has(h.id) ? " on" : ""}" data-hb="${esc(h.id)}" data-tip="${gebaut.has(h.id) ? "Gebaut; Klick: noch nicht gebaut" : "Als gebaut markieren"}">${gebaut.has(h.id) ? "✓" : "○"}</span></header>
           ${h.text ? `<p class="hint">${esc(h.text)}</p>` : ""}
           <ul class="hab-aufbau">${h.aufbau.map(baustein).join("")}</ul>
@@ -105,7 +121,15 @@ async function dorfView() {
     if (!b) return;
     store.set("dorfDex", b.dataset.hdex); $$("#hdex button").forEach((x) => x.classList.toggle("on", x === b)); draw();
   });
+  // 0.99.44: Gebiet anklicken sucht danach; Baustein anklicken öffnet ihn im Reiter Items; ein Ball neu gesetzt zählt neu
+  const suche = (t) => { $("#hq").value = t; store.set("dorfQ", t); draw(); };
+  document.removeEventListener("marken", dorfMarken);
+  dorfMarken = () => { if (rid === RID) draw(); };
+  document.addEventListener("marken", dorfMarken);
   $("#hlist").addEventListener("click", (e) => {
+    const geb = e.target.closest("[data-hgeb]"), it = e.target.closest("[data-hitem]");
+    if (geb) { e.preventDefault(); suche(geb.dataset.hgeb); return; }
+    if (it) { store.set("itemSuche", it.dataset.hitem); location.hash = "#items"; return; }
     const el = e.target.closest("[data-hb]");
     if (!el) return;
     const k = el.dataset.hb, an = !gebaut.has(k);
