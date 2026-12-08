@@ -679,6 +679,34 @@ def _warm_once():
     return ""
 
 
+_KATALOG_ANTWORT = [None]        # (Katalog, JSON, gepackt, ETag): ein Tupel, damit kein Faden eine halbe Fassung liest
+
+
+def _katalog_antwort():
+    """0.99.19: Der Katalog des Living-Dex-Planers (rund 1,5 MB JSON) einmal je Stand als JSON, gepackt und mit ETag.
+    Vorher schrieb und packte der Server ihn bei jedem Öffnen des Planers neu und der Browser las ihn jedes Mal ganz;
+    jetzt fragt der Browser mit ETag nach und bekommt 304. None ohne Spieldaten."""
+    d = abfragen.livingdex_katalog()
+    if not d:
+        return None
+    got = _KATALOG_ANTWORT[0]
+    if got is None or got[0] is not d:
+        body = json.dumps(d, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        got = (d, body, gzip.compress(body, compresslevel=6), _etag(body))
+        _KATALOG_ANTWORT[0] = got
+    return got[1:]
+
+
+def _katalog_vorbereiten():
+    """0.99.19: Den Katalog nach dem Start und nach einem Abgleich vorbereiten (im Hintergrund, über _warm_loop), damit das
+    erste Öffnen des Planers nicht auf ihn wartet (auf einem kleinen Server einige Sekunden). Ändert sich nichts, kostet
+    das nur einen Blick auf die Änderungszeiten der Quellen."""
+    try:
+        _katalog_antwort()
+    except Exception as e:
+        fehler.melden(e, "Planer-Katalog vorbereiten", "server")
+
+
 def _warm_loop():
     """Nach dem Start und nach jedem Abgleich (neuer Stand der Karten) die Karten vorbereiten, damit das erste Öffnen
     nicht auf das Zusammenführen wartet. Seit 0.58.1 nach Bedarf: nur für das Spiel, dessen Karten zuletzt geöffnet
@@ -689,6 +717,7 @@ def _warm_loop():
     except Exception as e:
         fehler.melden(e, "Spieldaten laden", "server", immer=True)
     while True:
+        _katalog_vorbereiten()
         _warm_once()
         time.sleep(300)
 
@@ -915,8 +944,11 @@ class Handler(BaseHTTPRequestHandler):
                 if split.query:
                     self._send(400, {"error": "Der Katalog erwartet keine Auswahlparameter."})
                 else:
-                    d = abfragen.livingdex_katalog()
-                    self._send(200 if d else 404, d or {"error": "keine Spieldaten"})
+                    got = _katalog_antwort()
+                    if got:
+                        self._send(200, got[0], extra={"Cache-Control": "no-cache", "ETag": got[2]}, gz=got[1])
+                    else:
+                        self._send(404, {"error": "keine Spieldaten"})
             elif path == "/api/tausch":
                 d = abfragen.tauschliste(q)
                 self._send(200 if d else 404, d or {"error": "keine Spieldaten"})

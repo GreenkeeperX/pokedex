@@ -836,12 +836,21 @@ class Vertrag(HttpMitDaten):
         self.assertIn("Lagerbarkeit aller Formen je Spiel", d["unbekannt"])
         self.assertIn({"form": 8, "shiny": True, "spiel": "pokemon-home"}, self.json("/api/livingdex/sammlung"))
         self.assertEqual(e["scarlet"]["cover"], "")
+        # 0.99.19: Der Katalog kommt einmal je Stand gepackt mit ETag; unverändert antwortet der Server mit 304
+        status, kopf, _ = self.get("/api/livingdex")
+        self.assertEqual((status, kopf["Cache-Control"]), (200, "no-cache"))
+        katalog_tag = kopf["ETag"]
+        self.assertEqual(self.get("/api/livingdex", **{"If-None-Match": katalog_tag})[:1], (304,))
         from app import png
         cover = png.encode(1, 1, bytes((50, 80, 110, 255)))
         os.mkdir(os.path.join(self.dir, "cover"))
         with open(os.path.join(self.dir, "cover", "scarlet.png"), "wb") as f:
             f.write(cover)
         url = next(x["cover"] for x in self.json("/api/livingdex")["editionen"] if x["id"] == "scarlet")
+        # ein neues Cover ist ein neuer Stand: neue Kennung, volle Antwort
+        status, kopf, _ = self.get("/api/livingdex", **{"If-None-Match": katalog_tag})
+        self.assertEqual(status, 200)
+        self.assertNotEqual(kopf["ETag"], katalog_tag)
         status, kopf, rumpf = self.get(url)
         self.assertEqual((status, kopf["Content-Type"], rumpf), (200, "image/png", cover))
         self.assertEqual(self.get(url, **{"If-None-Match": kopf["ETag"]})[0], 304)

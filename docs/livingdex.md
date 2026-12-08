@@ -227,7 +227,11 @@ Seit 0.96.0 (Wunsch User 07.12.2026) steht „Was zählt zur Auswahl?“ offen b
 der Kaufhilfe), „Überschneidungen“ und „Schwesterversionen“ stehen in der linken Spalte unter den Editionen, Matrix und
 Gruppen sind einzeln klappbar. Die Bildgruppen nennen im Tooltip die Editionen, in denen eine Art erhältlich ist (mit
 Editionsfarbe; ohne Events und Tausch). Der Katalog (`/api/livingdex`) bleibt im Speicher, bis sich pokeapi.db, eine
-Datei aus dem Abgleich oder `extra/*.json` ändert.
+Datei aus dem Abgleich oder `extra/*.json` ändert. Seit 0.99.19 hält der Server ihn dazu fertig als JSON, gepackt und mit
+ETag bereit und baut ihn nach dem Start und nach einem Abgleich im Hintergrund (`_warm_loop`, alle 5 Minuten ein Blick auf
+die Änderungszeiten). Der Browser fragt bei jedem Öffnen nach und bekommt 304; bleibt die Kennung gleich, nutzt die
+Oberfläche das schon gelesene Objekt weiter (`api(pfad, undefined, true)`), ebenso die gemerkten Erhaltswege je Edition
+(`livingDexSoloarten` ohne Ausschluss). Der Katalog wird deshalb in der Oberfläche nirgends verändert.
 Darunter stehen seit 0.89.0 (Entscheidung 07.12.2026) zwei Darstellungen: eine Matrix je Paar von Editionen
 (gemeinsame Arten; die Farbe zeigt den Anteil an der kleineren Edition, eine Farbe von hell bis kräftig) für die
 Auswahl und für alle Editionen, und für die Auswahl ein UpSet-Diagramm mit den 20 größten Gruppen von Arten, die es
