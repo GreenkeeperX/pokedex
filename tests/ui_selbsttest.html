@@ -191,6 +191,11 @@
           mitDlc.plaene[0].formen.length === 1 && mitDlc.summe === 2, "DLC-Wahl ersetzt die Starterwahl nicht oder Formwahl zählt mit");
         const dPlan = win.livingDexDurchgangsplan(mitDlc, new Map());
         prüfe(dPlan.includes("Fokus oder Fluss") && dPlan.includes("nach dem Pokédex"), "Plan nennt Formwahl oder Abgabe nicht");
+        // 0.99.3: Ziel Pokédex zählt eine Entwicklungslinie als eine Option, Living Dex jede Stufe einzeln
+        const we = {...leer, id: "e", name: "E", wahlen: [{name: "Starter mit Stufen", arten: [1, 2, 4, 5], linien: [[1, 2], [4, 5]], dlc: false, zeit: "story", wann: "Beginn"}]};
+        prüfe(win.livingDexDurchgaenge([we], new Set(["e"]), new Set()).summe === 4 &&
+          win.livingDexDurchgaenge([we], new Set(["e"]), new Set(), true, true).summe === 2 && q("#ld-ziel"),
+          "Ziel Pokédex fasst die Entwicklungslinie nicht zusammen oder der Umschalter fehlt");
         prüfe(win.livingDexDurchgaenge([wa], new Set(["a"]), new Set()).plaene[0].laeufe === 3 &&
           q("#ld-durchgaenge")?.closest("#ld-zaehlweise") && q("#ld-durchgangsfach"), "Durchgangsplan oder Einstellung fehlt");
         q("#ld-liste").open = true;

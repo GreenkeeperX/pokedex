@@ -767,6 +767,9 @@ class Vertrag(HttpMitDaten):
         rot = ld._livingdex_wahlen({"pallet-town": {1, 4, 7}}, gepflegt, "red", set(range(1, 1100)))
         self.assertNotIn("Starterwahl (Kanto)", [w["name"] for w in rot])   # Wahl mit Entwicklungsstufen ersetzt sie
         self.assertIn([[a] for a in range(1, 10)], [w["optionen"] for w in rot])   # Gen I ohne Zucht: eine von neun
+        # 0.99.3: für den Pokédex zählt die ganze Linie (registrieren statt besitzen)
+        self.assertIn([[1, 2, 3], [4, 5, 6], [7, 8, 9]], [w["linien"] for w in rot])
+        self.assertEqual([w["linien"] for w in sword], [[], [], [], [], []])
         # 0.99.1: Bündel ersetzen die Starterwahl (Schwarz: Starter mit Affe), gepflegte Wahlen die gleiche der PokéAPI
         schwarz = ld._livingdex_wahlen({"nuvema-town": {495, 498, 501}}, gepflegt, "black", set(range(1, 1100)))
         self.assertEqual([w["optionen"] for w in schwarz], [[[564], [566]], [[495, 515], [498, 511], [501, 513]]])
@@ -777,6 +780,7 @@ class Vertrag(HttpMitDaten):
                                                     "https://m.bulbapedia.bulbagarden.net/wiki/", "https://serebii.net/",
                                                     "https://www.serebii.net/")) and w["beleg"], w["name"])
             optionen = w["optionen"] if w.get("form") else (w.get("buendel") or w["arten"])
+            self.assertLessEqual({a for linie in w.get("linien", ()) for a in linie}, set(w.get("arten", ())), w["name"])
             self.assertEqual(len(w["optionen"]), len(optionen), w["name"])
             self.assertGreater(len(optionen), 1, w["name"])
             self.assertIn(w["zeit"], ("start", "story", "liga"), w["name"])

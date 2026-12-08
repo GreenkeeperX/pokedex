@@ -131,6 +131,9 @@ Eine Entweder-oder-Wahl gibt in einem Durchgang nur eine ihrer Arten. Jede Editi
 - Kopplungen ohne Beleg stehen in `kopplung`: welcher Vogel in X/Y zu welchem Starter gehört, ist nicht belegt.
 - Ein Bündel ersetzt die Starterwahl seiner Edition, eine gepflegte Wahl dieselbe Starterwahl der PokéAPI; ein Bündel aus
   dem Erweiterungspass ersetzt sie nur mit DLC (`ersetzt`). Die Arten der Wahlen zählen als Erhaltsweg.
+- Ziel (`#ld-ziel`, Entscheidung 08.12.2026): Living Dex (Standard, jede Art gleichzeitig besitzen) oder Pokédex (jede Art
+  registrieren). Wahlen mit `linien` (Generation 1 und XD, ohne Zucht) bieten für den Pokédex je Linie eine Option, weil eine
+  entwickelte Art Vor- und Endstufe registriert; für die Living Dex bleibt jede Stufe eine eigene Option.
 - Ab wann ein Spielstand Pokémon abgeben kann, steht je Edition in `abgabe` (Bulbapedia „Link trade“); der Plan nennt es bei
   mehreren Durchgängen.
 
