@@ -395,6 +395,15 @@ tr.off td{opacity:.55}
 .hz.voll{color:var(--go)}.hz.teil{color:var(--warn)}.hz.null{color:var(--muted)}
 .hab-item{cursor:pointer}.hab-item:hover{color:var(--ink-hi);text-decoration:underline}
 .hab-geb{cursor:pointer;color:inherit;text-decoration:underline dotted}
+.umg{display:inline-block;border:1px solid var(--tc);border-radius:9px;padding:0 7px;font-size:12px;cursor:pointer;white-space:nowrap;
+  color:color-mix(in srgb,var(--tc) 55%,var(--ink-hi));background:color-mix(in srgb,var(--tc) 16%,transparent)}
+.umg-punkt{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--tc);margin-right:5px;vertical-align:middle}
+table.bw td{vertical-align:top;padding:5px 8px}table.bw .spr{width:32px;height:32px;vertical-align:middle;margin-right:4px}
+table.bw .bw-mon div.hint{margin-left:36px}.bw-chip{white-space:nowrap;display:inline-block}table.bw .bw-mon{white-space:nowrap}table.bw .bw-mon .hint{white-space:normal}
+table.bw .acts{margin-left:4px;vertical-align:middle}table.bw .acts .a:not(.on){opacity:.35}table.bw tr:hover .acts .a:not(.on){opacity:1}
+.bw-chip{cursor:pointer;margin:1px 0}.bw-chip:hover{border-color:var(--ink-hi);color:var(--ink-hi)}
+.bw-chip.on{background:var(--sel);border-color:var(--ink-hi);color:var(--ink-hi)}
+.bw-liebs{max-width:420px}.bw-lieb{margin:6px 0}
 tr.off td:has(> .a.req.on){opacity:1}   /* 0.99.38: erledigt grau, das grüne Häkchen bleibt kräftig (Wunsch User) */
 .why{color:var(--muted);font-size:12.5px}
 .scroll{overflow-x:auto}

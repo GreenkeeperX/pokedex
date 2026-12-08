@@ -652,3 +652,31 @@ def pokopia_habitate(wt):
         out.append({"dex": dex, "nr": nr, "name": clean(p["name"]), "text": clean(p.get("beschreibung", "")), "aufbau": aufbau,
                     "pokemon": pokemon})
     return out
+
+
+POKOPIA_ZEITEN = {"Morgen": "morgen", "Mittag": "mittag", "Abend": "abend", "Nacht": "nacht"}
+POKOPIA_WETTER = {"Sonne": "sonne", "Bewölkt": "bewölkt", "Regen": "regen"}
+
+
+def pokopia_bewohner(wt, titel=""):
+    """0.99.45: Vorlagen {{Spin-off/Pokopia}} einer Pokémon-Seite → [{"zusatz" (Variante aus der Zeile „;…“ davor, ohne den
+    Seitentitel; sonst ""), "nr" (Pokopia-Nummer), "habitate", "talente", "umgebung", "lieblinge", "zeiten", "wetter",
+    "gebiete"}]. Zeiten und Wetter: was mit „ja“ belegt ist (fehlt der Eintrag, dann nicht)."""
+    wt = wt or ""
+    out, ende = [], 0
+    for pos, p in templates_all(wt, "Spin-off/Pokopia"):
+        label = re.findall(r"^;\s*(.+?)\s*$", wt[ende:pos], re.M)
+        ende = pos + 1
+        zusatz = clean(label[-1]) if label else ""
+        m = re.match(r"^" + re.escape(titel) + r"\s*\((.*)\)$", zusatz) if titel else None
+        zusatz = m.group(1) if m else "" if zusatz == titel else zusatz
+
+        def reihe(name):
+            return [clean(p[k]) for k in sorted((k for k in p if re.fullmatch(re.escape(name) + r"\d+", k)), key=lambda k: int(k[len(name):]))
+                    if clean(p[k])]
+        ja = {k for k, v in p.items() if v.strip().lower() == "ja"}
+        out.append({"zusatz": zusatz, "nr": _num(p.get("Nr")), "habitate": reihe("Habitat"), "talente": reihe("Talent"),
+                    "umgebung": clean(p.get("Umgebung", "")), "lieblinge": reihe("Lieblingsding"),
+                    "zeiten": [v for k, v in POKOPIA_ZEITEN.items() if k in ja], "wetter": [v for k, v in POKOPIA_WETTER.items() if k in ja],
+                    "gebiete": [g.strip() for g in clean(p.get("Gebiet", "")).split(",") if g.strip()]})
+    return out

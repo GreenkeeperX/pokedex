@@ -15,14 +15,16 @@ ZA_ATTACKS = BASE + "legendsz-a/attacks.shtml"
 POKOPIA = {"haupt": BASE + "pokemonpokopia/availablepokemon.shtml", "becken": BASE + "pokemonpokopia/basinpokedex.shtml",
            "event": BASE + "pokemonpokopia/eventpokedex.shtml"}
 POKOPIA_DEX = {"haupt": "Pokédex", "becken": "Pokédex (Sprudelbecken)", "event": "Pokédex (Event)"}
-# Spezialitäten in Pokopia (Serebii-Kennung → deutsch); Unbekanntes bleibt englisch
-SPEZIAL = {"appraise": "Begutachten", "build": "Bauen", "bulldoze": "Planieren", "burn": "Anzünden", "chop": "Hacken",
-           "collect": "Sammeln", "crush": "Zerkleinern", "dj": "DJ", "dreamisland": "Trauminsel", "eat": "Essen",
-           "engineer": "Technik", "explode": "Sprengen", "fly": "Fliegen", "gather": "Einsammeln", "gatherhoney": "Honig sammeln",
-           "generate": "Strom erzeugen", "grow": "Wachsen lassen", "hype": "Anfeuern", "illuminate": "Leuchten",
-           "litter": "Fallenlassen", "paint": "Malen", "party": "Feiern", "rarify": "Veredeln", "recycle": "Wiederverwerten", "scrub": "Schrubben",
-           "search": "Suchen", "storage": "Lagern", "teleport": "Teleport", "trade": "Tauschen", "transform": "Verwandeln",
-           "water": "Bewässern", "yawn": "Gähnen"}       # eigene Übersetzung, die deutschen Spielnamen fehlen noch
+# Spezialitäten in Pokopia (Serebii-Kennung → deutscher Spielname, im PokéWiki „Talent“); Unbekanntes bleibt englisch.
+# 0.99.45: Namen aus den Pokémon-Seiten des PokéWiki ({{Spin-off/Pokopia|Talent1=…}}), zugeordnet über die Pokémon, die
+# beide Seiten nennen (Abgleich 08.12.2026: jede Kennung mit Jaccard ≥ 0,96 genau einem Talent)
+SPEZIAL = {"appraise": "Begutachten", "build": "Bauen", "bulldoze": "Plattwalzen", "burn": "Anzünden", "chop": "Holzhacken",
+           "collect": "Sammeln", "crush": "Zerkleinern", "dj": "Auflegen", "dreamisland": "Wunderinsel", "eat": "Mampfen",
+           "engineer": "Werkeln", "explode": "Sprengen", "fly": "Fliegen", "gather": "Aufheben", "gatherhoney": "Honigsammeln",
+           "generate": "Elektrisieren", "grow": "Düngen", "hype": "Motivieren", "illuminate": "Erleuchten",
+           "litter": "Verstreuen", "paint": "Anmalen", "party": "Party", "rarify": "Rarität", "recycle": "Recyceln", "scrub": "Putzen",
+           "search": "Aufspüren", "storage": "Lagern", "teleport": "Teleportieren", "trade": "Tauschen", "transform": "Doppelgänger",
+           "water": "Bewässern", "yawn": "Gähnen"}
 
 
 def _text(s):

@@ -152,11 +152,11 @@ class Welt(MitMiniDatenbank):
         r = abfragen.search({"spiel": "pokopia"})
         self.assertEqual([(x["art"], x["nr"]) for x in r["rows"]], [(e["national"], e["nr"]) for e in haupt])
         self.assertEqual({x["name"]: x["spezial"] for x in r["rows"]},
-                         {"Keimling": ["Sammeln", "Wachsen lassen"], "Glutli": ["Anzünden"], "Lohrax": ["Anzünden", "Bauen"]})
+                         {"Keimling": ["Düngen", "Sammeln"], "Glutli": ["Anzünden"], "Lohrax": ["Anzünden", "Bauen"]})
         self.assertEqual([x["name"] for x in abfragen.search({"spiel": "pokopia", "spezial": "burn"})["rows"]], ["Glutli", "Lohrax"])
         self.assertEqual([x["name"] for x in abfragen.search({"spiel": "pokopia", "spezial": "collect"})["rows"]], ["Keimling"])
         self.assertEqual(abfragen.search({"spiel": "pokopia", "nur": "shinyok"})["rows"], [])
-        self.assertEqual([x["id"] for x in abfragen.meta()["spezial"]], ["burn", "build", "collect", "grow"])   # nach deutschem Namen
+        self.assertEqual([x["id"] for x in abfragen.meta()["spezial"]], ["burn", "build", "grow", "collect"])   # nach deutschem Namen
         # in anderen Spielen weder Feld noch Filter
         sv = abfragen.search({"spiel": "scarlet-violet", "spezial": "burn"})
         self.assertEqual(sv["n"], len(erwartete_liste("scarlet-violet")))
@@ -203,6 +203,28 @@ class Welt(MitMiniDatenbank):
                           ("Lohrax", "Koch", "Häufig", [])])
         for spiel in SPIELE + ("", "gibt-es-nicht"):
             self.assertEqual(abfragen.pokopia_habitate({"spiel": spiel})["habitate"], [], spiel)
+
+    def test_pokopia_was_fehlt(self):
+        """0.99.45: Was fehlt in Pokopia: Habitate als Weg, kein Ei (keine Zucht im Spielprofil)."""
+        x = {m["name"]: m for m in abfragen.missing({"spiel": "pokopia"})["fehlt"]}
+        self.assertEqual((x["Keimling"]["weg"], x["Keimling"]["wege"][0]["text"]), ("habitat", "Habitat Grünes Gras"))
+        self.assertFalse([w for m in x.values() for w in m["wege"] if w["art"] == "zucht"])
+
+    def test_pokopia_bewohner(self):
+        """0.99.45: Bewohner nur in Pokopia, nach Pokopia-Nummer; Varianten bei der Standardform mit Zusatz; Habitate mit der
+        Kennung des Habitats gleichen Namens; Zählungen für die Filter; eine Seite ohne Art fällt weg."""
+        r = abfragen.pokopia_bewohner({"spiel": "pokopia"})
+        self.assertEqual([(b["name"], b["zusatz"], b["nr"]) for b in r["bewohner"]],
+                         [("Keimling", "", 1), ("Glutli", "", 2), ("Lohrax", "", 3), ("Lohrax", "Koch", 3)])
+        keimling, glutli = r["bewohner"][:2]
+        self.assertEqual((keimling["habitate"], glutli["habitate"]), ([{"name": "Grünes Gras", "id": "haupt-1"}], [{"name": "Gibt es nicht", "id": None}]))
+        self.assertEqual((keimling["talente"], keimling["umgebung"], keimling["lieblinge"], glutli["gebiete"]),
+                         (["Düngen", "Sammeln"], "Hell", ["Etwas Süßes", "Erde"], ["Welkwüstia"]))
+        self.assertEqual(r["lieblinge"], [{"name": "Etwas Süßes", "n": 3}, {"name": "Erde", "n": 1}])
+        self.assertEqual(r["umgebungen"], [{"name": "Warm", "n": 3}, {"name": "Hell", "n": 1}])
+        self.assertEqual(r["talente"][0], {"name": "Anzünden", "n": 3})
+        for spiel in SPIELE + ("", "gibt-es-nicht"):
+            self.assertEqual(abfragen.pokopia_bewohner({"spiel": spiel})["bewohner"], [], spiel)
 
     def test_liste_je_spiel(self):
         for spiel in SPIELE:
@@ -740,7 +762,7 @@ class ServerMitDaten(HttpMitDaten):
                 "/api/export", "/api/fehler", "/api/typen", "/api/diag", "/api/speicher", "/healthz"]
         je_spiel = ("pokemon", "attacken", "items", "typen", "fehlt", "gebiete", "favoriten", "gefangen", "schillernd", "alpha",
                     "gefunden", "shinysperre", "raids", "trainer", "auftraege", "kampftagebuch", "smogon", "mapgenie", "sammeln",
-                    "tmorte", "pokopia/ditto", "pokopia/habitate")
+                    "tmorte", "pokopia/ditto", "pokopia/habitate", "pokopia/bewohner")
         ids = [a[0] for a in minidb.ARTEN] + [f[0] for f in minidb.FORMEN]
         for spiel in SPIELE + OHNE_DATEN + EIGENE:
             wege += [f"/api/{w}?spiel={spiel}" for w in je_spiel]

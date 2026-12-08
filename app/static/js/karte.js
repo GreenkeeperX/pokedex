@@ -602,6 +602,7 @@ async function collectView() {
 }
 /* 0.54: Was fehlt mir noch: Arten des Spiel-Dex ohne gefangene Form, gruppiert nach dem besten Weg dorthin */
 const WEG = {jetzt: ["Geht jetzt", "Du hast eine Vorstufe (entwickeln) oder eine Weiterentwicklung (Ei)"],
+  habitat: ["Habitat bauen", "Ein Habitat im Dorf lockt es an (Reiter Team)"],
   wild: ["Wild fangen", "Kommt in deiner Edition wild vor"], fest: ["Geschenk oder einmalig", "Geschenk, Tausch im Spiel oder eine feste Begegnung"],
   entwicklung: ["Entwickeln", "Entsteht aus einer Vorstufe, die du noch fangen musst"], raid: ["Tera-Raid", "Gibt es in Tera-Raids"],
   zucht: ["Züchten", "Schlüpft aus dem Ei einer Weiterentwicklung"], tausch: ["Tausch-Entwicklung", "Entwickelt sich nur beim Tausch"],

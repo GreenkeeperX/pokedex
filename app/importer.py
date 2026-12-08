@@ -20,7 +20,7 @@ import sqlite3
 
 from . import altissimo, companion, fehler, pokemongo, pokewiki, serebii, shiny, showdown, spiele
 
-VERSION = "34"                 # erhöhen, wenn sich die aufbereiteten Tabellen ändern: dann baut der nächste Abgleich neu
+VERSION = "35"                 # erhöhen, wenn sich die aufbereiteten Tabellen ändern: dann baut der nächste Abgleich neu
 DE, EN = 6, 9
 _INT = re.compile(r"-?\d+")
 
@@ -1586,6 +1586,39 @@ def _derive_habitate(con, habs):
     return n
 
 
+def _derive_bewohner(con, seiten):
+    """0.99.45: Bewohner von Pokopia aus den Pokémon-Seiten des PokéWiki (pokewiki.pokopia_bewohner, gespeichert bei den
+    Texten unter „pokopia“): pokopia_bewohner je Art und Variante mit Pokopia-Nummer, Habitaten, Talenten, Umgebung,
+    Lieblingsdingen, Zeiten, Wetter und Gebieten (Listen als JSON). Die Art kommt über den deutschen Seitentitel; Varianten
+    (Zusatz) stehen bei der Standardform. Gibt die Zahl der Zeilen zurück."""
+    con.execute("CREATE TABLE pokopia_bewohner (art INTEGER, form INTEGER, zusatz TEXT, reihe INTEGER, nr INTEGER, habitate TEXT, "
+                "talente TEXT, umgebung TEXT, lieblinge TEXT, zeiten TEXT, wetter TEXT, gebiete TEXT)")
+    std = dict(con.execute("SELECT art, id FROM form WHERE standard = 1"))
+    try:
+        im_spiel = dict(con.execute("SELECT art, MIN(form) FROM pokopia WHERE dex = 'haupt' GROUP BY art"))
+    except sqlite3.Error as err:
+        fehler.melden(err)
+        im_spiel = {}
+    namen = {n: a for a, n in con.execute("SELECT pokemon_species_id, name FROM pokemon_species_names WHERE local_language_id = ?", (DE,))}
+    n = 0
+    for titel, v in (seiten or {}).items():
+        art = namen.get(titel)
+        if art not in std or not isinstance(v, dict):
+            continue
+        for reihe, b in enumerate(v.get("pokopia") or []):
+            if not isinstance(b, dict):
+                continue
+            zusatz = str(b.get("zusatz") or "")[:60]
+            fid = std[art] if zusatz else im_spiel.get(art) or std[art]
+            js = [json.dumps(b.get(k) or [], ensure_ascii=False) for k in ("habitate", "talente")]
+            con.execute("INSERT INTO pokopia_bewohner VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        (art, fid, zusatz, reihe, b.get("nr") if isinstance(b.get("nr"), int) else None, *js,
+                         str(b.get("umgebung") or "")[:40],
+                         *[json.dumps(b.get(k) or [], ensure_ascii=False) for k in ("lieblinge", "zeiten", "wetter", "gebiete")]))
+            n += 1
+    return n
+
+
 def go_faehigkeit_name(con, go_id, name):
     """Name einer GO-Attacke, die in den Hauptspielen eine Fähigkeit ist (pokemongo.FAEHIGKEIT): „Würggeschoss
     (Pfeilhechti)“ aus den deutschen Namen der Fähigkeit und der Art; sonst name."""
@@ -1711,6 +1744,7 @@ def build(path, csvs, sd_texts=None, extra=None, strict=True, pkhex=None, spawns
         n_trainer = _derive_trainer(con, (wiki or {}).get("trainer"))
         n_abkling, n_pokopia = _derive_serebii(con, (wiki or {}).get("serebii"), (wiki or {}).get("pokopia_items"))
         n_habitate = _derive_habitate(con, (wiki or {}).get("pokopia_habitate"))
+        n_bewohner = _derive_bewohner(con, ((wiki or {}).get("texte") or {}).get("pokemon"))
         n_wiki_karte = _derive_wiki_karte(con, wiki)
         n_orte = _derive_companion(con, alt)
         n_go = _derive_go(con, go)
@@ -1732,7 +1766,7 @@ def build(path, csvs, sd_texts=None, extra=None, strict=True, pkhex=None, spawns
                  "games": con.execute("SELECT COUNT(*) FROM spiel").fetchone()[0],
                  "sd_pokemon": len(sd_dex), "sd_moves": len(sd_moves), "diff": n_check, "fundorte": n_fund, "raids": n_raid, "crypto": n_crypto, "fangraten": n_fangrate, "spawns": n_spawn, "items": n_item, "sets": n_sets, "werte_alt": n_alt, "wiki_attacken": n_wiki_moves, "wiki_items": n_wiki_items,
                  "kartenobjekte": n_obj, "lernen": n_lernen, "abklingzeiten": n_abkling, "pokopia": n_pokopia, "wiki_karte": n_wiki_karte, "orte": n_orte, "rezepte": n_rez, "go": n_go,
-                 "texte": n_texte, "shinysperren": n_shiny, "forschung": n_forschung, "auftraege": n_auftrag, "missionen": n_mission, "blaubeer": n_blaubeer, "habitate": n_habitate, "trainer": n_trainer, "kuerzel_unbekannt": unbekannt, "check": why}
+                 "texte": n_texte, "shinysperren": n_shiny, "forschung": n_forschung, "auftraege": n_auftrag, "missionen": n_mission, "blaubeer": n_blaubeer, "habitate": n_habitate, "bewohner": n_bewohner, "trainer": n_trainer, "kuerzel_unbekannt": unbekannt, "check": why}
     finally:
         con.close()
     return stats

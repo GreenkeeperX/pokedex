@@ -276,7 +276,7 @@ def team_caught(body):
 
 
 NO_EGGS = 15                     # Ei-Gruppe „Unbekannt“: legendäre und manche besondere Pokémon schlüpfen nie
-WAYS = ("jetzt", "wild", "fest", "entwicklung", "raid", "zucht", "tausch", "edition", "unklar", "home")
+WAYS = ("jetzt", "habitat", "wild", "fest", "entwicklung", "raid", "zucht", "tausch", "edition", "unklar", "home")
 
 
 def missing(p):
@@ -286,7 +286,7 @@ def missing(p):
     dexk, typen, legendaer, weg, wege: [{art, text, ort?, von?, hast?}]}]} zurück; weg ist der beste Weg:
     jetzt (Vorstufe oder Weiterentwicklung gefangen: entwickeln oder züchten), wild, fest (Geschenk oder einmalige
     Begegnung), entwicklung, raid (Tera-Raid), zucht, tausch (Tausch-Entwicklung), edition (nur in der anderen Edition),
-    unklar (kein Weg in den Daten); Reihenfolge wie WAYS. 0.69.0: auch für Pokémon HOME (jede Art mit dem Weg home:
+    unklar (kein Weg in den Daten), habitat (0.99.45: Pokopia, ein Habitat im Dorf lockt es an); Reihenfolge wie WAYS. 0.69.0: auch für Pokémon HOME (jede Art mit dem Weg home:
     in einem Spiel fangen und übertragen); jeder Eintrag trägt die Generation der Art (gen)."""
     D = data()
     if not D:
@@ -327,6 +327,15 @@ def missing(p):
                 for fid, st in con.execute("SELECT form, sterne FROM raid WHERE spiel = ?", (profil(g)["raids"],)):
                     if fid in D.forms:
                         raids.setdefault(D.forms[fid]["art"], set()).add(st)
+            except Exception as err:
+                fehler.melden(err)
+        habitate = {}                       # 0.99.45: Pokopia (Spielprofil dorf): Habitate, die die Art anlocken
+        if profil(g)["dorf"]:
+            try:
+                for art, name in con.execute("SELECT p.art, h.name FROM pokopia_habitat_pkmn p JOIN pokopia_habitat h ON h.id = p.habitat "
+                                             "ORDER BY h.reihe, p.reihe"):
+                    if name not in habitate.setdefault(art, []):
+                        habitate[art].append(name)
             except Exception as err:
                 fehler.melden(err)
     finally:
@@ -371,6 +380,10 @@ def missing(p):
             only = sorted({e for w in mine for e in w["editionen"]}) if all(w["editionen"] for w in mine) else []
             ways.append({"art": "wild", "text": ", ".join(txt[:2]) + (f" und {len(txt) - 2} weitere" if len(txt) > 2 else ""),
                          "ort": mine[0]["ort"], "methode": mine[0]["methode"], "nur": only})
+        if art in habitate:
+            hs = habitate[art]
+            ways.append({"art": "habitat", "text": "Habitat " + ", ".join(hs[:2]) + (f" und {len(hs) - 2} weitere" if len(hs) > 2 else ""),
+                         "ort": hs[0]})
         if art in raids:
             st = sorted(raids[art])
             ways.append({"art": "raid", "text": "Tera-Raid " + (f"{st[0]}★" if len(st) == 1 else f"{st[0]}–{st[-1]}★")})

@@ -239,6 +239,21 @@ POKOPIA_HABITATE = [
                  {"national": None, "spezial": "Lohrax (Koch)", "rate": "Häufig", "zeiten": [], "wetter": [], "gebiete": []},
                  {"national": 999, "spezial": "", "rate": "Häufig", "zeiten": [], "wetter": [], "gebiete": []}]},
     {"dex": "becken", "nr": 1, "name": "Gras am Meeresboden", "text": "", "aufbau": [], "pokemon": []}]
+# Bewohner (wie von pokewiki.pokopia_bewohner gelesen, bei den Texten der Pokémon-Seiten): Keimling mit zwei Talenten und
+# Lieblingsdingen, Lohrax zweimal (Standard und Variante „Koch“), Glutli in einem Habitat, das es nicht gibt; „Unbekannt“ ist
+# keine Art und fällt weg.
+POKOPIA_BEWOHNER = {
+    "Keimling": {"pokopia": [{"zusatz": "", "nr": 1, "habitate": ["Grünes Gras"], "talente": ["Düngen", "Sammeln"], "umgebung": "Hell",
+                              "lieblinge": ["Etwas Süßes", "Erde"], "zeiten": ["morgen", "mittag", "abend", "nacht"],
+                              "wetter": ["sonne", "bewölkt", "regen"], "gebiete": []}]},
+    "Glutli": {"pokopia": [{"zusatz": "", "nr": 2, "habitate": ["Gibt es nicht"], "talente": ["Anzünden"], "umgebung": "Warm",
+                            "lieblinge": ["Etwas Süßes"], "zeiten": ["nacht"], "wetter": [], "gebiete": ["Welkwüstia"]}]},
+    "Lohrax": {"pokopia": [{"zusatz": "", "nr": 3, "habitate": [], "talente": ["Anzünden", "Bauen"], "umgebung": "Warm",
+                            "lieblinge": [], "zeiten": [], "wetter": [], "gebiete": []},
+                           {"zusatz": "Koch", "nr": 3, "habitate": ["Grünes Gras"], "talente": ["Anzünden"], "umgebung": "Warm",
+                            "lieblinge": ["Etwas Süßes"], "zeiten": [], "wetter": [], "gebiete": []}]},
+    "Unbekannt": {"pokopia": [{"zusatz": "", "nr": 9, "habitate": [], "talente": [], "umgebung": "", "lieblinge": [], "zeiten": [],
+                               "wetter": [], "gebiete": []}]}}
 # dieselben auf Deutsch (wie von pokewiki.pokopia_item gelesen): nur die Vase hat eine Seite, der Zweig bleibt englisch
 POKOPIA_ITEMS_DE = {"Alte Vase": {"de": "Alte Vase", "en": "Old vase", "text": "Eine alte Vase.", "orte": "Trübküstia, Begutachten"}}
 # Bewährte Sets (Showdown, Random Battle) für Generation 9
@@ -519,7 +534,8 @@ def bauen(path):
     with mock.patch.multiple(importer, MIN_SPECIES=len(ARTEN), MIN_MOVES=len(ATTACKEN)):
         return importer.build(path, csvs(), sd_texts(), extra, sets=SETS, wiki={"trainer": [dict(t) for t in TRAINER], "serebii": {"pokopia": POKOPIA, "pokopia_items": POKOPIA_ITEMS},
                                                                                       "pokopia_items": POKOPIA_ITEMS_DE,
-                                                                                      "pokopia_habitate": POKOPIA_HABITATE}, go=GO)
+                                                                                      "pokopia_habitate": POKOPIA_HABITATE,
+                                                                                      "texte": {"pokemon": POKOPIA_BEWOHNER}}, go=GO)
 
 
 _fertig = {}
