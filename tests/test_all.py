@@ -3590,6 +3590,16 @@ class MitDatenbank(TempData):
         self.assertNotIn(486, e["sword"]["dlc"]["nester"])    # erfordert beide Wahl-Regis
         self.assertFalse(any(w["art"] == 195 for w in e["scarlet"]["levelwege"]))  # Felinos Form fehlt im Artbeleg
 
+    def test_livingdex_galar_nester_vollstaendig(self):
+        """0.99.24: Abgleich 08.12.2026 mit dem PKHeX Raid Plugin (RaidTables.cs): 346 Arten in den Nestern der Naturzone
+        je Edition. Rotomurf, Stalobor, Frubberl und Knapfel stehen auch in DLC-Nestern, zählen aber schon im Grundspiel."""
+        e = {x["id"]: x for x in abfragen.livingdex_katalog()["editionen"]}
+        for edition in ("sword", "shield"):
+            grund, dlc = set(e[edition]["nester"]), set(e[edition]["dlc"]["nester"])
+            self.assertEqual(len(grund), 346, edition)
+            self.assertLessEqual({529, 530, 761, 843}, grund)
+            self.assertGreaterEqual(len(grund | dlc), 490, edition)
+
     def test_gebiete_je_spiel(self):
         """0.58.0: Die Gebiete zweier Spiele bleiben nebeneinander bereit (vorher verdrängte jedes Spiel das vorige)."""
         from app import abfragen
