@@ -93,6 +93,11 @@ function statusBox(k) {
         Speichern: ${lt.schreiben.anzahl} erfundene Teams in einer temporären Datenbank, ${ms(lt.schreiben.ms)}, je Team ${lt.schreiben.ms_je.toLocaleString("de-DE")} ms. Datenstand ${esc(lt.daten)}.</p></details>` : ""}
     ${k.ruhe.length ? `<h3>Ruhezeiten</h3><table class="rows"><tr><th>Quelle oder Server</th><th>Ruht bis</th></tr>
       ${k.ruhe.map((r) => `<tr><td>${esc(qn(r.schluessel))}</td><td class="nw">${esc(deTime(r.bis))}</td></tr>`).join("")}</table>` : ""}
+    ${k.waechter?.length ? `<h3>Anpassung nötig (${k.waechter.length})</h3>
+      <p class="hint">Neues in den Quellen, das der Pokédex noch nicht kennt (geprüft nach jedem Abgleich). Erledigt markieren, sobald es angepasst ist.</p>
+      <div class="scroll"><table class="rows"><tr><th>Seit</th><th>Hinweis</th><th></th></tr>
+      ${k.waechter.map((h) => `<tr><td class="nw">${esc(deTime(h.seit))}</td><td>${esc(h.text)}</td><td><button class="link" data-act="werledigt" data-schluessel="${esc(h.schluessel)}">erledigt</button></td></tr>`).join("")}</table></div>
+      ${k.waechter.length > 1 ? '<p><button class="link" data-act="werledigt" data-alle="1">alle erledigt</button></p>' : ""}` : ""}
     ${k.fehler.anzahl ? `<h3>Fehler (${k.fehler.anzahl})</h3><div class="scroll"><table class="rows"><tr><th>Zuletzt</th><th>Quelle</th><th>Art</th><th>Anzahl</th></tr>
       ${k.fehler.eintraege.map((f) => `<tr><td class="nw">${esc(deTime(f.zuletzt))}</td><td>${esc(f.quelle)}</td><td>${esc(f.art)}</td><td class="num">${f.anzahl}</td></tr>`).join("")}</table></div>
       ${k.fehler.anzahl > k.fehler.eintraege.length ? `<p class="hint">Alle ${k.fehler.anzahl} mit Text stehen im Kasten Abgleich unter Fehler.</p>` : ""}` : ""}

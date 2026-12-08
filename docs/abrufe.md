@@ -323,6 +323,7 @@ Der Gesamtstatus ist die schlechteste Stufe der Gründe; jeder Grund steht als S
 | weniger als 500 MiB frei | Fehler |
 | `user.db` vorhanden, aber keine Sicherung oder die jüngste älter als zwei Tage | Einschränkungen |
 | letzter Wiederherstellungstest gescheitert | Fehler |
+| offener Hinweis des Wächters („Anpassung nötig“) | Einschränkungen |
 
 Das Fehlerregister zählt auch, was beim Aufbau eines Zwischenspeichers scheitert (Spieldaten beim Start, zusammengeführte
 Karten): Solange der Eintrag steht, zeigt die Karte „Fehler vorhanden“, nicht nur die eine Anfrage, die ihn auslöste.
@@ -331,6 +332,28 @@ Liest die Karte selbst etwas nicht (etwa den freien Platz), meldet sie es ins Re
 Angenommen, nicht gemessen: die Grenzen für den Platz (2 GiB reichen für einen Neubau der Datenbank und neue Kacheln,
 500 MiB nicht mehr sicher) und zwei Tage für die Sicherung (sie läuft täglich; ein ausgefallener Tag ist noch keine
 Einschränkung).
+
+## Wächter „Neu in den Quellen“
+
+`app/waechter.py` (seit 0.99.28) prüft am Ende jedes Abgleichs, ob die Quellen etwas liefern, das der Pokédex noch nicht
+kennt, und hält das als Hinweis in `waechter.json` fest. Die Statuskarte zeigt offene Hinweise unter „Anpassung nötig“;
+„erledigt“ (`POST /api/waechter/erledigt`, ein Schlüssel oder alle) nimmt sie heraus. Jeder Befund hat einen festen
+Schlüssel und erscheint nur einmal; ein neuer Stand (etwa eine weitere neue Art) ist ein neuer Befund.
+
+Verglichen wird ein Schnappschuss mit dem des vorigen Abgleichs:
+
+| Befund | Woher | Was zu tun ist |
+|---|---|---|
+| Spiel ohne Spielprofil | Tabelle `spiel` (PokéAPI, eigene Spiele) | Eintrag in `app/spiele.py` (auch im Fehlerregister) |
+| höchste Art größer als vorher | Tabelle `form` | Spielprofil, Planer, HOME-Boxen prüfen |
+| neue Attacken in GO; Attacken ohne Attacke der PokéAPI | `go_attacke` | Wirkung prüfen; Zuordnung in `pokemongo.ATTACKE` |
+| mehr veröffentlichte Arten in GO | `pokemon-go.json` (`arten`) | nur zur Kenntnis |
+| Rangliste einer Liga fehlt | `pokemon-go.json` (`rang`) | Abruf prüfen |
+| eine Zahl fällt unter 90 % des vorigen Stands | Formen (PokéAPI, GO), Arten in GO, Einträge je Rangliste | Format der Quelle prüfen |
+
+Beim ersten Lauf ohne vorigen Stand meldet er nur, was für sich gilt (Spiel ohne Profil, Attacke ohne Namen). Nicht
+geprüft: neue Editionen in der Living Form Dex (die meldet schon der Abruf als Fehler), neue Formate bei Showdown und
+Smogon, neue Cups in GO. Die Grenze von 90 % ist angenommen.
 
 ## Wiederherstellungstest
 
