@@ -109,11 +109,12 @@ Farbtokens in `:root` (wie im VR-Navigator), dunkle Ansicht über `prefers-color
   der Typwirkung neben dem Diagramm; dasselbe gilt, wenn eine Karte sonst nicht ins Fenster passt (sonst `#hc.eng`:
   höchstens Fensterhöhe). `data-hc-shiny` und die Shiny-Ansichten der Liste zeigen das schillernde Bild.
 - Suchfelder mit eigenem × (`.sfeld` mit `.sx`), weil nicht jeder Browser eines zeigt.
-- Spielnamen in Editionsfarbe: `livingDexSpielFarbig(name)` (`.edname`, Spielpaare je Edition gefärbt) im laufenden Text.
-  Die Farbe ist mit der Textfarbe gemischt (`color-mix`, 60 %), sonst sind 21 der 43 Editionsfarben im dunklen Modus
-  kaum lesbar. Punkte (`.ld-punkt`) bleiben, wo Editionen als Liste oder Spalte stehen (Tooltips, Matrix, Legende),
-  und wo der Name daneben kein Spiel ist (Event-Zeile: Pokémon). Der Punkt hängt an seinem Namen (`.ld-mitpunkt`,
-  kein Leerzeichen dazwischen, Abstand über den Rand des Punkts).
+- Editionen stehen als Name in ihrer Farbe (`livingDexEdName(e)`, für Spielnamen `livingDexSpielFarbig(name)`, Klasse
+  `.edname`), nirgends mit Farbpunkt davor (Entscheidung 08.12.2026). Die Farbe ist mit der Textfarbe gemischt (`color-mix`,
+  60 %, im immer dunklen Tooltip mit dessen Schrift), sonst wären viele Editionsfarben im dunklen Modus kaum lesbar.
+  Schwestereditionen stehen als „Rot / Blau“, jede in ihrer Farbe; auf der HOME-Detailseite hat jedes Spiel eine eigene Zeile.
+  Die Farben stehen in `extra/editionscover.json`; geprüft für den dunklen Modus (Kontrast ab 4,2, Editionen einer
+  Generation unterscheidbar, Schwestereditionen deutlich).
 - Detailseite: ein Kasten mit Klasse `links2` steht links unter der Hauptkarte (die rechte Spalte reicht über beide Reihen).
 - `data-tip-type`: Typ-Hinweise rechnet die Oberfläche aus der Typtabelle des Spiels.
 - Rechenwege (Schaden, Werte, Effort Levels, Fangchance) liegen als HTML in `TIPM`; das Element trägt nur

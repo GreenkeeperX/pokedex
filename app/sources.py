@@ -12,11 +12,17 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.13"
+VERSION = "0.99.14"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.14", "08.12.2026", [
+        "Editionen stehen überall als Name in ihrer Farbe statt mit Punkt davor: in Tooltips, Hover-Karten, Matrix, UpSet, Event-Zeile und auf der HOME-Detailseite.",
+        "HOME-Detailseite: Jedes Spiel hat bei „Erhalt in den Editionen“ eine eigene Zeile (etwa Sonne / Mond und Ultrasonne / Ultramond getrennt).",
+        "Editionsfarben für den dunklen Modus überarbeitet: Let’s Go, Pikachu! gelb und Let’s Go, Evoli! braun, Ultrasonne und Ultramond klar anders als Sonne und Mond, Diamant blau, Colosseum und XD getrennt.",
+        "Living-Dex-Planer: „Editionen“ hat „alle auf“ und „alle zu“.",
+    ]),
     ("0.99.13", "08.12.2026", [
         "Editionspunkte hängen an ihrem Namen: Der Abstand zum Text davor ist größer als zum eigenen Namen, etwa in „Läuft gerade“.",
         "Living-Dex-Planer: Pokémon GO steht unter „Zusätzliche Arten je Kauf“ nach seiner Zahl zwischen den Käufen, nicht mehr immer oben. „auch in GO“ ist leiser Text mit farbiger Zahl statt eines Kästchens.",
