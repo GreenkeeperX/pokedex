@@ -395,6 +395,23 @@ class Welt(MitMiniDatenbank):
         self.assertEqual((att["BLATTSCHLAG"]["dpe"], att["BLATTSCHLAG"]["dpt"], att["BLATTSCHLAG"]["top"]), (2.0, None, [3]))
         self.assertEqual(att["REMPLER_FAST"]["formen"], [1, 3, 10, 10001, 10002])
         self.assertEqual(list(att)[:2], [m for m in att if att[m]["schnell"]][:2])              # Sofort-Attacken zuerst
+        # 0.99.26: Ligen auf der Detailseite: WP-Grenze aus den Werten, Rang aus der Rangliste (auch Crypto), Gegner mit Namen
+        eintrag = lambda k, w: {"id": k, "wertung": w, "teile": [1, 2, 3, 4, 5, 6], "moveset": ["REMPLER_FAST", "BLATTSCHLAG"],
+                                "paarungen": [["zappel", 700]], "konter": [["keimling_shadow", 300], ["unbekannt", 400]]}
+        store.save_json(pokemongo.DATEI, {"rang_stand": "2026-12-08T06:00:00+00:00", "rang": {
+            "1500": [eintrag("zappel", 90), eintrag("dornwald", 80), eintrag("dornwald_shadow", 70)]}})
+        try:
+            pvp = abfragen.detail(3, {"spiel": "pokemon-go"})["go"]["pvp"]
+        finally:
+            store.save_json(pokemongo.DATEI, {})
+        sl = pvp["ligen"][0]
+        self.assertEqual((sl["name"], sl["grenze"], sl["werte"], pvp["hoechstlevel"]), ("Superliga", 1500, pokemongo.liga(198, 189, 190, 1500), 50))
+        self.assertEqual([(r["crypto"], r["rang"], r["von"]) for r in sl["rang"]], [(False, 2, 3), (True, 3, 3)])
+        self.assertEqual([m["name"] for m in sl["rang"][0]["moveset"]], ["Rempler", "Blattschlag"])
+        self.assertEqual(sl["rang"][0]["rollen"][0], {"name": "Lead", "wertung": 1})
+        self.assertEqual(sl["rang"][0]["paarungen"], [{"id": 8, "name": "Zappel", "crypto": False, "wertung": 700}])
+        self.assertEqual([(g["id"], g["crypto"]) for g in sl["rang"][0]["konter"]], [(1, True), (None, False)])
+        self.assertEqual(pvp["ligen"][1]["rang"], [])                                    # Hyperliga ohne Rangliste
         # Typtabelle: ×1,6, ×0,625 und ×0,390625 statt ×0; mehrere Typen als Produkt
         ch = abfragen.type_chart({"spiel": "pokemon-go"})["tabelle"]
         self.assertEqual((ch["12"]["11"], ch["12"]["10"], ch["1"]["8"]), (1.6, 0.625, 0.390625))

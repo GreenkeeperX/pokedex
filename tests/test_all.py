@@ -1669,7 +1669,11 @@ class Abgleich(TempData):
         forschung = [{"text": "x", "rewards": [{"name": "Tangela", "image": "https://cdn.example/pm114.icon.png"},
                                                {"name": "Stardust", "image": "https://cdn.example/stardust.png"},
                                                {"name": "Meltan", "image": "https://cdn.example/poke_capture_0808_000_mf_n_00000000_f_n.png"}]}]
-        bodies = [json.dumps(x).encode() for x in (liste, attacken, raids, eier, forschung, events)]
+        # 0.99.26: je Liga eine Rangliste (erfunden), gekürzt gespeichert
+        rang = [{"speciesId": f"art{i}", "score": 100 - i / 10, "scores": [1, 2, 3, 4, 5, 6], "moveset": ["ATT1", "ATT2", "ATT3"],
+                 "matchups": [{"opponent": "art2", "rating": 700}] * 6, "counters": [{"opponent": "art3_shadow", "rating": 200}],
+                 "stats": {"product": 1}} for i in range(1, 121)]
+        bodies = [json.dumps(x).encode() for x in (liste, attacken, rang, rang, rang, raids, eier, forschung, events)]
         at, st = abruf.now(), {"sources": {}, "rest": {}}
         with mock.patch.object(sources, "fetch", side_effect=bodies), im_paket(abruf, "sleep", lambda _: None):
             abruf._pokemongo(st, lambda _: None, at)
@@ -1683,6 +1687,9 @@ class Abgleich(TempData):
         # 0.98.0: Formen und Attacken für das Spiel „Pokémon GO“, Einträge und Events für den Reiter „Aktuell“
         self.assertEqual(len(daten["formen"]), 599)
         self.assertEqual(len(daten["attacken"]), 200)
+        self.assertEqual(sorted(daten["rang"]), ["10000", "1500", "2500"])
+        self.assertEqual(daten["rang"]["1500"][0], {"id": "art1", "wertung": 99.9, "teile": [1, 2, 3, 4, 5, 6], "moveset": ["ATT1", "ATT2", "ATT3"],
+                                                    "paarungen": [["art2", 700]] * 5, "konter": [["art3_shadow", 200]]})
         self.assertEqual(daten["liste"][0], {"teil": "raids", "art": 50, "form": "alola", "name": "Alolan Diglett",
                                              "gruppe": "1-Star Raids", "shiny": False, "wp": None})
         self.assertEqual([e["gruppe"] for e in daten["liste"] if e["teil"] == "research"], ["x", "x"])
@@ -1693,6 +1700,23 @@ class Abgleich(TempData):
         self.assertFalse(st["sources"]["pokemongo"]["ok"])
         self.assertEqual(store.load_json(pokemongo.DATEI, {}), daten)
         self.assertRaises(ValueError, pokemongo.auswerten, json.dumps([{"dex": "1", "released": True}]))
+
+    def test_pokemongo_ligen(self):
+        """0.99.26: Wertprodukt und Ligen. Vergleichswerte aus den Ranglisten von PvPoke (08.12.2026, stats in der Superliga mit
+        den Standardwerten aus pokemon.json, defaultIVs cp1500): Melmetal (226/190/264) Level 15,5 mit 4/10/14 ergibt Angriff
+        120,9, Verteidigung 105,1, KP 146, Produkt 1858; Azumarill (112/152/225) Level 43 mit 4/15/13 ergibt 2400.
+        Bestes Azumarill der Superliga: 0/15/15 auf Level 45,5 mit 1499 WP (die bekannte Rang-1-Wahl)."""
+        w = pokemongo.werte(226, 190, 264, 15.5, (4, 10, 14))
+        self.assertEqual((w["ang"], w["vert"], w["kp"], round(w["produkt"])), (120.9, 105.1, 146, 1858))
+        self.assertEqual(round(pokemongo.werte(112, 152, 225, 43, (4, 15, 13))["produkt"]), 2400)
+        self.assertEqual((pokemongo.wp(226, 190, 264, 15.5, (4, 10, 14)), pokemongo.wp(112, 152, 225, 43, (4, 15, 13))), (1500, 1499))
+        azu = pokemongo.liga(112, 152, 225, 1500)
+        self.assertEqual((azu["beste"]["iv"], azu["beste"]["level"], azu["beste"]["wp"]), ([0, 15, 15], 45.5, 1499))
+        self.assertEqual((azu["voll"]["level"], azu["voll"]["wp"]), (36.0, 1497))
+        mewtu = pokemongo.liga(300, 182, 214, 10000)                                     # Meisterliga: keine Grenze
+        self.assertEqual((mewtu["voll"]["level"], mewtu["beste"]["iv"], mewtu["voll"]["wp"]), (50, [15, 15, 15], 4724))
+        self.assertIsNone(pokemongo.liga(300, 182, 214, 10))                             # schon Level 1 zu stark
+        self.assertRaises(ValueError, pokemongo.rangliste, json.dumps([{"speciesId": "x", "score": 1}] * 10))
 
     def test_pokemongo_kennzahlen(self):
         """0.99.25: Kennzahlen der Attacken im Kampf gegen Trainer. Vergleichswerte aus moves.json von PvPoke (08.12.2026):
