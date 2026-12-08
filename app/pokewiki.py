@@ -608,3 +608,47 @@ def pokopia_item(wt):
 def en_schluessel(name):
     """Englischer Itemname als Schlüssel zum Zuordnen (Serebii schreibt „Poké Ball Table“, das PokéWiki „Poké Ball table“)."""
     return re.sub(r"[^a-z0-9]", "", (name or "").lower().replace("é", "e"))
+
+
+# Pokopia, Habitate (0.99.43): eine Seite mit allen Habitaten, je Habitat {{Pokopia Habitat|nr|name|beschreibung|aufbau|pkmn=…}}
+# mit einer Zeile {{Pokopia Habitat/Zeile|pkmn=<nationale Nummer>|rate|morgen|…|regen|gebiet}} je Pokémon; Sonderformen stehen
+# als pkmn_spezial=[[Name (Zusatz)]]. Drei Abschnitte: Habitatdex, Events, Blubbmeeria.
+POKOPIA_HABITATE = "Habitate (Pokémon Pokopia)"
+HABITAT_DEX = {"Habitatdex": "haupt", "Habitatdex (Events)": "events", "Habitatdex (Blubbmeeria)": "becken"}
+HABITAT_ZEITEN = ("morgen", "mittag", "abend", "nacht")
+HABITAT_WETTER = ("sonne", "bewölkt", "regen")
+_AUFBAU = re.compile(r"^(.*?)\s*×\s*(\d+)\s*$")
+
+
+def pokopia_habitate(wt):
+    """Seite „Habitate (Pokémon Pokopia)“ → [{"dex" (haupt, events, becken), "nr", "name", "text", "aufbau": [{"name", "n"}],
+    "pokemon": [{"national" (oder None), "spezial" (Name der Sonderform oder ""), "rate", "zeiten", "wetter", "gebiete"}]}] in
+    Seitenfolge. Habitate unter einer unbekannten Überschrift fallen weg."""
+    wt = wt or ""
+    teile = [(m.start(), HABITAT_DEX.get(m.group(1).strip())) for m in re.finditer(r"^===\s*(.*?)\s*===\s*$", wt, re.M)]
+    out = []
+    for pos, p in templates_all(wt, "Pokopia Habitat"):
+        dex = max((t for t in teile if t[0] < pos), default=(0, None))[1]
+        nr = _num(p.get("nr"))
+        if not dex or nr is None or not clean(p.get("name", "")):
+            continue
+        aufbau = []
+        for x in re.split(r"<br\s*/?>", p.get("aufbau", "")):
+            m = _AUFBAU.match(clean(x))
+            if m:
+                aufbau.append({"name": m.group(1), "n": int(m.group(2))})
+            elif clean(x):
+                aufbau.append({"name": clean(x), "n": 1})
+        pokemon = []
+        for _, z in templates_all(p.get("pkmn", ""), "Pokopia Habitat/Zeile"):
+            spezial = clean(z.get("pkmn_spezial", ""))
+            national = _num(z.get("pkmn"))
+            if national is None and not spezial:
+                continue
+            pokemon.append({"national": national, "spezial": spezial, "rate": clean(z.get("rate", "")),
+                            "zeiten": [k for k in HABITAT_ZEITEN if z.get(k, "").strip() == "1"],
+                            "wetter": [k for k in HABITAT_WETTER if z.get(k, "").strip() == "1"],
+                            "gebiete": [g.strip() for g in clean(z.get("gebiet", "")).split(",") if g.strip()]})
+        out.append({"dex": dex, "nr": nr, "name": clean(p["name"]), "text": clean(p.get("beschreibung", "")), "aufbau": aufbau,
+                    "pokemon": pokemon})
+    return out

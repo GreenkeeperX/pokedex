@@ -95,6 +95,10 @@ Fehlschlag). Was schon geholt war, bleibt: CSV-Texte im Zwischenspeicher, Bilder
    Beschreibung und Fundorte aus `{{Item Tabelle|mode=…|poko=…}}`) je 50 auf einmal, alle 30 Tage ganz, sonst nur neue
    Titel; Seiten ohne englischen Namen merkt sich `ohne`. Ergebnis in `pokewiki_pokopia.json`. Zugeordnet wird über den
    englischen Namen (`pokewiki.en_schluessel`), was nicht passt, bleibt englisch (Spalten `name_de`, `text_de`, `orte_de`).
+   **Habitate von Pokopia** (0.99.43, `abruf._pokopia_habitate`): die Seite „Habitate (Pokémon Pokopia)“, eine Anfrage je
+   Lauf, gelesen mit `pokewiki.pokopia_habitate` (Abschnitte Habitatdex, Events, Blubbmeeria; Aufbau, Pokémon über die
+   nationale Nummer oder den Namen einer Sonderform, Häufigkeit, Tageszeit, Wetter, Gebiet); Ergebnis in
+   `pokewiki_habitate.json`, Tabellen `pokopia_habitat` und `pokopia_habitat_pkmn` (`importer._derive_habitate`).
 4. Hat sich nichts geändert (Commit, Prüfsumme von Showdown, PKHeX, PokéWiki, Altissimo und `extra/`, `importer.VERSION`), bleibt die
    Datenbank. Sonst alle CSV-Dateien holen (raw.githubusercontent.com; bei unverändertem Commit aus
    `pokeapi-csv.json.gz` im Datenordner), in `pokeapi.db.neu` bauen und nach

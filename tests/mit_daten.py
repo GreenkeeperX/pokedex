@@ -188,6 +188,20 @@ class Welt(MitMiniDatenbank):
         self.assertEqual(r["items"][0]["bild_url"], "pokopiaitem/zweig")
         self.assertNotIn("eigene", abfragen.item_list({"spiel": "emerald"}))
 
+    def test_pokopia_habitate(self):
+        """0.99.43: Habitate nur in Pokopia; Pokémon über die nationale Nummer oder den Namen der Sonderform, Unbekanntes fällt
+        weg; Aufbau mit dem Pokopia-Item gleichen Namens."""
+        r = abfragen.pokopia_habitate({"spiel": "pokopia"})
+        self.assertEqual([d["id"] for d in r["dexe"]], ["haupt", "becken"])
+        gras, becken = r["habitate"]
+        self.assertEqual((gras["id"], gras["name"], becken["id"], becken["pokemon"]), ("haupt-1", "Grünes Gras", "becken-1", []))
+        self.assertEqual([(a["name"], a["n"], a["item"]) for a in gras["aufbau"]], [("Alte Vase", 1, "altevase"), ("Beliebiger Tisch", 2, None)])
+        self.assertEqual([(m["name"], m["zusatz"], m["rate"], m["zeiten"]) for m in gras["pokemon"]],
+                         [("Keimling", "", "Häufig", ["morgen", "mittag", "abend", "nacht"]), ("Glutli", "", "Selten", ["nacht"]),
+                          ("Lohrax", "Koch", "Häufig", [])])
+        for spiel in SPIELE + ("", "gibt-es-nicht"):
+            self.assertEqual(abfragen.pokopia_habitate({"spiel": spiel})["habitate"], [], spiel)
+
     def test_liste_je_spiel(self):
         for spiel in SPIELE:
             r = abfragen.search({"spiel": spiel, "limit": 500})
@@ -724,7 +738,7 @@ class ServerMitDaten(HttpMitDaten):
                 "/api/export", "/api/fehler", "/api/typen", "/api/diag", "/api/speicher", "/healthz"]
         je_spiel = ("pokemon", "attacken", "items", "typen", "fehlt", "gebiete", "favoriten", "gefangen", "schillernd", "alpha",
                     "gefunden", "shinysperre", "raids", "trainer", "auftraege", "kampftagebuch", "smogon", "mapgenie", "sammeln",
-                    "tmorte", "pokopia/ditto")
+                    "tmorte", "pokopia/ditto", "pokopia/habitate")
         ids = [a[0] for a in minidb.ARTEN] + [f[0] for f in minidb.FORMEN]
         for spiel in SPIELE + OHNE_DATEN + EIGENE:
             wege += [f"/api/{w}?spiel={spiel}" for w in je_spiel]
@@ -1109,6 +1123,9 @@ class Selbsttest(HttpMitDaten):
                          "sieht_nicht": ["Physisch", "Team-Attacken"]})
         # 0.99.41: Items in Pokopia: Gruppen von Serebii statt der Taschen
         schritte.append({"spiel": "pokopia", "ansicht": "#items", "sieht": ["Twig", "Alte Vase", "Eine alte Vase.", "Aus kleinen Fundsachen", "PokéWiki", "1 von 2"]})
+        # 0.99.43: Team in Pokopia: das Dorf mit den Habitaten
+        schritte.append({"spiel": "pokopia", "ansicht": "#team", "sieht": ["Dorf in", "Grünes Gras", "Keimling", "Nacht", "Blubbmeeria", "0 von 2 gebaut"],
+                         "sieht_nicht": ["Teams in"]})
         return {"breite": self.BREITE, "hoehe": self.HOEHE, "grenze": self.GRENZE, "ruhe": 60, "version": sources.VERSION,
                 "schritte": schritte}
 

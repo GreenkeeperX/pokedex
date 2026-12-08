@@ -376,6 +376,17 @@ table.sort th[data-dir=desc]::after{content:" ▼";font-size:10px}
 th{font-weight:600;color:var(--muted);font-size:12.5px;white-space:nowrap}
 tr.off td{opacity:.55}
 .dittoliste .spr{width:32px;height:32px;vertical-align:middle;margin-right:4px}   /* 0.99.40: Pokopia, Dittos Attacken */
+/* 0.99.43: Pokopia, Dorf (Habitate) */
+.habgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px;margin-top:8px}
+.hab{border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.hab.on{border-color:var(--go)}
+.hab header{display:flex;gap:6px;align-items:baseline}.hab header .a{margin-left:auto}
+.hab ul{list-style:none;margin:6px 0 0;padding:0}
+.hab-aufbau{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:.92em}.hab-aufbau li{display:flex;align-items:center;gap:4px}
+.hab-aufbau .ibild{width:24px;height:24px}
+.hab-mon li{padding:3px 0;border-top:1px dashed var(--line)}.hab-mon li:first-child{border-top:0}
+.hab-mon .spr{width:32px;height:32px;vertical-align:middle;margin-right:4px}
+.hab-mon .hint{margin-left:36px}.hab-mon .hab-ok{color:var(--go);font-weight:600}
 tr.off td:has(> .a.req.on){opacity:1}   /* 0.99.38: erledigt grau, das grüne Häkchen bleibt kräftig (Wunsch User) */
 .why{color:var(--muted);font-size:12.5px}
 .scroll{overflow-x:auto}

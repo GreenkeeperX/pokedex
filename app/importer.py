@@ -20,7 +20,7 @@ import sqlite3
 
 from . import altissimo, companion, fehler, pokemongo, pokewiki, serebii, shiny, showdown, spiele
 
-VERSION = "33"                 # erhöhen, wenn sich die aufbereiteten Tabellen ändern: dann baut der nächste Abgleich neu
+VERSION = "34"                 # erhöhen, wenn sich die aufbereiteten Tabellen ändern: dann baut der nächste Abgleich neu
 DE, EN = 6, 9
 _INT = re.compile(r"-?\d+")
 
@@ -1541,6 +1541,51 @@ def _derive_serebii(con, ser, de=None):
     return n_moves, n_pk
 
 
+def _derive_habitate(con, habs):
+    """0.99.43: Habitate von Pokopia aus dem PokéWiki (abruf._pokopia_habitate): pokopia_habitat (id „<dex>-<nr>“, Aufbau als
+    JSON [{name, n}]) und pokopia_habitat_pkmn (je Pokémon und Habitat; form wie in der Tabelle pokopia, sonst die
+    Standardform; Sonderformen über den deutschen Namen vor der Klammer, der Zusatz steht in zusatz). Gibt die Zahl der
+    Habitate zurück."""
+    con.execute("CREATE TABLE pokopia_habitat (id TEXT PRIMARY KEY, dex TEXT, nr INTEGER, reihe INTEGER, name TEXT, text TEXT, aufbau TEXT)")
+    con.execute("CREATE TABLE pokopia_habitat_pkmn (habitat TEXT, reihe INTEGER, art INTEGER, form INTEGER, zusatz TEXT, rate TEXT, "
+                "zeiten TEXT, wetter TEXT, gebiete TEXT)")
+    std = dict(con.execute("SELECT art, id FROM form WHERE standard = 1"))
+    try:
+        im_spiel = dict(con.execute("SELECT art, MIN(form) FROM pokopia WHERE dex = 'haupt' GROUP BY art"))
+    except sqlite3.Error as err:
+        fehler.melden(err)
+        im_spiel = {}
+    namen = {}
+    try:
+        namen = {n: a for a, n in con.execute("SELECT pokemon_species_id, name FROM pokemon_species_names WHERE local_language_id = ?", (DE,))}
+    except sqlite3.Error as err:
+        fehler.melden(err)
+    n = 0
+    for reihe, h in enumerate(habs or []):
+        if not isinstance(h, dict) or h.get("dex") not in ("haupt", "events", "becken") or not isinstance(h.get("nr"), int):
+            continue
+        hid = f"{h['dex']}-{h['nr']}"
+        try:
+            con.execute("INSERT INTO pokopia_habitat VALUES (?, ?, ?, ?, ?, ?, ?)",
+                        (hid, h["dex"], h["nr"], reihe, str(h.get("name") or "")[:120], str(h.get("text") or "")[:600],
+                         json.dumps(h.get("aufbau") or [], ensure_ascii=False)))
+        except sqlite3.IntegrityError:
+            continue                    # dieselbe Nummer zweimal im selben Dex: die erste gilt
+        n += 1
+        for i, x in enumerate(h.get("pokemon") or []):
+            art, zusatz = x.get("national"), ""
+            if not art and x.get("spezial"):
+                m = re.match(r"^(.*?)\s*\((.*)\)\s*$", x["spezial"])
+                art, zusatz = (namen.get(m.group(1)), m.group(2)) if m else (namen.get(x["spezial"]), "")
+            if art not in std:
+                continue
+            fid = std[art] if zusatz else im_spiel.get(art) or std[art]
+            con.execute("INSERT INTO pokopia_habitat_pkmn VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        (hid, i, art, fid, zusatz[:60], str(x.get("rate") or "")[:30], json.dumps(x.get("zeiten") or []),
+                         json.dumps(x.get("wetter") or [], ensure_ascii=False), json.dumps(x.get("gebiete") or [], ensure_ascii=False)))
+    return n
+
+
 def go_faehigkeit_name(con, go_id, name):
     """Name einer GO-Attacke, die in den Hauptspielen eine Fähigkeit ist (pokemongo.FAEHIGKEIT): „Würggeschoss
     (Pfeilhechti)“ aus den deutschen Namen der Fähigkeit und der Art; sonst name."""
@@ -1665,6 +1710,7 @@ def build(path, csvs, sd_texts=None, extra=None, strict=True, pkhex=None, spawns
         n_blaubeer = _derive_blaubeer(con, (wiki or {}).get("bisafans"))
         n_trainer = _derive_trainer(con, (wiki or {}).get("trainer"))
         n_abkling, n_pokopia = _derive_serebii(con, (wiki or {}).get("serebii"), (wiki or {}).get("pokopia_items"))
+        n_habitate = _derive_habitate(con, (wiki or {}).get("pokopia_habitate"))
         n_wiki_karte = _derive_wiki_karte(con, wiki)
         n_orte = _derive_companion(con, alt)
         n_go = _derive_go(con, go)
@@ -1686,7 +1732,7 @@ def build(path, csvs, sd_texts=None, extra=None, strict=True, pkhex=None, spawns
                  "games": con.execute("SELECT COUNT(*) FROM spiel").fetchone()[0],
                  "sd_pokemon": len(sd_dex), "sd_moves": len(sd_moves), "diff": n_check, "fundorte": n_fund, "raids": n_raid, "crypto": n_crypto, "fangraten": n_fangrate, "spawns": n_spawn, "items": n_item, "sets": n_sets, "werte_alt": n_alt, "wiki_attacken": n_wiki_moves, "wiki_items": n_wiki_items,
                  "kartenobjekte": n_obj, "lernen": n_lernen, "abklingzeiten": n_abkling, "pokopia": n_pokopia, "wiki_karte": n_wiki_karte, "orte": n_orte, "rezepte": n_rez, "go": n_go,
-                 "texte": n_texte, "shinysperren": n_shiny, "forschung": n_forschung, "auftraege": n_auftrag, "missionen": n_mission, "blaubeer": n_blaubeer, "trainer": n_trainer, "kuerzel_unbekannt": unbekannt, "check": why}
+                 "texte": n_texte, "shinysperren": n_shiny, "forschung": n_forschung, "auftraege": n_auftrag, "missionen": n_mission, "blaubeer": n_blaubeer, "habitate": n_habitate, "trainer": n_trainer, "kuerzel_unbekannt": unbekannt, "check": why}
     finally:
         con.close()
     return stats
