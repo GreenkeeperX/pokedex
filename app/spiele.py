@@ -74,6 +74,7 @@ FELDER = {
     "shiny": bool,              # schillernde Pokémon gibt es im Spiel; nein: keine Marke „schillernd“, keine Shiny-Filter (0.99.39)
     "spezialitaeten": bool,     # Spezialitäten je Pokémon (Pokopia, Serebii): Filter und Anzeige in der Liste (0.99.39)
     "ditto": bool,              # Reiter Attacken zeigt die Attacken, die Ditto (Spielfigur) von Pokémon lernt (Pokopia, 0.99.40)
+    "eigene_items": bool,       # eigene Items statt der Hauptreihe (Pokopia: Tabelle pokopia_item von Serebii, 0.99.41)
 }
 # Was die Oberfläche braucht: diese Felder gibt der Server je Spiel in /api/meta mit (basis.js: PROFIL())
 OBERFLAECHE = ("fangformel", "baelle", "werte", "faehigkeiten", "tera", "raids", "auftraege", "forschung", "kampf", "spawnkarten",
@@ -92,7 +93,8 @@ def grund(gen):
             "forschung": False, "crypto": False, "kampf": False, "go": False, "ligen": False, "spawnkarten": False, "eigene_dexe": False,
             "home": "beide" if gen >= 8 else "bank" if gen >= 6 else "transporter" if gen == 5 else "kette" if gen >= 3 else "vc",
             "home_nach": (), "team": True, "erschienen": "", "ableger": False, "fundorte": True, "sammlung": False,
-            "kaempfe": True, "shiny": True, "spezialitaeten": False, "ditto": False}
+            "kaempfe": True, "shiny": True, "spezialitaeten": False, "ditto": False,
+            "eigene_items": False}
 
 
 _ORRE = {"zucht": False, "crypto": True}
@@ -177,7 +179,7 @@ SPIELE = {
                   "home": "rein", "erschienen": "2026-04-08"},
     "pokopia": {"gen": 9, "eigen": "Pokopia", "werte": "ohne", "eigene_dexe": True, "ableger": True, "fundorte": False,
                 "home": "nein", "team": False, "erschienen": "2026-03-05", "kaempfe": False, "shiny": False, "spezialitaeten": True,
-                "ditto": True},
+                "ditto": True, "eigene_items": True},
     # Entscheidung 07.12.2026: GO als Spiel in der Auswahl mit eigenen Reitern (Pokédex und Werte von PvPoke)
     "pokemon-go": {"gen": 9, "eigen": "Pokémon GO", "werte": "ohne", "faehigkeiten": False, "zucht": False, "fangformel": "keine",
                    "typfaktoren": "go", "go": True, "ligen": True, "ableger": True, "fundorte": False,

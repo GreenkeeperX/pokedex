@@ -5,7 +5,7 @@ Teil des Pakets app.abfragen; alle Namen sind auch dort erreichbar.
 import json
 import os
 
-from .. import db, fehler, importer
+from .. import db, fehler, importer, serebii
 
 from .basis import data, game_of, profil
 
@@ -24,6 +24,32 @@ def type_chart(p):
 ITEMS_GENAU = 50            # ab so vielen Items mit Beschreibung im Spiel gilt dessen Liste als vollständig (item_list)
 
 
+def _pokopia_items(gen):
+    """0.99.41: Items von Pokopia (Serebii, Tabelle pokopia_item) in der Form von item_list: Tasche = Gruppe (deutsch),
+    Art = Schlagwort, Text englisch, fundorte = Herkunft; bild_url, wo das Bild geladen ist. gruppen: alle Gruppen des Items
+    (Relikte und Fossilien stehen zusätzlich in einer anderen)."""
+    con = db.game()
+    try:
+        rows = con.execute("SELECT * FROM pokopia_item ORDER BY nr").fetchall()
+    except Exception as err:
+        fehler.melden(err)
+        rows = []
+    finally:
+        con.close()
+    folder = os.path.join(db.data_dir(), "pokopiaitem")
+    have = {os.path.splitext(x)[0] for x in os.listdir(folder)} if os.path.isdir(folder) else set()
+    out = []
+    for r in rows:
+        gruppen = [serebii.POKOPIA_GRUPPEN.get(k, k) for k in json.loads(r["gruppen"] or "[]")]
+        out.append({"id": r["id"], "name": r["name"], "tasche": serebii.POKOPIA_GRUPPEN.get(r["gruppe"], r["gruppe"]), "gruppen": gruppen,
+                    "text": r["text"], "englisch": True, "preis": None, "art": r["schlagwort"], "wirkung": "", "wert": None,
+                    "unfertig": False, "bild": r["id"] in have, "bild_url": f"pokopiaitem/{r['id']}",
+                    "fundorte": json.loads(r["herkunft"] or "[]")})
+    order = list(serebii.POKOPIA_GRUPPEN.values())
+    return {"gen": gen, "items": out, "taschen": [t for t in order if any(t in x["gruppen"] for x in out)], "hinweis": "",
+            "rezepte": 0, "eigene": True}
+
+
 def item_list(p):
     """Items im Spiel, sortiert nach Tasche und Name. Hat die PokéAPI Beschreibungen für das Spiel, sind das genau seine
     Items; sonst die Items der Generation laut Spielindex, mit Hinweis (zu viele, aber keins fehlt). Maschinen tragen die
@@ -32,6 +58,8 @@ def item_list(p):
     if not D:
         return {}
     g, gen, _ = game_of(D, p.get("spiel"))
+    if g and profil(g)["eigene_items"]:
+        return _pokopia_items(gen)
     vg = g["id"] if g else None
     con = db.game()
     try:

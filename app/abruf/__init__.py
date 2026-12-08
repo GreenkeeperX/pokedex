@@ -44,7 +44,7 @@ from .grundlage import (PAUSE, REST_H, NET_RETRY, MAX_ERRORS, BOOT_WAIT_S, LOG_L
     load_settings, save_settings, status, brief, _termin, _start_of, next_run, due, _Source, _short, _resting, _hash,
     csv_list, PKHEX_RAW, PKHEX_ITEMS, PKHEX_SRC, POKEAPI_RAW, PROBE_MAX, pkhex_areas, PLA_MAPS, SPAWN_POINTS,
     SPAWN_SLOTS, PKHEX_GAMES)
-from .medien import (_editionscover, IMAGES, EXTRAS, ITEM_HQ, ITEM_HQ_MAX, MEDIA_LABEL, miss_name, serebii_key, media_ids, DISK_LABEL,
+from .medien import (_editionscover, IMAGES, EXTRAS, ITEM_HQ, ITEM_HQ_MAX, SEREBII_BILDER, MEDIA_LABEL, miss_name, serebii_key, media_ids, DISK_LABEL,
     DISK_TILES, DISK_CACHE_S, _disk, _du, disk_known, disk_usage, media_inventory, file_kind, _images, SEREBII, GAMERGUIDES,
     POKEBIP, MAP_TILES, MAP_ZOOM, map_tiles, _tiles, _sprites)
 from .quellen import _eventraids, _livingformdex, _pokemongo, _pkhex, _spawns, _altissimo, _companion

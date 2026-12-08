@@ -3,6 +3,7 @@
 - Legenden: Z-A, „Usable Attacks“ (legendsz-a/attacks.shtml): die Abklingzeit jeder Attacke in Sekunden
 - Pokopia, Pokédex (pokemonpokopia/availablepokemon.shtml, basinpokedex.shtml, eventpokedex.shtml): Nummer, Art
   (aus dem Bild, nationale Nummer), Name und Spezialitäten
+- Pokopia, Items (pokemonpokopia/items.shtml, 0.99.41): Gruppe, Name, Beschreibung, Schlagwort und Herkunft je Item
 
 Die Leser hängen nicht an der Tabellenform: sie schneiden die Seite an den Links und Bildern, die jede Zeile hat.
 """
@@ -86,3 +87,53 @@ def pokopia_dex(page):
 
 def spezial_de(k):
     return SPEZIAL.get(k, k.replace("-", " ").title())
+
+
+# Pokopia, Items (pokemonpokopia/items.shtml, 0.99.41): alle Gruppen stehen als Abschnitte auf einer Seite, je Abschnitt eine
+# Tabelle mit Bild, Name, Beschreibung, Schlagwort und Herkunft. Gruppen, Schlagwörter und Gebiete auf Deutsch: Gebiete nach
+# BisaFans (Attacken-Seite), sonst eigene Übersetzung; Unbekanntes bleibt englisch.
+POKOPIA_ITEMS = BASE + "pokemonpokopia/items.shtml"
+POKOPIA_ITEMBILD = BASE + "pokemonpokopia/items/"
+POKOPIA_GRUPPEN = {"materials": "Materialien", "food": "Essen", "furniture": "Möbel", "outdoor": "Draußen", "utilities": "Nützliches",
+                   "nature": "Natur", "buildings": "Gebäude", "blocks": "Blöcke", "kits": "Bausätze", "keyitems": "Basis-Items",
+                   "lostrelics(l)": "Relikte (groß)", "lostrelics(s)": "Relikte (klein)", "fossils": "Fossilien",
+                   "misc.": "Sonstiges", "other": "Andere"}
+POKOPIA_SCHLAGWORT = {"Decoration": "Dekoration", "Toy": "Spielzeug", "Relaxation": "Entspannung", "Road": "Weg", "Food": "Essen"}
+POKOPIA_GEBIET = {"Withered Wastelands": "Welkwüstia", "Bleak Beach": "Trübküstia", "Rocky Ridges": "Kargbergia",
+                  "Sparkling Skylands": "Glitzerwolkia"}
+_ABSCHNITT = re.compile(r'<a name="([^"]+)"></a>')
+_ITEMZEILE = re.compile(r'<a href="items/([a-z0-9_-]+)\.shtml"><img src="items/\1\.png"[^>]*height="64"')
+_ZELLE = re.compile(r"<td\b[^>]*>(.*?)</td>", re.S)
+_GEBIET_RX = re.compile("|".join(re.escape(k) for k in POKOPIA_GEBIET))
+
+
+def pokopia_items(page):
+    """Items-Seite von Pokopia → [{"id" (Kennung bei Serebii, auch Name des Bildes), "name" (englisch), "gruppe" (Schlüssel
+    aus POKOPIA_GRUPPEN, die erste), "gruppen" (alle, in denen es steht: Relikte und Fossilien stehen zusätzlich in einer
+    anderen Gruppe), "text" (englisch), "schlagwort" (deutsch, wo bekannt), "herkunft": [Texte]}] in Seitenfolge, jedes Item
+    einmal. Zeilen außerhalb bekannter Gruppen fallen weg."""
+    page = str(page or "")
+    teile = list(_ABSCHNITT.finditer(page))
+    out, gesehen = [], {}
+    for i, m in enumerate(teile):
+        gruppe = m.group(1)
+        if gruppe not in POKOPIA_GRUPPEN:
+            continue
+        abschnitt = page[m.end():teile[i + 1].start() if i + 1 < len(teile) else len(page)]
+        for zeile in abschnitt.split("<tr")[1:]:
+            k = _ITEMZEILE.search(zeile)
+            zellen = _ZELLE.findall(zeile)
+            if not k or len(zellen) < 5:
+                continue
+            if k.group(1) in gesehen:
+                if gruppe not in gesehen[k.group(1)]["gruppen"]:
+                    gesehen[k.group(1)]["gruppen"].append(gruppe)
+                continue
+            schlag = _text(zellen[3])
+            herkunft = [_GEBIET_RX.sub(lambda x: POKOPIA_GEBIET[x.group(0)], _text(t))
+                        for t in re.split(r"<br\s*/?>", zellen[4])]
+            gesehen[k.group(1)] = {"id": k.group(1), "name": _text(zellen[1]), "gruppe": gruppe, "gruppen": [gruppe],
+                                   "text": _text(zellen[2]), "schlagwort": POKOPIA_SCHLAGWORT.get(schlag, schlag),
+                                   "herkunft": [t for t in herkunft if t]}
+            out.append(gesehen[k.group(1)])
+    return out

@@ -172,6 +172,16 @@ class Welt(MitMiniDatenbank):
         for spiel in SPIELE + ("", "gibt-es-nicht"):
             self.assertEqual(abfragen.ditto_attacken({"spiel": spiel})["attacken"], [], spiel)
 
+    def test_pokopia_items(self):
+        """0.99.41: Items in Pokopia aus der eigenen Tabelle, Gruppen deutsch, ein Item in mehreren Gruppen."""
+        r = abfragen.item_list({"spiel": "pokopia"})
+        self.assertTrue(r["eigene"])
+        self.assertEqual([(x["id"], x["tasche"], x["gruppen"], x["art"]) for x in r["items"]],
+                         [("zweig", "Materialien", ["Materialien"], ""), ("altevase", "Möbel", ["Möbel", "Relikte (klein)"], "Dekoration")])
+        self.assertEqual(r["taschen"], ["Materialien", "Möbel", "Relikte (klein)"])
+        self.assertEqual(r["items"][0]["bild_url"], "pokopiaitem/zweig")
+        self.assertNotIn("eigene", abfragen.item_list({"spiel": "emerald"}))
+
     def test_liste_je_spiel(self):
         for spiel in SPIELE:
             r = abfragen.search({"spiel": spiel, "limit": 500})
@@ -1091,6 +1101,8 @@ class Selbsttest(HttpMitDaten):
         # 0.99.40: Attacken in Pokopia: was Ditto von wem lernt, statt der Kampfattacken
         schritte.append({"spiel": "pokopia", "ansicht": "#attacken", "sieht": ["Dittos Attacken", "Aquaknarre", "Schiggy", "von 15 gelernt"],
                          "sieht_nicht": ["Physisch", "Team-Attacken"]})
+        # 0.99.41: Items in Pokopia: Gruppen von Serebii statt der Taschen
+        schritte.append({"spiel": "pokopia", "ansicht": "#items", "sieht": ["Twig", "Old Vase", "Relikte (klein)", "Serebii"]})
         return {"breite": self.BREITE, "hoehe": self.HOEHE, "grenze": self.GRENZE, "ruhe": 60, "version": sources.VERSION,
                 "schritte": schritte}
 

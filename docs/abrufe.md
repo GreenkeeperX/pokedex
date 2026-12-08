@@ -87,7 +87,8 @@ Fehlschlag). Was schon geholt war, bleibt: CSV-Texte im Zwischenspeicher, Bilder
    `pokewiki.json` im Datenordner und gilt weiter, wenn das Wiki ruht. Die Namen stammen aus der bisherigen Datenbank.
    **Serebii** (`abruf._serebii`, `app/serebii.py`, 2 Sekunden Pause): die Attackenliste von Legenden: Z-A
    (`serebii.za_cooldowns`: Abklingzeit, Stärke, Typ) und die drei Pokédexe von Pokopia (`serebii.pokopia_dex`: Nummer,
-   nationale Nummer aus dem Bild, Name, Spezialitäten). Ergebnis in `serebii.json`; was ein Lauf nicht bekommt, gilt vom
+   nationale Nummer aus dem Bild, Name, Spezialitäten), dazu die Items von Pokopia (`serebii.pokopia_items`, 0.99.41:
+   Gruppe, Name, Beschreibung, Schlagwort, Herkunft; Tabelle `pokopia_item`). Ergebnis in `serebii.json`; was ein Lauf nicht bekommt, gilt vom
    letzten weiter. Beim Bauen läuft es mit dem PokéWiki zusammen (`importer._derive_serebii`).
 4. Hat sich nichts geändert (Commit, Prüfsumme von Showdown, PKHeX, PokéWiki, Altissimo und `extra/`, `importer.VERSION`), bleibt die
    Datenbank. Sonst alle CSV-Dateien holen (raw.githubusercontent.com; bei unverändertem Commit aus
@@ -176,7 +177,8 @@ Extra `itemhq`: größere Bilder von Serebii (`itemdex/sprites/legends/<name>.pn
 Zeichen, `importer.en_key`, und wie bei Serebii mit Bindestrich und Apostroph, `serebii_key`), gespeichert als `itemhq/<Nummer>.png`, eine Sekunde Pause, höchstens 1500 je Lauf. Fehlt es
 im Ordner des Spiels, versucht der Abgleich den anderen Ordner und dann das kleine Bild (`itemdex/sprites/<name>.png`);
 dazu kommen die Items, die nur PKHeX kennt. Fehlende stehen in `itemhq3_fehlen.json`. Läuft als eigene Quelle `itemhq` neben den anderen Bildern. `/itembild/<Nummer>` liefert zuerst
-das große Bild.
+das große Bild. Ebenso die Bilder der Pokopia-Items (Extra `pokopiaitem`, 0.99.41): `pokemonpokopia/items/<Kennung>.png`,
+gespeichert als `pokopiaitem/<Kennung>.png`, mit derselben Pause, Ruhe und Grenze; `/pokopiaitem/<Kennung>` liefert es.
 
 Extra `formen`: Formen nur zum Ansehen (gleiche Werte, eigenes Aussehen) aus `sprites/pokemon/<Art>-<Form>.png`,
 gespeichert als `formen/<Nummer aus pokemon_forms>.png`.

@@ -1406,5 +1406,5 @@ async function mapView(karte, fid) {
 // Maschinen); unfertige Einträge (Platzhalter im Text) nur auf Wunsch.
 const MKLASSE = {1: "Status", 2: "physisch", 3: "speziell"};
 const HERSTELLEN = "herstellen";      // Ansicht der Items mit Rezept (Legenden: Arceus)
-const itemImg = (x) => x.bild ? `<img class="ibild" src="itembild/${x.id}" alt="" loading="lazy">`
+const itemImg = (x) => x.bild ? `<img class="ibild" src="${x.bild_url || `itembild/${x.id}`}" alt="" loading="lazy">`
   : `<span class="ibild none">${x.attacke ? "TM" : ""}</span>`;

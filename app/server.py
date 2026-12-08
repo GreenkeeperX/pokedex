@@ -879,6 +879,12 @@ class Handler(BaseHTTPRequestHandler):
                     self._file(f, "max-age=604800")
                 else:
                     self._send(404, {"error": "nicht geladen"})
+            elif m := re.fullmatch(r"/pokopiaitem/([a-z0-9_-]{1,80})", path):       # 0.99.41: Items von Pokopia (Serebii)
+                f = os.path.join(db.data_dir(), "pokopiaitem", m.group(1) + ".png")
+                if os.path.isfile(f):
+                    self._file(f, "max-age=604800")
+                else:
+                    self._send(404, {"error": "nicht geladen"})
             elif m := re.fullmatch(r"/karten/([a-z]{4,30})/(\d)-(\d{1,2})-(\d{1,2})\.png", path):
                 f = os.path.join(db.data_dir(), "karten", m.group(1), f"{m.group(2)}-{m.group(3)}-{m.group(4)}.png")
                 if m.group(1) in abruf.PLA_MAPS and os.path.isfile(f):

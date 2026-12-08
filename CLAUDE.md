@@ -84,7 +84,7 @@ Feste Regeln (wie im VR-Navigator und im eShopKompass):
   aus einer PokéWiki-Bildkarte mit großem Bild von Bulbapedia, für Alola je Insel aus den PokéWiki-Bildkarten, ohne Netz
 - `app/bisafans.py`: Seiten von BisaFans lesen (Aufträge und Hauptmissionen in Legenden: Arceus, Nebenmissionen in Z-A), ohne Netz
 - `app/shiny.py`: Shiny-Sperren aus Bulbapedia lesen (je Spiel „nur per Tausch“ oder „nie“), ohne Netz
-- `app/serebii.py`: Seiten von Serebii lesen (Abklingzeiten in Legenden: Z-A, Pokédexe von Pokopia), ohne Netz
+- `app/serebii.py`: Seiten von Serebii lesen (Abklingzeiten in Legenden: Z-A, Pokédexe und Items von Pokopia), ohne Netz
 - `app/pokewiki.py`: Antworten der MediaWiki-API des PokéWiki zerlegen und Werte aus dem Wikitext holen, ohne Netz
 - `app/altissimo.py`, `app/companion.py`: Kartensymbole von Legenden: Arceus (Altissimo: Bäume, Erz, Kisten, Rezepte;
   PLA Companion: Schnellreise und Lager), ohne Netz

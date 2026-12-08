@@ -8,7 +8,7 @@ import re
 import time
 from datetime import timedelta
 
-from .. import db, editionscover, fehler, importer, store
+from .. import db, editionscover, fehler, importer, serebii, store
 
 from .grundlage import PLA_MAPS, SPRITES_MAX, SPRITE_MISS_DAYS, SPRITE_RAW, STATE, _Source, _iso, now, rest_until, server_rest
 
@@ -24,13 +24,16 @@ EXTRAS = {"shiny": (SPRITE_RAW + "shiny/", ".png"), "shinyart": (SPRITE_RAW + "o
           # größere Item-Bilder von Serebii (Legenden: Arceus 128 px, Karmesin/Purpur und Z-A 160 px) nach dem englischen Namen
           "itemhq": ("https://www.serebii.net/itemdex/sprites/", ".png"),
           # Formen nur zum Ansehen (Burmy, Vivillon, Icognito …): Datei <Art>-<Form>.png, gespeichert unter der Formnummer
-          "formen": (SPRITE_RAW, ".png")}
+          "formen": (SPRITE_RAW, ".png"),
+          # 0.99.41: Items von Pokopia (Serebii), gespeichert unter der Kennung bei Serebii
+          "pokopiaitem": (serebii.POKOPIA_ITEMBILD, ".png")}
+SEREBII_BILDER = ("itemhq", "pokopiaitem")      # Bilder von Serebii: eigener Faden, eine Sekunde Pause, Ruhe „itemhq“
 # Spiele, für die Serebii eigene Item-Bilder hat: Unterordner → Spielkennungen
 ITEM_HQ = {"legends": ("legends-arceus",), "sv": ("scarlet-violet", "the-teal-mask", "the-indigo-disk", "legends-za", "mega-dimension")}
 ITEM_HQ_MAX = 1500          # so viele große Item-Bilder je Lauf (eine Sekunde Pause: knapp eine halbe Stunde beim ersten Mal)
 MEDIA_LABEL = {"sprites": "Sprites", "artwork": "Artworks", "shiny": "Schillernde Sprites", "shinyart": "Schillernde Artworks",
                "anim": "Animierte Sprites", "rufe": "Rufe", "itembild": "Item-Bilder", "itemhq": "Große Item-Bilder",
-               "formen": "Formen zum Ansehen"}
+               "formen": "Formen zum Ansehen", "pokopiaitem": "Item-Bilder Pokopia"}
 
 
 def _editionscover(log):
@@ -80,6 +83,12 @@ def media_ids(kind):
                 return {r[0]: r[1] for r in con.execute("SELECT id, kennung FROM item WHERE tasche != 'Maschinen' AND unfertig = 0 "
                                                         "AND kennung NOT LIKE 'pkhex-%' ORDER BY id")}
             except Exception as e:      # Datenbank noch ohne die Spalten von 0.8.0
+                fehler.melden(e)
+                return {}
+        if kind == "pokopiaitem":
+            try:
+                return {r[0]: r[0] for r in con.execute("SELECT id FROM pokopia_item ORDER BY nr")}
+            except Exception as e:      # Datenbank vor 0.99.41
                 fehler.melden(e)
                 return {}
         if kind == "formen":
@@ -239,9 +248,9 @@ def file_kind(body):
 
 def _images(kind, log, limit=SPRITES_MAX):
     """Fehlende Bilder nach data/<kind>/<id>.png (Extras auch .gif, .mp3, .ogg). Gibt das Ergebnis der Quelle zurück."""
-    src = _Source("extras" if kind in EXTRAS else "sprites", log, pause=1.0 if kind == "itemhq" else 0.2,
-                  ruhe="itemhq" if kind == "itemhq" else None)
-    if kind == "itemhq":
+    src = _Source("extras" if kind in EXTRAS else "sprites", log, pause=1.0 if kind in SEREBII_BILDER else 0.2,
+                  ruhe="itemhq" if kind in SEREBII_BILDER else None)
+    if kind in SEREBII_BILDER:
         limit = min(limit, ITEM_HQ_MAX)
     prefix, ext = EXTRAS.get(kind, (IMAGES.get(kind), ".png"))
     folder = os.path.join(db.data_dir(), kind)
