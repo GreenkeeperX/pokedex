@@ -24,7 +24,7 @@ je Reiter zum Nachschlagen.
 | `livingdex.js` | HOME-Unteransichten, Editionsauswahl und Regionaldex-Abdeckung |
 | `items.js` | Items und Typtabelle |
 | `kampf.js` | Vergleich, Initiative-Liste, Kampf (Champions), Schadensrechner |
-| `pokopia.js` | Pokopia (Items: `items.js` mit `d.eigene`): Reiter Attacken mit den Attacken, die Ditto von Pokémon lernt (`dittoView`), Reiter Team als Dorf mit den Habitaten (`dorfView`) und den Bewohnern (`bewohnerView`, Umschalter `dorfSicht` im Speicher) |
+| `pokopia.js` | Pokopia (Items: `items.js` mit `d.eigene`): Reiter Attacken mit den Attacken, die Ditto von Pokémon lernt (`dittoView`), Reiter Team als Dorf mit den Habitaten (`dorfView`) und den Bewohnern (`bewohnerView`, Umschalter `dorfSicht` im Speicher), Reiter Typen als Talente (`talentView`, aus `chartView`) |
 | `einstellungen.js` | Einstellungen, Abgleich, Sicherung, Seite untersuchen, Verbindungstest |
 | `start.js` | Klicks und Start (ruft als einziger Teil `refreshMeta()` beim Laden) |
 

@@ -194,6 +194,7 @@ function teamTypeHtml(ms, all) {
     + one("a", "Angriff je Mitglied", "Spalte: verteidigender Typ. So gut trifft der bessere Eigentyp des Mitglieds; grün: trifft stark, rot: schwach.", att, (f) => f > 1);
 }
 async function chartView() {
+  if (PROFIL().spezialitaeten) return talentView();       // 0.99.47: Pokopia zeigt hier die Talente
   const ch = S.chart, ts = Object.keys(ch);
   const rid = RID, mine = store.get("chartTeam", false) && S.team.ids.length;
   let ms = [], fremd = [];
