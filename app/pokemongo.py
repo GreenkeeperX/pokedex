@@ -231,6 +231,9 @@ def attacken(body):
 
 # GO-Kennung → Kennung der Attacke in der PokéAPI, wo die Kennung nicht einfach umzuschreiben ist
 ATTACKE = {"SUPER_POWER": "superpower", "AEGISLASH_CHARGE_AIR_SLASH": "air-slash", "AEGISLASH_CHARGE_PSYCHO_CUT": "psycho-cut"}
+# GO-Attacken, die in den Hauptspielen eine Fähigkeit sind (PvPoke: Schalellos' Würggeschoss je nach Beute): Kennung der
+# Fähigkeit in der PokéAPI und Art im Namen; der deutsche Name kommt aus den Namen der Fähigkeiten (0.99.31)
+FAEHIGKEIT = {"GULP_MISSILE_ARROKUDA": ("gulp-missile", 846), "GULP_MISSILE_PIKACHU": ("gulp-missile", 25)}
 
 
 def attacke_kennung(go_id):

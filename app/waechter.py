@@ -31,7 +31,8 @@ def schnappschuss():
             snap["arten_max"], snap["formen"] = con.execute("SELECT MAX(art), COUNT(*) FROM form").fetchone()
             try:
                 snap["go_attacken"] = sorted(k for (k,) in con.execute("SELECT id FROM go_attacke"))
-                snap["go_ohne_name"] = sorted(k for (k,) in con.execute("SELECT id FROM go_attacke WHERE attacke IS NULL"))
+                snap["go_ohne_name"] = sorted(k for (k,) in con.execute("SELECT id FROM go_attacke WHERE attacke IS NULL")
+                                              if k not in pokemongo.FAEHIGKEIT)
             except Exception as err:        # ältere Datenbank ohne GO-Tabellen
                 fehler.melden(err)
         finally:
@@ -56,7 +57,7 @@ def vergleichen(alt, neu):
     ohne = neu.get("go_ohne_name", [])
     if ohne:
         out.append(("goname:" + ",".join(ohne), f"{len(ohne)} GO-Attacken ohne Attacke der PokéAPI (kein deutscher Name): "
-                    + ", ".join(ohne[:8]) + (" …" if len(ohne) > 8 else "") + ". Zuordnung in pokemongo.ATTACKE ergänzen."))
+                    + ", ".join(ohne[:8]) + (" …" if len(ohne) > 8 else "") + ". Zuordnung in pokemongo.ATTACKE ergänzen (eine Fähigkeit: pokemongo.FAEHIGKEIT)."))
     if not alt:
         return out
     if (neu.get("arten_max") or 0) > (alt.get("arten_max") or 0):

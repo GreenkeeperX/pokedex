@@ -12,11 +12,14 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.30"
+VERSION = "0.99.31"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.31", "08.12.2026", [
+        "Pokémon GO: Würggeschoss von Schalellos (mit Pfeilhechti oder Pikachu) heißt jetzt deutsch; der Wächter meldet es nicht mehr als Attacke ohne Namen.",
+    ]),
     ("0.99.30", "08.12.2026", [
         "Einstellungen: „Letzter Abgleich je Quelle“ lässt sich einklappen und zeigt oben, wie viele Quellen in Ordnung sind; bei einem Problem ist es offen.",
         "Spielauswahl: Pokémon GO, Champions und Pokopia stehen in einer eigenen Gruppe „Ableger“ unter „Sammlung“ statt bei Generation 9.",

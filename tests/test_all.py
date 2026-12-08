@@ -4660,6 +4660,23 @@ class PokeTools(TempData):
             self.assertEqual(fh.read(), bilder["erfund-insel"])
 
 
+class GoFaehigkeit(unittest.TestCase):
+    """0.99.31: GO-Attacken, die in den Hauptspielen eine Fähigkeit sind (Würggeschoss), heißen deutsch nach der Fähigkeit
+    und der Art; der Wächter meldet sie nicht mehr als Attacke ohne Namen (erfundene Namen)."""
+    def test_name(self):
+        from app import pokemongo
+        con = sqlite3.connect(":memory:")
+        con.executescript("CREATE TABLE abilities (id INTEGER, identifier TEXT); CREATE TABLE ability_names (ability_id INTEGER, "
+                          "local_language_id INTEGER, name TEXT); CREATE TABLE pokemon_species_names (pokemon_species_id INTEGER, "
+                          "local_language_id INTEGER, name TEXT, genus TEXT);"
+                          "INSERT INTO abilities VALUES (1, 'gulp-missile'); INSERT INTO ability_names VALUES (1, 6, 'Erfundgeschoss'), (1, 9, 'Made Up');"
+                          "INSERT INTO pokemon_species_names VALUES (846, 6, 'Erfundhecht', '')")
+        self.assertEqual(importer.go_faehigkeit_name(con, "GULP_MISSILE_ARROKUDA", "Gulp Missile (Arrokuda)"), "Erfundgeschoss (Erfundhecht)")
+        self.assertEqual(importer.go_faehigkeit_name(con, "GULP_MISSILE_PIKACHU", "Gulp Missile (Pikachu)"), "Gulp Missile (Pikachu)")
+        self.assertEqual(importer.go_faehigkeit_name(con, "REMPLER_FAST", "Tackle"), "Tackle")
+        self.assertIn("GULP_MISSILE_PIKACHU", pokemongo.FAEHIGKEIT)
+
+
 class StatuskarteHttp(HttpTest):
     """0.66.0: /api/statuskarte antwortet auch ohne Spieldaten."""
 
