@@ -18,8 +18,7 @@ VERSION = "0.99.15"
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
     ("0.99.15", "08.12.2026", [
-        "Hover-Karten im Planer: Editionen deiner Auswahl stehen fett, die übrigen wieder in normaler Schrift (seit den farbigen Namen war der Unterschied kaum zu sehen).",
-        "Der Hinweis „Fett: in deiner Auswahl“ steht nur noch, wenn eine Edition deiner Auswahl dabei ist (nicht bei den fehlenden Arten unter „Arten nach Generation“).",
+        "Hover-Karten im Planer: Alle Editionen stehen einheitlich halbfett in ihrer Farbe; die Fett-Markierung der gewählten und der Hinweis dazu entfallen.",
     ]),
     ("0.99.14", "08.12.2026", [
         "Editionen stehen überall als Name in ihrer Farbe statt mit Punkt davor: in Tooltips, Hover-Karten, Matrix, UpSet, Event-Zeile und auf der HOME-Detailseite.",

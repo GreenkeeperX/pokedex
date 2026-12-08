@@ -452,8 +452,8 @@ function livingDexBildgruppe(ids, quelle = "arten") {
 
 // Kleine Boxen je Ausschnitt, auch bei mehreren hundert Treffern erst beim Aufklappen laden.
 /* 0.96.0: Tooltip einer Art in den Bildgruppen: in welchen Editionen sie erhältlich ist, mit der Farbe der Edition */
-/* 0.99.5: je Generation eine Zeile, Schwestereditionen (dasselbe Spiel) zusammen: Karmesin / Purpur (in Editionsfarbe); gewählte fett */
-function livingDexEditionenTip(name, editionen, gewaehlt = null, status = "") {
+/* 0.99.5: je Generation eine Zeile, Schwestereditionen (dasselbe Spiel) zusammen: Karmesin / Purpur (in Editionsfarbe, einheitlich halbfett) */
+function livingDexEditionenTip(name, editionen, status = "") {
   const kopf = `<b>${esc(name)}</b>${status ? ` · ${esc(status)}` : ""}`;
   if (!editionen.length) return `${kopf}<br>In keiner Edition ohne Events und Tausch belegt.`;
   const gens = new Map();
@@ -465,11 +465,11 @@ function livingDexEditionenTip(name, editionen, gewaehlt = null, status = "") {
   }
   const zeilen = [...gens].sort(([a], [b]) => a - b).map(([gen, spiele]) => `<span class="ld-tipgen">Gen. ${gen}</span><span>${[...spiele.values()].reverse().map((es) =>
     `<span class="ld-tiped">${es.map((e) =>
-      livingDexEdName(e, gewaehlt?.has(e.id) ? `<b>${esc(e.name)}</b>` : esc(e.name))).join(" / ")}</span>`).join("")}</span>`);
-  return `${kopf}<br>Erhältlich in:<div class="ld-tipliste">${zeilen.join("")}</div>${editionen.some((e) => gewaehlt?.has(e.id)) ? '<span class="hint">Fett: in deiner Auswahl</span>' : ""}`;
+      livingDexEdName(e)).join(" / ")}</span>`).join("")}</span>`);
+  return `${kopf}<br>Erhältlich in:<div class="ld-tipliste">${zeilen.join("")}</div>`;
 }
 
-function livingDexBildseiten(plan, d, woErhaeltlich = null, gewaehlt = null) {
+function livingDexBildseiten(plan, d, woErhaeltlich = null) {
   const arten = new Map(d.arten.map((a) => [a.art, a])), formen = new Map(d.formen.map((f) => [f.id, f]));
   function zeichnen(el, seite) {
     const ids = el.dataset.bilder.split(",").map(Number), start = seite * 30;
@@ -478,8 +478,8 @@ function livingDexBildseiten(plan, d, woErhaeltlich = null, gewaehlt = null) {
       const a = el.dataset.quelle === "formen" ? formen.get(Math.abs(id)) : arten.get(Math.abs(id));
       if (!a) return "";
       const name = a.name + (id < 0 ? " ✦" : "");
-      const tip = woErhaeltlich && el.dataset.quelle !== "formen" ? (a.id ? ` data-hc="${a.id}" data-hc-kompakt data-hc-html="${esc(livingDexEditionenTip(name, woErhaeltlich(a.art), gewaehlt))}"` :
-        ` data-tip-html="${esc(livingDexEditionenTip(name, woErhaeltlich(a.art), gewaehlt))}"`) : a.id ? ` data-hc="${a.id}"` : ` title="${esc(name)}"`;
+      const tip = woErhaeltlich && el.dataset.quelle !== "formen" ? (a.id ? ` data-hc="${a.id}" data-hc-kompakt data-hc-html="${esc(livingDexEditionenTip(name, woErhaeltlich(a.art)))}"` :
+        ` data-tip-html="${esc(livingDexEditionenTip(name, woErhaeltlich(a.art)))}"`) : a.id ? ` data-hc="${a.id}"` : ` title="${esc(name)}"`;
       return a.id ? `<a class="hp hat" href="#pokemon/${a.id}"${tip}>${img(a.id)}<span>${esc(name)}</span></a>` :
         `<span class="hp">${esc(name)}</span>`;
     });
@@ -783,7 +783,7 @@ async function livingDexView() {
   const goZaehlt = () => !!$("#ld-go", plan)?.checked && !$("#ld-go", plan).disabled;
   const goTip = (n, wovon) => `${n} ${wovon} gibt es auch in Pokémon GO (veröffentlicht laut PvPoke), über HOME übertragbar, ohne Kauf. Ob eine Art gerade erscheint, wechselt. Unter „Was zählt zur Auswahl?“ lässt sich GO mitzählen.`;
   const goHinweis = (n, wovon) => n && !goZaehlt() && istErhalt() ? ` <span class="ld-gohinweis" data-tip="${esc(goTip(n, wovon))}">· <b class="ld-z-go">${n}</b> auch in GO</span>` : "";
-  const bilderZeigen = livingDexBildseiten(plan, d, woErhaeltlich, wahl);
+  const bilderZeigen = livingDexBildseiten(plan, d, woErhaeltlich);
   livingDexPlatzbedarf($("#ld-bedarf div", plan), d);
   livingDexSicherung($("#ld-sicherung div", plan), d);
   // Formenauswahl und Lagerberechnung erst öffnen, wenn sie gebraucht werden.
@@ -1049,7 +1049,7 @@ async function livingDexView() {
         if (ausAltbestand.has(a.art)) status = "Im angenommenen 3DS-Bestand";
       }
       return `<${tag} class="hp${treffer.has(a.art) ? " hat" : ""}" ${a.id ? `href="#pokemon/${a.id}"` : ""}
-        aria-label="${esc(a.name)} · ${status}" ${a.id ? `data-hc="${a.id}" data-hc-kompakt data-hc-html` : "data-tip-html"}="${esc(livingDexEditionenTip(a.name, woErhaeltlich(a.art), wahl, status))}">
+        aria-label="${esc(a.name)} · ${status}" ${a.id ? `data-hc="${a.id}" data-hc-kompakt data-hc-html` : "data-tip-html"}="${esc(livingDexEditionenTip(a.name, woErhaeltlich(a.art), status))}">
         ${a.id ? img(a.id) : ""}<span>${esc(a.name)}</span></${tag}>`;
     }).join("");
     tbody.innerHTML = seitenarten.map((a) => {
