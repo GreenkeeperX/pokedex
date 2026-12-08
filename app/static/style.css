@@ -1119,8 +1119,8 @@ b.ld-zahl{color:var(--go);font-variant-numeric:tabular-nums}.ld-nurhier{color:va
 .ld-matrix tbody th{left:0;max-width:14em;overflow:hidden;text-overflow:ellipsis}
 .ld-matrix tbody th>span:not(.edname){display:inline-block;min-width:1.6em;color:var(--ink)}
 .ld-matrix td{min-width:2.6em;padding:.25em .3em;text-align:center;vertical-align:middle;border-radius:4px;cursor:pointer;color:var(--ink);
-  background:color-mix(in srgb,var(--info) var(--anteil),var(--card))}
-.ld-matrix td.diag{font-weight:600;background:none;color:var(--muted);outline:1px dashed var(--line);outline-offset:-2px}   /* 0.99.16: Edition selbst, keine Paarfarbe */
+  background:color-mix(in srgb,hsl(calc(var(--farbe,0) * 1deg) 65% 45%) 38%,var(--card))}   /* 0.99.17: Rot–Gelb–Grün nach Anteil */
+.ld-matrix td.diag{font-weight:600;background:var(--chip)}
 .ld-matrix th{vertical-align:middle}.ld-tipkopf{font-weight:600;margin-bottom:2px}.ld-tipliste1{margin:2px 0 3px}
 .ld-matrix td:hover,.ld-matrix td.gewaehlt{outline:2px solid var(--ink);outline-offset:-1px}
 .ld-upset{display:flex;gap:.6em;align-items:flex-end;overflow-x:auto;padding-bottom:.3em}
