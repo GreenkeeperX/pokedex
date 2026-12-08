@@ -19,6 +19,7 @@ VERSION = "0.99.17"
 NEUIGKEITEN = [
     ("0.99.17", "08.12.2026", [
         "Hover-Karten im Planer: Die japanischen Ausgaben heißen dort kurz etwa „Rot (JP)“ und „Grüne (JP)“, damit die Zeile nicht umbricht.",
+        "Gemeinsame Arten je Paar: Die Zellen zeigen den Anteil von Rot (wenig) über Gelb nach Grün (fast alles), die Diagonale ist wieder neutral gefüllt.",
     ]),
     ("0.99.16", "08.12.2026", [
         "Durchgänge je Edition: Editionen in ihrer Farbe, „erledigt“ grün, kurze Durchgänge (früh abbrechen) vor dem ganzen, Erklärungen klappbar. Statt „keine Wahl festgelegt“ steht „frei wählen“ mit Erklärung im Tooltip.",
