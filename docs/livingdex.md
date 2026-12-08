@@ -74,6 +74,10 @@ Redaktionelle Spielstand-Boni und Geheimgeschenke stehen weiterhin in `extra/liv
   Die Crypto-Nummer bezeichnet den Begegnungseintrag. Sie ist keine Nationaldexnummer.
 - `nester` in Basis und DLC enthält eigene Dyna-Raids aus der exakten PokéAPI-Edition mit positivem Gewicht und
   ausdrücklich normalem oder seltenem Nest. Sondertabellen und zusätzliche Voraussetzungen bleiben ausgeschlossen.
+  Abgleich 08.12.2026 mit dem PKHeX Raid Plugin (RaidTables.cs, das auch `app/raidnester.py` liest): Die Naturzone hat
+  dort wie hier 346 Arten je Edition; die Arten der DLC-Nester sind ebenfalls alle gezählt, vier davon (Rotomurf,
+  Stalobor, Frubberl, Knapfel) schon im Grundspiel. Es fehlen nur Event-Raids (Wild Area News). Test
+  `test_livingdex_galar_nester_vollstaendig` (mit `POKEAPI_DB`).
 - `zuchtwege` enthält mögliche Eltern und Zielarten aus belegten Paldea-Zuchtzeilen. Ein Weg zählt erst, wenn
   sowohl Ditto als auch das zuchtfähige Elternteil im selben Editions- und DLC-Kontext erreichbar sind.
 - `starter` und `geschenke`: konkrete Starter- und Geschenkrouten aus bekannten Spielorten der PokéAPI. Die

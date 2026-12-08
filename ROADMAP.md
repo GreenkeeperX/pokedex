@@ -29,12 +29,13 @@ Soul-Link (0.73.0, 0.74.0) sind erledigt.
 
 Der Planer vergleicht Regionaldexe und belegte Erhaltswege nach Einzeleditionen. Dateninventar, Quellen und offene
 Kompatibilitätsfragen stehen in [Living-Dex-Planer](docs/livingdex.md).
-Für eine vollständige Artenmatrix fehlen unter anderem die Basisraids in Galar, verbleibende Sonderbedingungen bei
+Für eine vollständige Artenmatrix fehlen unter anderem verbleibende Sonderbedingungen bei
 Spielfiguren und getrennte Nachweise für Wiederveröffentlichungen (etwa Kristall auf der Virtual Console).
 
 Geplant nach dem Review vom 07.12.2026, in dieser Reihenfolge:
-1. Raids in Schwert/Schild: Die Basisnester aus den kostenlosen Updates fehlen in den PokéAPI-Tabellen, Living Form Dex
-   trennt Basis und DLC nicht. Schwert zählt deshalb rund 370 statt rund 520 Arten. Braucht eine Quelle mit Nest und DLC.
+1. Raids in Schwert/Schild: Event-Raids (Wild Area News) unter der Option „Events“. Die festen Nester sind vollständig
+   (Abgleich 08.12.2026 mit dem PKHeX Raid Plugin: alle 346 Arten der Naturzone und alle Arten der DLC-Nester gezählt;
+   Schwert zählt 372 Arten im Grundspiel, die frühere Erwartung „rund 520“ beruhte auf einer falschen Annahme).
 2. Hinweis auf das Ende von Pokémon Bank bei aktivem 3DS-Bestand. (Fehlende Arten sind seit 0.99.5 getrennt in „in anderen
    Editionen“ und „in keiner Edition belegt“; mit allen Editionen bis Generation 8 bleiben nur Event-Arten wie Mew.)
 3. Erwartungszahlen je Edition als Test; Planstand zusätzlich in user.db statt nur im Browser.
