@@ -770,11 +770,13 @@ function homePlatz(x, d) {
   const tip = `${x.name} · Nr. ${x.nr} · ${wo}` + (x.hat ? ` · ${marke} in ${d.spiel_name}` : x.in.length
     ? ` · fehlt; ${marke} in ${x.in.join(", ")}` : " · fehlt");
   // 0.99.10: Hover-Karte wie in der Liste; darunter, was hier zählt: Platz, Stand in diesem Spiel und wo du es sonst hast
-  const info = `${wo} · Nr. ${x.nr}\n` + (x.hat ? `✓ ${marke} in ${d.spiel_name}` : `fehlt in ${d.spiel_name}`) +
-    (!x.hat && x.in.length ? `\n${marke} in ${x.in.join(", ")}: übertragbar` : "") + (HOMEV.xmodus ? "\nKlick: zum Übertragen wählen" : `\nKlick: ${x.hat ? "nicht mehr " : "als "}${marke}${x.hat ? "" : " markieren"}`);
+  // 0.99.11: Platz, was ein Klick tut, woher übertragbar (Spiele mit ihren Editionsfarben)
+  const klick = HOMEV.xmodus ? "Klick: zum Übertragen wählen" : `Klick: ${x.hat ? `nicht mehr ${marke}` : `als ${marke} markieren`}`;
+  const info = `${esc(wo)} · Nr. ${esc(String(x.nr))}<br><span class="hint">${klick}</span>` +
+    (!x.hat && x.in.length ? `<br>aus ${x.in.map(livingDexSpielPunkte).join(", ")} übertragbar` : "");
   const xon = HOMEV.xmodus && HOMEV.xsel.has(x.id);
   return `<button type="button" class="hp${x.hat ? " hat" : ""}${x.in.length ? " woanders" : ""}${xon ? " xon" : ""}" data-hid="${x.id}" data-hat="${x.hat ? 1 : 0}"
-    data-name="${esc(x.name)}" data-wo="${esc(wo)}" data-hc="${x.id}" data-hc-info="${esc(info)}" aria-label="${esc(tip)}" aria-pressed="${HOMEV.xmodus ? xon : x.hat}">${img(x.id, "", false, d.shiny)}</button>`;
+    data-name="${esc(x.name)}" data-wo="${esc(wo)}" data-hc="${x.id}" data-hc-html="${esc(info)}"${d.shiny ? " data-hc-shiny" : ""} aria-label="${esc(tip)}" aria-pressed="${HOMEV.xmodus ? xon : x.hat}">${img(x.id, "", false, d.shiny)}</button>`;
 }
 /* 0.96.0: Rückgängig über mehrere Schritte. Jede Änderung in den Boxen (Klick, Ziehen, alle an/aus, gestrichelte übernehmen,
    Übertragen) kommt in HOMEV.verlauf (höchstens 30, gilt bis zum Neuladen der Seite). Weil „nicht mehr gefangen“ auch
@@ -830,6 +832,7 @@ async function homeRueckgaengig() {
 }
 async function homeView() {
   const rid = RID;
+  await livingDexSpielfarben();
   const d = await api("/api/home?" + qs({spiel: S.game, modus: HOMEV.modus, shiny: HOMEV.shiny ? 1 : ""}));
   if (rid !== RID) return;
   d.hat = new Set(d.boxen.flatMap((b) => b.plaetze.filter((x) => x.hat).map((x) => x.id)));

@@ -134,7 +134,7 @@
         q("#ld-modus").dispatchEvent(new win.Event("change",{bubbles:true}));
         wahl("scarlet");
         prüfe(zählt(basis), "Karmesin enthält falsche Basis-Menge");
-        prüfe(q("#ld-zahlen strong.ld-z-hat") && q("#ld-zahlen .ld-z-offen"), "Zahlen oben im Planer sind nicht farbig");
+        prüfe(q("#ld-zahlen .ld-z-hat") && q("#ld-zahlen .ld-z-offen"), "Zahlen oben im Planer sind nicht farbig");
         const haken = q('[data-wahl="scarlet"] .m-team .ic-team');
         prüfe(haken && haken.querySelector("path") && !q('[data-wahl="scarlet"]').textContent.includes("Im Vergleich"),
           "Der Editionsstatus verwendet nicht das Team-Symbol");

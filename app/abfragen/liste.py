@@ -71,8 +71,10 @@ def candidates(D, p):
     nur = {"fav": "favorit", "gef": "gefangen", "schill": "schillernd"}.get(p.get("nur"))
     area = D.areas.get(g["kennung"] if g else "", {}).get(str(p.get("gebiet") or ""))
     mine = own_marks(nur, p.get("spiel")) if nur else None
-    # 0.95.0: „als Shiny erhältlich“: alle des Spiels ohne Shiny-Sperre „nie“ (nur per Tausch zählt mit)
-    nie = set(shiny_locks(p.get("spiel"))["nie"]) if p.get("nur") == "shinyok" else set()
+    # 0.95.0: „als Shiny erhältlich“: alle des Spiels ohne Shiny-Sperre. 0.99.11: auch ohne „nur per Tausch“ (Wunsch User:
+    # nur, was es im gewählten Spiel selbst schillernd gibt); in Generation I gilt alles als nur per Tausch, die Liste bleibt leer.
+    sperren = shiny_locks(p.get("spiel")) if p.get("nur") == "shinyok" else {"nie": [], "tausch": []}
+    nie = set(sperren["nie"]) | set(sperren["tausch"])
     mn = _int(p.get("min")) or 0
     formen = p.get("formen") or "relevant"
     out = []

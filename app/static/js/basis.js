@@ -523,6 +523,14 @@ document.addEventListener("mouseout", (e) => {
   if (c && !c.contains(e.relatedTarget)) { clearTimeout(cardTimer); card.hidden = true; }
 });
 document.addEventListener("scroll", () => { tip.hidden = true; card.hidden = true; }, {passive: true});
+document.addEventListener("click", (e) => {
+  const x = e.target.closest(".sfeld > .sx");
+  if (!x) return;
+  const feld = x.previousElementSibling;
+  feld.value = "";
+  feld.dispatchEvent(new Event("input", {bubbles: true}));
+  feld.focus();
+});
 const HCLOAD = new Set();
 function showCard(el) {
   if (!el.isConnected || !el.matches(":hover")) return;
@@ -539,12 +547,23 @@ function showCard(el) {
   const d = defense(r.typen);
   const det = slot !== null ? S.team.details[slot] || {} : null;
   const mv = det ? (det.attacken || []).map((x) => MOVES[x]).filter(Boolean) : [];
-  card.innerHTML = `<div class="hc-head">${img(r.id, "art", true)}<div><b>${esc(r.name)}</b> <span class="muted">#${r.dexk || ""}${r.nr ?? r.art}</span><div>${tchips(r.typen)}</div>
+  // 0.99.11: Zusatz der Ansicht (data-hc-info Text, data-hc-html maskiertes HTML). data-hc-kompakt oder eine Karte, die nicht
+  // mehr ins Fenster passt: Zusatz neben dem Diagramm statt der Typwirkung. Schillernd in Shiny-Ansichten.
+  const info = el.dataset.hcInfo ? esc(el.dataset.hcInfo).replace(/\n/g, "<br>") : el.dataset.hcHtml || "";
+  const kompakt = info && el.dataset.hcKompakt !== undefined;
+  const shiny = SHINYBILD() || el.dataset.hcShiny !== undefined;
+  const kopf = `<div class="hc-head">${img(r.id, "art", true, shiny)}<div><b>${esc(r.name)}</b> <span class="muted">#${r.dexk || ""}${r.nr ?? r.art}</span><div>${tchips(r.typen)}</div>
       <div class="muted">Basiswerte <b style="color:${sumColor(r.summe)}">${r.summe}</b>${r.legendaer ? " · legendär" : ""}${r.endstufe ? " · Endstufe" : ""}</div>
       ${det ? `<div class="muted">${det.level ? "Level " + det.level : "ohne Level"}</div><div class="hc-mv">${mv.map((m) => `${tchip(m.typ)} ${esc(m.name)}`).join("<br>")}</div>` : ""}</div></div>
-    <div class="hc-body">${radar(r.werte, 190, true)}<div class="hc-eff">${glanceHtml(r.typen, d)}</div></div>
-    ${el.dataset.hcInfo ? `<div class="hc-info">${esc(el.dataset.hcInfo).replace(/\n/g, "<br>")}</div>` : el.dataset.hcHtml ? `<div class="hc-info">${el.dataset.hcHtml}</div>` : ""}`;
+`;
+  const voll = `<div class="hc-body">${radar(r.werte, 190, true)}<div class="hc-eff">${glanceHtml(r.typen, d)}</div></div>${info ? `<div class="hc-info">${info}</div>` : ""}`;
+  const kurz = `<div class="hc-body">${radar(r.werte, 170, true)}<div class="hc-info hc-seite">${info}</div></div>`;
+  card.classList.remove("eng");
+  card.innerHTML = kopf + (kompakt ? kurz : voll);
   card.hidden = false;
+  const zuHoch = () => card.offsetHeight > window.innerHeight - 16;
+  if (!kompakt && info && zuHoch()) card.innerHTML = kopf + kurz;
+  card.classList.toggle("eng", zuHoch());
   place(card, el);
 }
 

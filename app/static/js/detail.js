@@ -283,6 +283,26 @@ function goAttackeZeile(m, schnell) {
   return `<tr><td>${esc(m.name)}${m.top ? ` <span class="cls" data-tip="Nur mit Top-TM oder aus Events (Elite-Attacke)">Top-TM</span>` : ""}${m.effekt ? ` <span class="hint" data-tip="Ändert ${m.effekt.ziel === "self" ? "die eigenen" : "die gegnerischen"} Werte (Angriff ${m.effekt.werte[0]}, Verteidigung ${m.effekt.werte[1]}) mit ${Math.round((+m.effekt.chance || 0) * 100)} %">± Werte</span>` : ""}</td>
       <td class="c">${m.typ ? tchip(m.typ) : ""}</td><td class="c num">${m.staerke ?? ""}</td><td class="c num">${schnell ? (m.gewinn != null ? "+" + m.gewinn : "") : m.energie ?? ""}</td><td class="c num">${schnell ? m.runden ?? "" : ""}</td></tr>`;
 }
+/* 0.99.11: Wie du das Pokémon in GO bekommst, wie die Erhaltswege in HOME. Belegt sind, was gerade läuft (ScrapedDuck), die
+   Vorstufe (Entwicklungsreihe) und die Merkmale aus PvPoke; was daraus folgt, sind die üblichen Wege, kein Termin. */
+function goWegeHtml(d) {
+  const g = d.go, wege = [];
+  if (g.aktuell.length) wege.push(`<li><span class="ld-aktionsart">Gerade</span> ${g.aktuell.map((e) => esc({raids: "Raid", eggs: "Ei", research: "Feldforschung"}[e.teil] +
+    (e.gruppe && e.teil !== "research" ? " · " + e.gruppe : ""))).join(", ")} · <a href="#aktuell">Aktuell</a></li>`);
+  const von = (d.entwicklung || []).find((e) => e.art === d.art)?.von;
+  const vor = von != null && (d.entwicklung || []).find((e) => e.art === von);
+  if (vor) wege.push(`<li>Entwicklung aus <a href="#pokemon/${vor.id}" data-hc="${vor.id}">${esc(vor.name)}</a> mit Bonbons</li>`);
+  const m = new Set(g.marken);
+  if (m.has("mythical")) wege.push("<li>Mysteriös: über Spezialforschung oder Ticket-Events, meist einmal je Spieler</li>");
+  else if (m.has("legendary") || m.has("ultrabeast")) wege.push("<li>Raids (fünf Sterne) oder Forschung, nur während Events</li>");
+  else if (!vor) wege.push("<li>Wildfang, Eier, Raids oder Forschung, je nach Event</li>");
+  if (m.has("regional")) wege.push("<li>Regional: in freier Wildbahn nur in bestimmten Weltregionen, sonst über Events</li>");
+  if (m.has("mega")) wege.push("<li>Mega-Entwicklung mit Mega-Energie aus Mega-Raids</li>");
+  if (g.crypto) wege.push("<li>Crypto-Pokémon von Team GO Rocket (Kampf gewinnen, dann fangen und erlösen)</li>");
+  if (m.has("untradeable")) wege.push("<li>Nicht tauschbar: nur selbst fangen</li>");
+  return `<h3>So bekommst du es</h3><ul class="ld-erhaltliste">${wege.join("")}</ul>
+    <p class="hint">Was gerade läuft, steht unter Aktuell (Leek Duck über ScrapedDuck); die übrigen Zeilen sind die üblichen Wege laut den Merkmalen aus PvPoke, kein Termin. Nach Pokémon HOME übertragbar, nicht zurück.</p>`;
+}
 function goHtml(d) {
   const g = d.go;
   if (!g) return GO() ? `<div class="box"><h2>Pokémon GO</h2><p class="hint">${d.im_spiel ? "Keine GO-Daten zu dieser Form." : "In Pokémon GO (noch) nicht erschienen."}</p></div>` : "";
@@ -294,7 +314,7 @@ function goHtml(d) {
       ${g.dritte ? `<tr><th data-tip="Sternenstaub für eine zweite Lade-Attacke (dazu Bonbons)">Zweite Lade-Attacke</th><td>${deZahl(g.dritte)} Sternenstaub</td></tr>` : ""}
       <tr><th>Crypto</th><td>${g.crypto ? "gibt es als Crypto-Pokémon" : "nicht als Crypto-Pokémon"}</td></tr>
       ${g.marken.length ? `<tr><th>Merkmale</th><td>${g.marken.map((m) => esc(marke[m] || m)).join(", ")}</td></tr>` : ""}</table>
-    ${g.aktuell.length ? `<p><b>Gerade in GO:</b> ${g.aktuell.map((e) => esc({raids: "Raid", eggs: "Ei", research: "Feldforschung"}[e.teil] + (e.gruppe && e.teil !== "research" ? " · " + e.gruppe : ""))).join(", ")} · <a href="#aktuell">Aktuell</a></p>` : ""}
+    ${goWegeHtml(d)}
     ${goAttackenHtml(g.schnell, g.lade)}
     <p class="hint">Attackenwerte für Kämpfe gegen Trainer (PvP). In Raids und Arenen gelten andere Werte.</p></div>`;
 }

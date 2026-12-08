@@ -105,7 +105,10 @@ Farbtokens in `:root` (wie im VR-Navigator), dunkle Ansicht über `prefers-color
 - Hover-Karte für alles mit `data-hc="<id>"` (und `.mon`). Was nur in dieser Ansicht zählt, steht unter dem Wertediagramm:
   `data-hc-info` als Text (Zeilen mit `\n`) oder `data-hc-html` als schon maskiertes HTML. Beispiele: HOME-Boxen (Platz,
   Stand im Spiel, wo du es sonst hast, was ein Klick tut), Bilder im Living-Dex-Planer (Editionen mit Weg). Ein Element mit
-  Hover-Karte trägt kein `data-tip`, sonst erscheint nur der Hinweis.
+  Hover-Karte trägt kein `data-tip`, sonst erscheint nur der Hinweis. Mit `data-hc-kompakt` (Planer) steht der Zusatz statt
+  der Typwirkung neben dem Diagramm; dasselbe gilt, wenn eine Karte sonst nicht ins Fenster passt (sonst `#hc.eng`:
+  höchstens Fensterhöhe). `data-hc-shiny` und die Shiny-Ansichten der Liste zeigen das schillernde Bild.
+- Suchfelder mit eigenem × (`.sfeld` mit `.sx`), weil nicht jeder Browser eines zeigt.
 - `data-tip-type`: Typ-Hinweise rechnet die Oberfläche aus der Typtabelle des Spiels.
 - Rechenwege (Schaden, Werte, Effort Levels, Fangchance) liegen als HTML in `TIPM`; das Element trägt nur
   `data-tip-calc="n"` (`tipRef(html)`), gebaut von `partsTip`, `dmgTip`, `catchTip` und `speedTip`. Lange Listen
