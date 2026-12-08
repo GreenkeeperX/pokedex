@@ -310,6 +310,12 @@ Quelle für Werte, Formel und Faktoren ist PvPoke (MIT-Lizenz), das GO-Kämpfe n
   ([DamageCalculator.js](https://github.com/pvpoke/pvpoke/blob/master/src/js/battle/DamageCalculator.js), `DamageMultiplier`).
 - **Attacken**: Stärke, Energie und Runden aus `moves.json` von PvPoke gelten für Kämpfe gegen Trainer. Raids und Arenen
   rechnen mit anderen Werten; die zeigt der Pokédex nicht.
+- **Kennzahlen der Attacken** (`abfragen.go_kennzahlen`, Reiter Attacken seit 0.99.25): Sofort-Attacken Schaden je Runde
+  (DPT = Stärke ÷ Runden) und Energie je Runde (EPT = Energie ÷ Runden), Lade-Attacken Schaden je Energie (DPE = Stärke ÷
+  Energie); eine Runde dauert 0,5 Sekunden. Begriffe nach Pokémon GO Hub
+  ([PvP Move Stats](https://pokemongohub.net/post/pvp/pvp-move-stats-in-pokemon-go/): „Damage per turn … Energy per turn …
+  Damage per energy“, „Each turn lasts for 0.5s“). Ohne Eigentyp und Typwirkung, auf zwei Stellen gerundet. Vergleichswerte
+  im Test aus `moves.json` (Konter, Lehmschuss, Zielschuss, Aquahaubitze, Fauna-Statue, Spukball).
 
 Offen: WP von Crypto- und Mega-Pokémon im Kampf (Angriff ×1,2 und Verteidigung ×0,83 bei Crypto) rechnet der Pokédex nicht.
 

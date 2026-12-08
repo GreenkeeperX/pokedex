@@ -389,6 +389,12 @@ class Welt(MitMiniDatenbank):
         self.assertEqual(d["faehigkeiten"], [])
         self.assertIsNone(abfragen.detail(12, {"spiel": "pokemon-go"})["go"])           # Urdrache: (noch) nicht in GO
         self.assertIsNone(abfragen.detail(3, {"spiel": "emerald"})["go"])
+        # 0.99.25: Reiter Attacken: alle Attacken mit Kennzahlen und den Formen, die sie lernen (Top-TM getrennt)
+        att = {m["id"]: m for m in abfragen.go_attacken()["attacken"]}
+        self.assertEqual((att["FUNKENSCHLAG_FAST"]["name"], att["FUNKENSCHLAG_FAST"]["dpt"], att["FUNKENSCHLAG_FAST"]["ept"]), ("Funkenschlag", 2.0, 2.33))
+        self.assertEqual((att["BLATTSCHLAG"]["dpe"], att["BLATTSCHLAG"]["dpt"], att["BLATTSCHLAG"]["top"]), (2.0, None, [3]))
+        self.assertEqual(att["REMPLER_FAST"]["formen"], [1, 3, 10, 10001, 10002])
+        self.assertEqual(list(att)[:2], [m for m in att if att[m]["schnell"]][:2])              # Sofort-Attacken zuerst
         # Typtabelle: ×1,6, ×0,625 und ×0,390625 statt ×0; mehrere Typen als Produkt
         ch = abfragen.type_chart({"spiel": "pokemon-go"})["tabelle"]
         self.assertEqual((ch["12"]["11"], ch["12"]["10"], ch["1"]["8"]), (1.6, 0.625, 0.390625))
