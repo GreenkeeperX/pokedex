@@ -982,7 +982,9 @@ details>summary{color:var(--ink-hi)}   /* 0.46: alle Klapp-Titel in derselben Fa
 .home-sub{display:flex;flex-wrap:wrap;gap:6px}
 .unterseiten{flex-wrap:wrap;gap:6px;margin:-2px 0 8px;padding-bottom:8px;border-bottom:1px solid var(--line)}.unterseiten .usep{width:1px;align-self:stretch;background:var(--line);margin:0 4px}
 .ld-kopf h2{margin:0}
+.list.grau .mon:not(.gefangen) .sp img,.list.grau .mon:not(.gefangen)>svg{opacity:.3;filter:grayscale(1)}.list.grau .mon:not(.gefangen) .mi{opacity:.6}   /* 0.99.8 */
 .ld-kurz{padding:8px 0 12px;border-bottom:1px solid var(--line);margin-bottom:10px}
+.ld-z-hat,.ld-kurz #ld-zahlen strong.ld-z-hat{color:var(--go)}.ld-z-offen{color:var(--warn);font-weight:600}.ld-z-anders{color:var(--warn)}.ld-z-keine{color:var(--stop)}.ld-z-spaeter{color:var(--info)}
 .ld-kurz h3,.ld-kurz p{margin:0}
 .ld-kurz p:not(:empty){margin-top:5px}
 .ld-modus{display:flex;flex-wrap:wrap;align-items:center;gap:6px}

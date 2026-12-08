@@ -99,6 +99,18 @@
       if (text.trim().length < 20) melde(`${jetzt}: Ansicht ist leer`);
       const breit = doc.documentElement.scrollWidth - doc.documentElement.clientWidth;
       if (breit > 1) melde(`${jetzt}: Seite ist ${breit} px breiter als das Fenster`);
+      // 0.99.8: „nicht gefangene ausgrauen“ ist nur Ansicht: Klasse an der Liste, keine neue Abfrage, Karten bleiben
+      const grau = s.ansicht === "#pokemon" && main.querySelector('[data-f="grau"]');
+      if (grau) {
+        const karten = main.querySelectorAll("#list .mon").length, vorAbruf = abrufe;
+        grau.click();
+        await warte(250);
+        if (!main.querySelector("#list.grau") || main.querySelectorAll("#list .mon").length !== karten || abrufe !== vorAbruf)
+          melde(`${jetzt}: „nicht gefangene ausgrauen“ wirkt nicht oder lädt die Liste neu`);
+        grau.click();
+        await warte(250);
+        if (main.querySelector("#list.grau")) melde(`${jetzt}: Ausgrauen lässt sich nicht abschalten`);
+      }
       if (s.livingdex) {
         const q = (sel) => main.querySelector(sel);
         const prüfe = (ok, grund) => { if (!ok) melde(`${jetzt}: ${grund}`); };
@@ -118,6 +130,7 @@
         q("#ld-modus").dispatchEvent(new win.Event("change",{bubbles:true}));
         wahl("scarlet");
         prüfe(zählt(basis), "Karmesin enthält falsche Basis-Menge");
+        prüfe(q("#ld-zahlen strong.ld-z-hat") && q("#ld-zahlen .ld-z-offen"), "Zahlen oben im Planer sind nicht farbig");
         const haken = q('[data-wahl="scarlet"] .m-team .ic-team');
         prüfe(haken && haken.querySelector("path") && !q('[data-wahl="scarlet"]').textContent.includes("Im Vergleich"),
           "Der Editionsstatus verwendet nicht das Team-Symbol");

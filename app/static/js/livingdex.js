@@ -1063,11 +1063,12 @@ async function livingDexView() {
     const status = istErhalt() ? mitAltbestand ? "im Plan" : "mit Erhaltsbeleg" : `im Dex${luecken.length ? "" : ` (${anteil(treffer.size, nenner)})`}`;
     const fehlen = istErhalt() ? d.arten.filter((a) => !treffer.has(a.art) && !spaeter(a)) : [];
     const anderswo = fehlen.filter((a) => woErhaeltlich(a.art).length).length;
-    const offenText = istErhalt() ? `<span data-tip="Arten bis zur neuesten gewählten Generation, für die deine Auswahl mit den gewählten Zusatzwegen keinen Weg hat.">${format.format(offen)} fehlen in deiner Auswahl</span>${offen ?
-      ` <small class="hint">(${format.format(anderswo)} in anderen Editionen, ${format.format(offen - anderswo)} in keiner Edition belegt)</small>` : ""}` :
-      `${format.format(offen)} ${luecken.length ? "ungeklärt" : "ohne Eintrag im Import"}`;
-    zahlen.innerHTML = `<strong>${format.format(treffer.size)} von ${format.format(nenner)} Arten</strong> ${status} ·
-      ${offenText}${danach ? ` · ${format.format(danach)} erst später eingeführt` : ""}`;
+    // 0.99.8: Zahlen farbig: grün vorhanden, gelb anderswo erhältlich, rot ohne Beleg, blau erst später
+    const offenText = istErhalt() ? `<span class="ld-z-offen" data-tip="Arten bis zur neuesten gewählten Generation, für die deine Auswahl mit den gewählten Zusatzwegen keinen Weg hat.">${format.format(offen)} fehlen in deiner Auswahl</span>${offen ?
+      ` <small class="hint">(<span class="ld-z-anders">${format.format(anderswo)} in anderen Editionen</span>, <span class="ld-z-keine">${format.format(offen - anderswo)} in keiner Edition belegt</span>)</small>` : ""}` :
+      `<span class="ld-z-offen">${format.format(offen)} ${luecken.length ? "ungeklärt" : "ohne Eintrag im Import"}</span>`;
+    zahlen.innerHTML = `<strong class="ld-z-hat">${format.format(treffer.size)} von ${format.format(nenner)} Arten</strong> ${status} ·
+      ${offenText}${danach ? ` · <span class="ld-z-spaeter">${format.format(danach)} erst später eingeführt</span>` : ""}`;
     lueckenEl.textContent = istErhalt() ? `${mitAltbestand ? "Der 3DS-Bestand zählt als vorhanden. Die Boxen zeigen auch die belegten Erhaltswege deiner Editionen." : "Die Boxen zeigen, für welche Arten ein Weg vorliegt."}${luecken.length ?
       ` Für ${luecken.join(", ")} fehlen Erhaltsbelege.` : ""}` :
       luecken.length ? `Dex-Daten fehlen ganz oder teilweise für ${luecken.join(", ")}.` : "";

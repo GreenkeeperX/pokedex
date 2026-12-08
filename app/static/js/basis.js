@@ -341,7 +341,7 @@ function acts(id) {
 // mode: true = Sammlung (⇄ wählt zum Übertragen aus); Favoriten im Team ohne ⇄ (0.47.7: das Häkchen nimmt ins Team oder tauscht)
 function monCard(r, mode = false, extra = "") {   // extra: eigene Zeile unter den Basiswerten (0.56.2, „Was fehlt mir noch?“)
   const xmode = mode === true, inTeam = S.team.ids.includes(r.id), xs = xmode && XSEL.has(r.id);
-  return `<a class="mon${inTeam ? " inteam" : ""}${xs ? " xon" : ""}" href="#pokemon/${r.id}" draggable="true" data-id="${r.id}"><span class="nr"${r.dexk ? ` data-tip="Nummer im ${r.dex + 1}. Pokédex des Spiels"` : ""}>#${r.dexk || ""}${r.nr ?? r.art}</span>${xmode
+  return `<a class="mon${inTeam ? " inteam" : ""}${xs ? " xon" : ""}${isCaught(r.id) ? " gefangen" : ""}" href="#pokemon/${r.id}" draggable="true" data-id="${r.id}"><span class="nr"${r.dexk ? ` data-tip="Nummer im ${r.dex + 1}. Pokédex des Spiels"` : ""}>#${r.dexk || ""}${r.nr ?? r.art}</span>${xmode
     ? `<span class="xs${xs ? " on" : ""}" data-act="xsel" data-id="${r.id}" data-tip="${xs ? "Ausgewählt zum Übertragen; Klick: abwählen" : "Zum Übertragen auswählen"}">⇄</span>`
     : ""}<span class="sp">${img(r.id, "", false, SHINYBILD())}${acts(r.id)}</span>
     <span class="mi"><span class="nl"><span class="n">${esc(r.name)}</span></span><span class="ty">${tchips(r.typen)}</span>
@@ -356,7 +356,10 @@ function redrawMarks() {
   $$(".acts").forEach((el) => { const a = el.closest("[data-id]"); if (a) el.outerHTML = acts(+a.dataset.id); });
   $$("[data-markbtn]").forEach((b) => { const id = +b.dataset.id, k = b.dataset.markbtn, on = k === "cmp" ? cmpMarked(id) : k === "fav" ? isFav(id) : k === "alpha" ? isAlpha(id) : isCaught(id);
     b.classList.toggle("on", on); b.innerHTML = markLabel(k, on, id); if (k === "gef") b.dataset.tip = ballTip(id); });
-  $$(".mon[data-id]").forEach((el) => el.classList.toggle("inteam", S.team.ids.includes(+el.dataset.id)));
+  $$(".mon[data-id]").forEach((el) => {
+    el.classList.toggle("inteam", S.team.ids.includes(+el.dataset.id));
+    el.classList.toggle("gefangen", isCaught(+el.dataset.id));
+  });
 }
 const cmpList = () => store.get("cmpMerk", []);
 const cmpMarked = (id) => cmpList().includes(id);
