@@ -19,6 +19,7 @@ VERSION = "0.99.15"
 NEUIGKEITEN = [
     ("0.99.15", "08.12.2026", [
         "Hover-Karten im Planer: Editionen deiner Auswahl stehen fett, die übrigen wieder in normaler Schrift (seit den farbigen Namen war der Unterschied kaum zu sehen).",
+        "Der Hinweis „Fett: in deiner Auswahl“ steht nur noch, wenn eine Edition deiner Auswahl dabei ist (nicht bei den fehlenden Arten unter „Arten nach Generation“).",
     ]),
     ("0.99.14", "08.12.2026", [
         "Editionen stehen überall als Name in ihrer Farbe statt mit Punkt davor: in Tooltips, Hover-Karten, Matrix, UpSet, Event-Zeile und auf der HOME-Detailseite.",

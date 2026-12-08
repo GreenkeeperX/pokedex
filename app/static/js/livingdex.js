@@ -466,7 +466,7 @@ function livingDexEditionenTip(name, editionen, gewaehlt = null, status = "") {
   const zeilen = [...gens].sort(([a], [b]) => a - b).map(([gen, spiele]) => `<span class="ld-tipgen">Gen. ${gen}</span><span>${[...spiele.values()].reverse().map((es) =>
     `<span class="ld-tiped">${es.map((e) =>
       livingDexEdName(e, gewaehlt?.has(e.id) ? `<b>${esc(e.name)}</b>` : esc(e.name))).join(" / ")}</span>`).join("")}</span>`);
-  return `${kopf}<br>Erhältlich in:<div class="ld-tipliste">${zeilen.join("")}</div>${gewaehlt ? '<span class="hint">Fett: in deiner Auswahl</span>' : ""}`;
+  return `${kopf}<br>Erhältlich in:<div class="ld-tipliste">${zeilen.join("")}</div>${editionen.some((e) => gewaehlt?.has(e.id)) ? '<span class="hint">Fett: in deiner Auswahl</span>' : ""}`;
 }
 
 function livingDexBildseiten(plan, d, woErhaeltlich = null, gewaehlt = null) {
