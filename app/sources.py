@@ -12,11 +12,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.7"
+VERSION = "0.99.8"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.8", "08.12.2026", [
+        "Pokémon-Liste: Neue Option „nicht gefangene ausgrauen“. Pokémon, die du im gewählten Spiel nicht als gefangen markiert hast, erscheinen blass, die Liste bleibt vollständig.",
+        "Living-Dex-Planer: Die Zahlen oben sind farbig: grün was deine Auswahl abdeckt, gelb was fehlt (davon gelb in anderen Editionen, rot in keiner), blau was erst später eingeführt wurde.",
+    ]),
     ("0.99.7", "08.12.2026", [
         "Pokémon HOME: Die Detailseite zeigt statt „Fundorte“ die Erhaltswege in allen Editionen, erst in deiner Auswahl aus dem Living-Dex-Planer, dann die übrigen, je Generation; Schwestereditionen mit denselben Wegen stehen in einer Zeile, Editionen deiner Auswahl ohne Weg darunter.",
         "Dazu Events, Boni und Aktionen für die Art (laufende hervorgehoben) und ob es sie in Pokémon GO gibt.",

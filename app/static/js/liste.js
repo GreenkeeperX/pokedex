@@ -50,8 +50,17 @@ async function xferGo() {
   await loadList(true);
 }
 async function listView() {
-  main.innerHTML = filterBar(S.filter, "lf") + `<div id="xfer"></div><div class="list${xmode() ? " xmode" : ""}" id="list"></div><div class="more" id="more"></div>`;
-  bindFilter(S.filter, "lf", () => { xferBar(); loadList(true); }, () => store.set("filter2", S.filter));
+  // 0.99.8: „nicht gefangene ausgrauen“ ist nur Ansicht: die Klasse grau an der Liste, ohne neue Abfrage
+  main.innerHTML = filterBar(S.filter, "lf") + `<div id="xfer"></div><div class="list${xmode() ? " xmode" : ""}${S.filter.grau ? " grau" : ""}" id="list"></div><div class="more" id="more"></div>`;
+  let grau = !!S.filter.grau;
+  bindFilter(S.filter, "lf", () => {
+    $("#list")?.classList.toggle("grau", !!S.filter.grau);
+    if (grau !== !!S.filter.grau) {
+      grau = !!S.filter.grau;
+      return;
+    }
+    xferBar(); loadList(true);
+  }, () => store.set("filter2", S.filter));
   xferBar();
   const key = JSON.stringify([S.filter, S.game]);
   const back = LS.key === key && LS.offset;
