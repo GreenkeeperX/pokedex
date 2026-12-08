@@ -569,7 +569,7 @@ function livingDexMatrix(editionen, mengen) {
       const gemeinsam = i === j ? mengen[i].size : [...mengen[i].keys()].filter((art) => mengen[j].has(art)).length;
       const kleiner = Math.min(mengen[i].size, mengen[j].size);
       const anteil = kleiner ? gemeinsam / kleiner : 0;
-      // 0.99.17: Anteil der kleineren Edition von Rot (wenig) über Gelb nach Grün (viel), wie die Basiswerte; Diagonale neutral
+      // 0.99.18: Anteil der kleineren Edition: je dunkler und satter das Blau, desto mehr (Diagonale am dunkelsten)
       const tip = i === j ? `${livingDexEdName(a)}<br><b class="ld-z-hat">${gemeinsam}</b> Arten erhältlich (die Edition selbst)` :
         `${livingDexEdName(a)} und ${livingDexEdName(b)}<br>teilen <b class="ld-z-hat">${gemeinsam}</b> Arten, <b>${Math.round(anteil * 100)} %</b> der kleineren Edition`;
       return `<td${i === j ? ' class="diag"' : ""} data-paar="${i},${j}" data-tip-html="${esc(tip)}" style="--farbe:${Math.round(anteil * 125)}">${gemeinsam}</td>`;
@@ -862,7 +862,7 @@ async function livingDexView() {
           ${livingDexBildgruppe(z.ids)}</details>` :
         `<p class="hint ld-ueberzeile"><i class="ld-ueberpunkt ${z.klasse}"></i>${z.titel} · 0</p>`).join("")}
       ${editionen.length > 1 ? `<details class="sub ld-ueberteil" open><summary>Gemeinsame Arten je Paar</summary>
-      <p class="hint">Jede Zelle zählt die Arten, die beide Editionen bieten. Die Farbe zeigt, wie viel von der kleineren Edition auch in der anderen steckt: Rot wenig, Gelb etwa die Hälfte, Grün fast alles. Die Diagonale ist die Edition selbst. Ein Klick zeigt die Arten.</p>
+      <p class="hint">Jede Zelle zählt die Arten, die beide Editionen bieten. Je dunkler und satter das Blau, desto mehr von der kleineren Edition steckt auch in der anderen. Die Diagonale ist die Edition selbst. Ein Klick zeigt die Arten.</p>
       ${livingDexMatrix(editionen, mengen)}</details>` : ""}
       ${gruppen.length && editionen.length > 1 ? `<details class="sub ld-ueberteil" open><summary>Die größten Gruppen</summary>
       <p class="hint">Jede Säule ist eine Gruppe: Arten, die es genau in den Editionen mit gefülltem Punkt darunter gibt und in keiner anderen der verglichenen. Die Zahl nennt, wie viele. Eine Säule mit einem Punkt heißt: nur in dieser Edition. Ein Klick zeigt die Arten.</p>
