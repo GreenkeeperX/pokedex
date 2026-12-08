@@ -12,11 +12,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.9"
+VERSION = "0.99.10"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.10", "08.12.2026", [
+        "HOME-Boxen: Jeder Platz zeigt beim Hovern die Hover-Karte wie in der Pokémon-Liste. Darunter stehen der Platz (Box, Reihe, Spalte), ob du es in diesem Spiel hast, in welchen Spielen sonst (übertragbar) und was ein Klick tut.",
+        "Living-Dex-Planer: Die Bilder in „Alle Arten“, im Kaufvergleich und in den Überschneidungen zeigen dieselbe Hover-Karte, darunter die Editionen mit Erhaltsweg je Generation.",
+    ]),
     ("0.99.9", "08.12.2026", [
         "Living-Dex-Planer: Solange Pokémon GO nicht mitzählt, siehst du, wo GO helfen würde. „Zusätzliche Arten je Kauf“ führt GO als eigene Zeile ohne Kauf, und jeder Kauf nennt, wie viele seiner neuen Arten es auch in GO gibt. Im Tooltip steht, was der Kauf mit GO noch brächte.",
         "Auch die Fehlzahl oben, die offenen Arten nach dem Kaufvorschlag und der Status fehlender Arten in der Liste nennen den GO-Anteil.",

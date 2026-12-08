@@ -769,9 +769,12 @@ function homePlatz(x, d) {
   const marke = d.shiny ? "schillernd" : "gefangen";
   const tip = `${x.name} · Nr. ${x.nr} · ${wo}` + (x.hat ? ` · ${marke} in ${d.spiel_name}` : x.in.length
     ? ` · fehlt; ${marke} in ${x.in.join(", ")}` : " · fehlt");
+  // 0.99.10: Hover-Karte wie in der Liste; darunter, was hier zählt: Platz, Stand in diesem Spiel und wo du es sonst hast
+  const info = `${wo} · Nr. ${x.nr}\n` + (x.hat ? `✓ ${marke} in ${d.spiel_name}` : `fehlt in ${d.spiel_name}`) +
+    (!x.hat && x.in.length ? `\n${marke} in ${x.in.join(", ")}: übertragbar` : "") + (HOMEV.xmodus ? "\nKlick: zum Übertragen wählen" : `\nKlick: ${x.hat ? "nicht mehr " : "als "}${marke}${x.hat ? "" : " markieren"}`);
   const xon = HOMEV.xmodus && HOMEV.xsel.has(x.id);
   return `<button type="button" class="hp${x.hat ? " hat" : ""}${x.in.length ? " woanders" : ""}${xon ? " xon" : ""}" data-hid="${x.id}" data-hat="${x.hat ? 1 : 0}"
-    data-name="${esc(x.name)}" data-wo="${esc(wo)}" data-tip="${esc(tip)}" aria-label="${esc(x.name)}" aria-pressed="${HOMEV.xmodus ? xon : x.hat}">${img(x.id, "", false, d.shiny)}</button>`;
+    data-name="${esc(x.name)}" data-wo="${esc(wo)}" data-hc="${x.id}" data-hc-info="${esc(info)}" aria-label="${esc(tip)}" aria-pressed="${HOMEV.xmodus ? xon : x.hat}">${img(x.id, "", false, d.shiny)}</button>`;
 }
 /* 0.96.0: Rückgängig über mehrere Schritte. Jede Änderung in den Boxen (Klick, Ziehen, alle an/aus, gestrichelte übernehmen,
    Übertragen) kommt in HOMEV.verlauf (höchstens 30, gilt bis zum Neuladen der Seite). Weil „nicht mehr gefangen“ auch
@@ -869,7 +872,7 @@ async function homeView() {
       ${d.modus === "formen" && d.ausgenommen ? `${d.ausgenommen} Formen lagert HOME nicht (Mega, Kampfformen, Formen mit getragenem Item, verschmolzene).` : ""}</p>
     <div class="hboxen">${boxen.map(box).join("") || `<p class="hint">Keine Box mit Lücken: die Living Dex ist voll.</p>`}</div>
     ${d.fraglich.length ? `<details class="fsec"><summary>Nicht belegt, ob HOME diese Formen als eigene lagert (${d.fraglich.length}, nicht gezählt)</summary>
-      <div class="hgrid frei">${d.fraglich.map((x) => `<a class="hp${x.hat ? " hat" : ""}" href="#pokemon/${x.id}" data-tip="${esc(x.name)} · Nr. ${x.art}">${img(x.id)}</a>`).join("")}</div></details>` : ""}
+      <div class="hgrid frei">${d.fraglich.map((x) => `<a class="hp${x.hat ? " hat" : ""}" href="#pokemon/${x.id}" data-hc="${x.id}" data-hc-info="${esc(`Nr. ${x.art} · ${x.hat ? "vorhanden" : "fehlt"}`)}" aria-label="${esc(x.name)}">${img(x.id)}</a>`).join("")}</div></details>` : ""}
     <p class="hint">${inHome ? "Die Boxen folgen dem Nationaldex, so wie man eine Living Dex in HOME einsortiert."
       : `Die Boxen folgen dem Pokédex von ${esc(d.spiel_name)}; mit dem Spiel „Pokémon HOME“ oben siehst du die Boxen in HOME.`}
       Ein Platz ist belegt, sobald das Pokémon in ${esc(d.spiel_name)} als ${marke} markiert ist (Arten: irgendeine Form der Art).
