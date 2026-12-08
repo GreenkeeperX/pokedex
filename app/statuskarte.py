@@ -9,7 +9,7 @@ import resource
 import shutil
 from datetime import datetime, timedelta, timezone
 
-from . import abruf, db, fehler, importer, sources, store, wiederherstellung
+from . import abruf, db, fehler, importer, sources, store, waechter, wiederherstellung
 
 OK, EINGESCHRAENKT, FEHLER = "ok", "eingeschraenkt", "fehler"
 _RANG = {OK: 0, EINGESCHRAENKT: 1, FEHLER: 2}
@@ -85,6 +85,7 @@ def karte(at=None):
     test = wiederherstellung.letzter()
     leistung = [r for r in store.load_json(LEISTUNG, []) if isinstance(r, dict)]
     gebaut_mit = (st.get("stand") or {}).get("importer")
+    hinweise = waechter.offen()
 
     gruende = []
 
@@ -119,6 +120,8 @@ def karte(at=None):
             grund(EINGESCHRAENKT, "Die letzte Sicherung deiner Daten ist älter als zwei Tage.")
     if test and test.get("ok") is False:
         grund(FEHLER, "Der letzte Wiederherstellungstest ist gescheitert.")
+    if hinweise:
+        grund(EINGESCHRAENKT, f"Anpassung nötig: {len(hinweise)} {'Hinweis' if len(hinweise) == 1 else 'Hinweise'} auf Neues in den Quellen.")
 
     gesamt = max((g["stufe"] for g in gruende), key=_RANG.get, default=OK)
     gruende.sort(key=lambda g: -_RANG[g["stufe"]])
@@ -137,4 +140,5 @@ def karte(at=None):
         "sicherung": sich,
         "wiederherstellung": test,
         "leistung": leistung[0] if leistung else None,
+        "waechter": [{k: h.get(k) for k in ("schluessel", "text", "seit")} for h in hinweise],
     }

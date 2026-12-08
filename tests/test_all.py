@@ -21,7 +21,7 @@ from pathlib import Path
 from unittest import mock
 
 from app import abfragen, abruf, attacken, aufgaben, db, fehler, importer, server, showdown, sources, spiele, statuskarte, store, team, typen, wiederherstellung
-from app import jagd, leistung, livingformdex, pokemongo
+from app import jagd, leistung, livingformdex, pokemongo, waechter
 from app.typen import BODEN, DRACHE, EIS, ELEKTRO, FEE, FEUER, FLUG, GEIST, KAMPF, NORMAL, PFLANZE, PSYCHO, STAHL, UNLICHT, WASSER
 from tests.basis import HttpMitDaten, HttpTest, TempData, app_quellen, im_paket, oberflaeche_js
 from tests import minidb
@@ -4552,6 +4552,46 @@ class Statuskarte(TempData):
         self.assertIsNone(k["speicher"]["frei"])
         self.assertEqual(k["gesamt"], "fehler")                # im Fehlerregister, also sichtbar
         self.assertEqual(k["fehler"]["anzahl"], 1)
+
+
+class Waechter(TempData):
+    """0.99.28: Der Wächter vergleicht nach jedem Abgleich, was die Quellen liefern, mit dem vorigen Stand und meldet
+    nötige Anpassungen in der Statuskarte, bis sie als erledigt markiert sind."""
+    ALT = {"spiele_ohne_profil": [], "arten_max": 1025, "formen": 1350, "go_attacken": ["A", "B"], "go_ohne_name": [],
+           "go_arten": 900, "go_formen": 1200, "go_ligen": {"1500": 1157, "2500": 853, "10000": 410}}
+
+    def test_vergleichen(self):
+        neu = dict(self.ALT, spiele_ohne_profil=["winds-waves"], arten_max=1030, go_attacken=["A", "B", "C"],
+                   go_ohne_name=["C"], go_arten=905, formen=1000, go_ligen={"1500": 1160, "2500": 853})
+        hinweise = dict(waechter.vergleichen(self.ALT, neu))
+        self.assertEqual(sorted(hinweise), ["arten:1030", "goarten:905", "goatt:C", "goliga:10000", "goname:C", "spiel:winds-waves",
+                                            "weniger:formen:1000"])
+        self.assertIn("app/spiele.py", hinweise["spiel:winds-waves"])
+        self.assertIn("#1030 (vorher #1025)", hinweise["arten:1030"])
+        # ohne vorigen Stand nur, was für sich gilt; gleicher Stand: nichts
+        self.assertEqual([k for k, _ in waechter.vergleichen({}, neu)], ["spiel:winds-waves", "goname:C"])
+        self.assertEqual(waechter.vergleichen(self.ALT, dict(self.ALT)), [])
+        # ein kleiner Rückgang (unter 10 %) ist kein Befund
+        self.assertEqual(waechter.vergleichen(self.ALT, dict(self.ALT, formen=1300)), [])
+
+    def test_pruefen_und_erledigen(self):
+        at = datetime(2026, 12, 8, 7, 0, tzinfo=timezone.utc)
+        store.save_json(waechter.DATEI, {"stand": self.ALT})
+        neu = dict(self.ALT, arten_max=1030)
+        with mock.patch.object(waechter, "schnappschuss", lambda: neu):
+            self.assertEqual(waechter.pruefen(at), 1)
+            self.assertEqual(waechter.pruefen(at), 0)                    # derselbe Befund nur einmal
+        self.assertEqual([h["schluessel"] for h in waechter.offen()], ["arten:1030"])
+        self.assertEqual(store.load_json(waechter.DATEI, {})["stand"], neu)
+        karte = statuskarte.karte(at)
+        self.assertEqual(karte["waechter"][0]["schluessel"], "arten:1030")
+        self.assertTrue(any(g["text"].startswith("Anpassung nötig: 1 Hinweis") for g in karte["gruende"]))
+        self.assertEqual(waechter.erledigen({"schluessel": "arten:1030"}), {"hinweise": []})
+        self.assertEqual(statuskarte.karte(at)["waechter"], [])
+        with mock.patch.object(waechter, "schnappschuss", lambda: dict(neu, arten_max=1031)):
+            waechter.pruefen(at)
+        self.assertEqual(len(waechter.offen()), 1)
+        self.assertEqual(waechter.erledigen({"alle": True}), {"hinweise": []})
 
 
 class StatuskarteHttp(HttpTest):

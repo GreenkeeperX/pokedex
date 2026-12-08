@@ -12,11 +12,14 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.27"
+VERSION = "0.99.28"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.28", "08.12.2026", [
+        "Wächter „Neu in den Quellen“: Nach jedem Abgleich prüft der Pokédex, ob die Quellen etwas Neues liefern, etwa ein Spiel ohne Spielprofil, neue Arten, neue GO-Attacken oder eine Quelle mit deutlich weniger Einträgen. Die Statuskarte meldet das als „Anpassung nötig“, bis es als erledigt markiert ist.",
+    ]),
     ("0.99.27", "08.12.2026", [
         "Pokémon GO: Der Reiter Team baut ein Team für die Super-, Hyper- oder Meisterliga mit drei Plätzen. Je Pokémon stehen Platz und Wertung in der Rangliste von PvPoke, empfohlene Attacken, Rollen und die besten Werte unter der WP-Grenze.",
         "Die Bewertung nennt gemeinsame Schwächen, Lücken (Konter ohne sehr effektive Antwort im Team) und Vorschläge für den freien Platz; „Team vervollständigen“ füllt freie Plätze damit.",

@@ -13,7 +13,7 @@ import threading
 import time
 from datetime import timedelta
 
-from .. import db, fehler, importer, pokemongo, smogon, sources, store, wiederherstellung
+from .. import db, fehler, importer, pokemongo, smogon, sources, store, waechter, wiederherstellung
 
 from .grundlage import (BOOT_WAIT_S, CSV_RAW, EXTRA_DIR, LOG_LINES, NAMES, REST_H, SD_RAW, STATE, _Source, _hash, _iso,
     _parallel, _resting, _running, csv_list, due, load_settings, now, rests)
@@ -105,6 +105,12 @@ def _run(by_hand, force):
             if isinstance(v, Exception):
                 log(f"{k}: abgebrochen: {type(v).__name__}: {v}")
                 fehler.melden(v, k, "abgleich", immer=True)
+        try:                                    # 0.99.28: Neues in den Quellen, das eine Anpassung braucht
+            n = waechter.pruefen(at)
+            if n:
+                log(f"Wächter: {n} neue {'Hinweis' if n == 1 else 'Hinweise'} auf nötige Anpassungen (Statuskarte)")
+        except Exception as e:
+            fehler.melden(e, "Wächter", "abgleich")
         st["ok"] = ok
     except Exception as e:          # ein Fehler im Code soll den Dienst nicht beenden
         log(f"Abgebrochen: {type(e).__name__}: {e}")
