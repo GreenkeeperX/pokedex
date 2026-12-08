@@ -115,6 +115,16 @@
         await warte(250);
         if (main.querySelector("#list.grau")) melde(`${jetzt}: Ausgrauen lässt sich nicht abschalten`);
       }
+      // 0.99.32: Sortierung „Nationale Nummer“ zeigt auch die nationale Nummer auf den Karten
+      const sortierung = s.ansicht === "#pokemon" && main.querySelector('[data-f="sort"]');
+      if (sortierung) {
+        const stellen = async (v) => { sortierung.value = v; sortierung.dispatchEvent(new Event("change", {bubbles: true})); await warte(600); };
+        await stellen("nat");
+        const nrn = [...main.querySelectorAll("#list .mon .nr")];
+        if (!nrn.length || nrn.some((x) => x.dataset.tip !== "Nationale Nummer")) melde(`${jetzt}: Sortierung „Nationale Nummer“ zeigt nicht die nationale Nummer`);
+        await stellen("nr");
+        if (main.querySelector('#list .mon .nr[data-tip="Nationale Nummer"]')) melde(`${jetzt}: nach „Nummer“ bleibt die nationale Nummer stehen`);
+      }
       if (s.livingdex) {
         const q = (sel) => main.querySelector(sel);
         const prüfe = (ok, grund) => { if (!ok) melde(`${jetzt}: ${grund}`); };
