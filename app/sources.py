@@ -12,11 +12,16 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.12"
+VERSION = "0.99.13"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.13", "08.12.2026", [
+        "Editionspunkte hängen an ihrem Namen: Der Abstand zum Text davor ist größer als zum eigenen Namen, etwa in „Läuft gerade“.",
+        "Living-Dex-Planer: Pokémon GO steht unter „Zusätzliche Arten je Kauf“ nach seiner Zahl zwischen den Käufen, nicht mehr immer oben. „auch in GO“ ist leiser Text mit farbiger Zahl statt eines Kästchens.",
+        "Spielnamen in Editionsfarbe sind mit der Textfarbe gemischt und damit hell und dunkel lesbar (etwa Schwarz, Rot und Blau im dunklen Modus).",
+    ]),
     ("0.99.12", "08.12.2026", [
         "„Als Shiny erhältlich“ ist in Spielen der Generation I jetzt leer; das Spiel kannte noch keine Shinys.",
         "HOME-Boxen im Shiny-Modus: Abwählen heißt nicht gefangen (wie in der Shiny-Liste), was es im Spiel nie schillernd gibt, ist gesperrt, und in Generation I gibt es den Shiny-Modus nicht.",
