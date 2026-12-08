@@ -345,9 +345,12 @@ function acts(id) {
     + `<span class="a${got ? " on" : ""}" data-act="caught" data-id="${id}" data-tip="${ballTip(id)}">${ball(id, got)}</span>` + alphaBtn(id) + `</span>`;   // 0.47.5: ohne „+“, das Häkchen nimmt ins Team
 }
 // mode: true = Sammlung (⇄ wählt zum Übertragen aus); Favoriten im Team ohne ⇄ (0.47.7: das Häkchen nimmt ins Team oder tauscht)
-function monCard(r, mode = false, extra = "") {   // extra: eigene Zeile unter den Basiswerten (0.56.2, „Was fehlt mir noch?“)
+// nat: nationale Nummer zeigen statt der Nummer im Pokédex des Spiels (0.99.32, Sortierung „Nationale Nummer“)
+function monCard(r, mode = false, extra = "", nat = false) {   // extra: eigene Zeile unter den Basiswerten (0.56.2, „Was fehlt mir noch?“)
   const xmode = mode === true, inTeam = S.team.ids.includes(r.id), xs = xmode && XSEL.has(r.id);
-  return `<a class="mon${inTeam ? " inteam" : ""}${xs ? " xon" : ""}${isCaught(r.id) ? " gefangen" : ""}" href="#pokemon/${r.id}" draggable="true" data-id="${r.id}"><span class="nr"${r.dexk ? ` data-tip="Nummer im ${r.dex + 1}. Pokédex des Spiels"` : ""}>#${r.dexk || ""}${r.nr ?? r.art}</span>${xmode
+  const nr = nat ? `<span class="nr" data-tip="Nationale Nummer">#${r.art}</span>`
+    : `<span class="nr"${r.dexk ? ` data-tip="Nummer im ${r.dex + 1}. Pokédex des Spiels"` : ""}>#${r.dexk || ""}${r.nr ?? r.art}</span>`;
+  return `<a class="mon${inTeam ? " inteam" : ""}${xs ? " xon" : ""}${isCaught(r.id) ? " gefangen" : ""}" href="#pokemon/${r.id}" draggable="true" data-id="${r.id}">${nr}${xmode
     ? `<span class="xs${xs ? " on" : ""}" data-act="xsel" data-id="${r.id}" data-tip="${xs ? "Ausgewählt zum Übertragen; Klick: abwählen" : "Zum Übertragen auswählen"}">⇄</span>`
     : ""}<span class="sp">${img(r.id, "", false, SHINYBILD())}${acts(r.id)}</span>
     <span class="mi"><span class="nl"><span class="n">${esc(r.name)}</span></span><span class="ty">${tchips(r.typen)}</span>

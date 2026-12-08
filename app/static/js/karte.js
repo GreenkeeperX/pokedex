@@ -774,8 +774,9 @@ function homePlatz(x, d) {
   const nie = d.shiny && shinyLock(x.id) === "nie";
   const klick = HOMEV.xmodus ? "Klick: zum Übertragen wählen" : nie ? `In ${esc(d.spiel_name)} gibt es das nie schillernd (Shiny-Sperre)` :
     `Klick: ${x.hat ? (d.shiny ? "nicht mehr gefangen" : `nicht mehr ${marke}`) : `als ${marke} markieren`}`;
+  const ueber = d.ueberVon ||= new Map(d.ueber.map((u) => [u.spiel, u.weg]));
   const info = `${esc(wo)} · Nr. ${esc(String(x.nr))}<br><span class="hint">${klick}</span>` +
-    (!x.hat && x.in.length ? `<br>aus ${x.in.map(livingDexSpielFarbig).join(", ")} übertragbar` : "");
+    (!x.hat && x.in.length ? `<br>aus ${x.in.map((n) => livingDexSpielFarbig(n) + (ueber.has(n) ? ` (${esc(ueber.get(n))})` : "")).join(", ")} übertragbar` : "");
   const xon = HOMEV.xmodus && HOMEV.xsel.has(x.id);
   return `<button type="button" class="hp${x.hat ? " hat" : ""}${nie ? " nie" : ""}${x.in.length ? " woanders" : ""}${xon ? " xon" : ""}" data-hid="${x.id}" data-hat="${x.hat ? 1 : 0}"
     data-name="${esc(x.name)}" data-wo="${esc(wo)}" data-hc="${x.id}" data-hc-html="${esc(info)}"${d.shiny ? " data-hc-shiny" : ""} aria-label="${esc(tip)}" aria-pressed="${HOMEV.xmodus ? xon : x.hat}">${img(x.id, "", false, d.shiny)}</button>`;
@@ -869,7 +870,8 @@ async function homeView() {
       <input id="hq" list="hql" placeholder="Wo gehört … hin?" value="${esc(HOMEV.such)}" autocomplete="off"><datalist id="hql">${namen.map((n) => `<option value="${esc(n)}">`).join("")}</datalist>
       <span class="hint grow" id="hwo"></span></div>
     <div class="bar hlegende"><span class="hint"><span class="hl hat"></span> ${marke} in ${esc(d.spiel_name)}</span>
-      <span class="hint"><span class="hl woanders"></span> nur anderswo ${marke}</span><span class="hint"><span class="hl"></span> fehlt</span><span class="grow"></span>
+      ${d.empfaengt ? `<span class="hint" data-tip="Gestrichelt nur, wenn es aus diesem Spiel über HOME hierher kommt"><span class="hl woanders"></span> anderswo ${marke}, übertragbar</span>`
+        : `<span class="hint">${esc(d.spiel_name)} empfängt keine Pokémon aus HOME</span>`}<span class="hint"><span class="hl"></span> fehlt</span><span class="grow"></span>
       ${d.anderswo.length ? `<button type="button" class="btn small" data-handerswo data-tip="Alle gestrichelten Plätze in ${esc(d.spiel_name)} als ${marke} markieren">Alle gestrichelten übernehmen (${d.anderswo.length})</button>` : ""}
 </div>
     ${d.belegt ? `<div class="bar hxfer"><button type="button" class="btn small${HOMEV.xmodus ? " on" : ""}" data-hxmodus aria-pressed="${HOMEV.xmodus}"

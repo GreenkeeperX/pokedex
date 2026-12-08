@@ -81,12 +81,13 @@ def home_boxen(p):
     namen = {HOME: "Pokémon HOME", **{x["kennung"]: x["name"] for x in D.games}}
     # je Art und je Form: in welchen anderen Spielen (auch HOME) gefangen
     je_art, je_form = {}, {}
-    verbunden = g is None or spiele.profil(g["kennung"]).get("home", True)   # 0.99.31: Pokopia nicht mit HOME verbunden
-    for kennung, ids in alle.items() if verbunden else ():
-        if kennung == spiel or kennung not in namen:
+    # 0.99.33: nur Spiele, aus denen ein Pokémon über HOME in dieses Spiel kommt (spiele.home_weg; Pokopia, Let's Go, GO
+    # und die Spiele bis Generation 7 empfangen nichts aus HOME)
+    for kennung, ids in alle.items():
+        if kennung not in namen:
             continue
         for i in ids:
-            if i in D.forms:
+            if i in D.forms and spiele.home_weg(kennung, spiel, D.forms[i]["art"]):
                 je_form.setdefault(i, []).append(kennung)
                 je_art.setdefault(D.forms[i]["art"], []).append(kennung)
     reihe = {HOME: -1, **{x["kennung"]: n for n, x in enumerate(reversed(D.games))}}   # HOME, dann das neueste Spiel
@@ -141,7 +142,11 @@ def home_boxen(p):
                       "fehlt": len(b["plaetze"]) - belegt})
     belegt = sum(x["hat"] for x in plaetze)
     premium = spiele.HOME_PLAETZE["premium"]
-    return {"spiel": spiel, "spiel_name": namen[spiel], "in_home": spiel == HOME, "modus": modus,
+    # Weg nach HOME je Spiel, das nicht direkt verbunden ist (Text hinter dem Namen)
+    ueber = [{"spiel": namen[k], "weg": spiele.HOME_UEBER[spiele.profil(k)["home"]]} for k in namen
+             if k != HOME and spiele.profil(k)["home"] in spiele.HOME_UEBER]
+    return {"spiel": spiel, "spiel_name": namen[spiel], "in_home": spiel == HOME, "ueber": ueber,
+            "empfaengt": spiel == HOME or spiele.profil(spiel)["home"] in ("beide", "rein"), "modus": modus,
             "anderswo": [x["id"] for x in plaetze if not x["hat"] and x["in"]], "modi": [{"id": k, "name": v} for k, v in MODI], "shiny": shiny,
             "box": spiele.HOME_BOX, "spalten": 6, "plaene": dict(spiele.HOME_PLAETZE), "eintraege": len(plaetze),
             "belegt": belegt, "fehlt": len(plaetze) - belegt, "frei": max(0, premium - len(plaetze)),

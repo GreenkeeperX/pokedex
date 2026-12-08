@@ -81,7 +81,7 @@ async function loadList(reset, want = 0) {
     const d = await api("/api/pokemon?" + qs({...filterQuery(S.filter), spiel: S.game, limit, offset: LS.offset}));
     if (rid !== RID || !$("#list")) return;
     d.rows.forEach((r) => { ROWS[r.id] = r; });
-    const html = d.rows.map((r) => monCard(r, xmode())).join("");
+    const html = d.rows.map((r) => monCard(r, xmode(), "", S.filter.sort === "nat")).join("");
     if (reset) $("#list").innerHTML = html || `<p class="hint">Nichts gefunden.</p>`;
     else $("#list").insertAdjacentHTML("beforeend", html);
     LS.n = d.n;
