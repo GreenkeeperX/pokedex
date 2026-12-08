@@ -184,7 +184,8 @@ def _livingdex_lesen(con):
             if spiel in spiele.PLANER_EINZELSPIEL_FUNDORTE and art in ziel:
                 pkhex.setdefault(spiel, set()).add(art)
     belege = _livingdex_belege(con, tabellen, ziel)
-    gepflegte_wahlen = json.loads(LIVINGDEX_WAHLEN.read_text(encoding="utf-8"))["wahlen"]
+    wahldaten = json.loads(LIVINGDEX_WAHLEN.read_text(encoding="utf-8"))
+    gepflegte_wahlen, abgabe = wahldaten["wahlen"], wahldaten.get("abgabe", {})
     export = store.load_json(livingformdex.DATEI, {})
     archiv, archivstand = _livingdex_eventarchiv(export)
     zusatzbelege, zuchtwege, tauschwege = _livingdex_export(con, tabellen, ziel, export)
@@ -248,6 +249,7 @@ def _livingdex_lesen(con):
                           "starter": sorted(geschenke.get(edition, {}).get("starter", set()) & ziel),
                           "wahlen": _livingdex_wahlen(geschenke.get(edition, {}).get("starterorte", {}), gepflegte_wahlen,
                                                       edition, ziel),
+                          "abgabe": abgabe.get(edition),
                           "cover": editionscover.bild(edition), "farbe": grafik.get("farbe", "637788"),
                           "plattform": grafik.get("plattform", ""), "hinweise": hinweise})
     formen = [{"id": f["id"], "art": f["art"], "name": f["name"], "home": lagerbar(f)} for f in con.execute(
@@ -482,15 +484,22 @@ def _livingdex_wahlen(starterorte, gepflegt, edition, ziel):
     extra/livingdex_wahlen.json (Fossilien, Geschenke). In einem Durchgang gibt es je Wahl nur eine Option. Eine Option ist
     eine Art oder ein Bündel (`buendel`, etwa Starter mit dem Affen in Schwarz/Weiß); ein Bündel ersetzt die Starterwahl."""
     gepflegt = [w for w in gepflegt if edition in w["editionen"]]
-    gebuendelt = set().union(*(set().union(*map(set, w["buendel"])) for w in gepflegt if "buendel" in w))
+    # Ein Bündel im Basisspiel ersetzt die Starterwahl; ein Bündel im DLC nennt sie unter `ersetzt` (gilt nur mit DLC).
+    gebuendelt = set().union(*(set().union(*map(set, w["buendel"])) for w in gepflegt if "buendel" in w and not w.get("dlc")))
+    ersetzt = {w["ersetzt"] for w in gepflegt if w.get("ersetzt") and not w.get("dlc")}
     wahlen = []
     for ort, arten in sorted(starterorte.items()):
         for region, starter in LIVINGDEX_STARTERREGIONEN:
             auswahl = sorted(arten.intersection(starter) & ziel)
-            if len(auswahl) > 1 and not set(auswahl) <= gebuendelt:
+            if len(auswahl) > 1 and not set(auswahl) <= gebuendelt and f"Starterwahl ({region})" not in ersetzt:
                 wahlen.append({"name": f"Starterwahl ({region})", "arten": auswahl, "optionen": [[art] for art in auswahl],
                                "dlc": False, "quelle": "PokéAPI", "url": "", "zeit": "start", "wann": "Spielbeginn"})
     for w in gepflegt:
+        if w.get("form"):   # Formwahl (Wulaosu): ändert keine Art, steht nur im Plan
+            wahlen.append({"name": w["name"], "arten": [], "optionen": [], "form": w["optionen"], "dlc": bool(w.get("dlc")),
+                           "quelle": "Bulbapedia", "url": w["quelle"], "zeit": w["zeit"], "wann": w["wann"], "ersetzt": "",
+                           "kopplung": ""})
+            continue
         optionen = [[art for art in option if art in ziel] for option in w.get("buendel", [[art] for art in w.get("arten", ())])]
         optionen = [option for option in optionen if option]
         arten = sorted({art for option in optionen for art in option})
@@ -499,7 +508,8 @@ def _livingdex_wahlen(starterorte, gepflegt, edition, ziel):
             wahlen = [g for g in wahlen if set(g["arten"]) != set(arten)]
             wahlen.append({"name": w["name"], "arten": arten, "optionen": optionen, "dlc": bool(w.get("dlc")),
                            "quelle": "Bulbapedia" if "bulbagarden" in w["quelle"] else "Serebii" if "serebii" in w["quelle"] else "Spielführer",
-                           "url": w["quelle"], "zeit": w["zeit"], "wann": w["wann"]})
+                           "url": w["quelle"], "zeit": w["zeit"], "wann": w["wann"],
+                           "ersetzt": w.get("ersetzt", "") if w.get("dlc") else "", "kopplung": w.get("kopplung", "")})
     return wahlen
 
 

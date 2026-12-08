@@ -77,8 +77,8 @@ dem Vorbild von VR-Navigator und eShopKompass.
   reguläre eigene Raids in Galar und Paldea sowie belegte Eier mit Ditto in Paldea. Bedingte Entwicklungen mit
   redaktionellem Nachweis zeigen ihre Voraussetzung, etwa 999 Gierspenst-Münzen für Monetigo.
   Starter zählen über mehrere Durchläufe. „Durchgänge je Edition“ zeigt, wie oft jede gewählte Edition gespielt werden muss,
-  um alle Arten aus Entweder-oder-Wahlen (Starter, Fossilien, einige Geschenke) zu bekommen, mit Plan je Durchgang (was wählen,
-  ganz durchspielen oder nur bis zur letzten Wahl) und der Zahl für die Edition allein; ohne
+  um alle Arten aus Entweder-oder-Wahlen (Starter, Fossilien, Entwicklungssteine, Geschenke und Tausche; Formwahlen wie Wulaosu) zu bekommen, mit Plan je Durchgang (was wählen,
+  ganz durchspielen oder nur bis zur letzten Wahl, ab wann abgeben) und der Zahl für die Edition allein; ohne
   „Mehrere Durchgänge je Edition“ zählt nur der erste. Bei der Kaufempfehlung lassen sich 3DS-Ausgangsbestand, Eigentausch und Zusatzwege einstellen; der 3DS-Bestand schließt die früheren Events ein. „Meine Sammlung und Shiny-Ziele“ zeigt die Ziele als Bilder. Historische Events bis zum 3DS zählen standardmäßig und sind auch vor dem ersten Abgleich verfügbar. Offene Arten je Generation und Überschneidungen zwischen Editionen sind im Boxenraster sichtbar. Die Termine für Windewoge und Eisenblatt kommen vom PokéPortal; laufende oder angekündigte Fenster stehen oben im Planer. Die Auswertung funktioniert nach dem Abgleich offline.
   Der [Datenvertrag](docs/livingdex.md) beschreibt Quellen, Datenlücken und lokale Cover. Der
   [Verbindungstest](docs/abrufe.md#verbindungstest) untersucht zusätzliche Datenquellen für die Editionsabdeckung.

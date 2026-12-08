@@ -113,20 +113,32 @@ Eine Entweder-oder-Wahl gibt in einem Durchgang nur eine ihrer Arten. Jede Editi
 - Starter aus der PokéAPI (`gift` am Starterort, `LIVINGDEX_STARTERORTE`), getrennt nach Region
   (`LIVINGDEX_STARTERREGIONEN`); nur zwei oder mehr Starter derselben Region an einem Ort sind eine Wahl. Psiana und
   Nachtara in Colosseum sind keine.
-- gepflegte Wahlen in `extra/livingdex_wahlen.json`, je mit Quelle (Bulbapedia, „Gift Pokémon“ und Einzelseiten; Serebii)
-  und wörtlichem Beleg, Zeitpunkt (`zeit`: start, story, liga) und Ort (`wann`): Fossil im Mondberg (Rot, Grün, Blau, Gelb,
-  Feuerrot, Blattgrün), auf Route 111 (Rubin, Saphir), im Wüstenpalast (Schwarz, Weiß), von Aloe (Schwarz 2, Weiß 2) und in
-  der Glanzgrotte (X, Y); Kicklee oder Nockchan (Generation 1, Feuerrot, Blattgrün); Starter mit Affe im Traumhof als
-  Bündel (Schwarz, Weiß: der Affe hängt am Starter); Johto-Starter von Birch (Smaragd, Omega Rubin, Alpha Saphir), Einall-
-  und Sinnoh-Starter von Birch (Omega Rubin, Alpha Saphir); Kanto-Starter von Platan (X, Y); Kanto-Starter von Eich und
-  Hoenn-Starter von Troy (HeartGold, SoulSilver, nach Red); Starter in Strahlender Diamant/Leuchtende Perle und
-  Karmesin/Purpur (die PokéAPI hat dort keine Begegnungen); Bisasam oder Schiggy im Meisterdojo, Regieleki oder Regidrago,
-  Polarross oder Phantoross (Erweiterungspass von Schwert/Schild). Eine gepflegte Wahl ersetzt dieselbe Starterwahl der
-  PokéAPI, ein Bündel die Starterwahl seiner Edition. Die Arten der Wahlen zählen als Erhaltsweg.
-  Nicht aufgenommen, weil die anderen Optionen später doch erhältlich sind oder die Edition sie festlegt: Fossil in Smaragd
-  (nach der Liga in der Wüstenunterführung), Kicklee/Nockchan in Let's Go (Siegesstraße), Starter in Legenden: Arceus
-  (von Laventon nach dem Abspann) und Legenden: Z-A (Wildzone 20 nach dem Abspann), Fossilien in Diamant/Perl/Platin,
-  Strahlender Diamant/Leuchtende Perle, Omega Rubin/Alpha Saphir, Sonne/Mond; Latios/Latias, Koraidon/Miraidon.
+- gepflegte Wahlen in `extra/livingdex_wahlen.json`, je mit Quelle (Bulbapedia: „List of mutually exclusive Pokémon“,
+  „Gift Pokémon“ und Einzelseiten; Serebii) und wörtlichem Beleg, Zeitpunkt (`zeit`: start, story, liga) und Ort (`wann`).
+  Generation 1 (ohne Zucht): Starter mit allen Stufen als eine Wahl aus neun (Rot, Grün, Blau), in Gelb je Starterlinie eine
+  Stufe, Fossil im Mondberg mit Entwicklung (vier Arten), Evoli oder eine seiner drei Entwicklungen, Kicklee oder Nockchan.
+  Gold/Silber: Feuer-, Wasser-, Donner- und Blattstein (je eine Art je Stein). Rubin/Smaragd: Mondstein (Piepi oder Eneco),
+  Fossil auf Route 111 (Rubin, Saphir), Latias oder Latios (Smaragd). Feuerrot/Blattgrün: Fossil, Kicklee oder Nockchan, Starter
+  mit dem legendären Tier für Celio als Bündel. Platin: Fossil nach der ID-Nummer. HeartGold/SoulSilver: Kanto-Starter von
+  Eich, Hoenn-Starter von Troy. Schwarz/Weiß: Starter mit Affe im Traumhof als Bündel, Fossil im Wüstenpalast. Schwarz 2/Weiß 2:
+  Tausch mit Yancy oder Curtis (drei Arten als Bündel). X/Y: Kanto-Starter von Platan, Fossil in der Glanzgrotte, Starter mit dem
+  Tausch von Sannah als Bündel, legendärer Vogel. Smaragd und ORAS: Johto-, Einall- und Sinnoh-Starter von Birch. XD: Evoli und
+  Blattstein. Strahlender Diamant/Leuchtende Perle und Karmesin/Purpur: Starter (die PokéAPI hat dort keine Begegnungen).
+  Erweiterungspass von Schwert/Schild: Bisasam oder Schiggy im Meisterdojo, Regieleki oder Regidrago, Polarross oder Phantoross,
+  Alola-Starter der Digda-Suche (hängt am Galar-Starter, Bündel mit `ersetzt`).
+- Formwahlen (`form`): Wulaosu (Fokussierter oder Fließender Stil, nur ein Dakuma je Spiel) und Galar-Lahmus oder
+  Galar-Laschoking (Legenden: Z-A ohne Mega-Dimension). Sie ändern keine Art; der Plan nennt sie je Edition.
+- Kopplungen ohne Beleg stehen in `kopplung`: welcher Vogel in X/Y zu welchem Starter gehört, ist nicht belegt.
+- Ein Bündel ersetzt die Starterwahl seiner Edition, eine gepflegte Wahl dieselbe Starterwahl der PokéAPI; ein Bündel aus
+  dem Erweiterungspass ersetzt sie nur mit DLC (`ersetzt`). Die Arten der Wahlen zählen als Erhaltsweg.
+- Ab wann ein Spielstand Pokémon abgeben kann, steht je Edition in `abgabe` (Bulbapedia „Link trade“); der Plan nennt es bei
+  mehreren Durchgängen.
+
+Nicht aufgenommen, weil die anderen Optionen später doch erhältlich sind oder die Edition sie festlegt: Fossil in Smaragd
+(nach der Liga in der Wüstenunterführung), Fossilien in Schwarz 2/Weiß 2 (Einkaufsmeile), Kicklee/Nockchan in Let's Go
+(Siegesstraße), Starter in Legenden: Arceus (von Laventon nach dem Abspann) und Legenden: Z-A (Wildzone 20 nach dem Abspann),
+Fossilien in Diamant/Perl, Strahlender Diamant/Leuchtende Perle, Omega Rubin/Alpha Saphir, Sonne/Mond; Latios/Latias in
+Rubin/Saphir und ORAS, Koraidon/Miraidon.
 
 `livingDexDurchgaenge` rechnet so: Eine Art braucht keinen Durchgang, wenn eine gewählte Edition sie ohne Wahl bietet
 (Rechnung je Edition ohne alle Wahlarten). Die übrigen Arten verteilt der Plan auf die Durchgänge der Editionen, die sie
@@ -136,11 +148,11 @@ Zahl. Ein Durchgang endet nach seiner spätesten Wahl (`zeit`), Durchgang 1 wird
 Rechnung nur mit dieser Edition. Ohne „Mehrere Durchgänge je Edition“ zählt je Edition nur, was der erste Durchgang wählt; die Linie der übrigen
 Arten fehlt dann mit (`ausschluss`). Die Kaufhilfe zählt weiter alle Wahlen.
 
-Offen: Formen (Wulaosu Fokussierter oder Fließender Stil hängt am einzigen Dakuma), das Geschenk der Digda-Suche auf der
-Insel der Rüstung (Bauz, Flamiau oder Robball je nach Starter; nur aus einer Zusammenfassung belegt), Kicklee/Nockchan in
-HeartGold/SoulSilver (keine Quelle gefunden) und ab wann ein abgebrochener Durchgang seine Pokémon abgeben kann (Tausch,
-Bank, HOME; je Spiel verschieden). Die Rechnung modelliert die Erreichbarkeit von Arten im Spiel; HOME-Übertragbarkeit und der
-tatsächliche Besitz mehrerer Exemplare sind eigene Fragen.
+Offen (keine Quelle oder bewusst ausgelassen): wie Yancy und Curtis am Geschlecht hängen (Bündel ist belegt, die
+Zuordnung nicht), Perlu als Schmerbe oder Saganabyss (Entwicklung nur per Tausch), Arceus-Geschenk in der Sinjoh-Ruine
+(braucht ein Event-Arceus), Feuerstein in XD (zwei von drei), Regigigas, Kicklee/Nockchan in HeartGold/SoulSilver und
+`abgabe` für Ultrasonne/Ultramond, Karmesin/Purpur und Legenden: Z-A. Die Rechnung modelliert die Erreichbarkeit von Arten im
+Spiel; HOME-Übertragbarkeit und der tatsächliche Besitz mehrerer Exemplare sind eigene Fragen.
 
 Arten ohne Beleg bleiben ungeklärt. Der Schwesterversionsvergleich stellt die Basisspiele nebeneinander,
 einschließlich geprüfter kostenloser Updates. Eine einzeln ausgewiesene Art hat ihren Nachweis innerhalb der angezeigten Schwestergruppe nur in dieser Edition.
