@@ -88,6 +88,10 @@ Kampfformen) und `HOME_FRAGLICH` (Muster auf Kennungen, bei denen das offen ist)
 zeigen „aus … übertragbar“ und die gestrichelten Plätze nur für solche Wege; bei Spielen ohne direkte Verbindung steht der
 Weg dahinter (`HOME_UEBER`).
 
+Schillernd: Übertragen ändert nichts am Schillern, eigene Wege braucht es nicht. Nach den Shiny-Sperren (Bulbapedia, „List
+of unobtainable Shiny Pokémon“) bleibt, was ein Spiel nur per Tausch oder Verteilung schillernd bekommt („tausch“),
+übertragbar; nur wo es die Art im Spiel nie schillernd gibt („nie“), zeigen die Boxen mit Shiny kein „übertragbar“ (0.99.34).
+
 | Wert | Spiele | Richtung |
 |---|---|---|
 | `beide` | Schwert/Schild, Strahlender Diamant/Leuchtende Perle, Legenden: Arceus, Karmesin/Purpur (mit Erweiterungen), Legenden: Z-A | nach HOME und aus HOME |

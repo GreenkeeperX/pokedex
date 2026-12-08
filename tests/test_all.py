@@ -5373,6 +5373,19 @@ class HomeBoxen(HttpMitDaten):
         self.assertEqual(k[1]["in"], ["Pokémon HOME", g["name"]])          # aus Smaragd über Transfer und Bank
         self.assertEqual(k[4]["in"], [])
 
+    def test_shiny_gesperrt(self):
+        """0.99.34: Schillernd übertragbar nur, wo es im Spiel schillernd geben kann (Shiny-Sperre „nie“: kein Hinweis)."""
+        D = abfragen.data()
+        rep = abfragen.vertreter(D, D.game_by["scarlet-violet"])
+        f1 = rep[1][1]["id"]
+        self._marke("schillernd", self.HOME, f1)
+        frei = {p["art"]: p for b in self.json("/api/home?spiel=scarlet-violet&shiny=1")["boxen"] for p in b["plaetze"]}
+        self.assertEqual(frei[1]["in"], ["Pokémon HOME"])
+        with im_paket(abfragen, "shiny_locks", return_value={"tausch": [], "nie": [f1], "gen1": False}):
+            d = self.json("/api/home?spiel=scarlet-violet&shiny=1")
+        x = {p["art"]: p for b in d["boxen"] for p in b["plaetze"]}
+        self.assertEqual((x[1]["in"], f1 in d["anderswo"]), ([], False))
+
     def test_home_weg(self):
         """0.99.33: Wege über HOME je Spielprofil (Belege: docs/spiele.md, „Verbindung mit HOME“)."""
         w = spiele.home_weg
