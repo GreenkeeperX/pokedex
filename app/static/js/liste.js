@@ -22,7 +22,7 @@ function xferBar() {
   const to = store.get("xferTo", "pokemon-home");
   box.innerHTML = `<div class="xfer"><b>Sammlung übertragen</b><span class="hint">mit ⇄ an den Karten</span>
     <button class="small" data-act="xall">Alle angezeigten</button><button class="small" data-act="xnone"${XSEL.size ? "" : " disabled"}>Keine</button>
-    <label>nach <select id="xto">${gameOptions(S.game, false)}<optgroup label="Aufräumen"><option value="freilassen">Freilassen (aus der Sammlung nehmen)</option></optgroup></select></label>
+    <label>nach <select id="xto">${PROFIL().home === "nein" ? "" : gameOptions(S.game, false, true)}<optgroup label="Aufräumen"><option value="freilassen">Freilassen (aus der Sammlung nehmen)</option></optgroup></select></label>
     <label data-tip="Sonst verschwinden sie hier aus der Sammlung, wie beim Übertragen im Spiel"><input type="checkbox" id="xkeep"${store.get("xferKeep", false) ? " checked" : ""}> hier behalten</label>
     <button class="primary" data-act="xgo"${XSEL.size ? "" : " disabled"}>${XSEL.size} übertragen</button></div>`;
   $("#xto").value = [...$("#xto").options].some((o) => o.value === to) ? to : $("#xto").options[0]?.value || "";
@@ -229,6 +229,10 @@ function mismatch() {
 function dock() {
   let el = $("#dock");
   if (!el) { el = document.createElement("div"); el.id = "dock"; document.body.appendChild(el); }
+  // 0.99.35: Spiel ohne Team (Pokopia): keine Team-Leiste
+  el.hidden = PROFIL().team === false;
+  document.body.classList.toggle("ohne-dock", el.hidden);
+  if (el.hidden) { document.body.classList.remove("dock-open"); return; }
   const t = S.team;
   teamCheck();
   const bad = new Set(CHECK.nicht);

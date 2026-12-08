@@ -874,10 +874,10 @@ async function homeView() {
         : `<span class="hint">${esc(d.spiel_name)} empfängt keine Pokémon aus HOME</span>`}<span class="hint"><span class="hl"></span> fehlt</span><span class="grow"></span>
       ${d.anderswo.length ? `<button type="button" class="btn small" data-handerswo data-tip="Alle gestrichelten Plätze in ${esc(d.spiel_name)} als ${marke} markieren">Alle gestrichelten übernehmen (${d.anderswo.length})</button>` : ""}
 </div>
-    ${d.belegt ? `<div class="bar hxfer"><button type="button" class="btn small${HOMEV.xmodus ? " on" : ""}" data-hxmodus aria-pressed="${HOMEV.xmodus}"
+    ${d.belegt && PROFIL(d.spiel).home !== "nein" ? `<div class="bar hxfer"><button type="button" class="btn small${HOMEV.xmodus ? " on" : ""}" data-hxmodus aria-pressed="${HOMEV.xmodus}"
         data-tip="${HOMEV.xmodus ? "Auswahl beenden: Klick und Ziehen setzen wieder Marken" : "Klick und Ziehen wählen dann Plätze zum Übertragen aus, statt Marken zu setzen; ⇄ je Box wählt die ganze Box"}">⇄ ${HOMEV.xmodus ? "Auswahl beenden" : "Zum Übertragen auswählen"}</button>
       ${HOMEV.xmodus ? `<span class="hint" id="hxanzahl"></span><button type="button" class="btn small" data-hxalle>Alle markierten</button><button type="button" class="btn small" data-hxkeine>Keine</button>
-      <label>nach <select id="hxto">${gameOptions(d.spiel, false)}</select></label>
+      <label>nach <select id="hxto">${gameOptions(d.spiel, false, true)}</select></label>
       <label data-tip="Sonst verschwinden sie hier, wie beim Übertragen im Spiel"><input type="checkbox" id="hxkeep"${store.get("xferKeep", false) ? " checked" : ""}> hier behalten</label>
       <button type="button" class="primary small" data-hxgo></button>` : ""}</div>` : ""}
     <div class="bar hstand"><p class="hint">${d.belegt} von ${d.eintraege} Plätzen belegt (${anteil(d.belegt, d.eintraege)}) ${pbar(d.belegt, d.eintraege)} · ${d.fehlt} fehlen · ${d.boxen_noetig} Boxen zu ${d.box}.

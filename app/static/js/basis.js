@@ -337,6 +337,8 @@ function marks(id) {
 }
 function acts(id) {
   const inTeam = S.team.ids.includes(id), fav = isFav(id), got = isCaught(id);
+  // 0.99.35: Spiel ohne Team (Pokopia): nur die Marken
+  if (PROFIL().team === false) return `<span class="acts"><span class="a${got ? " on" : ""}" data-act="caught" data-id="${id}" data-tip="${ballTip(id)}">${ball(id, got)}</span>` + alphaBtn(id) + `</span>`;
   // Haken: im Team (Klick nimmt es heraus); sonst blass, Klick füllt einen freien Platz
   return `<span class="acts">${inTeam ? `<span class="a team on" data-act="teamdel" data-id="${id}" data-slot="${S.team.ids.lastIndexOf(id)}" data-tip="Im Team; Klick: aus dem Team">${icon("team")}</span>`
     : teamFull() ? `<span class="a team" data-act="favswap" data-id="${id}" data-tip="Team voll; Klick: wählen, wen es ersetzt">${icon("team")}</span>`   // 0.47.6: wie ⇄ im Team-Reiter

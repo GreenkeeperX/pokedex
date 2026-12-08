@@ -85,6 +85,8 @@ a{color:var(--accent)}
 nav{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto}
 nav a{white-space:nowrap;border-bottom:3px solid transparent;padding:6px 12px;color:var(--muted);text-decoration:none}
 nav a:hover{color:var(--ink)}
+nav a.aus{opacity:.4;cursor:default}
+nav a.aus:hover{color:var(--muted)}
 nav a.on{border-bottom-color:var(--brand);font-weight:600;color:var(--ink-hi)}
 .hint{color:var(--muted);font-size:13px;margin:4px 0}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
@@ -319,6 +321,7 @@ button.tb.out{opacity:1;border-color:var(--brand);box-shadow:0 0 0 1px var(--car
 body.dragging .dslot.empty,body.dragging .tslot.empty{border-color:var(--brand)}
 body{padding-bottom:50px}
 body.dock-open{padding-bottom:120px}
+body.ohne-dock{padding-bottom:16px}
 @media (max-width:700px){.dslots>.dgrid{grid-template-columns:repeat(3,minmax(0,1fr))}#dock .wtext{display:none}body.dock-open{padding-bottom:180px}#dock .dhead .hint{display:none}}
 
 /* Detail */

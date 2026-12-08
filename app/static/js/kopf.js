@@ -12,8 +12,9 @@ function ago(iso) {
   return `vor ${Math.round(d / 1440)} Tagen`;
 }
 /* Spielauswahl nach Generation gruppiert (neueste oben); die Gruppen machen die lange Liste überschaubar */
-function gameOptions(skip = null, all = true) {
-  const gs = (S.meta?.spiele || []).filter((g) => g.kennung !== skip), groups = [], home = gs.filter((g) => g.home);
+// verbunden: nur Spiele, die mit anderen Spielen verbunden sind (Ziele beim Übertragen; 0.99.35: ohne Pokopia)
+function gameOptions(skip = null, all = true, verbunden = false) {
+  const gs = (S.meta?.spiele || []).filter((g) => g.kennung !== skip && !(verbunden && PROFIL(g.kennung).home === "nein")), groups = [], home = gs.filter((g) => g.home);
   const abl = gs.filter((g) => !g.home && PROFIL(g.kennung).ableger);   // Entscheidung 08.12.2026: GO, Champions, Pokopia für sich
   gs.filter((g) => !g.home && !PROFIL(g.kennung).ableger).forEach((g) => { if (!groups.length || groups.at(-1)[0] !== g.gen) groups.push([g.gen, []]); groups.at(-1)[1].push(g); });
   return (all ? `<option value="">Alle Spiele (neueste Werte)</option>` : "")
@@ -148,7 +149,9 @@ function nav(tab) {
   $("#nav").innerHTML = TABS.map(([k, n]) => k === "karte" && BATTLE() ? ["kampf", "Kampf"] : k === "karte" && GO() ? ["aktuell", "Aktuell"] : [k, n])
     .filter(([k]) => !(k === "karte" && SAMMLUNG()))       // 0.99.11: HOME hat keine Karte
     .flatMap((x) => x[0] === "karte" && RAIDS() ? [x, ["raids", "Raids"]] : x[0] === "karte" && REQ_GAME() ? [x, ["auftraege", "Aufträge"]] : [x])
-    .map(([k, n]) => `<a href="#${k === "home" && store.get("homeAnsicht", "") === "planer" ? "home/planer" : k}" class="${k === tab || k === reiterVon(tab) ? "on" : ""}">${n}</a>`).join("");
+    // 0.99.35: ohne Team (Pokopia) bleibt der Reiter an seinem Platz, ausgegraut, damit nichts verrutscht
+    .map(([k, n]) => k === "team" && PROFIL().team === false ? `<a class="aus" aria-disabled="true" data-tip="In ${esc(gameName())} gibt es keine Kämpfe und kein Team">${n}</a>`
+      : `<a href="#${k === "home" && store.get("homeAnsicht", "") === "planer" ? "home/planer" : k}" class="${k === tab || k === reiterVon(tab) ? "on" : ""}">${n}</a>`).join("");
 }
 // Auf einer Unterseite bleibt der Reiter markiert, von dem man kam (ohne Herkunft: Fortschritt bei HOME, sonst die Liste)
 function reiterVon(tab) {
@@ -227,6 +230,7 @@ async function route() {
   if (tab === "karte" && BATTLE()) { location.replace("#kampf"); return; }
   if (tab === "karte" && GO()) { location.replace("#aktuell"); return; }
   if (tab === "karte" && SAMMLUNG()) { location.replace("#home"); return; }      // GO hat keine Karten: was gerade läuft
+  if (tab === "team" && PROFIL().team === false) { location.replace("#pokemon"); return; }   // 0.99.35: Spiel ohne Team
   if (tab === "aktuell" && !GO()) { location.replace("#karte"); return; }
   if (tab === "kampf" && !BATTLE()) { location.replace("#karte"); return; }   // Spielwechsel: Kampf gibt es nur im Kampfspiel (Champions)
   if (tab === "raids" && !RAIDS()) { location.replace("#karte"); return; }   // Raids nur mit Tera-Raids (Karmesin/Purpur)

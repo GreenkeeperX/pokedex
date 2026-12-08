@@ -2777,6 +2777,10 @@ rect 0 0 9 9 [[Außerhalb]]"""
     def test_uebertragen(self):
         db.migrate()
         server.set_mark("gefangen", {"spiel": "legends-arceus", "id": [403, 404, 25]})
+        for von, nach in (("pokopia", "pokemon-home"), ("pokemon-home", "pokopia")):      # 0.99.35: Pokopia ohne Verbindung
+            with self.assertRaises(ValueError):
+                server.transfer({"von": von, "nach": nach, "ids": [25]})
+        server.transfer({"von": "pokopia", "nach": "freilassen", "ids": [25]})          # freilassen geht
         server.transfer({"von": "legends-arceus", "nach": "pokemon-home", "ids": [403, 404]})
         self.assertEqual(server.marked("gefangen", "legends-arceus"), [25])
         self.assertEqual(sorted(server.marked("gefangen", "pokemon-home")), [403, 404])
