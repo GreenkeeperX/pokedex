@@ -4181,6 +4181,18 @@ class LivingFormDexWege(unittest.TestCase):
         self.assertEqual([(b["arten"], b["von"]) for b in belege[("red", False)]], [([59], 58)])
         self.assertEqual(belege[("diamond", False)][0]["arten"], [41, 74])  # Vulpix nur mit Feuerrot im zweiten Schacht
 
+    def test_voraussetzungen_regigigas(self):
+        """0.99.22: Regigigas zählt in der Krone-Schneefelder erst mit allen fünf Regis derselben Edition (die Regeln aus
+        extra/livingdex_regeln.json); andere Arten im selben Beleg und andere Editionen bleiben, wie sie sind."""
+        with open(os.path.join(os.path.dirname(__file__), "..", "extra", "livingdex_regeln.json"), encoding="utf-8") as f:
+            regeln = json.load(f)["voraussetzungen"]
+        beleg = {"titel": "Living Form Dex", "url": "u", "umfang": "DLC", "weg": "Feste Begegnung", "arten": [486, 638]}
+        got = abfragen._livingdex_voraussetzung([beleg], regeln, "sword", True)
+        self.assertEqual([(b["arten"], b.get("von"), b.get("braucht")) for b in got],
+                         [([638], None, None), ([486], 377, [378, 379, 894, 895])])
+        self.assertEqual(abfragen._livingdex_voraussetzung([beleg], regeln, "ultra-moon", False), [beleg])
+        self.assertEqual(abfragen._livingdex_voraussetzung([beleg], regeln, "sword", False), [beleg])   # ohne DLC
+
 
 class Spiele(unittest.TestCase):
     """0.60.0: Spielprofile (app/spiele.py): eine Beschreibung je Spiel statt verstreuter Listen in Server und Oberfläche."""

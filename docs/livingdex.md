@@ -163,10 +163,22 @@ Durchgänge vor dem ganzen, gespeichert bleibt der Index), je Wahl eine Auswahl 
 {"Edition|Wahl": {Durchgang: Option}}). Feste Optionen stehen vor der Verteilung, abgehakte Durchgänge legen ihre Wahlen fest;
 beides steht in der Sicherung des Plans. Die Kaufhilfe zählt weiter alle Wahlen.
 
-Offen (keine Quelle oder bewusst ausgelassen): wie Yancy und Curtis am Geschlecht hängen (Bündel ist belegt, die
-Zuordnung nicht), Perlu als Schmerbe oder Saganabyss (Entwicklung nur per Tausch), Arceus-Geschenk in der Sinjoh-Ruine
-(braucht ein Event-Arceus), Feuerstein in XD (zwei von drei), Regigigas, Kicklee/Nockchan in HeartGold/SoulSilver und
-`abgabe` für Ultrasonne/Ultramond, Karmesin/Purpur und Legenden: Z-A. Die Rechnung modelliert die Erreichbarkeit von Arten im
+Geklärt am 08.12.2026 (Auftrag User, alle früher offenen Punkte):
+- Yancy und Curtis (Schwarz 2/Weiß 2): Yancy ruft bei männlicher Spielfigur an, Curtis bei weiblicher (Bulbapedia „Yancy“);
+  dazu gehört Schalellos Westmeer (Yancy) oder Ostmeer (Curtis).
+- Feuerstein in XD: zwei Steine (M.S. Libra und eine Wahl im Hafen von Gateon), also höchstens zwei von Vulnona, Arkani und
+  Flamara; jetzt eine Wahl „Zwei Feuersteine“ mit Hinweis, dass Flamara einen der Steine braucht.
+- Regigigas: Seit 0.99.22 kennt der Katalog Voraussetzungen fester Begegnungen (`voraussetzungen` in
+  `extra/livingdex_regeln.json`): in Schwert/Schild mit der Krone-Schneefelder alle fünf Regis, in ORAS und Strahlender
+  Diamant/Leuchtende Perle Regirock, Regice und Registeel. Weil Regieleki und Regidrago eine Wahl sind, zählt Regigigas dort
+  nur mit „Mehrere Durchgänge je Edition“ (über HOME zwischen den Spielständen).
+- `abgabe` für Ultrasonne/Ultramond (Festival-Plaza beim ersten Pokémon-Center, Route 1), Karmesin/Purpur (Poké-Portal in Los
+  Platos) und Legenden: Z-A (Hauptmission 3 bei Mabel).
+- Bewusst keine Wahl: Perlu als Schmerbe oder Saganabyss (in Rubin/Saphir/Smaragd nur Abyssalzahn oder Abyssalschuppe in
+  Graphitport; die Entwicklung braucht ohnehin einen Tausch, also einen zweiten Spielstand), Dialga/Palkia/Giratina in der
+  Sinjoh-Ruine (nur mit einem Event-Arceus), Kicklee/Nockchan in HeartGold/SoulSilver (dort keine Dojo-Wahl; beide über
+  Rabauz). Magearna in Sonne/Mond und USUM: QR-Code nach dem Titel Champion, Abholung im Antiquitätenladen von Hauholi;
+  die Codes laufen nicht ab (Serebii). Zählt als erhältlich wie bisher. Die Rechnung modelliert die Erreichbarkeit von Arten im
 Spiel; HOME-Übertragbarkeit und der tatsächliche Besitz mehrerer Exemplare sind eigene Fragen.
 
 Arten ohne Weg in der Auswahl „fehlen in deiner Auswahl“ (seit 0.99.5, vorher „ungeklärt“); Zahl und Status trennen, ob

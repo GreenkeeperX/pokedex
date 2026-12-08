@@ -184,6 +184,8 @@ def _livingdex_lesen(con):
             if spiel in spiele.PLANER_EINZELSPIEL_FUNDORTE and art in ziel:
                 pkhex.setdefault(spiel, set()).add(art)
     belege = _livingdex_belege(con, tabellen, ziel)
+    with LIVINGDEX_BELEGE.with_name("livingdex_regeln.json").open(encoding="utf-8") as datei:
+        voraussetzungen = json.load(datei).get("voraussetzungen", [])
     wahldaten = json.loads(LIVINGDEX_WAHLEN.read_text(encoding="utf-8"))
     gepflegte_wahlen, abgabe = wahldaten["wahlen"], wahldaten.get("abgabe", {})
     export = store.load_json(livingformdex.DATEI, {})
@@ -226,7 +228,8 @@ def _livingdex_lesen(con):
             zusatz = {"id": dlc_id, "name": titel, "dex": sorted(dlc_dex) or None,
                       "luecke": any(not nach_dex.get(k) for k in dexe), "fang": sorted(dlc_fang & ziel),
                       "nester": sorted(dlc_nester & ziel), "geschenke": sorted(dlc_geschenke & ziel),
-                      "belege": belege.get((edition, True), []) + zusatzbelege.get((edition, True), []),
+                      "belege": _livingdex_voraussetzung(belege.get((edition, True), []) + zusatzbelege.get((edition, True), []),
+                                                         voraussetzungen, edition, True),
                       "zuchtwege": zuchtwege.get((edition, True), []),
                       "levelwege": [weg for weg in level if weg["art"] in dlc_dex and weg["art"] not in basisdex]}
         hinweise = dict(export.get("hinweise", {}).get(edition, {}))
@@ -241,7 +244,8 @@ def _livingdex_lesen(con):
                           "name": name + spiele.PLANER_EDITIONSZUSATZ.get(spiel, ""), "dlc": zusatz,
                           "dex": sorted(basisdex) or None, "dex_luecke": spiel_id in regional_luecken,
                           "fang": sorted(fang.get(edition, set()) & ziel), "fang_pkhex": sorted(pkhex.get(edition, ())),
-                          "belege": belege.get((edition, False), []) + zusatzbelege.get((edition, False), []),
+                          "belege": _livingdex_voraussetzung(belege.get((edition, False), []) + zusatzbelege.get((edition, False), []),
+                                                             voraussetzungen, edition, False),
                           "levelwege": [weg for weg in level if weg["art"] in leveldex],
                           "zuchtwege": zuchtwege.get((edition, False), []),
                           "geschenke": sorted(geschenke.get(edition, {}).get("geschenke", set()) & ziel),
@@ -260,6 +264,7 @@ def _livingdex_lesen(con):
             sperren.setdefault(spiel, {}).setdefault(stufe, []).append(form)
     with LIVINGDEX_BELEGE.with_name("livingdex_regeln.json").open(encoding="utf-8") as datei:
         regeln = json.load(datei)
+    regeln.pop("voraussetzungen", None)        # schon in die Belege eingerechnet (_livingdex_voraussetzung)
     raidkalender = store.load_json(eventraids.DATEI, {})
     regeln["sonderwege"].extend(raidkalender.get("wege", []))
     # Gepflegte Tauschwege (Partner, Item, Edition) gehen den Wegen aus Living Form Dex vor.
@@ -272,6 +277,25 @@ def _livingdex_lesen(con):
             "eventarchiv": archivstand, "raidstand": raidkalender.get("stand", ""),
             "exportstand": export.get("stand", ""), "exporthash": export.get("hash", ""),
             "go": _livingdex_go(ziel)}
+
+
+def _livingdex_voraussetzung(belege, regeln, edition, dlc):
+    """0.99.22: Eine feste Begegnung, die andere Arten im Team verlangt (Regigigas), zählt erst, wenn diese in derselben
+    Edition erreichbar sind: Der Beleg wird zu einem Weg mit „von“ und „braucht“ wie eine Entwicklung mit Bedingung.
+    Regeln aus `voraussetzungen` in extra/livingdex_regeln.json."""
+    je_art = {r["art"]: r for r in regeln if edition in r["editionen"] and bool(r.get("dlc")) == dlc}
+    if not je_art:
+        return belege
+    ergebnis = []
+    for beleg in belege:
+        betroffen = [art for art in beleg["arten"] if art in je_art] if beleg.get("von") is None else []
+        rest = [art for art in beleg["arten"] if art not in betroffen]
+        if rest or not betroffen:
+            ergebnis.append(dict(beleg, arten=rest) if betroffen else beleg)
+        for art in betroffen:
+            regel = je_art[art]
+            ergebnis.append(dict(beleg, arten=[art], weg=regel["weg"], von=regel["braucht"][0], braucht=regel["braucht"][1:]))
+    return ergebnis
 
 
 def _livingdex_go(ziel):
