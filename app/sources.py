@@ -12,11 +12,14 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.17"
+VERSION = "0.99.18"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.18", "08.12.2026", [
+        "Gemeinsame Arten je Paar: wieder die Farben wie bis 0.99.15 (Rot–Gelb–Grün und die gestrichelte Diagonale sind zurückgenommen); Zahlen bleiben mittig, Tooltips bleiben.",
+    ]),
     ("0.99.17", "08.12.2026", [
         "Hover-Karten im Planer: Die japanischen Ausgaben heißen dort kurz etwa „Rot (JP)“ und „Grüne (JP)“, damit die Zeile nicht umbricht.",
         "Gemeinsame Arten je Paar: Die Zellen zeigen den Anteil von Rot (wenig) über Gelb nach Grün (fast alles), die Diagonale ist wieder neutral gefüllt.",
