@@ -859,8 +859,9 @@ async function homeView() {
       <div class="hgrid" style="grid-template-columns:repeat(${d.spalten},1fr)">${b.plaetze.map((x) => homePlatz(x, d)).join("")}</div></div>`;
   const namen = [...new Set(d.boxen.flatMap((b) => b.plaetze.map((x) => x.name)))];
   const z = HOMEV.verlauf.at(-1);
+  // 0.99.20: „Rückgängig“ steht rechts in der Zeile mit dem Stand der Boxen (Wunsch User), nicht mehr neben der Überschrift
+  const zurueck = z ? `<button type="button" class="btn small hzurueck" data-hzurueck data-tip="Nimmt den letzten Schritt zurück: ${esc(z.text)} in ${esc(z.name)}. Bis zu ${HOME_VERLAUF} Schritte, bis die Seite neu lädt.">↶ Rückgängig (${HOMEV.verlauf.length})</button>` : "";
   main.innerHTML = `<div class="box"><div class="bar"><h2 style="margin:0">Boxen: ${esc(d.spiel_name)}</h2>
-      ${z ? `<button type="button" class="btn small hzurueck" data-hzurueck data-tip="Nimmt den letzten Schritt zurück: ${esc(z.text)} in ${esc(z.name)}. Bis zu ${HOME_VERLAUF} Schritte, bis die Seite neu lädt.">↶ Rückgängig (${HOMEV.verlauf.length})</button>` : ""}
       <span class="grow"></span>${homeUnteransichten("boxen")}</div><div class="bar">
       <select data-hmodus data-tip="Arten: ein Platz je Art. Mit Formen: ein Platz je Form${inHome ? ", die HOME lagert" : " im Spiel"}">${d.modi.map((m) => `<option value="${esc(m.id)}"${m.id === d.modus ? " selected" : ""}>${esc(m.name)}</option>`).join("")}</select>
       <label class="hint" data-tip="${ohneShiny ? "In Generation I gibt es keine schillernden Pokémon." : "Belegt ist ein Platz erst mit der Marke „schillernd“. Abwählen heißt dann nicht gefangen; was es im Spiel nie schillernd gibt, ist gesperrt."}"><input type="checkbox" data-hshiny${d.shiny ? " checked" : ""}${ohneShiny ? " disabled" : ""}> Shiny</label>
@@ -877,9 +878,10 @@ async function homeView() {
       <label>nach <select id="hxto">${gameOptions(d.spiel, false)}</select></label>
       <label data-tip="Sonst verschwinden sie hier, wie beim Übertragen im Spiel"><input type="checkbox" id="hxkeep"${store.get("xferKeep", false) ? " checked" : ""}> hier behalten</label>
       <button type="button" class="primary small" data-hxgo></button>` : ""}</div>` : ""}
-    <p class="hint">${d.belegt} von ${d.eintraege} Plätzen belegt (${anteil(d.belegt, d.eintraege)}) ${pbar(d.belegt, d.eintraege)} · ${d.fehlt} fehlen · ${d.boxen_noetig} Boxen zu ${d.box}.
+    <div class="bar hstand"><p class="hint">${d.belegt} von ${d.eintraege} Plätzen belegt (${anteil(d.belegt, d.eintraege)}) ${pbar(d.belegt, d.eintraege)} · ${d.fehlt} fehlen · ${d.boxen_noetig} Boxen zu ${d.box}.
       ${inHome ? `Im Premium-Plan (${d.plaene.premium} Plätze) bleiben nach der ganzen Living Dex ${d.frei} frei, im Basis-Plan passen ${d.plaene.basis}.` : ""}
       ${d.modus === "formen" && d.ausgenommen ? `${d.ausgenommen} Formen lagert HOME nicht (Mega, Kampfformen, Formen mit getragenem Item, verschmolzene).` : ""}</p>
+      <span class="grow"></span>${zurueck}</div>
     <div class="hboxen">${boxen.map(box).join("") || `<p class="hint">Keine Box mit Lücken: die Living Dex ist voll.</p>`}</div>
     ${d.fraglich.length ? `<details class="fsec"><summary>Nicht belegt, ob HOME diese Formen als eigene lagert (${d.fraglich.length}, nicht gezählt)</summary>
       <div class="hgrid frei">${d.fraglich.map((x) => `<a class="hp${x.hat ? " hat" : ""}" href="#pokemon/${x.id}" data-hc="${x.id}" data-hc-info="${esc(`Nr. ${x.art} · ${x.hat ? "vorhanden" : "fehlt"}`)}" aria-label="${esc(x.name)}">${img(x.id)}</a>`).join("")}</div></details>` : ""}

@@ -339,7 +339,7 @@ Leitsatz: lieber melden als raten. Ein Fehler darf nicht aussehen wie „keine D
   Formen der Art). Mit Shiny zeigen die Plätze schillernde Bilder (`img(id, cls, art, shiny)`, Rückfall auf das normale).
   `homeUebertragen` merkt sich für „Rückgängig“, was im Ziel neu war, und die schillernden Marken im Spiel.
   Seit 0.96.0 ist „Rückgängig“ ein Verlauf (`HOMEV.verlauf`, höchstens 30 Schritte bis zum Neuladen, Knopf
-  `[data-hzurueck]` neben dem Titel): jeder Klick, jedes Ziehen, „alle an/aus“ (mit Rückfrage, im Auswahlmodus
+  `[data-hzurueck]`, seit 0.99.20 rechts in der Zeile mit dem Stand der Boxen): jeder Klick, jedes Ziehen, „alle an/aus“ (mit Rückfrage, im Auswahlmodus
   ausgeblendet), „Alle gestrichelten übernehmen“ und jedes Übertragen. Ein Schritt merkt sich (`homeStand`), welche der
   betroffenen Formen schillernd oder Alpha waren (sie fallen mit „gefangen“ weg) und welche „schillernd“ neu gefangen
   setzte. Im Auswahlmodus wählt Ziehen den Bereich vom ersten bis zum aktuellen Platz.
