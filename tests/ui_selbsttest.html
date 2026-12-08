@@ -282,6 +282,12 @@
         const beide = win.livingDexDurchgaenge([wk, wl], new Set(["k", "l"]), new Set(), true, false, {}, null, leg);
         const ohne = win.livingDexDurchgaenge([wk, wl], new Set(["k"]), new Set());
         prüfe(!beide.tauschware.size && beide.summe === 0 && ohne.summe === 0, "Tauschware trotz beider Editionen oder ohne Option");
+        // 0.99.49: Exklusive mit zweitem Exemplar im selben Spielstand: Hinweis, kein weiterer Durchgang
+        const tex = [{editionen: ["k"], arten: [50], weg: "du fängst sie mehrfach", quelle: "https://example.org/"}];
+        const tz = win.livingDexDurchgaenge([wk, wl], new Set(["k"]), new Set(), true, false, {}, null, leg, tex);
+        const tzb = win.livingDexDurchgaenge([wk, wl], new Set(["k", "l"]), new Set(), true, false, {}, null, leg, tex);
+        prüfe(tz.summe === 2 && tz.zweites.get("k")?.[0].arten.join() === "50" && !tzb.zweites.size &&
+          win.livingDexDurchgangsplan(tz, legNamen).includes("Tauschware ohne weiteren Durchgang"), "Hinweis auf zweites Exemplar fehlt");
         const festPlan = win.livingDexDurchgangsplan(festLauf, new Map(), new Set(["a|0"]));
         prüfe(festPlan.includes("1</b> von 3 erledigt") && festPlan.includes('data-ld-erledigt="a|0" checked'), "Abgehakter Durchgang fehlt im Stand");
         // 0.99.7: Erhaltswege als Marken für die Detailseite in HOME (Quellennamen im Tooltip, gleiche Kurzform einmal)

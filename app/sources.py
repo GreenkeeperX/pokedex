@@ -12,11 +12,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.48"
+VERSION = "0.99.49"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.49", "08.12.2026", [
+        "Durchgänge: Bei Exklusiven ohne Zucht, von denen ein Spielstand ein zweites Exemplar liefert (Ultrabestien in Sonne/Mond "
+        "und Ultrasonne/Ultramond, Paradox-Pokémon in Karmesin/Purpur), nennt der Plan sie als Tauschware ohne weiteren Durchgang",
+    ]),
     ("0.99.48", "08.12.2026", [
         "Pokopia-Dorf: neue Ansicht „Challenges“ im Reiter Team mit den PokéLife-Challenges (Aufgabe, Belohnung, "
         "Umgebungslevel, Text) zum Abhaken, Suche und Filter offen/erledigt; darunter die täglichen Challenges (PokéWiki). "

@@ -156,5 +156,15 @@
       "grund": "Nach dem Besuch dieses Spiels führt kein Weg zurück nach Let’s Go.",
       "quelle": "https://support.pokemon.com/hc/en-us/articles/6372731346452"
     }
+  ],
+  "tauschexemplare": [
+    {"editionen": ["sun"], "arten": [794, 798], "weg": "du fängst sie im Auftrag der Ultra-Taskforce mehrfach", "quelle": "https://thonky.com/pokemon-sun-moon/catch-ultra-beasts"},
+    {"editionen": ["moon"], "arten": [795, 797], "weg": "du fängst sie im Auftrag der Ultra-Taskforce mehrfach", "quelle": "https://thonky.com/pokemon-sun-moon/catch-ultra-beasts"},
+    {"editionen": ["ultra-sun"], "arten": [794, 798], "weg": "sie erscheinen in den Ultrapforten bei jedem Besuch neu", "quelle": "https://m.bulbapedia.bulbagarden.net/wiki/Ultra_Beast"},
+    {"editionen": ["ultra-moon"], "arten": [795, 797], "weg": "sie erscheinen in den Ultrapforten bei jedem Besuch neu", "quelle": "https://m.bulbapedia.bulbagarden.net/wiki/Ultra_Beast"},
+    {"editionen": ["ultra-sun"], "arten": [806], "weg": "du fängst es nach dem Titel am Poni-Hain zweimal", "quelle": "https://m.bulbapedia.bulbagarden.net/wiki/Ultra_Beast"},
+    {"editionen": ["ultra-moon"], "arten": [805], "weg": "du fängst es nach dem Titel am Poni-Hain zweimal", "quelle": "https://m.bulbapedia.bulbagarden.net/wiki/Ultra_Beast"},
+    {"editionen": ["scarlet"], "arten": [984, 985, 986, 987, 988, 989, 1005], "weg": "sie erscheinen in Zone Null immer wieder wild", "quelle": "https://m.bulbapedia.bulbagarden.net/wiki/Paradox_Pok%C3%A9mon"},
+    {"editionen": ["violet"], "arten": [990, 991, 992, 993, 994, 995, 1006], "weg": "sie erscheinen in Zone Null immer wieder wild", "quelle": "https://m.bulbapedia.bulbagarden.net/wiki/Paradox_Pok%C3%A9mon"}
   ]
 }
