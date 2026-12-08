@@ -386,7 +386,7 @@ tr.off td{opacity:.55}
 .hab-aufbau .ibild{width:24px;height:24px}
 .hab-mon li{padding:3px 0;border-top:1px dashed var(--line)}.hab-mon li:first-child{border-top:0}
 .hab-mon .spr{width:32px;height:32px;vertical-align:middle;margin-right:4px}
-.hab-mon .hint{margin-left:36px}.hab-mon .acts{margin-left:4px;vertical-align:middle}
+.hab-mon div.hint{margin-left:36px}.hab-mon .acts{margin-left:4px;vertical-align:middle}
 .hab-mon .acts .a:not(.on){opacity:.35}.hab-mon li:hover .acts .a:not(.on){opacity:1}   /* Ball wie im Pokémon-Reiter, ungefangen leise sichtbar */
 .hab header .hz{font-size:12px}
 .cls.rate-h{color:var(--go);border-color:var(--go);background:var(--go-bg)}

@@ -1150,6 +1150,9 @@ class Selbsttest(HttpMitDaten):
         # 0.99.43: Team in Pokopia: das Dorf mit den Habitaten
         schritte.append({"spiel": "pokopia", "ansicht": "#team", "sieht": ["Dorf in", "Grünes Gras", "Keimling", "Nacht", "Blubbmeeria", "0/2 gebaut", "Häufig", "Pokémon gefangen"],
                          "sieht_nicht": ["Teams in"]})
+        # 0.99.47: Typen in Pokopia = Talente mit ihren Pokémon, keine Typtabelle
+        schritte.append({"spiel": "pokopia", "ansicht": "#typen", "sieht": ["Talente in", "Anzünden", "Glutli", "Lohrax", "Düngen", "+ Bauen"],
+                         "sieht_nicht": ["Angriff ↓"]})
         return {"breite": self.BREITE, "hoehe": self.HOEHE, "grenze": self.GRENZE, "ruhe": 60, "version": sources.VERSION,
                 "schritte": schritte}
 

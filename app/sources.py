@@ -12,11 +12,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.46"
+VERSION = "0.99.47"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.47", "08.12.2026", [
+        "Pokopia: Der Reiter Typen zeigt die Talente: je Talent die Pokémon damit (mit Ball und weiteren Talenten), wie viele du "
+        "schon hast, Suche, „Mit ungefangenen“ und ein Sprung in die nach dem Talent gefilterte Liste",
+    ]),
     ("0.99.46", "08.12.2026", [
         "Living-Dex-Planer: „Alle Arten: Status und Erhaltswege“ hat eine Suche (Name oder Nummer, mit ×)",
         "Durchgänge: Fehlt die Schwester-Edition, plant der Plan ein zweites eigenes Legendäres als Tauschware für ihr Legendäres ein "

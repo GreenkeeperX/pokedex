@@ -220,3 +220,58 @@ async function bewohnerView() {
     else if (h) { e.preventDefault(); store.set("dorfQ", h.dataset.bhab); store.set("dorfMode", "alle"); store.set("dorfDex", ""); store.set("dorfSicht", "habitate"); route(); }
   });
 }
+
+// 0.99.47: Reiter Typen in Pokopia (Spielprofil spezialitaeten): statt der Typtabelle die Talente (Spezialitäten), je Talent die
+// Pokémon damit, wie viele du schon hast und ein Sprung in die gefilterte Liste. Kämpfe gibt es dort nicht, Typen zählen nicht.
+async function talentView() {
+  const rid = RID, q = store.get("talentQ", "");
+  main.innerHTML = `<div class="box"><div class="bar"><b>Talente in</b> <select class="gamesel"></select>
+      <span class="sfeld grow"><input id="tq" type="search" placeholder="Talent oder Pokémon" value="${esc(q)}"><button type="button" class="sx" aria-label="Suche leeren" data-tip="Suche leeren">×</button></span>
+      <span class="seg">${[["alle", "Alle"], ["offen", "Mit ungefangenen"]].map(([k, n]) =>
+        `<button class="${k === store.get("talentMode", "alle") ? "on" : ""}" data-tmode="${k}"${k === "offen" ? ` data-tip="Nur Talente, für die dir noch Pokémon fehlen; gezeigt werden dann nur die ungefangenen"` : ""}>${n}</button>`).join("")}</span>
+      <span id="tn" class="hint"></span></div>
+    <div id="tlist"><p class="hint">Lädt …</p></div>
+    <p class="hint">Talente (in der Liste „Spezialität“): was ein Pokémon im Dorf für dich erledigt. Quelle: Serebii, Namen aus dem PokéWiki. In ${esc(gameName())} gibt es keine Kämpfe, deshalb steht hier keine Typtabelle.</p></div>`;
+  header();
+  const d = await api("/api/pokemon?" + qs({spiel: S.game, limit: 2000})).catch(teil("Pokémon", {rows: []}));
+  if (rid !== RID) return;
+  const ids = Object.fromEntries((S.meta?.spezial || []).map((x) => [x.name, x.id]));
+  const je = new Map();
+  for (const r of d.rows || []) for (const t of r.spezial || []) {
+    if (!je.has(t)) je.set(t, []);
+    je.get(t).push(r);
+  }
+  const talente = [...je.keys()].sort((a, b) => a.localeCompare(b, "de"));
+  const draw = () => {
+    const ql = ($("#tq")?.value || "").trim().toLowerCase(), offen = store.get("talentMode", "alle") === "offen";
+    const zeig = talente.map((t) => {
+      const alle = je.get(t), passt = !ql || t.toLowerCase().includes(ql);
+      const mons = alle.filter((r) => (passt || r.name.toLowerCase().includes(ql)) && (!offen || !isCaught(r.id)));
+      return {t, alle, mons};
+    }).filter((x) => x.mons.length);
+    const formen = [...new Set((d.rows || []).filter((r) => r.spezial?.length).map((r) => r.id))];
+    $("#tn").innerHTML = `${talente.length} Talente · ${habZahl(formen.filter((x) => isCaught(x)).length, formen.length, "Gefangene Pokémon mit Talent")} gefangen`;
+    $("#tlist").innerHTML = !talente.length ? `<p class="hint">Noch keine Talente: Sie kommen mit dem nächsten Abgleich (Serebii).</p>`
+      : !zeig.length ? `<p class="hint">Nichts gefunden.</p>`
+      : `<div class="habgrid">${zeig.map(({t, alle, mons}) => `<section class="hab">
+          <header><b>${esc(t)}</b> ${habZahl(alle.filter((r) => isCaught(r.id)).length, alle.length, `Pokémon mit ${t}, die du hast`)}
+            ${ids[t] ? `<a class="hab-geb" href="#pokemon" data-ttal="${esc(ids[t])}" data-tip="Alle Pokémon mit diesem Talent in der Liste zeigen">in der Liste</a>` : ""}</header>
+          <ul class="hab-mon">${mons.map((r) => `<li data-id="${r.id}"><a href="#pokemon/${r.id}" data-hc="${r.id}">${img(r.id, "sm")}${esc(r.name)}</a>${acts(r.id)}
+            ${r.spezial.length > 1 ? `<span class="hint" data-tip="Weitere Talente dieses Pokémon">+ ${esc(r.spezial.filter((x) => x !== t).join(", "))}</span>` : ""}</li>`).join("")}</ul></section>`).join("")}</div>`;
+  };
+  draw();
+  document.removeEventListener("marken", dorfMarken);
+  dorfMarken = () => { if (rid === RID) draw(); };
+  document.addEventListener("marken", dorfMarken);
+  $("#tq").addEventListener("input", () => { store.set("talentQ", $("#tq").value); draw(); });
+  main.querySelectorAll("[data-tmode]").forEach((b) => b.addEventListener("click", () => {
+    store.set("talentMode", b.dataset.tmode); main.querySelectorAll("[data-tmode]").forEach((x) => x.classList.toggle("on", x === b)); draw(); }));
+  $("#tlist").addEventListener("click", (e) => {
+    const a = e.target.closest("[data-ttal]");
+    if (!a) return;
+    e.preventDefault();
+    Object.assign(S.filter, {spezial: a.dataset.ttal, q: ""});
+    store.set("filter2", S.filter);
+    location.hash = "#pokemon";
+  });
+}
