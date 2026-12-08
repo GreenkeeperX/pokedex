@@ -375,6 +375,9 @@ def diagnose(proben=None, stand=None):
         liste = pokewiki.pokopia_itemliste(got.get(pokewiki.POKOPIA_ITEMLISTE, ""))
         items = [v for k, wt in got.items() if k != pokewiki.POKOPIA_ITEMLISTE for v in [pokewiki.pokopia_item(wt)] if v]
         return f"{len(liste)} Items in der Liste; " + "; ".join(f"{x['de']} = {x['en']}, {len(x['text'])} Zeichen Text" for x in items)
+    probe("PokéWiki, Habitate von Pokopia (Leser)", pokewiki.batch_url([pokewiki.POKOPIA_HABITATE]),
+          lambda text: (lambda hs: f"{len(hs)} Habitate, {sum(len(h['pokemon']) for h in hs)} Pokémon-Zeilen")(
+              pokewiki.pokopia_habitate(pokewiki.pages(text).get(pokewiki.POKOPIA_HABITATE, ""))))
     probe("PokéWiki, Items von Pokopia (Leser)", pokewiki.batch_url([pokewiki.POKOPIA_ITEMLISTE, "Lagerkiste", "Honig"]), wiki_pokopia)
     probe("PokéWiki, Kategorie Arenaleiter", pokewiki.category_url("Arenaleiter"),
           lambda t: f"{len(pokewiki.category_members(t)[0])} Seiten")

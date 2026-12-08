@@ -1031,6 +1031,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, abfragen.go_aktuell(q))
             elif path == "/api/pokopia/ditto":
                 self._send(200, abfragen.ditto_attacken(q))
+            elif path == "/api/pokopia/habitate":
+                self._send(200, abfragen.pokopia_habitate(q))
             elif path == "/api/trainer":
                 self._send(200, abfragen.trainer_list(q))
             elif path == "/api/auftraege":

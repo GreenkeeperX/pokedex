@@ -100,6 +100,7 @@ async function caughtBox() {
 }
 async function teamView() {
   if (PROFIL().ligen) return goTeamView();
+  if (PROFIL().dorf) return dorfView();          // 0.99.43: Pokopia: das Dorf mit den Habitaten (pokopia.js)
   const rid = RID;
   const t = S.team, w = weights();
   main.innerHTML = `

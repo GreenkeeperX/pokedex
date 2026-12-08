@@ -54,7 +54,7 @@ from .lernen import (pick_text, text_rows, joined, move_view, learn_game, learns
 from .raids import _raids, raid_list, _crypto
 from .go import FANG_LEVEL, FANG_IV, _attacken, go_form, _art_of, _aktuell_roh, gruppe_de, _form_zu, go_aktuell, go_kennzahlen, go_attacken, _RANG, _raenge, _pvpoke_formen, _gegner, go_ligen, GO_TEAM, GO_KANDIDATEN, go_team
 from .fortschritt import vertreter, _gefangen_alle, fortschritt
-from .pokopia import DITTO_DATEI, _DITTO_CACHE, DITTO_FELDER, _ditto_liste, ditto_attacken
+from .pokopia import DITTO_DATEI, _DITTO_CACHE, DITTO_FELDER, _ditto_liste, ditto_attacken, HABITAT_DEXE, pokopia_habitate
 from .livingdex import (livingdex_sammlung, LIVINGDEX_UNGEKLAERT, LIVINGDEX_BELEGE, LIVINGDEX_WAHLEN, LIVINGDEX_FANGMETHODEN, _livingdex_lesen, _livingdex_fang,
     LIVINGDEX_STARTERORTE, LIVINGDEX_STARTERREGIONEN, LIVINGDEX_SPIELGESCHENKE, LIVINGDEX_LEVELFELDER, LIVINGDEX_FORMFELDER, _livingdex_belege, _livingdex_geschenke, _livingdex_wahlen,
     _livingdex_bedingungen, _livingdex_eventarchiv, _livingdex_export, _livingdex_nester, _livingdex_zuchteltern, _livingdex_levelregeln, _livingdex_nur_slot2, _livingdex_go, _livingdex_voraussetzung, laufende_aktionen, livingdex_katalog, _KATALOG, _katalog_stand, _katalog_neu)

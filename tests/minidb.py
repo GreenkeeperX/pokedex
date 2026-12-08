@@ -230,6 +230,15 @@ POKOPIA_ITEMS = [{"id": "zweig", "name": "Twig", "gruppe": "materials", "gruppen
                   "schlagwort": "", "herkunft": ["Welkwüstia"]},
                  {"id": "altevase", "name": "Old Vase", "gruppe": "furniture", "gruppen": ["furniture", "lostrelics(s)"],
                   "text": "An old vase.", "schlagwort": "Dekoration", "herkunft": ["Trübküstia"]}]
+# Habitate (wie von pokewiki.pokopia_habitate gelesen): Keimling überall, Glutli nur nachts; Lohrax als Sonderform über den
+# Namen; Nummer 999 gibt es nicht. Ein Habitat im Becken ohne Pokémon.
+POKOPIA_HABITATE = [
+    {"dex": "haupt", "nr": 1, "name": "Grünes Gras", "text": "Vier Grasbüschel.", "aufbau": [{"name": "Alte Vase", "n": 1}, {"name": "Beliebiger Tisch", "n": 2}],
+     "pokemon": [{"national": 1, "spezial": "", "rate": "Häufig", "zeiten": ["morgen", "mittag", "abend", "nacht"], "wetter": ["sonne"], "gebiete": ["Welkwüstia"]},
+                 {"national": 4, "spezial": "", "rate": "Selten", "zeiten": ["nacht"], "wetter": ["sonne", "bewölkt", "regen"], "gebiete": []},
+                 {"national": None, "spezial": "Lohrax (Koch)", "rate": "Häufig", "zeiten": [], "wetter": [], "gebiete": []},
+                 {"national": 999, "spezial": "", "rate": "Häufig", "zeiten": [], "wetter": [], "gebiete": []}]},
+    {"dex": "becken", "nr": 1, "name": "Gras am Meeresboden", "text": "", "aufbau": [], "pokemon": []}]
 # dieselben auf Deutsch (wie von pokewiki.pokopia_item gelesen): nur die Vase hat eine Seite, der Zweig bleibt englisch
 POKOPIA_ITEMS_DE = {"Alte Vase": {"de": "Alte Vase", "en": "Old vase", "text": "Eine alte Vase.", "orte": "Trübküstia, Begutachten"}}
 # Bewährte Sets (Showdown, Random Battle) für Generation 9
@@ -509,7 +518,8 @@ def bauen(path):
     extra = importer.load_extra(os.path.join(HIER, "..", "extra"))
     with mock.patch.multiple(importer, MIN_SPECIES=len(ARTEN), MIN_MOVES=len(ATTACKEN)):
         return importer.build(path, csvs(), sd_texts(), extra, sets=SETS, wiki={"trainer": [dict(t) for t in TRAINER], "serebii": {"pokopia": POKOPIA, "pokopia_items": POKOPIA_ITEMS},
-                                                                                      "pokopia_items": POKOPIA_ITEMS_DE}, go=GO)
+                                                                                      "pokopia_items": POKOPIA_ITEMS_DE,
+                                                                                      "pokopia_habitate": POKOPIA_HABITATE}, go=GO)
 
 
 _fertig = {}

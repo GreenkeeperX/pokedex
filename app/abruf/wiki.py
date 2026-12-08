@@ -34,6 +34,9 @@ def _pokewiki(st, log, at):
     old_pk = store.load_json("pokewiki_pokopia.json", {})
     if old_pk.get("items"):
         old["pokopia_items"] = old_pk["items"]       # ebenso, siehe _pokopia_items_de
+    old_hab = store.load_json("pokewiki_habitate.json", [])
+    if old_hab:
+        old["pokopia_habitate"] = old_hab           # ebenso, siehe _pokopia_habitate
     if _resting(st, "pokewiki", at):
         log(f"PokéWiki ruht bis {st['rest']['pokewiki'][:16].replace('T', ' ')} UTC")
         return old
@@ -84,14 +87,17 @@ def _pokewiki(st, log, at):
     pk = _pokopia_items_de(src, log, at)
     if pk:
         out["pokopia_items"] = pk
+    habs = _pokopia_habitate(src, log)
+    if habs:
+        out["pokopia_habitate"] = habs
     st["sources"]["pokewiki"] = src.result(seiten=sum(len(v) for k in ("attacken", "items") for v in out[k].values()),
                                            karten=len(karte), texte=sum(len(texte.get(k) or {}) for k in WIKI_TEXT_KINDS),
-                                           pokopia_items=len(pk or {}))
+                                           pokopia_items=len(pk or {}), habitate=len(habs or []))
     if src.blocked:
         st["rest"]["pokewiki"] = _iso(now() + timedelta(hours=REST_H))
     if src.stopped or not any(out["attacken"].values()):
-        return dict(old, **{k: v for k, v in (("texte", texte), ("pokopia_items", pk)) if v})
-    store.save_json("pokewiki.json", {k: v for k, v in out.items() if k not in ("texte", "pokopia_items")})
+        return dict(old, **{k: v for k, v in (("texte", texte), ("pokopia_items", pk), ("pokopia_habitate", habs)) if v})
+    store.save_json("pokewiki.json", {k: v for k, v in out.items() if k not in ("texte", "pokopia_items", "pokopia_habitate")})
     return out
 
 
@@ -237,3 +243,27 @@ def _pokopia_items_de(src, log, at):
         store.save_json("pokewiki_pokopia.json", out)
         log(f"PokéWiki: {len(got)} Items von Pokopia auf Deutsch" + (" (unvollständig, Rest beim nächsten Abgleich)" if src.stopped else ""))
     return got
+
+
+def _pokopia_habitate(src, log):
+    """0.99.43: Habitate von Pokopia aus dem PokéWiki, eine Seite (pokewiki.POKOPIA_HABITATE), gelesen mit
+    pokewiki.pokopia_habitate; Ergebnis in pokewiki_habitate.json. Bei Sperre, Fehler oder leerer Seite gilt der letzte Lauf."""
+    old = store.load_json("pokewiki_habitate.json", [])
+    if src.stopped:
+        return old
+    STATE.update(step="PokéWiki: Habitate von Pokopia")
+    t = src.get(pokewiki.batch_url([pokewiki.POKOPIA_HABITATE]), absent=(404,))
+    if src.stopped or not t:
+        return old
+    try:
+        habs = pokewiki.pokopia_habitate(pokewiki.pages(t).get(pokewiki.POKOPIA_HABITATE, ""))
+    except ValueError as e:
+        log(f"PokéWiki: Habitate von Pokopia nicht lesbar ({e})")
+        fehler.melden(e, "Habitate Pokopia", "pokewiki")
+        return old
+    if not habs:
+        log("PokéWiki: Habitate von Pokopia ohne Treffer, es gilt der letzte Lauf")
+        return old
+    store.save_json("pokewiki_habitate.json", habs)
+    log(f"PokéWiki: {len(habs)} Habitate von Pokopia mit {sum(len(h['pokemon']) for h in habs)} Pokémon")
+    return habs
