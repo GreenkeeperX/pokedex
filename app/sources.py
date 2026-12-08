@@ -12,11 +12,14 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.19"
+VERSION = "0.99.20"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.20", "08.12.2026", [
+        "HOME-Boxen: „↶ Rückgängig“ steht jetzt rechts in der Zeile mit dem Stand der Boxen (belegt, fehlen, Boxen zu 30) statt neben der Überschrift.",
+    ]),
     ("0.99.19", "08.12.2026", [
         "Living-Dex-Planer öffnet schneller: Der Server hält den Katalog fertig gepackt bereit und bereitet ihn nach dem Start und nach jedem Abgleich im Hintergrund vor; beim erneuten Öffnen kommt er aus dem Browser-Cache und wird nicht noch einmal gelesen.",
         "Im Browser fallen unnötige Neuberechnungen weg: Erhaltswege je Edition bleiben gemerkt, die Bildgruppen erzwingen kein wiederholtes Layout mehr, Daten der Eventhinweise nutzen ein gemeinsames Format.",
