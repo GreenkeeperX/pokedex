@@ -251,7 +251,8 @@ button.tb.out{opacity:1;border-color:var(--brand);box-shadow:0 0 0 1px var(--car
 .hc-info{margin-top:8px;padding-top:7px;border-top:1px solid var(--line);font-size:12.5px;line-height:1.45}
 .hc-info.hc-seite{flex:1;min-width:0;margin-top:0;padding:0 0 0 10px;border-top:0;border-left:1px solid var(--line)}
 #hc.eng{max-height:calc(100vh - 16px);overflow:hidden}
-.edname{color:color-mix(in srgb,var(--edition) 60%,var(--ink));font-weight:600}   /* 0.99.13: mit Textfarbe gemischt, lesbar hell und dunkel (Kontrast ab 4,2) */   /* 0.99.12: Spielname in Editionsfarbe */
+.edname{color:color-mix(in srgb,var(--edition) 60%,var(--ink));font-weight:600}   /* 0.99.13: mit Textfarbe gemischt, lesbar hell und dunkel (Kontrast ab 4,2) */
+#tip .edname{color:color-mix(in srgb,var(--edition) 60%,#eef2f1);font-weight:400}#tip .edname b{font-weight:700}   /* 0.99.14: Tooltip ist immer dunkel */
 .dgrid:has(>.links2){grid-template-rows:auto 1fr}.dgrid:has(>.links2)>.stack{grid-row:1/span 2}.dgrid>.links2{grid-column:1}
 .hp.nie{opacity:.25;cursor:not-allowed}
 .ld-tipliste .ld-tipgen{white-space:nowrap}.ld-tipliste{display:grid;grid-template-columns:auto 1fr;column-gap:8px;margin:2px 0 4px}.ld-tipliste .ld-tiped{display:block}
@@ -1081,8 +1082,6 @@ b.ld-zahl{color:var(--go);font-variant-numeric:tabular-nums}.ld-nurhier{color:va
 .ld-cover[aria-pressed=false] .ld-huelle{filter:saturate(.32) brightness(.85)}
 .ld-cover[aria-pressed=false]{border-bottom-color:color-mix(in oklab,var(--edition) 32%,var(--muted))}
 .ld-paar summary,.ld-kauf .ld-angebot summary{font-weight:400}
-.ld-punkt{display:inline-block;width:.7em;height:.7em;margin-right:.3em;border-radius:50%;background:var(--edition);border:1px solid var(--muted)}
-.ld-punkt+.ld-punkt{margin-left:-.1em}.ld-mitpunkt{white-space:nowrap}   /* 0.99.13: Punkt hängt an seinem Namen */
 .ld-variant details{margin-left:12px}.ld-anteil{display:block;margin:3px 0 7px 1em;background:var(--line);height:5px;border-radius:3px}
 .ld-anteil i{display:block;height:100%;background:var(--info);border-radius:inherit}
 #ld-liste{scroll-margin-top:calc(var(--stick,0px) + 8px)}
@@ -1116,7 +1115,7 @@ b.ld-zahl{color:var(--go);font-variant-numeric:tabular-nums}.ld-nurhier{color:va
 .ld-matrix th{font-weight:400;color:var(--muted);white-space:nowrap;text-align:left;position:sticky;background:var(--card)}
 .ld-matrix thead th{top:0;text-align:center;z-index:1}
 .ld-matrix tbody th{left:0;max-width:14em;overflow:hidden;text-overflow:ellipsis}
-.ld-matrix tbody th span{display:inline-block;min-width:1.6em;color:var(--ink)}
+.ld-matrix tbody th>span:not(.edname){display:inline-block;min-width:1.6em;color:var(--ink)}
 .ld-matrix td{min-width:2.6em;padding:.25em .3em;text-align:right;border-radius:4px;cursor:pointer;color:var(--ink);
   background:color-mix(in srgb,var(--info) var(--anteil),var(--card))}
 .ld-matrix td.diag{font-weight:600;background:var(--chip)}
@@ -1143,6 +1142,7 @@ b.ld-zahl{color:var(--go);font-variant-numeric:tabular-nums}.ld-nurhier{color:va
 .ld .haupt>summary{font-size:1.08rem;font-weight:650;color:var(--ink-hi)}
 .ld .haupt details>summary{font-size:.95rem;font-weight:500}
 .ld .haupt>summary .slinks{font-size:12.5px;font-weight:400}
+.ld-editionenkopf{display:flex;align-items:baseline;gap:8px}.ld-editionenkopf .slinks{margin-left:auto;font-size:12.5px;font-weight:400}
 .ld-optionplus.aus{color:var(--muted)}
 .ld-aktionsfach{margin-top:10px;padding:6px 10px;border-left:3px solid var(--go);background:var(--panel);border-radius:4px}
 .ld-aktionsfach>summary{cursor:pointer}

@@ -50,12 +50,14 @@ async function livingDexSpielfarben() {
   return LD_FARBEN;
 }
 // 0.99.12: Spielname in Editionsfarbe (bei Spielpaaren jede Edition in ihrer Farbe) statt eines Punkts davor
+// 0.99.14: überall Name in Editionsfarbe statt Punkt davor (Entscheidung 08.12.2026)
+const livingDexEdName = (e, inhalt = esc(e.name)) => `<span class="edname" style="--edition:#${esc(e.farbe || "637788")}">${inhalt}</span>`;
 function livingDexSpielFarbig(name) {
   const eds = LD_FARBEN?.get(name) || [];
   if (!eds.length) return esc(name);
   return name.split(" / ").map((teil) => {
     const e = eds.find((x) => x.name === teil) || eds[0];
-    return `<span class="edname" style="--edition:#${esc(e.farbe)}">${esc(teil)}</span>`;
+    return livingDexEdName(e, esc(teil));
   }).join(" / ");
 }
 function livingDexErhaltBox(el, art, formId) {
@@ -81,15 +83,16 @@ function livingDexErhaltBox(el, art, formId) {
         if (!gens.has(z.e.gen)) gens.set(z.e.gen, []);
         gens.get(z.e.gen).push(z);
       }
-      // Schwestereditionen mit denselben Wegen in einer Zeile
+      // Schwestereditionen (dasselbe Spiel) mit denselben Wegen in einer Zeile; 0.99.14: je Spiel eine eigene Zeile
       const zeile = (zs) => {
         const gleich = new Map();
         for (const z of zs) {
           const chips = livingDexWegChips(z.wege);
-          if (!gleich.has(chips)) gleich.set(chips, []);
-          gleich.get(chips).push(z.e);
+          const schluessel = `${z.e.spiel}\u0000${chips}`;
+          if (!gleich.has(schluessel)) gleich.set(schluessel, {chips, eds: []});
+          gleich.get(schluessel).eds.push(z.e);
         }
-        return [...gleich].map(([chips, eds]) => `<li>${eds.map((e) => `<i class="ld-punkt" style="--edition:#${esc(e.farbe)}"></i>`).join("")}<b>${esc(eds.map((e) => e.name).join(", "))}</b> ${chips}</li>`).join("");
+        return [...gleich.values()].map(({chips, eds}) => `<li><b>${eds.map((e) => livingDexEdName(e)).join(" / ")}</b> ${chips}</li>`).join("");
       };
       return [...gens].sort(([a], [b]) => b - a).map(([gen, zs]) => `<h3>Generation ${gen}</h3><ul class="ld-erhaltliste">${zeile(zs)}</ul>`).join("");
     };
@@ -99,12 +102,12 @@ function livingDexErhaltBox(el, art, formId) {
     el.innerHTML = `<h2 data-fold="erhalt">Erhalt in den Editionen</h2>${formHinweis}
       ${wahl.size ? `<details class="sub nosep" open><summary>In deiner Auswahl · ${meine.length} von ${wahl.size} Editionen</summary>
         ${meine.length ? gruppe(meine) : '<p class="hint">In keiner deiner Editionen ohne Events und Tausch belegt.</p>'}
-        ${ohneWeg.length && meine.length ? `<p class="hint">Nicht in: ${esc(ohneWeg.map((e) => e.name).join(", "))}</p>` : ""}</details>` :
+        ${ohneWeg.length && meine.length ? `<p class="hint">Nicht in: ${ohneWeg.map((e) => livingDexEdName(e)).join(", ")}</p>` : ""}</details>` :
         '<p class="hint">Im <a href="#home/planer">Living-Dex-Planer</a> gewählte Editionen stehen hier zuerst.</p>'}
       <details class="sub"${wahl.size ? "" : " open"}><summary>${wahl.size ? "Weitere Editionen" : "Alle Editionen"} · ${andere.length}</summary>
         ${andere.length ? gruppe(andere) : '<p class="hint">Keine weitere Edition.</p>'}</details>
       ${sonder.length ? `<details class="sub"><summary>Events, Boni und Aktionen · ${sonder.length}</summary><ul class="ld-erhaltliste">${sonder.map((r) =>
-        `<li><b>${esc(r.editionen.map((id) => d.editionen.find((e) => e.id === id)?.name || id).join(", "))}</b>
+        `<li><b>${r.editionen.map((id) => ((e) => e ? livingDexEdName(e) : esc(id))(d.editionen.find((e) => e.id === id))).join(" / ")}</b>
         ${r.bis ? (Date.parse(r.bis) > jetzt ? `<span class="ld-aktionsart">läuft bis ${esc(deTime(r.bis))}</span>` : `<span class="hint">bis ${esc(deTime(r.bis))}</span>`) : ""}
         <span class="hint">${esc(r.weg)}</span>${r.quelle ? ` <a href="${esc(r.quelle)}" target="_blank" rel="noopener">Quelle</a>` : ""}</li>`).join("")}</ul></details>` : ""}
       ${d.go?.arten?.includes(art) ? '<p class="hint">Pokémon GO: veröffentlicht, über HOME übertragbar (ob die Art gerade erscheint, wechselt).</p>' : ""}
@@ -399,13 +402,15 @@ function livingDexZusatzwege(editionen, wahl, dlc, regeln, mitSonderwegen, mitAr
 }
 
 // Zeitlich begrenzte Wege (z. B. PokéPortal-Eventraids) unabhängig von der Auswahl ankündigen. 0.99.5: klappbar, eingeklappt
-// eine Zeile mit Art, Edition (Farbpunkt) und frühestem Ende; ausgeblendete Hinweise oben lassen sich hier wieder zeigen.
+// eine Zeile mit Art (in der Farbe der Edition) und frühestem Ende; ausgeblendete Hinweise oben lassen sich hier wieder zeigen.
 function livingDexAktionen(d, jetzt = Date.now()) {
   const arten = new Map(d.arten.map((a) => [a.art, a.name])), editionen = new Map(d.editionen.map((e) => [e.id, e]));
   const tag = 24 * 3600 * 1000;
   const datum = (t) => new Date(t).toLocaleString("de-DE", {dateStyle: "long", timeStyle: "short"});
-  const punkte = (ids) => ids.map((id) => `<i class="ld-punkt" style="--edition:#${esc(editionen.get(id)?.farbe || "637788")}"></i>`).join("");
-  const namen = (ids) => ids.map((id) => esc(editionen.get(id)?.name || id)).join(", ");
+  const namen = (ids) => ids.map((id) => editionen.has(id) ? livingDexEdName(editionen.get(id)) : esc(id)).join(", ");
+  const artName = (r) => esc(arten.get(r.art) || String(r.art));
+  const kurzArt = (r) => r.editionen.length === 1 && editionen.has(r.editionen[0]) ? livingDexEdName(editionen.get(r.editionen[0]), artName(r)) :
+    `${artName(r)} (${namen(r.editionen)})`;
   const wege = d.regeln.sonderwege.filter((r) => r.bis && Date.parse(r.bis) > jetzt && (!r.ab || Date.parse(r.ab) - jetzt < 14 * tag))
     .sort((a, b) => Date.parse(a.bis) - Date.parse(b.bis));
   if (!wege.length) return "";
@@ -414,11 +419,11 @@ function livingDexAktionen(d, jetzt = Date.now()) {
     const beginn = r.ab && Date.parse(r.ab) > jetzt ? datum(Date.parse(r.ab)) : "";
     const knapp = !beginn && Date.parse(r.bis) - jetzt < 7 * tag;
     return `<li class="${knapp ? "knapp" : ""}" data-tip="${esc(r.weg)}"><strong class="ld-aktionsart">${beginn ? "Angekündigt" : knapp ? "Endet bald" : "Läuft gerade"}:</strong>
-      ${esc(arten.get(r.art) || String(r.art))} in <span class="ld-mitpunkt">${punkte(r.editionen)}${namen(r.editionen)}</span>
+      ${artName(r)} in ${namen(r.editionen)}
       ${beginn ? `ab <span class="ld-aktionszeit">${esc(beginn)}</span> ` : ""}bis <span class="ld-aktionszeit">${esc(ende)}</span>${r.quelle ? ` · <a href="${esc(r.quelle)}" target="_blank" rel="noopener">Meldung</a>` : ""}</li>`;
   });
   const laufen = wege.filter((r) => !r.ab || Date.parse(r.ab) <= jetzt);
-  const kurz = wege.map((r) => `<span class="ld-mitpunkt">${punkte(r.editionen)}${esc(arten.get(r.art) || String(r.art))}</span>`).join(", ");
+  const kurz = wege.map(kurzArt).join(", ");
   const weg = (store.get("aktionenWeg", []) || []).length;
   return `<details class="ld-aktionsfach"><summary data-tip="Zeitlich begrenzte Erhaltswege in allen Editionen, auch nicht gewählten. Oben auf jeder Seite erscheinen nur die deiner Auswahl.">
       <strong class="ld-aktionsart">${laufen.length ? "Läuft gerade" : "Angekündigt"}:</strong> ${kurz}
@@ -447,7 +452,7 @@ function livingDexBildgruppe(ids, quelle = "arten") {
 
 // Kleine Boxen je Ausschnitt, auch bei mehreren hundert Treffern erst beim Aufklappen laden.
 /* 0.96.0: Tooltip einer Art in den Bildgruppen: in welchen Editionen sie erhältlich ist, mit der Farbe der Edition */
-/* 0.99.5: je Generation eine Zeile, Schwestereditionen (dasselbe Spiel) zusammen: ● ● Karmesin / Purpur; gewählte fett */
+/* 0.99.5: je Generation eine Zeile, Schwestereditionen (dasselbe Spiel) zusammen: Karmesin / Purpur (in Editionsfarbe); gewählte fett */
 function livingDexEditionenTip(name, editionen, gewaehlt = null, status = "") {
   const kopf = `<b>${esc(name)}</b>${status ? ` · ${esc(status)}` : ""}`;
   if (!editionen.length) return `${kopf}<br>In keiner Edition ohne Events und Tausch belegt.`;
@@ -459,8 +464,8 @@ function livingDexEditionenTip(name, editionen, gewaehlt = null, status = "") {
     spiele.get(e.spiel).push(e);
   }
   const zeilen = [...gens].sort(([a], [b]) => a - b).map(([gen, spiele]) => `<span class="ld-tipgen">Gen. ${gen}</span><span>${[...spiele.values()].reverse().map((es) =>
-    `<span class="ld-tiped">${es.map((e) => `<i class="ld-punkt" style="--edition:#${esc(e.farbe)}"></i>`).join("")}${es.map((e) =>
-      gewaehlt?.has(e.id) ? `<b>${esc(e.name)}</b>` : esc(e.name)).join(" / ")}</span>`).join("")}</span>`);
+    `<span class="ld-tiped">${es.map((e) =>
+      livingDexEdName(e, gewaehlt?.has(e.id) ? `<b>${esc(e.name)}</b>` : esc(e.name))).join(" / ")}</span>`).join("")}</span>`);
   return `${kopf}<br>Erhältlich in:<div class="ld-tipliste">${zeilen.join("")}</div>${gewaehlt ? '<span class="hint">Fett: in deiner Auswahl</span>' : ""}`;
 }
 
@@ -510,7 +515,7 @@ function livingDexSchwestern(editionen, wahl, gruppen) {
       if (!schnitte.has(maske)) schnitte.set(maske, []);
       schnitte.get(maske).push(id);
     }
-    const zeile = (i) => `<i class="ld-punkt" style="--edition:#${esc(es[i].farbe)}"></i>${esc(es[i].name)}`;
+    const zeile = (i) => livingDexEdName(es[i]);
     const teile = es.map((e, i) => {
       const einzeln = schnitte.get(1 << i) || [];
       return `<details class="ld-variant"><summary data-tip="Die zweite Zahl zählt Arten, für die unter diesen Schwesterversionen nur diese Ausgabe einen eigenen Weg belegt (ohne Tausch und Event).">${zeile(i)} · <b class="fok">${mengen[i].size}</b> belegt${einzeln.length ? ` · <b class="ld-nurhier">${einzeln.length}</b> nur hier` : ""}</summary>
@@ -530,7 +535,7 @@ function livingDexSchwestern(editionen, wahl, gruppen) {
 // Matrix: je Paar die gemeinsamen Arten. Die Farbe zeigt den Anteil an der kleineren Edition (eine Farbe, hell bis kräftig).
 function livingDexMatrix(editionen, mengen) {
   if (editionen.length < 2) return "";
-  const kopf = editionen.map((e, i) => `<th scope="col" data-tip="${esc(e.name)}"><i class="ld-punkt" style="--edition:#${esc(e.farbe)}"></i>${i + 1}</th>`).join("");
+  const kopf = editionen.map((e, i) => `<th scope="col" data-tip="${esc(e.name)}">${livingDexEdName(e, String(i + 1))}</th>`).join("");
   const zeilen = editionen.map((a, i) => {
     const zellen = editionen.map((b, j) => {
       const gemeinsam = i === j ? mengen[i].size : [...mengen[i].keys()].filter((art) => mengen[j].has(art)).length;
@@ -540,7 +545,7 @@ function livingDexMatrix(editionen, mengen) {
         `${a.name} und ${b.name} teilen ${gemeinsam} Arten (${Math.round(anteil * 100)} % der kleineren)`;
       return `<td${i === j ? ' class="diag"' : ""} data-paar="${i},${j}" data-tip="${esc(tip)}" style="--anteil:${Math.round(anteil * 50)}%">${gemeinsam}</td>`;
     }).join("");
-    return `<tr><th scope="row"><span>${i + 1}</span> ${esc(a.name)}</th>${zellen}</tr>`;
+    return `<tr><th scope="row"><span>${i + 1}</span> ${livingDexEdName(a)}</th>${zellen}</tr>`;
   }).join("");
   return `<div class="ld-matrixrahmen"><table class="ld-matrix" aria-label="Gemeinsame Arten je Paar von Editionen">
     <thead><tr><th></th>${kopf}</tr></thead><tbody>${zeilen}</tbody></table></div>`;
@@ -569,7 +574,7 @@ function livingDexUpset(editionen, gruppen) {
       style="--hoehe:${(g.arten.length / hoechst * 100).toFixed(1)}%;--von:${Math.min(...g.editionen)};--bis:${Math.max(...g.editionen)}">
       <span class="wert">${g.arten.length}</span><span class="balken"></span><span class="punkte">${punkte}</span></button>`;
   }).join("");
-  const namen = editionen.map((e) => `<span><i class="ld-punkt" style="--edition:#${esc(e.farbe)}"></i>${esc(e.name)}</span>`).join("");
+  const namen = editionen.map((e) => `<span>${livingDexEdName(e)}</span>`).join("");
   return `<div class="ld-upset" style="--zeilen:${editionen.length}"><div class="ld-upnamen">${namen}</div><div class="ld-upspalten">${spalten}</div></div>`;
 }
 
@@ -647,9 +652,9 @@ async function livingDexView() {
       ${livingDexAktionen(d)}
       <div id="ld-go-aktuell"></div>
     </div>
-        <h3 id="ld-editionen">Editionen</h3>
+        <h3 id="ld-editionen" class="ld-editionenkopf">Editionen<span class="slinks"><button type="button" class="link" data-ld-alle="auf">alle auf</button> · <button type="button" class="link" data-ld-alle="zu">alle zu</button></span></h3>
         <p class="hint">Wähle deine Editionen aus. Die Auswahl bleibt in diesem Browser gespeichert.</p>
-        ${[...gruppen].sort(([a], [b]) => b - a).map(([gen, es], i) => {
+        <div data-ld-fach>${[...gruppen].sort(([a], [b]) => b - a).map(([gen, es], i) => {
           const reihen = new Map();
           for (const e of es) {
             if (!reihen.has(e.reihe)) reihen.set(e.reihe, []);
@@ -669,7 +674,7 @@ async function livingDexView() {
                 <div class="ld-covergrid">${karten}</div></div>`;
             }).join("")}</div></details>`;
         }).join("") ||
-          '<p class="hint">Der lokale Import enthält keine Editionen.</p>'}
+          '<p class="hint">Der lokale Import enthält keine Editionen.</p>'}</div>
       </section>
       <section class="ld-auswertung" aria-labelledby="ld-abdeckung">
         <details class="ld-kauf haupt" open><summary>Welche Edition ergänzt meine Auswahl?</summary>
@@ -1146,7 +1151,8 @@ async function livingDexView() {
     if (alle) {
       // Alle Unterpunkte eines Fachs auf- oder zuklappen; das Fach selbst bleibt offen, die Artenliste zu.
       ev.preventDefault();
-      const fach = alle.closest("details");
+      // 0.99.14: „Editionen“ ist eine Überschrift; ihre Generationen stehen im Block danach
+      const fach = alle.closest(".ld-editionenkopf") ? $("[data-ld-fach]", alle.closest("section")) : alle.closest("details");
       fach.open = true;
       for (const unter of $$("details", fach)) unter.open = alle.dataset.ldAlle === "auf" && unter.id !== "ld-liste";
       bilderZeigen();
