@@ -169,6 +169,20 @@ Durchgänge vor dem ganzen, gespeichert bleibt der Index), je Wahl eine Auswahl 
 {"Edition|Wahl": {Durchgang: Option}}). Feste Optionen stehen vor der Verteilung, abgehakte Durchgänge legen ihre Wahlen fest;
 beides steht in der Sicherung des Plans. Die Kaufhilfe zählt weiter alle Wahlen.
 
+Tauschware (seit 0.99.46, Wunsch User 08.12.2026, Option „Tauschware für Tausche mit anderen einplanen“, Standard an): Fehlt
+die Schwester-Edition (gleiches `spiel`) in der Auswahl, kommen ihre Legendären (`legendaer` aus `pokemon_species.is_legendary`),
+die keine gewählte Edition bietet, nur über einen Tausch mit anderen Menschen. Dafür bietet man meist ein eigenes Legendäres an,
+das die Schwester nicht hat. Legendäre gibt es je Spielstand einmal und sie schlüpfen aus keinem Ei; je Tauschrunde (je eines
+der eigenen gegen je eines der anderen, `runden` = aufgerundet gesuchte durch gebotene) braucht es also einen weiteren Durchgang
+bis zum Fang (Pseudo-Wahl „Tauschware“, `tauschware` je Edition im Ergebnis). Durchgang 1 behält sein Exemplar. Wann das
+Legendäre im Spiel kommt, ist nicht hinterlegt; der Haltepunkt heißt deshalb „bis … gefangen ist“ (Spieltiefe Geschichte).
+Annahme: Wer tauscht, will Gleichwertiges; das ist Brauch, keine Spielregel.
+
+„Laut Plan“ (seit 0.99.46): In der Ansicht „Erhaltswege“ steht je Art, wie sie laut Durchgangsplan kommt: aus der Wahl in
+Edition und Durchgang (Nummer in Spielreihenfolge), als Entwicklung einer gewählten Art (mit Zucht: Ei züchten und das Junge
+entwickeln, die gewählte Vorstufe bleibt; ohne Zucht im Spielprofil verbraucht das Entwickeln die Vorstufe) oder als Tauschware
+und Tauschziel. Die Vorstufen kommen aus den Levelwegen der Editionen.
+
 Geklärt am 08.12.2026 (Auftrag User, alle früher offenen Punkte):
 - Yancy und Curtis (Schwarz 2/Weiß 2): Yancy ruft bei männlicher Spielfigur an, Curtis bei weiblicher (Bulbapedia „Yancy“);
   dazu gehört Schalellos Westmeer (Yancy) oder Ostmeer (Curtis).

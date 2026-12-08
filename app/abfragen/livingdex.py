@@ -146,7 +146,7 @@ def _livingdex_lesen(con):
     tabellen = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
     arten = [dict(r) for r in con.execute(
         "SELECT s.id AS art, COALESCE(n.name, s.identifier) AS name, s.generation_id AS gen, "
-        "COALESCE(f.standard, f.id) AS id FROM pokemon_species s "
+        "COALESCE(f.standard, f.id) AS id, s.is_legendary AS legendaer FROM pokemon_species s "
         "LEFT JOIN pokemon_species_names n ON n.pokemon_species_id = s.id AND n.local_language_id = 6 "
         "LEFT JOIN (SELECT art, MIN(CASE WHEN standard = 1 THEN id END) AS standard, MIN(id) AS id "
         "FROM form WHERE relevant = 1 AND kampfform = 0 GROUP BY art) f ON f.art = s.id ORDER BY s.id")]
