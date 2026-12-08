@@ -1122,3 +1122,4 @@ b.ld-zahl{color:var(--go);font-variant-numeric:tabular-nums}.ld-nurhier{color:va
 .ld-ueberauswahl{margin-top:.6em}
 .ld-tiped{display:inline-block;white-space:nowrap;margin-right:6px}
 .ld-durchgang ol{margin:4px 0 4px 1.4em;padding:0}.ld-durchgang ul{margin:2px 0 8px 1.2em;padding:0}
+.ld-ziel { display: block; margin: 6px 0; }

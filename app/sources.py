@@ -12,11 +12,14 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.2"
+VERSION = "0.99.3"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.3", "08.12.2026", [
+        "Durchgänge: Umschalter „Ziel“ zwischen Living Dex (jede Art besitzen) und Pokédex (jede Art registrieren). Für den Pokédex zählt in Generation 1 und XD eine ganze Entwicklungslinie als eine Wahl, Rot und Blau brauchen dann zusammen drei statt neun Durchgänge.",
+    ]),
     ("0.99.2", "08.12.2026", [
         "Durchgänge: alle belegten Entweder-oder-Wahlen der Bulbapedia-Liste, etwa Starter mit Entwicklungsstufen, Evoli und Fossilien in Generation 1, die Entwicklungssteine in Gold/Silber, Mondstein, Latias oder Latios in Smaragd, das legendäre Tier zum Starter in Feuerrot/Blattgrün, Fossil in Platin, Yancy oder Curtis, Sannahs Tausch und die Vögel in X/Y, Evoli in XD und die Digda-Suche auf der Insel der Rüstung.",
         "Formwahlen wie Wulaosus Stil stehen im Plan je Edition, ohne eine Art zu zählen. Bei mehreren Durchgängen steht dabei, ab wann der Spielstand Pokémon abgeben kann.",

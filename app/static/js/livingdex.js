@@ -96,9 +96,10 @@ function livingDexAbdeckung(editionen, wahl, erweiterungen, istErhalt, ohne = nu
    Eine Art braucht keinen eigenen Durchgang, wenn eine gewählte Edition sie ohne Wahl bietet. Die übrigen verteilt der Plan
    auf die Durchgänge der Editionen, die sie anbieten: zuerst die Arten mit den wenigsten Angeboten, zuerst in freie Plätze
    vorhandener Durchgänge, sonst mit einem weiteren Durchgang. Das ist eine Näherung, kein Beweis der kleinsten Zahl. ausschluss: was ein einziger Durchgang je Edition nicht bringt. */
-function livingDexDurchgaenge(editionen, wahl, erweiterungen, allein = true) {
-  // Eine Option ist eine Art oder ein Bündel, etwa Serpifeu mit Sodamak in Schwarz/Weiß.
-  const optionen = (g) => g.optionen || g.arten.map((art) => [art]);
+function livingDexDurchgaenge(editionen, wahl, erweiterungen, allein = true, pokedex = false) {
+  // Eine Option ist eine Art oder ein Bündel, etwa Serpifeu mit Sodamak in Schwarz/Weiß. Für den Pokédex (registrieren statt
+  // besitzen) ist sie eine Entwicklungslinie, wo die Wahl eine hat (Generation 1: Bisasam, Bisaknosp und Bisaflor aus einem Starter).
+  const optionen = (g) => (pokedex && g.linien?.length ? g.linien : null) || g.optionen || g.arten.map((art) => [art]);
   const schluessel = (option) => option.join("+");
   const gruppen = new Map(), frei = new Map(), formen = new Map();
   for (const e of editionen) {
@@ -147,9 +148,9 @@ function livingDexDurchgaenge(editionen, wahl, erweiterungen, allein = true) {
   for (const id of formen.keys()) if (!laeufe.has(id)) laeufe.set(id, 1);
   const plaene = editionen.filter((e) => laeufe.has(e.id)).map((e) => ({edition: e, laeufe: laeufe.get(e.id), formen: formen.get(e.id) || [],
     // Allein: so viele Durchgänge, wie die Edition ohne die übrigen gewählten bräuchte.
-    allein: allein ? livingDexDurchgaenge([e], new Set([e.id]), erweiterungen, false).summe || 1 : null,
+    allein: allein ? livingDexDurchgaenge([e], new Set([e.id]), erweiterungen, false, pokedex).summe || 1 : null,
     gruppen: gruppen.get(e.id).map((g, i) => ({...g, optionen: optionen(g), plaetze: plaetze.get(`${e.id}|${i}`) || []}))}));
-  return {plaene, frei, zuteilung, ausschluss, summe: plaene.reduce((n, p) => n + p.laeufe, 0)};
+  return {plaene, frei, zuteilung, ausschluss, pokedex, summe: plaene.reduce((n, p) => n + p.laeufe, 0)};
 }
 
 const LD_ZEIT = {start: 0, story: 1, liga: 2};
@@ -164,6 +165,8 @@ function livingDexDurchgangsplan(ergebnis, artenNachId) {
       "Ein Durchgang je Edition genügt: Was eine Wahl ausschließt, bietet eine andere gewählte Edition."}
       Gerechnet ist über deine ganze Auswahl: Was eine Edition ohne Wahl bietet oder ein Durchgang einer anderen Edition bringt,
       braucht keinen eigenen Durchgang. „Allein“ nennt die Zahl, wenn du nur diese Edition hättest.</p>
+    <p class="hint">${ergebnis.pokedex ? "Ziel Pokédex: Eine Art zählt, sobald sie registriert ist. Entwickelst du eine gewählte Art, zählen Vor- und Endstufe, auch wenn du danach nur noch die Endstufe besitzt." :
+      "Ziel Living Dex: Jede Art soll gleichzeitig in der Sammlung liegen. Entwickeln verbraucht die Vorstufe, wo es keine Zucht gibt (Generation 1, XD)."}</p>
     <p class="hint">Ein neuer Durchgang löscht auf Modulen und 3DS den Spielstand: Pokémon vorher in die Bank oder nach HOME bringen.
       Auf der Switch hat jedes Nutzerkonto einen eigenen Spielstand.</p>
     ${ergebnis.plaene.map((p) => {
@@ -524,7 +527,9 @@ async function livingDexView() {
             <span class="hint" id="ld-seitenstand" aria-live="polite"></span><button type="button" class="small" data-ld-seite="1">Weiter</button></div>
     </details>
         </details>
-        <details class="sub" id="ld-durchgangsfach"><summary data-tip="Wie oft du jede gewählte Edition durchspielen musst, um alle Arten aus Entweder-oder-Wahlen zu bekommen, und was du in welchem Durchgang wählst.">Durchgänge je Edition</summary><div></div></details>
+        <details class="sub" id="ld-durchgangsfach"><summary data-tip="Wie oft du jede gewählte Edition durchspielen musst, um alle Arten aus Entweder-oder-Wahlen zu bekommen, und was du in welchem Durchgang wählst.">Durchgänge je Edition</summary>
+          <label class="ld-ziel" data-tip="Living Dex: von jeder Art ein Exemplar besitzen. Pokédex: jede Art einmal registrieren; dann zählen die Entwicklungen einer gewählten Art mit.">Ziel
+            <select id="ld-ziel"><option value="besitz">Living Dex (jede Art besitzen)</option><option value="dex">Pokédex (jede Art registrieren)</option></select></label><div></div></details>
       </section>
     </div>
     <details class="sub ld-lagern" id="ld-lagern"><summary data-tip="Wie viel Platz deine Sammlung braucht und wie sie sich auf Spielstände und HOME verteilt.">Lagern</summary>
@@ -564,6 +569,7 @@ async function livingDexView() {
     mengen.get(art.gen).push(art.art);
   }
   const zusammen = [...mengen].sort(([a], [b]) => b - a);
+  $("#ld-ziel", plan).value = store.get("livingDexZiel", "besitz") === "dex" ? "dex" : "besitz";
   for (const id of ["altbestand", "tausch", "sonder", "events", "go", "durchgaenge"]) {
     $(`#ld-${id}`, plan).checked = store.get(`livingDexOption-${id}`, id === "events" || id === "durchgaenge");
   }
@@ -702,7 +708,7 @@ async function livingDexView() {
   function zeichnen(auswahlNeu = true) {
     const lauf = $("#ld-durchgaenge", plan);
     lauf.disabled = !istErhalt();
-    const durchgaenge = livingDexDurchgaenge(d.editionen, wahl, erweiterungen);
+    const durchgaenge = livingDexDurchgaenge(d.editionen, wahl, erweiterungen, true, $("#ld-ziel", plan).value === "dex");
     const mehrfach = !istErhalt() || lauf.checked;
     const {treffer, luecken, anzahl, solo} = livingDexAbdeckung(d.editionen, wahl, erweiterungen, istErhalt(),
       mehrfach ? null : durchgaenge.ausschluss);
@@ -957,6 +963,7 @@ async function livingDexView() {
     if (feld.matches("#ld-altbestand, #ld-tausch, #ld-sonder, #ld-events, #ld-go, #ld-durchgaenge")) {
       store.set(`livingDexOption-${feld.id.slice(3)}`, feld.checked);
     }
+    if (feld.id === "ld-ziel") store.set("livingDexZiel", feld.value);
     if (feld === modus) {
       store.set("livingDexAnsicht", modus.value);
       modusZeichnen();

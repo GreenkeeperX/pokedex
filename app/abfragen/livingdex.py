@@ -493,12 +493,13 @@ def _livingdex_wahlen(starterorte, gepflegt, edition, ziel):
             auswahl = sorted(arten.intersection(starter) & ziel)
             if len(auswahl) > 1 and not set(auswahl) <= gebuendelt and f"Starterwahl ({region})" not in ersetzt:
                 wahlen.append({"name": f"Starterwahl ({region})", "arten": auswahl, "optionen": [[art] for art in auswahl],
-                               "dlc": False, "quelle": "PokéAPI", "url": "", "zeit": "start", "wann": "Spielbeginn"})
+                               "dlc": False, "quelle": "PokéAPI", "url": "", "zeit": "start", "wann": "Spielbeginn",
+                               "ersetzt": "", "kopplung": "", "linien": []})
     for w in gepflegt:
         if w.get("form"):   # Formwahl (Wulaosu): ändert keine Art, steht nur im Plan
             wahlen.append({"name": w["name"], "arten": [], "optionen": [], "form": w["optionen"], "dlc": bool(w.get("dlc")),
                            "quelle": "Bulbapedia", "url": w["quelle"], "zeit": w["zeit"], "wann": w["wann"], "ersetzt": "",
-                           "kopplung": ""})
+                           "kopplung": "", "linien": []})
             continue
         optionen = [[art for art in option if art in ziel] for option in w.get("buendel", [[art] for art in w.get("arten", ())])]
         optionen = [option for option in optionen if option]
@@ -509,7 +510,9 @@ def _livingdex_wahlen(starterorte, gepflegt, edition, ziel):
             wahlen.append({"name": w["name"], "arten": arten, "optionen": optionen, "dlc": bool(w.get("dlc")),
                            "quelle": "Bulbapedia" if "bulbagarden" in w["quelle"] else "Serebii" if "serebii" in w["quelle"] else "Spielführer",
                            "url": w["quelle"], "zeit": w["zeit"], "wann": w["wann"],
-                           "ersetzt": w.get("ersetzt", "") if w.get("dlc") else "", "kopplung": w.get("kopplung", "")})
+                           "ersetzt": w.get("ersetzt", "") if w.get("dlc") else "", "kopplung": w.get("kopplung", ""),
+                           # Für den Pokédex (registrieren statt besitzen) zählt eine ganze Entwicklungslinie als eine Option.
+                           "linien": [linie for linie in ([art for art in l if art in ziel] for l in w.get("linien", ())) if linie]})
     return wahlen
 
 
