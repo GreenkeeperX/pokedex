@@ -101,7 +101,8 @@ Farbtokens in `:root` (wie im VR-Navigator), dunkle Ansicht über `prefers-color
 ### Hover und Tooltips
 
 - Karten zeigen nach kurzer Pause eine Hover-Karte neben sich (rechts, sonst links, sonst darunter), nie darüber.
-  Hinweise (`data-tip`) erscheinen unter dem Ziel.
+  Hinweise (`data-tip`) erscheinen unter dem Ziel; ist das Ziel breiter als der Hinweis (etwa eine ganze Zeile), unter dem
+  Mauszeiger (`place(…, mausX)`, seit 0.99.16).
 - Hover-Karte für alles mit `data-hc="<id>"` (und `.mon`). Was nur in dieser Ansicht zählt, steht unter dem Wertediagramm:
   `data-hc-info` als Text (Zeilen mit `\n`) oder `data-hc-html` als schon maskiertes HTML. Beispiele: HOME-Boxen (Platz,
   Stand im Spiel, wo du es sonst hast, was ein Klick tut), Bilder im Living-Dex-Planer (Editionen mit Weg). Ein Element mit

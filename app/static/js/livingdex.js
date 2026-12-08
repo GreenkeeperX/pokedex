@@ -198,7 +198,8 @@ function livingDexAbdeckung(editionen, wahl, erweiterungen, istErhalt, ohne = nu
    vorhandener Durchgänge, sonst mit einem weiteren Durchgang. Das ist eine Näherung, kein Beweis der kleinsten Zahl. ausschluss: was ein einziger Durchgang je Edition nicht bringt. */
 /* 0.99.6: fest: was du in einem Durchgang schon gewählt oder festgelegt hast, je Edition und Wahl die Option je Durchgang
    ({"x|Starterwahl (Kalos)": {"0": "650"}}). Feste Optionen stehen vorab; der Rest verteilt sich um sie herum. */
-function livingDexDurchgaenge(editionen, wahl, erweiterungen, allein = true, pokedex = false, fest = {}) {
+// vorhanden: Arten, die schon als vorhanden gelten (Option „Vollständige Sammlung bis 3DS“); ihre Wahlen kosten keinen Durchgang.
+function livingDexDurchgaenge(editionen, wahl, erweiterungen, allein = true, pokedex = false, fest = {}, vorhanden = null) {
   // Eine Option ist eine Art oder ein Bündel, etwa Serpifeu mit Sodamak in Schwarz/Weiß. Für den Pokédex (registrieren statt
   // besitzen) ist sie eine Entwicklungslinie, wo die Wahl eine hat (Generation 1: Bisasam, Bisaknosp und Bisaflor aus einem Starter).
   const optionen = (g) => (pokedex && g.linien?.length ? g.linien : null) || g.optionen || g.arten.map((art) => [art]);
@@ -217,6 +218,7 @@ function livingDexDurchgaenge(editionen, wahl, erweiterungen, allein = true, pok
       if (!frei.has(art)) frei.set(art, e);
     }
   }
+  for (const art of vorhanden || []) if (!frei.has(art)) frei.set(art, {id: "bestand", name: "deiner Sammlung bis 3DS"});
   const angebote = new Map();
   for (const [id, eigene] of gruppen) eigene.forEach((g, i) => {
     for (const option of optionen(g)) if (option.some((art) => !frei.has(art))) {
@@ -276,33 +278,56 @@ function livingDexDurchgaenge(editionen, wahl, erweiterungen, allein = true, pok
   for (const id of formen.keys()) if (!laeufe.has(id)) laeufe.set(id, 1);
   const plaene = editionen.filter((e) => laeufe.has(e.id)).map((e) => ({edition: e, laeufe: laeufe.get(e.id), formen: formen.get(e.id) || [],
     // Allein: so viele Durchgänge, wie die Edition ohne die übrigen gewählten bräuchte.
-    allein: allein ? livingDexDurchgaenge([e], new Set([e.id]), erweiterungen, false, pokedex).summe || 1 : null,
+    allein: allein ? livingDexDurchgaenge([e], new Set([e.id]), erweiterungen, false, pokedex, {}, vorhanden).summe || 1 : null,
     gruppen: gruppen.get(e.id).map((g, i) => ({...g, optionen: optionen(g), plaetze: plaetze.get(`${e.id}|${i}`) || []}))}));
-  return {plaene, frei, zuteilung, ausschluss, pokedex, summe: plaene.reduce((n, p) => n + p.laeufe, 0)};
+  return {plaene, frei, zuteilung, ausschluss, pokedex, bestand: !!vorhanden?.size, summe: plaene.reduce((n, p) => n + p.laeufe, 0)};
 }
 
 const LD_ZEIT = {start: 0, story: 1, liga: 2};
 
 /* 0.99.6: erledigt: Set aus "Edition|Durchgang" (Durchgang ab 0). Je Durchgang ein Haken; je Wahl eine Auswahl, mit der du
    festlegst, was du dort nimmst (oder genommen hast). Oben der Stand und der nächste offene Durchgang. */
+// 0.99.16: Je Edition die Durchgänge in Spielreihenfolge: zuerst die, die du früh abbrichst, der ganze Durchgang zuletzt.
+// Gespeichert wird weiter je Index k (erledigt, feste Wahlen); nur die Anzeige und ihre Nummern folgen der Reihenfolge.
+function livingDexLaeufe(p) {
+  const laeufe = Array.from({length: p.laeufe}, (_, k) => p.gruppen.filter((g) => g.plaetze[k]).map((g) => ({g, k: g.plaetze[k]})));
+  const ab = p.edition.abgabe;
+  const halt = (teile, k) => {
+    if (!k || !teile.length) return {kurz: "ganz", rang: 3, text: "ganz durchspielen"};
+    const letzte = teile.reduce((a, t) => (LD_ZEIT[t.g.zeit] ?? 1) >= (LD_ZEIT[a.g.zeit] ?? 1) ? t : a);
+    if (letzte.g.zeit === "liga") return {kurz: "ganz", rang: 3, text: `ganz durchspielen (${esc(letzte.g.wann)})`};
+    if (letzte.g.zeit === "start") return {kurz: "Anfang", rang: 1, text: ab ? `nur bis Abgeben geht (${esc(ab.wann)}), dann übertragen und neu beginnen` :
+      "nur bis zur Wahl am Spielbeginn, dann übertragen und neu beginnen"};
+    return {kurz: `bis ${esc(letzte.g.wann)}`, rang: 2, text: `bis ${esc(letzte.g.wann)}${ab ? ` (Abgeben geht ${esc(ab.wann)})` : ""}, dann übertragen und neu beginnen`};
+  };
+  const halte = laeufe.map(halt);
+  const folge = laeufe.map((_, k) => k).sort((a, b) => halte[a].rang - halte[b].rang || a - b);
+  return {laeufe, halte, folge};
+}
+
 function livingDexDurchgangsplan(ergebnis, artenNachId, erledigt = new Set()) {
   const name = (art) => artenNachId.get(art)?.name || `#${art}`;
   const optionName = (k) => k.split("+").map((art) => esc(name(Number(art)))).join(" + ");
+  const edName = (e) => e.farbe ? livingDexEdName(e) : esc(e.name);
+  const reihen = new Map(ergebnis.plaene.map((p) => [p, livingDexLaeufe(p)]));
   if (!ergebnis.plaene.length) return '<p class="hint">In deiner Auswahl gibt es keine belegte Entweder-oder-Wahl. Ein Durchgang je Edition genügt.</p>';
   const mehr = ergebnis.plaene.filter((p) => p.laeufe > 1);
   const editionen = `${ergebnis.plaene.length} ${ergebnis.plaene.length === 1 ? "Edition" : "Editionen"}`;
   const fertig = ergebnis.plaene.reduce((n, p) => n + Array.from({length: p.laeufe}, (_, k) => erledigt.has(`${p.edition.id}|${k}`)).filter(Boolean).length, 0);
-  const offen = ergebnis.plaene.flatMap((p) => Array.from({length: p.laeufe}, (_, k) => ({p, k}))).filter(({p, k}) => !erledigt.has(`${p.edition.id}|${k}`));
+  const offen = ergebnis.plaene.flatMap((p) => reihen.get(p).folge.map((k, nr) => ({p, k, nr}))).filter(({p, k}) => !erledigt.has(`${p.edition.id}|${k}`));
   const naechster = offen[0];
   const naechstText = naechster ? (() => {
     const teile = naechster.p.gruppen.filter((g) => g.plaetze[naechster.k]).map((g) => optionName(g.plaetze[naechster.k]));
-    return `Nächster offener Durchgang: <a href="#" data-ld-springe="${esc(naechster.p.edition.id)}">${esc(naechster.p.edition.name)}, Durchgang ${naechster.k + 1}</a>${teile.length ? ` mit ${teile.join(", ")}` : ""}.`;
+    return `Nächster offener Durchgang: <a href="#" data-ld-springe="${esc(naechster.p.edition.id)}">${edName(naechster.p.edition)}, Durchgang ${naechster.nr + 1}</a>${teile.length ? ` mit ${teile.join(", ")}` : ""}.`;
   })() : "Alle Durchgänge sind erledigt.";
   return `<p>${mehr.length ? `Für alle Arten aus Entweder-oder-Wahlen brauchst du <strong>${ergebnis.summe} Durchgänge</strong> in ${editionen}.` :
       "Ein Durchgang je Edition genügt: Was eine Wahl ausschließt, bietet eine andere gewählte Edition."}</p>
-    <div class="ld-durchgangsstand">${pbar(fertig, ergebnis.summe)}<span>${fertig} von ${ergebnis.summe} erledigt</span></div>
-    <p class="hint">${naechstText} Hake erledigte Durchgänge ab; was du in einem Durchgang anders gewählt hast, stellst du in seiner Zeile um. Der Plan verteilt den Rest neu. Gespeichert in diesem Browser.</p>
-    <details class="ld-erklaerung"><summary>So wird gerechnet</summary>
+    <div class="ld-durchgangsstand">${pbar(fertig, ergebnis.summe)}<span><b class="ld-z-hat">${fertig}</b> von ${ergebnis.summe} erledigt</span></div>
+    <p class="hint">${naechstText}</p>
+    ${ergebnis.bestand ? '<p class="hint">„Vollständige Sammlung bis 3DS“ ist an: Wahlen, deren Arten alle bis Zeraora reichen, brauchen keinen Durchgang.</p>' : ""}
+    <details class="ld-erklaerung"><summary>So funktioniert der Plan</summary>
+    <p>Hake erledigte Durchgänge ab; was du in einem Durchgang anders gewählt hast, stellst du in seiner Zeile um. Der Plan verteilt
+      den Rest neu. Je Edition stehen die Durchgänge, die du früh abbrichst, vor dem ganzen. Gespeichert in diesem Browser.</p>
     <p>Gerechnet ist über deine ganze Auswahl: Was eine Edition ohne Wahl bietet oder ein Durchgang einer anderen Edition bringt,
       braucht keinen eigenen Durchgang. „Allein“ nennt die Zahl, wenn du nur diese Edition hättest. Bietet mehr als eine Edition
       eine Wahl, liegt sie dort, wo sie keinen weiteren Durchgang kostet und der Durchgang am kürzesten bleibt; späte Wahlen
@@ -314,35 +339,29 @@ function livingDexDurchgangsplan(ergebnis, artenNachId, erledigt = new Set()) {
     ${ergebnis.plaene.map((p) => {
       // Je Durchgang die festgelegten Optionen; ein weiterer Durchgang endet nach seiner spätesten Wahl und frühestens dann,
       // wenn der Spielstand Pokémon abgeben kann.
-      const laeufe = Array.from({length: p.laeufe}, (_, k) => p.gruppen.filter((g) => g.plaetze[k]).map((g) => ({g, k: g.plaetze[k]})));
+      const {laeufe, halte, folge} = reihen.get(p);
       const ab = p.edition.abgabe;
       const abgabe = ab ? `Abgeben (Tausch) geht ${esc(ab.wann)} (<a href="${esc(ab.quelle)}" target="_blank" rel="noopener">Beleg</a>).` :
         "Ab wann dieser Spielstand Pokémon abgeben kann, ist nicht belegt.";
-      const halt = (teile, k) => {
-        if (!k || !teile.length) return {kurz: "ganz", text: "ganz durchspielen"};
-        const letzte = teile.reduce((a, t) => (LD_ZEIT[t.g.zeit] ?? 1) >= (LD_ZEIT[a.g.zeit] ?? 1) ? t : a);
-        if (letzte.g.zeit === "liga") return {kurz: "ganz", text: `ganz durchspielen (${esc(letzte.g.wann)})`};
-        if (letzte.g.zeit === "start") return {kurz: "Anfang", text: ab ? `nur bis Abgeben geht (${esc(ab.wann)}), dann übertragen und neu beginnen` :
-          "nur bis zur Wahl am Spielbeginn, dann übertragen und neu beginnen"};
-        return {kurz: `bis ${esc(letzte.g.wann)}`, text: `bis ${esc(letzte.g.wann)}${ab ? ` (Abgeben geht ${esc(ab.wann)})` : ""}, dann übertragen und neu beginnen`};
-      };
-      const halte = laeufe.map(halt);
-      const kurz = [...halte.reduce((m, h) => m.set(h.kurz, (m.get(h.kurz) || 0) + 1), new Map())].map(([t, n]) => `${n}× ${t}`).join(", ");
+      const kurz = [...folge.map((k) => halte[k]).reduce((m, h) => m.set(h.kurz, (m.get(h.kurz) || 0) + 1), new Map())].map(([t, n]) => `${n}× ${t}`).join(", ");
       const fertigHier = laeufe.filter((_, k) => erledigt.has(`${p.edition.id}|${k}`)).length;
       const auswahl = (t, k) => t.g.optionen.length > 1 ? `<select data-ld-fest="${esc(p.edition.id)}" data-gruppe="${esc(t.g.name)}" data-lauf="${k}"
           aria-label="${esc(t.g.name)} in Durchgang ${k + 1}">${t.g.optionen.map((option) => {
             const ok = option.join("+");
             return `<option value="${esc(ok)}"${ok === t.k ? " selected" : ""}>${optionName(ok)}</option>`;
           }).join("")}</select>` : optionName(t.k);
-      return `<details class="ld-durchgang${fertigHier === p.laeufe ? " fertig" : ""}" data-ld-edition="${esc(p.edition.id)}"${p.laeufe > 1 && fertigHier < p.laeufe ? " open" : ""}><summary>${esc(p.edition.name)} · ${p.laeufe} ${p.laeufe === 1 ? "Durchgang" : "Durchgänge"}${fertigHier ? ` · ${fertigHier} erledigt` : ""}
+      return `<details class="ld-durchgang${fertigHier === p.laeufe ? " fertig" : ""}" data-ld-edition="${esc(p.edition.id)}"${p.laeufe > 1 && fertigHier < p.laeufe ? " open" : ""}><summary>${livingDexEdName(p.edition)} · ${p.laeufe} ${p.laeufe === 1 ? "Durchgang" : "Durchgänge"}${fertigHier ? ` · <b class="ld-z-hat">${fertigHier}</b> erledigt` : ""}
         <small class="hint">(${p.laeufe > 1 ? `${kurz}; ` : ""}<span data-tip="So viele Durchgänge bräuchte ${esc(p.edition.name)}, wenn es deine einzige Edition wäre. ${p.laeufe < p.allein ? `Mit deiner übrigen Auswahl genügen ${p.laeufe}, weil andere Editionen die restlichen Wahlen liefern.` : "Deine übrigen Editionen sparen hier keinen Durchgang."}">allein ${p.allein}</span>)</small></summary>
-        <ol class="ld-laeufe">${laeufe.map((teile, k) => {
+        <ol class="ld-laeufe">${folge.map((k) => {
+          const teile = laeufe[k];
           const fertigLauf = erledigt.has(`${p.edition.id}|${k}`);
           return `<li class="${fertigLauf ? "fertig" : ""}"><label class="ld-erledigt" data-tip="Abhaken, wenn du diesen Durchgang gespielt und die Pokémon übertragen hast. Seine Wahlen bleiben dann fest.">
             <input type="checkbox" data-ld-erledigt="${esc(p.edition.id)}|${k}"${fertigLauf ? " checked" : ""}></label>
             <span>${teile.length ? `<strong>${halte[k].text}</strong>: ${teile.map((t) =>
-            `${auswahl(t, k)} <small class="hint">(${esc(t.g.name)}, ${esc(t.g.wann)})</small>`).join(", ")}` : "keine Wahl festgelegt"}</span></li>`;
+            `${auswahl(t, k)} <small class="hint">(${esc(t.g.name)}, ${esc(t.g.wann)})</small>`).join(", ")}` :
+            `<strong>${halte[k].text}</strong>: <span class="hint" data-tip="Für diese Edition ist hier keine bestimmte Wahl nötig: Die übrigen Optionen liefern andere Durchgänge, andere Editionen${ergebnis.bestand ? " oder deine Sammlung bis 3DS" : ""}.">frei wählen</span>`}</span></li>`;
         }).join("")}</ol>
+        <details class="ld-erklaerung"><summary>Wahlen und Hinweise</summary>
         ${p.laeufe > 1 ? `<p class="hint">Was hier nicht steht, ist frei wählbar. Abbrechen geht erst, wenn du die Pokémon aus dem Spielstand bekommst. ${abgabe}</p>` : ""}
         ${p.formen.map((g) => `<p class="hint">Nur für Formen: ${esc(g.form.join(" oder "))} (${esc(g.wann)}, <a href="${esc(g.url)}" target="_blank" rel="noopener">${esc(g.quelle)}</a>):
           je Durchgang eine; für alle ${g.form.length} Formen ${g.form.length} Durchgänge.</p>`).join("")}
@@ -350,9 +369,9 @@ function livingDexDurchgangsplan(ergebnis, artenNachId, erledigt = new Set()) {
           (${esc(g.wann)} · ${esc(g.quelle)}): ${g.optionen.map((option) => {
             const k = option.join("+"), weg = ergebnis.zuteilung.get(k);
             const anderswo = option.every((art) => ergebnis.frei.has(art)) ? ergebnis.frei.get(option[0]) : null;
-            return optionName(k) + (anderswo ? ` <small>(auch in ${esc(anderswo.name)})</small>` :
-              weg && weg.edition !== p.edition.id ? ` <small>(in ${esc(ergebnis.plaene.find((q) => q.edition.id === weg.edition).edition.name)})</small>` : "");
-          }).join(" oder ")}${g.kopplung ? ` <small>${esc(g.kopplung)}</small>` : ""}</li>`).join("")}</ul></details>`;
+            return optionName(k) + (anderswo ? ` <small>(auch in ${edName(anderswo)})</small>` :
+              weg && weg.edition !== p.edition.id ? ` <small>(in ${edName(ergebnis.plaene.find((q) => q.edition.id === weg.edition).edition)})</small>` : "");
+          }).join(" oder ")}${g.kopplung ? ` <small>${esc(g.kopplung)}</small>` : ""}</li>`).join("")}</ul></details></details>`;
     }).join("")}`;
 }
 
@@ -532,20 +551,30 @@ function livingDexSchwestern(editionen, wahl, gruppen) {
   }).join("");
 }
 
+// 0.99.16: Tooltip einer Edition in Matrix und UpSet (maskiertes HTML für data-tip-html)
+function livingDexVergleichTip(e, menge, mengen) {
+  const nurHier = [...menge.keys()].filter((art) => mengen.every((m) => m === menge || !m.has(art))).length;
+  return `<div class="ld-tipkopf">${livingDexEdName(e)}</div><div class="muted">Generation ${e.gen}${e.plattform ? ` · ${esc(e.plattform)}` : ""}</div>
+    <div><b class="ld-z-hat">${menge.size}</b> Arten erhältlich (ohne Events und Tausch)</div>
+    <div><b class="ld-z-offen">${nurHier}</b> davon nur hier unter den verglichenen Editionen</div>`;
+}
+
 // Matrix: je Paar die gemeinsamen Arten. Die Farbe zeigt den Anteil an der kleineren Edition (eine Farbe, hell bis kräftig).
 function livingDexMatrix(editionen, mengen) {
   if (editionen.length < 2) return "";
-  const kopf = editionen.map((e, i) => `<th scope="col" data-tip="${esc(e.name)}">${livingDexEdName(e, String(i + 1))}</th>`).join("");
+  const tips = editionen.map((e, i) => esc(livingDexVergleichTip(e, mengen[i], mengen)));
+  const kopf = editionen.map((e, i) => `<th scope="col" data-tip-html="${tips[i]}">${livingDexEdName(e, String(i + 1))}</th>`).join("");
   const zeilen = editionen.map((a, i) => {
     const zellen = editionen.map((b, j) => {
       const gemeinsam = i === j ? mengen[i].size : [...mengen[i].keys()].filter((art) => mengen[j].has(art)).length;
       const kleiner = Math.min(mengen[i].size, mengen[j].size);
       const anteil = kleiner ? gemeinsam / kleiner : 0;
-      const tip = i === j ? `${a.name}: ${gemeinsam} Arten` :
-        `${a.name} und ${b.name} teilen ${gemeinsam} Arten (${Math.round(anteil * 100)} % der kleineren)`;
-      return `<td${i === j ? ' class="diag"' : ""} data-paar="${i},${j}" data-tip="${esc(tip)}" style="--anteil:${Math.round(anteil * 50)}%">${gemeinsam}</td>`;
+      // 0.99.16: Die Diagonale ist die Edition selbst (keine Paarfarbe, gestrichelt), sonst gilt: heller und kräftiger = mehr gemeinsam
+      const tip = i === j ? `${livingDexEdName(a)}<br><b class="ld-z-hat">${gemeinsam}</b> Arten erhältlich (die Edition selbst)` :
+        `${livingDexEdName(a)} und ${livingDexEdName(b)}<br>teilen <b class="ld-z-hat">${gemeinsam}</b> Arten, <b>${Math.round(anteil * 100)} %</b> der kleineren Edition`;
+      return `<td${i === j ? ' class="diag"' : ""} data-paar="${i},${j}" data-tip-html="${esc(tip)}" style="--anteil:${Math.round(anteil * 60)}%">${gemeinsam}</td>`;
     }).join("");
-    return `<tr><th scope="row"><span>${i + 1}</span> ${livingDexEdName(a)}</th>${zellen}</tr>`;
+    return `<tr><th scope="row" data-tip-html="${tips[i]}"><span>${i + 1}</span> ${livingDexEdName(a)}</th>${zellen}</tr>`;
   }).join("");
   return `<div class="ld-matrixrahmen"><table class="ld-matrix" aria-label="Gemeinsame Arten je Paar von Editionen">
     <thead><tr><th></th>${kopf}</tr></thead><tbody>${zeilen}</tbody></table></div>`;
@@ -562,19 +591,24 @@ function livingDexGruppen(mengen, max = 20) {
     .sort((a, b) => b.arten.length - a.arten.length || a.editionen.length - b.editionen.length).slice(0, max);
 }
 
-function livingDexUpset(editionen, gruppen) {
+function livingDexUpset(editionen, gruppen, mengen = null) {
   if (editionen.length < 2 || !gruppen.length) return "";
   const hoechst = gruppen[0].arten.length;
   const spalten = gruppen.map((g, k) => {
     const namen = g.editionen.map((i) => editionen[i].name).join(", ");
     const tip = g.editionen.length === editionen.length ? `${g.arten.length} Arten in allen gewählten Editionen` :
       `${g.arten.length} Arten nur in ${namen}`;
+    const ohne = editionen.filter((_, i) => !g.editionen.includes(i));
+    const tipHtml = `<div class="ld-tipkopf"><b class="ld-z-hat">${g.arten.length}</b> Arten</div>
+      <div>${g.editionen.length === editionen.length ? "in allen verglichenen Editionen" : `in genau ${g.editionen.length === 1 ? "dieser Edition" : "diesen Editionen"}:`}</div>
+      ${g.editionen.length === editionen.length ? "" : `<div class="ld-tipliste1">${g.editionen.map((i) => livingDexEdName(editionen[i])).join("<br>")}</div>
+      <div class="muted">in keiner der übrigen ${ohne.length}</div>`}<div class="muted">Klick: Arten zeigen</div>`;
     const punkte = editionen.map((e, i) => `<i${g.editionen.includes(i) ? ' class="an"' : ""}></i>`).join("");
-    return `<button type="button" class="ld-upspalte" data-gruppe="${k}" data-tip="${esc(tip)}" aria-label="${esc(tip)}"
+    return `<button type="button" class="ld-upspalte" data-gruppe="${k}" data-tip-html="${esc(tipHtml)}" aria-label="${esc(tip)}"
       style="--hoehe:${(g.arten.length / hoechst * 100).toFixed(1)}%;--von:${Math.min(...g.editionen)};--bis:${Math.max(...g.editionen)}">
       <span class="wert">${g.arten.length}</span><span class="balken"></span><span class="punkte">${punkte}</span></button>`;
   }).join("");
-  const namen = editionen.map((e) => `<span>${livingDexEdName(e)}</span>`).join("");
+  const namen = editionen.map((e, i) => `<span${mengen ? ` data-tip-html="${esc(livingDexVergleichTip(e, mengen[i], mengen))}"` : ""}>${livingDexEdName(e)}</span>`).join("");
   return `<div class="ld-upset" style="--zeilen:${editionen.length}"><div class="ld-upnamen">${namen}</div><div class="ld-upspalten">${spalten}</div></div>`;
 }
 
@@ -828,11 +862,11 @@ async function livingDexView() {
           ${livingDexBildgruppe(z.ids)}</details>` :
         `<p class="hint ld-ueberzeile"><i class="ld-ueberpunkt ${z.klasse}"></i>${z.titel} · 0</p>`).join("")}
       ${editionen.length > 1 ? `<details class="sub ld-ueberteil" open><summary>Gemeinsame Arten je Paar</summary>
-      <p class="hint">Jede Zelle zählt die Arten, die beide Editionen bieten. Je kräftiger die Farbe, desto mehr von der kleineren Edition steckt auch in der anderen. Ein Klick zeigt die Arten.</p>
+      <p class="hint">Jede Zelle zählt die Arten, die beide Editionen bieten. Je heller und kräftiger die Zelle, desto mehr von der kleineren Edition steckt auch in der anderen. Die gestrichelte Diagonale ist die Edition selbst. Ein Klick zeigt die Arten.</p>
       ${livingDexMatrix(editionen, mengen)}</details>` : ""}
       ${gruppen.length && editionen.length > 1 ? `<details class="sub ld-ueberteil" open><summary>Die größten Gruppen</summary>
-      <p class="hint">Jede Säule zählt Arten, die es genau in den markierten Editionen gibt und in keiner anderen deiner Auswahl. Ein Klick zeigt die Arten.</p>
-      ${livingDexUpset(editionen, gruppen)}</details>` : ""}
+      <p class="hint">Jede Säule ist eine Gruppe: Arten, die es genau in den Editionen mit gefülltem Punkt darunter gibt und in keiner anderen der verglichenen. Die Zahl nennt, wie viele. Eine Säule mit einem Punkt heißt: nur in dieser Edition. Ein Klick zeigt die Arten.</p>
+      ${livingDexUpset(editionen, gruppen, mengen)}</details>` : ""}
       <div class="ld-ueberauswahl" role="status"></div>`;
     ueberAuswahl = {editionen, mengen, gruppen};
     bilderZeigen();
@@ -870,7 +904,7 @@ async function livingDexView() {
     const beste = angebote.filter((p) => p.neu.length && p.kosten === 1).slice(0, 1);
     $("#ld-spitze", plan).innerHTML = beste.map((p) => {
       const e = d.editionen.find((e) => e.id === p.edition);
-      return `<div class="ld-rang" style="--edition:#${esc(e.farbe)}"><span>${esc(p.name)}</span>${livingDexZahl(p.neu.length, p.neu.length, `+${p.neu.length} Arten`)}</div>`;
+      return `<div class="ld-rang" style="--edition:#${esc(e.farbe)}"><span>${livingDexEdName(e, esc(p.name))}</span>${livingDexZahl(p.neu.length, p.neu.length, `+${p.neu.length} Arten`)}</div>`;
     }).join("") || '<p class="hint">Ein einzelner Kauf ergänzt derzeit keine belegte Art.</p>';
     // Käufe ohne zusätzliche Art bringen der Liste nichts; sie stehen nur als Zahl darunter.
     const mitNeu = angebote.map((p, i) => [p, i]).filter(([p]) => p.neu.length);
@@ -915,8 +949,9 @@ async function livingDexView() {
   function zeichnen(auswahlNeu = true) {
     const lauf = $("#ld-durchgaenge", plan);
     lauf.disabled = !istErhalt();
+    const altFeld = $("#ld-altbestand", plan);
     const durchgaenge = livingDexDurchgaenge(d.editionen, wahl, erweiterungen, true, $("#ld-ziel", plan).value === "dex",
-      store.get("livingDexDurchgangFest", {}) || {});
+      store.get("livingDexDurchgangFest", {}) || {}, altFeld.checked && !altFeld.disabled ? new Set(altbestand) : null);
     const mehrfach = !istErhalt() || lauf.checked;
     const {treffer, luecken, anzahl, solo} = livingDexAbdeckung(d.editionen, wahl, erweiterungen, istErhalt(),
       mehrfach ? null : durchgaenge.ausschluss);
@@ -1066,10 +1101,10 @@ async function livingDexView() {
         ${esc(d.editionen.find((e) => e.id === tausch.von).name)} nach ${esc(editionen[0].name)}${tausch.weg.item ? ` mit ${esc(tausch.weg.item)}` : ""}${tausch.weg.partner ? ` gegen ${esc(artenNachId.get(tausch.weg.partner)?.name)}` : ""}</li>`] :
         herkunft === "Per GO" ? ["<li>Pokémon GO · in GO veröffentlicht, über HOME übertragbar; ob die Art gerade erscheint, wechselt.</li>"] :
         istErhalt() && editionen?.flatMap((e) => (solo.get(e.id)?.get(a.art) || []).map((w) =>
-          `<li>${esc(e.name)} · ${esc(livingDexWegText(w, artenNachId))}</li>`));
+          `<li>${livingDexEdName(e)} · ${esc(livingDexWegText(w, artenNachId))}</li>`));
       if (ausAltbestand.has(a.art)) belege.push("<li>Als Teil einer vollständigen Sammlung bis einschließlich 3DS vorausgesetzt.</li>");
       for (const b of zusatz.get(a.art) || []) {
-        belege.push(`<li>${esc(b.edition.name)} · ${esc(b.weg)}${b.quelle ? ` <a href="${esc(b.quelle)}" target="_blank" rel="noopener">Quelle</a>` : ""}</li>`);
+        belege.push(`<li>${b.edition.farbe ? livingDexEdName(b.edition) : esc(b.edition.name)} · ${esc(b.weg)}${b.quelle ? ` <a href="${esc(b.quelle)}" target="_blank" rel="noopener">Quelle</a>` : ""}</li>`);
       }
       const gruende = [];
       if (istErhalt() && !spaeter(a)) {
@@ -1078,7 +1113,7 @@ async function livingDexView() {
           const teile = [e.hinweise?.basis, ...(erweiterungen.has(e.id) ? [e.hinweise?.dlc] : [])];
           const grund = teile.flatMap((t) => Object.entries(t || {}).filter(([, ids]) => ids.includes(a.art)).map(([k]) => k));
           if (!erweiterungen.has(e.id) && e.dlc && wege(e, true).has(a.art)) grund.push("Im DLC belegt");
-          gruende.push(`<li>${esc(e.name)} · ${esc([...new Set(grund)].join(", ") || "Kein eigener Weg im lokalen Bestand")}</li>`);
+          gruende.push(`<li>${livingDexEdName(e)} · ${esc([...new Set(grund)].join(", ") || "Kein eigener Weg im lokalen Bestand")}</li>`);
         }
       }
       return `<tr><td>${a.art}</td><td>${a.id ? `<a href="#pokemon/${a.id}">${esc(a.name)}</a>` : esc(a.name)}</td><td>${a.gen}</td>

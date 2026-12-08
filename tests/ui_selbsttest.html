@@ -218,13 +218,18 @@
         const tief = win.livingDexDurchgaenge([wf, wg], new Set(["f", "g"]), new Set());
         const fgPlan = win.livingDexDurchgangsplan(tief, new Map());
         prüfe(tief.summe === 4 && tief.zuteilung.get("11")?.edition === "g" && fgPlan.includes("nur bis Abgeben geht (nach dem Pokédex)") &&
-          fgPlan.includes("1× ganz, 1× Anfang"), "Späte Wahl verlängert einen kurzen Durchgang oder der Haltepunkt fehlt");
+          fgPlan.includes("1× Anfang, 1× ganz"), "Späte Wahl verlängert einen kurzen Durchgang oder der Haltepunkt fehlt");
+        // 0.99.16: Kurze Durchgänge stehen vor dem ganzen; Sammlung bis 3DS spart Wahlen, deren Arten schon vorhanden sind
+        prüfe(fgPlan.indexOf("nur bis Abgeben geht") < fgPlan.indexOf("ganz durchspielen"), "Ganzer Durchgang steht nicht zuletzt");
+        const mitBestand = win.livingDexDurchgaenge([wf, wg], new Set(["f", "g"]), new Set(), true, false, {}, new Set([10, 11, 20, 21, 30, 31]));
+        prüfe(mitBestand.summe === 2 && mitBestand.bestand && win.livingDexDurchgangsplan(mitBestand, new Map()).includes("Sammlung bis 3DS"),
+          "Sammlung bis 3DS spart keine Durchgänge");
         // 0.99.6: Festgelegte Wahl bleibt in ihrem Durchgang, abgehakte Durchgänge zählen im Stand
         const festLauf = win.livingDexDurchgaenge([wa, wb], new Set(["a", "b"]), new Set(), true, false, {"a|Starterwahl": {"0": "7"}});
         prüfe(festLauf.zuteilung.get("7")?.edition === "a" && festLauf.zuteilung.get("7")?.lauf === 1 && festLauf.summe === 3,
           "Festgelegte Wahl wird nicht übernommen");
         const festPlan = win.livingDexDurchgangsplan(festLauf, new Map(), new Set(["a|0"]));
-        prüfe(festPlan.includes("1 von 3 erledigt") && festPlan.includes('data-ld-erledigt="a|0" checked'), "Abgehakter Durchgang fehlt im Stand");
+        prüfe(festPlan.includes("1</b> von 3 erledigt") && festPlan.includes('data-ld-erledigt="a|0" checked'), "Abgehakter Durchgang fehlt im Stand");
         // 0.99.7: Erhaltswege als Marken für die Detailseite in HOME (Quellennamen im Tooltip, gleiche Kurzform einmal)
         const marken = win.livingDexWegChips(["PokéAPI-Fundort", "Entweder-oder-Wahl · Fossil · Bulbapedia", "Feste Begegnung · Living Form Dex · Basisspiel",
           "PKHeX-Fundort"]);
@@ -393,7 +398,7 @@
           gruppen.reduce((n, g) => n + g.arten.length, 0) === 6 && gruppen.some((g) => g.editionen.join() === "0,1,2" && g.arten.join() === "4"),
           "Gruppen der Überschneidung falsch");
         const matrix = win.livingDexMatrix([{name: "A", farbe: "000000"}, {name: "B", farbe: "ffffff"}], [m(1, 2, 3), m(3, 4)]);
-        prüfe(matrix.includes('data-paar="0,1"') && matrix.includes("A und B teilen 1 Arten (50 % der kleineren)"), "Matrix zählt Paare falsch");
+        prüfe(matrix.includes('data-paar="0,1"') && matrix.includes("1&lt;/b&gt; Arten, &lt;b&gt;50 %&lt;/b&gt; der kleineren"), "Matrix zählt Paare falsch");
         // 0.87.0: Tauschgruppen reichen über Schwesterausgaben hinaus; ein Weg mit Edition gilt nur ab dieser Edition.
         const generation = {gruppen:[["a"],["c"]], tauschgruppen:[["a","c"]], wege:[{von:1, art:4, edition:"c"}, {von:1, art:5, edition:"a"}]};
         const quer = new Map([["a",new Map([[1,true]])], ["c",new Map()]]);
