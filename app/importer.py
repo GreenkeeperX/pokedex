@@ -20,7 +20,7 @@ import sqlite3
 
 from . import altissimo, companion, fehler, pokemongo, pokewiki, serebii, shiny, showdown, spiele
 
-VERSION = "30"                 # erhöhen, wenn sich die aufbereiteten Tabellen ändern: dann baut der nächste Abgleich neu
+VERSION = "31"                 # erhöhen, wenn sich die aufbereiteten Tabellen ändern: dann baut der nächste Abgleich neu
 DE, EN = 6, 9
 _INT = re.compile(r"-?\d+")
 
@@ -1523,6 +1523,18 @@ def _derive_serebii(con, ser):
     return n_moves, n_pk
 
 
+def go_faehigkeit_name(con, go_id, name):
+    """Name einer GO-Attacke, die in den Hauptspielen eine Fähigkeit ist (pokemongo.FAEHIGKEIT): „Würggeschoss
+    (Pfeilhechti)“ aus den deutschen Namen der Fähigkeit und der Art; sonst name."""
+    fa, art = pokemongo.FAEHIGKEIT.get(go_id, (None, None))
+    if not fa or not _has(con, "ability_names") or not _has(con, "pokemon_species_names"):
+        return name
+    f = con.execute("SELECT n.name FROM ability_names n JOIN abilities a ON a.id = n.ability_id WHERE a.identifier = ? "
+                    "AND n.local_language_id = ?", (fa, DE)).fetchone()
+    a = con.execute("SELECT name FROM pokemon_species_names WHERE pokemon_species_id = ? AND local_language_id = ?", (art, DE)).fetchone()
+    return f"{f[0]} ({a[0]})" if f and a else name
+
+
 def _derive_go(con, go):
     """Pokémon GO: go = {"formen": pokemongo.formen, "attacken": pokemongo.attacken}. Tabelle go_form (GO-Werte, Typen,
     Attacken je Form), der Pokédex des Spiels pokemon-go in spiel_form (Nummer = Nationaldex) und go_attacke (Werte im
@@ -1533,10 +1545,11 @@ def _derive_go(con, go):
     con.execute("CREATE TABLE go_attacke (id TEXT PRIMARY KEY, attacke INTEGER, name TEXT, typ INTEGER, staerke REAL, "
                 "energie INTEGER, gewinn INTEGER, runden INTEGER, schnell INTEGER, effekt TEXT)")
     kennungen = {k: i for i, k in con.execute("SELECT id, kennung FROM attacke")}
+    fname = lambda go_id, name: go_faehigkeit_name(con, go_id, name)
     for m in go.get("attacken") or ():
         aid = next((kennungen[k] for k in pokemongo.attacke_kennung(m["id"]) if k in kennungen), None)
         con.execute("INSERT OR IGNORE INTO go_attacke VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                    (m["id"], aid, m["name"], m["typ"], m["staerke"], m["energie"], m["gewinn"], m["runden"],
+                    (m["id"], aid, fname(m["id"], m["name"]), m["typ"], m["staerke"], m["energie"], m["gewinn"], m["runden"],
                      int(bool(m["schnell"])), json.dumps(m["effekt"]) if m.get("effekt") else None))
     con.execute("CREATE TABLE go_form (form INTEGER PRIMARY KEY, pvpoke TEXT, ang INTEGER, vert INTEGER, ausd INTEGER, "
                 "typen TEXT, schnell TEXT, lade TEXT, top TEXT, kumpel REAL, dritte INTEGER, marken TEXT, crypto INTEGER)")

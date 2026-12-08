@@ -81,7 +81,8 @@ def home_boxen(p):
     namen = {HOME: "Pokémon HOME", **{x["kennung"]: x["name"] for x in D.games}}
     # je Art und je Form: in welchen anderen Spielen (auch HOME) gefangen
     je_art, je_form = {}, {}
-    for kennung, ids in alle.items():
+    verbunden = g is None or spiele.profil(g["kennung"]).get("home", True)   # 0.99.31: Pokopia nicht mit HOME verbunden
+    for kennung, ids in alle.items() if verbunden else ():
         if kennung == spiel or kennung not in namen:
             continue
         for i in ids:

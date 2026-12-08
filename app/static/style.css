@@ -1128,7 +1128,7 @@ b.ld-zahl{color:var(--go);font-variant-numeric:tabular-nums}.ld-nurhier{color:va
 .goligen td,.goligen th{vertical-align:top}.goligen .gorang+.gorang{margin-top:8px}   /* 0.99.26: Ligen in GO */
 .ld-tipraster{width:420px;margin:6px 0 2px;grid-template-columns:repeat(5,minmax(0,1fr))}.ld-tipraster .hp{min-height:48px;padding:2px;background:rgba(255,255,255,.05);cursor:default}
 .ld-tipraster .hp span{color:#eef2f1;font-size:.72rem}.ld-tipraster .hp small{font-size:.66rem;line-height:1.1;text-align:center;color:#a9b6b3}
-.ld-tipraster .spr{width:36px;height:36px}   /* 0.99.21: Arten im Tooltip der Fehlzahlen */
+.ld-tipraster .spr{width:36px;height:36px;opacity:1;filter:none}   /* 0.99.21: Arten im Tooltip der Fehlzahlen; 0.99.31 nicht ausgegraut */
 .ld-matrix td:hover,.ld-matrix td.gewaehlt{outline:2px solid var(--ink);outline-offset:-1px}
 .ld-upset{display:flex;gap:.6em;align-items:flex-end;overflow-x:auto;padding-bottom:.3em}
 .ld-upnamen{display:grid;grid-template-rows:repeat(var(--zeilen),1.3rem);font-size:.8rem;white-space:nowrap;color:var(--muted)}

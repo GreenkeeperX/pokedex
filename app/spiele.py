@@ -53,6 +53,7 @@ FELDER = {
     "ligen": bool,              # Team für die Ligen im Kampf gegen Trainer: drei Plätze, Liga mit WP-Grenze, Rangliste (0.99.27)
     "spawnkarten": bool,        # Einzelkarten mit Spawnpunkten, Tageszeit und Wetter
     "eigene_dexe": bool,        # eigene Pokédexe aus der Tabelle pokopia
+    "home": bool,               # mit Pokémon HOME verbunden: HOME-Boxen des Spiels zeigen, woher sich Fehlendes übertragen lässt (0.99.31)
     "ableger": bool,            # kein Hauptspiel: eigene Gruppe „Ableger“ in der Spielauswahl (Entscheidung 08.12.2026)
     "fundorte": bool,           # Fundorte je Gebiet (Liste „Gebiete“); nein: Spiel ohne wilde Begegnungen in den Daten (0.99.30)
     "sammlung": bool,           # Sammlung (HOME): Detailseite zeigt Erhaltswege aller Editionen statt Fundorte (0.99.7)
@@ -71,7 +72,7 @@ def grund(gen):
             "fangformel": "gen12" if gen <= 2 else "genau", "baelle": "standard", "werte": "dv" if gen <= 2 else "ev",
             "faehigkeiten": gen >= 3, "zucht": gen >= 2, "eiattacken": "zucht", "tera": False, "raids": "", "auftraege": "", "blaubeer": False,
             "forschung": False, "crypto": False, "kampf": False, "go": False, "ligen": False, "spawnkarten": False, "eigene_dexe": False,
-            "ableger": False, "fundorte": True, "sammlung": False}
+            "home": True, "ableger": False, "fundorte": True, "sammlung": False}
 
 
 _ORRE = {"zucht": False, "crypto": True}
@@ -152,7 +153,8 @@ SPIELE = {
     "legends-za": {"gen": 9, "fangformel": "legenden", "zucht": False, "auftraege": "legends-za", "boost_attacken": True},
     "mega-dimension": {"gen": 9, "hauptspiel": "legends-za"},
     "champions": {"gen": 9, "fangformel": "keine", "werte": "ohne", "zucht": False, "kampf": True, "ableger": True, "fundorte": False},
-    "pokopia": {"gen": 9, "eigen": "Pokopia", "werte": "ohne", "eigene_dexe": True, "ableger": True, "fundorte": False},
+    "pokopia": {"gen": 9, "eigen": "Pokopia", "werte": "ohne", "eigene_dexe": True, "ableger": True, "fundorte": False,
+                "home": False},
     # Entscheidung 07.12.2026: GO als Spiel in der Auswahl mit eigenen Reitern (Pokédex und Werte von PvPoke)
     "pokemon-go": {"gen": 9, "eigen": "Pokémon GO", "werte": "ohne", "faehigkeiten": False, "zucht": False, "fangformel": "keine",
                    "typfaktoren": "go", "go": True, "ligen": True, "ableger": True, "fundorte": False},
