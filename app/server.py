@@ -14,7 +14,7 @@ import urllib.parse
 import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import abfragen, abruf, altissimo, aufgaben, db, fehler, jagd, leistung, livingformdex, nuzlocke, sources, statuskarte, store, waechter, wiederherstellung
+from . import abfragen, abruf, altissimo, aufgaben, db, fehler, jagd, leistung, livingformdex, nuzlocke, sources, spiele, statuskarte, store, waechter, wiederherstellung
 
 STATIC = os.path.join(os.path.dirname(__file__), "static")
 LOCAL_SUFFIXES = (".home.arpa", ".local", ".lan", ".internal", ".localhost")
@@ -256,6 +256,9 @@ def transfer(body):
     free = nach == FREE
     if not nach or nach == von or not (free or nach in {abfragen.HOME} | {g["kennung"] for g in abfragen.games()}):
         raise ValueError("nach: ein anderes Spiel")
+    # 0.99.35: Spiele ohne Verbindung (Pokopia) geben nichts ab und bekommen nichts; freilassen geht
+    if any(k in spiele.SPIELE and spiele.profil(k)["home"] == "nein" for k in (() if free else (von, nach))):
+        raise ValueError("Spiel ohne Verbindung zu anderen Spielen (Spielprofil home)")
     try:
         ids = [int(x) for x in body.get("ids") or []][:2000]
     except (TypeError, ValueError):

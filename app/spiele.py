@@ -66,12 +66,13 @@ FELDER = {
     "home": {"beide", "rein", "hin", "bank", "transporter", "kette", "vc", "nein"},
     "home_nach": tuple,         # wohin Pokémon dieses Spiels über HOME weiter dürfen (Spiele); leer: in jedes Spiel, das empfängt
     "ableger": bool,            # kein Hauptspiel: eigene Gruppe „Ableger“ in der Spielauswahl (Entscheidung 08.12.2026)
+    "team": bool,               # Team und Favoriten (Kader) ergeben Sinn; nein: Spiel ohne Kämpfe, Reiter Team ausgegraut (0.99.35)
     "fundorte": bool,           # Fundorte je Gebiet (Liste „Gebiete“); nein: Spiel ohne wilde Begegnungen in den Daten (0.99.30)
     "sammlung": bool,           # Sammlung (HOME): Detailseite zeigt Erhaltswege aller Editionen statt Fundorte (0.99.7)
 }
 # Was die Oberfläche braucht: diese Felder gibt der Server je Spiel in /api/meta mit (basis.js: PROFIL())
 OBERFLAECHE = ("fangformel", "baelle", "werte", "faehigkeiten", "tera", "raids", "auftraege", "forschung", "kampf", "spawnkarten",
-               "go", "ligen", "ableger", "fundorte", "sammlung")
+               "go", "ligen", "ableger", "fundorte", "sammlung", "home", "team")
 # Fangformel: bei diesen Werten zeigt die Tabelle nur eine Richtung (das Spiel rechnet anders als die Formel ab Generation 3)
 FANG_GROB = ("gen12", "letsgo", "legenden")
 
@@ -84,7 +85,7 @@ def grund(gen):
             "faehigkeiten": gen >= 3, "zucht": gen >= 2, "eiattacken": "zucht", "tera": False, "raids": "", "auftraege": "", "blaubeer": False,
             "forschung": False, "crypto": False, "kampf": False, "go": False, "ligen": False, "spawnkarten": False, "eigene_dexe": False,
             "home": "beide" if gen >= 8 else "bank" if gen >= 6 else "transporter" if gen == 5 else "kette" if gen >= 3 else "vc",
-            "home_nach": (), "ableger": False, "fundorte": True, "sammlung": False}
+            "home_nach": (), "team": True, "ableger": False, "fundorte": True, "sammlung": False}
 
 
 _ORRE = {"zucht": False, "crypto": True}
@@ -168,7 +169,7 @@ SPIELE = {
     "champions": {"gen": 9, "fangformel": "keine", "werte": "ohne", "zucht": False, "kampf": True, "ableger": True, "fundorte": False,
                   "home": "rein"},
     "pokopia": {"gen": 9, "eigen": "Pokopia", "werte": "ohne", "eigene_dexe": True, "ableger": True, "fundorte": False,
-                "home": "nein"},
+                "home": "nein", "team": False},
     # Entscheidung 07.12.2026: GO als Spiel in der Auswahl mit eigenen Reitern (Pokédex und Werte von PvPoke)
     "pokemon-go": {"gen": 9, "eigen": "Pokémon GO", "werte": "ohne", "faehigkeiten": False, "zucht": False, "fangformel": "keine",
                    "typfaktoren": "go", "go": True, "ligen": True, "ableger": True, "fundorte": False,

@@ -52,6 +52,7 @@ Generation und steht im Fehlerregister („Spiel ohne Profil“), ebenso eine ab
 | `eigene_dexe` | ja/nein | eigene Pokédexe (Tabelle `pokopia`) | `_pokopia` |
 | `home` | beide, rein, hin, bank, transporter, kette, vc, nein | Verbindung mit Pokémon HOME (unten „Verbindung mit HOME“); die HOME-Boxen eines Spiels nennen nur Spiele, aus denen ein Pokémon dorthin kommt | `home_weg`, `home_boxen` |
 | `home_nach` | Spiele | wohin Pokémon des Spiels über HOME weiter dürfen; leer: in jedes Spiel, das empfängt (Legenden: Z-A: nur Z-A und Champions) | `home_weg` |
+| `team` | ja/nein | Team und Favoriten (Kader) ergeben Sinn; nein bei Pokopia (keine Kämpfe): Reiter Team bleibt an seinem Platz, aber ausgegraut, keine Team- und Favoritenknöpfe (0.99.35) | `nav`, `acts`, `detailView` |
 | `ableger` | ja/nein | kein Hauptspiel (GO, Champions, Pokopia): eigene Gruppe „Ableger“ in der Spielauswahl statt unter seiner Generation (Entscheidung 08.12.2026) | `profil`, `gameOptions` |
 | `fundorte` | ja/nein | Fundorte je Gebiet in den Daten: nein bei Pokopia, Champions und GO (ohne wilde Begegnungen); dann gibt es keinen Knopf „Gebiete“ | `profil` |
 | `sammlung` | ja/nein | Sammlung über alle Spiele (nur Pokémon HOME): die Detailseite zeigt statt der Fundorte die Erhaltswege in allen Editionen (Living-Dex-Katalog), getrennt nach deiner Auswahl und den übrigen | `profil`, `SAMMLUNG()` |

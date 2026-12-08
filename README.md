@@ -106,7 +106,7 @@ dem Vorbild von VR-Navigator und eShopKompass.
   Jede Zeile zeigt im Tooltip den Rechenweg: Werte, Grundschaden-Formel mit Zahlen, Faktoren der Reihe nach, Ergebnis.
   Auch Werte-Diagramm und Effort Levels erklären jeden Wert im Tooltip (Anteile, Summe, Formel), ebenso Fangchance und
   Initiative-Liste (Formel mit den eingesetzten Zahlen).
-- **Legenden: Z-A**: Abklingzeit jeder Attacke, auch in der Attacken-Wertung. **Pokopia**: die Pokémon des Spiels mit ihren Spezialitäten.
+- **Legenden: Z-A**: Abklingzeit jeder Attacke, auch in der Attacken-Wertung. **Pokopia**: die Pokémon des Spiels mit ihren Spezialitäten; die Marken dort sind Spielfortschritt für sich (kein Übertragen, kein Team, Reiter Team ausgegraut).
 - **Frühere Basiswerte**: ältere Spiele zeigen die Werte von damals, Generation 1 den Spezial-Wert (Showdown-Mods).
 - **Attacken-Liste** mit Kurz-Info zur Wirkung von Status-Attacken (etwa „Angriff −1 (Gegner)“).
 - **Karte** (Legenden: Arceus): Jubeldorf und die fünf Gebiete zum Ziehen und Zoomen; Spawnpunkte (Alpha hervorgehoben,

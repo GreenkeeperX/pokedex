@@ -12,7 +12,8 @@ function livingDexSammlung(el, d, marken, bilderZeigen = () => {}) {
     const normal = new Set(), shiny = new Set();
     for (const m of marken || []) {
       const f = formen.get(m.form);
-      if (!f || ($("[data-home]", el).checked && m.spiel !== "pokemon-home")) continue;
+      // 0.99.35: Marken aus Spielen ohne Verbindung (Pokopia) zählen nicht zur Sammlung
+      if (!f || PROFIL(m.spiel).home === "nein" || ($("[data-home]", el).checked && m.spiel !== "pokemon-home")) continue;
       const k = formModus ? f.id : f.art;
       if (ziel.has(k)) (m.shiny ? shiny : normal).add(k);
     }
