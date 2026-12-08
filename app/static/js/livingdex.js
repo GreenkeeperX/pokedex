@@ -125,15 +125,22 @@ function livingDexDurchgaenge(editionen, wahl, erweiterungen, allein = true, pok
   });
   const laeufe = new Map([...gruppen].filter(([, eigene]) => eigene.length).map(([id]) => [id, 1]));
   const plaetze = new Map(), zuteilung = new Map();
+  // Aufwand eines Durchgangs: wie weit er gespielt werden muss (Spielbeginn 1, Geschichte 2, bis nach der Liga 3).
+  // Durchgang 1 wird ohnehin ganz gespielt. Jede Wahl belegt ihre Durchgänge von vorn, also liegen späte Wahlen
+  // möglichst in denselben Durchgängen, und kurze Durchgänge bleiben kurz.
+  const tiefe = (g) => LD_ZEIT[g.zeit] + 1 || 2;
+  const laufTiefe = (id, lauf) => lauf === 1 ? 3 : Math.max(0, ...gruppen.get(id)
+    .filter((g, i) => (plaetze.get(`${id}|${i}`)?.length || 0) >= lauf).map(tiefe));
   for (const [k, orte] of [...angebote].sort((a, b) => a[1].length - b[1].length || a[0].localeCompare(b[0], "de", {numeric: true}))) {
-    // Freie Plätze zuerst in Wahlen, die noch leer sind, dann in Editionen mit wenigen Durchgängen.
+    // Erst kein weiterer Durchgang, dann möglichst wenig zusätzliche Spieltiefe, dann Editionen mit wenigen Durchgängen.
     const belegt = ([id, i]) => plaetze.get(`${id}|${i}`)?.length || 0;
-    let ort = orte.filter((o) => belegt(o) < laeufe.get(o[0]))
-      .sort((a, b) => belegt(a) - belegt(b) || laeufe.get(a[0]) - laeufe.get(b[0]))[0];
-    if (!ort) {
-      ort = orte[0];
-      laeufe.set(ort[0], laeufe.get(ort[0]) + 1);
-    }
+    const kosten = (o) => {
+      const lauf = belegt(o) + 1, t = tiefe(gruppen.get(o[0])[o[1]]);
+      return lauf <= laeufe.get(o[0]) ? Math.max(0, t - laufTiefe(o[0], lauf)) : 10 + t;
+    };
+    const ort = orte.map((o, n) => ({o, n, c: kosten(o)}))
+      .sort((a, b) => a.c - b.c || laeufe.get(a.o[0]) - laeufe.get(b.o[0]) || a.n - b.n)[0].o;
+    if (belegt(ort) + 1 > laeufe.get(ort[0])) laeufe.set(ort[0], laeufe.get(ort[0]) + 1);
     const platz = `${ort[0]}|${ort[1]}`;
     if (!plaetze.has(platz)) plaetze.set(platz, []);
     plaetze.get(platz).push(k);
@@ -164,25 +171,33 @@ function livingDexDurchgangsplan(ergebnis, artenNachId) {
   return `<p>${mehr.length ? `Für alle Arten aus Entweder-oder-Wahlen brauchst du <strong>${ergebnis.summe} Durchgänge</strong> in ${editionen}.` :
       "Ein Durchgang je Edition genügt: Was eine Wahl ausschließt, bietet eine andere gewählte Edition."}
       Gerechnet ist über deine ganze Auswahl: Was eine Edition ohne Wahl bietet oder ein Durchgang einer anderen Edition bringt,
-      braucht keinen eigenen Durchgang. „Allein“ nennt die Zahl, wenn du nur diese Edition hättest.</p>
+      braucht keinen eigenen Durchgang. „Allein“ nennt die Zahl, wenn du nur diese Edition hättest. Bietet mehr als eine Edition
+      eine Wahl, liegt sie dort, wo sie keinen weiteren Durchgang kostet und der Durchgang am kürzesten bleibt; späte Wahlen
+      teilen sich Durchgänge, damit die übrigen früh enden.</p>
     <p class="hint">${ergebnis.pokedex ? "Ziel Pokédex: Eine Art zählt, sobald sie registriert ist. Entwickelst du eine gewählte Art, zählen Vor- und Endstufe, auch wenn du danach nur noch die Endstufe besitzt." :
       "Ziel Living Dex: Jede Art soll gleichzeitig in der Sammlung liegen. Entwickeln verbraucht die Vorstufe, wo es keine Zucht gibt (Generation 1, XD)."}</p>
     <p class="hint">Ein neuer Durchgang löscht auf Modulen und 3DS den Spielstand: Pokémon vorher in die Bank oder nach HOME bringen.
       Auf der Switch hat jedes Nutzerkonto einen eigenen Spielstand.</p>
     ${ergebnis.plaene.map((p) => {
-      // Je Durchgang die festgelegten Optionen; ein weiterer Durchgang endet nach seiner spätesten Wahl.
+      // Je Durchgang die festgelegten Optionen; ein weiterer Durchgang endet nach seiner spätesten Wahl und frühestens dann,
+      // wenn der Spielstand Pokémon abgeben kann.
       const laeufe = Array.from({length: p.laeufe}, (_, k) => p.gruppen.filter((g) => g.plaetze[k]).map((g) => ({g, k: g.plaetze[k]})));
-      const abgabe = p.edition.abgabe ? `Abgeben (Tausch) geht ${esc(p.edition.abgabe.wann)} (<a href="${esc(p.edition.abgabe.quelle)}" target="_blank" rel="noopener">Beleg</a>).` :
+      const ab = p.edition.abgabe;
+      const abgabe = ab ? `Abgeben (Tausch) geht ${esc(ab.wann)} (<a href="${esc(ab.quelle)}" target="_blank" rel="noopener">Beleg</a>).` :
         "Ab wann dieser Spielstand Pokémon abgeben kann, ist nicht belegt.";
-      const bis = (teile, k) => {
-        if (!k) return "ganz durchspielen";
+      const halt = (teile, k) => {
+        if (!k || !teile.length) return {kurz: "ganz", text: "ganz durchspielen"};
         const letzte = teile.reduce((a, t) => (LD_ZEIT[t.g.zeit] ?? 1) >= (LD_ZEIT[a.g.zeit] ?? 1) ? t : a);
-        return letzte.g.zeit === "liga" ? `ganz durchspielen (${esc(letzte.g.wann)})` :
-          `${letzte.g.zeit === "start" ? "nur bis zur Wahl am Spielbeginn" : `bis ${esc(letzte.g.wann)}`}, dann übertragen und neu beginnen`;
+        if (letzte.g.zeit === "liga") return {kurz: "ganz", text: `ganz durchspielen (${esc(letzte.g.wann)})`};
+        if (letzte.g.zeit === "start") return {kurz: "Anfang", text: ab ? `nur bis Abgeben geht (${esc(ab.wann)}), dann übertragen und neu beginnen` :
+          "nur bis zur Wahl am Spielbeginn, dann übertragen und neu beginnen"};
+        return {kurz: `bis ${esc(letzte.g.wann)}`, text: `bis ${esc(letzte.g.wann)}${ab ? ` (Abgeben geht ${esc(ab.wann)})` : ""}, dann übertragen und neu beginnen`};
       };
+      const halte = laeufe.map(halt);
+      const kurz = [...halte.reduce((m, h) => m.set(h.kurz, (m.get(h.kurz) || 0) + 1), new Map())].map(([t, n]) => `${n}× ${t}`).join(", ");
       return `<details class="ld-durchgang"${p.laeufe > 1 ? " open" : ""}><summary>${esc(p.edition.name)} · ${p.laeufe} ${p.laeufe === 1 ? "Durchgang" : "Durchgänge"}
-        <small class="hint">(allein ${p.allein})</small></summary>
-        <ol>${laeufe.map((teile, k) => `<li>${teile.length ? `<strong>${bis(teile, k)}</strong>: ${teile.map((t) =>
+        <small class="hint">(${p.laeufe > 1 ? `${kurz}; ` : ""}allein ${p.allein})</small></summary>
+        <ol>${laeufe.map((teile, k) => `<li>${teile.length ? `<strong>${halte[k].text}</strong>: ${teile.map((t) =>
           `${optionName(t.k)} <small class="hint">(${esc(t.g.name)}, ${esc(t.g.wann)})</small>`).join(", ")}` : "keine Wahl festgelegt"}</li>`).join("")}</ol>
         ${p.laeufe > 1 ? `<p class="hint">Was hier nicht steht, ist frei wählbar. Abbrechen geht erst, wenn du die Pokémon aus dem Spielstand bekommst. ${abgabe}</p>` : ""}
         ${p.formen.map((g) => `<p class="hint">Nur für Formen: ${esc(g.form.join(" oder "))} (${esc(g.wann)}, <a href="${esc(g.url)}" target="_blank" rel="noopener">${esc(g.quelle)}</a>):

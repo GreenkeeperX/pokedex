@@ -191,6 +191,14 @@
           mitDlc.plaene[0].formen.length === 1 && mitDlc.summe === 2, "DLC-Wahl ersetzt die Starterwahl nicht oder Formwahl zählt mit");
         const dPlan = win.livingDexDurchgangsplan(mitDlc, new Map());
         prüfe(dPlan.includes("Fokus oder Fluss") && dPlan.includes("nach dem Pokédex"), "Plan nennt Formwahl oder Abgabe nicht");
+        // 0.99.4: Bieten zwei Editionen eine Wahl, liegt sie im Durchgang, der dadurch nicht länger wird (B endet am Spielbeginn)
+        const wf = {...leer, id: "f", name: "F", abgabe: {wann: "nach dem Pokédex", quelle: "https://example.org/"},
+          wahlen: [{name: "S", arten: [30, 31], dlc: false, zeit: "start", wann: "Beginn"}, {name: "L", arten: [10, 11], dlc: false, zeit: "liga", wann: "Liga"}]};
+        const wg = {...leer, id: "g", name: "G", wahlen: [{name: "T", arten: [20, 21], dlc: false, zeit: "start", wann: "Beginn"}, {name: "M", arten: [10, 11], dlc: false, zeit: "start", wann: "Beginn"}]};
+        const tief = win.livingDexDurchgaenge([wf, wg], new Set(["f", "g"]), new Set());
+        const fgPlan = win.livingDexDurchgangsplan(tief, new Map());
+        prüfe(tief.summe === 4 && tief.zuteilung.get("11")?.edition === "g" && fgPlan.includes("nur bis Abgeben geht (nach dem Pokédex)") &&
+          fgPlan.includes("1× ganz, 1× Anfang"), "Späte Wahl verlängert einen kurzen Durchgang oder der Haltepunkt fehlt");
         // 0.99.3: Ziel Pokédex zählt eine Entwicklungslinie als eine Option, Living Dex jede Stufe einzeln
         const we = {...leer, id: "e", name: "E", wahlen: [{name: "Starter mit Stufen", arten: [1, 2, 4, 5], linien: [[1, 2], [4, 5]], dlc: false, zeit: "story", wann: "Beginn"}]};
         prüfe(win.livingDexDurchgaenge([we], new Set(["e"]), new Set()).summe === 4 &&

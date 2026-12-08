@@ -12,11 +12,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.3"
+VERSION = "0.99.4"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.4", "08.12.2026", [
+        "Durchgänge möglichst kurz: Bieten mehrere Editionen eine Wahl, landet sie dort, wo sie keinen weiteren Durchgang kostet und der Durchgang am kürzesten bleibt. Späte Wahlen teilen sich Durchgänge, die übrigen enden früh.",
+        "Je Durchgang steht der Haltepunkt mit dem Zeitpunkt, ab dem der Spielstand Pokémon abgeben kann, und je Edition eine Kurzfassung wie „1× ganz, 2× Anfang“.",
+    ]),
     ("0.99.3", "08.12.2026", [
         "Durchgänge: Umschalter „Ziel“ zwischen Living Dex (jede Art besitzen) und Pokédex (jede Art registrieren). Für den Pokédex zählt in Generation 1 und XD eine ganze Entwicklungslinie als eine Wahl, Rot und Blau brauchen dann zusammen drei statt neun Durchgänge.",
     ]),
