@@ -771,11 +771,13 @@ function homePlatz(x, d) {
     ? ` · fehlt; ${marke} in ${x.in.join(", ")}` : " · fehlt");
   // 0.99.10: Hover-Karte wie in der Liste; darunter, was hier zählt: Platz, Stand in diesem Spiel und wo du es sonst hast
   // 0.99.11: Platz, was ein Klick tut, woher übertragbar (Spiele mit ihren Editionsfarben)
-  const klick = HOMEV.xmodus ? "Klick: zum Übertragen wählen" : `Klick: ${x.hat ? `nicht mehr ${marke}` : `als ${marke} markieren`}`;
+  const nie = d.shiny && shinyLock(x.id) === "nie";
+  const klick = HOMEV.xmodus ? "Klick: zum Übertragen wählen" : nie ? `In ${esc(d.spiel_name)} gibt es das nie schillernd (Shiny-Sperre)` :
+    `Klick: ${x.hat ? (d.shiny ? "nicht mehr gefangen" : `nicht mehr ${marke}`) : `als ${marke} markieren`}`;
   const info = `${esc(wo)} · Nr. ${esc(String(x.nr))}<br><span class="hint">${klick}</span>` +
-    (!x.hat && x.in.length ? `<br>aus ${x.in.map(livingDexSpielPunkte).join(", ")} übertragbar` : "");
+    (!x.hat && x.in.length ? `<br>aus ${x.in.map(livingDexSpielFarbig).join(", ")} übertragbar` : "");
   const xon = HOMEV.xmodus && HOMEV.xsel.has(x.id);
-  return `<button type="button" class="hp${x.hat ? " hat" : ""}${x.in.length ? " woanders" : ""}${xon ? " xon" : ""}" data-hid="${x.id}" data-hat="${x.hat ? 1 : 0}"
+  return `<button type="button" class="hp${x.hat ? " hat" : ""}${nie ? " nie" : ""}${x.in.length ? " woanders" : ""}${xon ? " xon" : ""}" data-hid="${x.id}" data-hat="${x.hat ? 1 : 0}"
     data-name="${esc(x.name)}" data-wo="${esc(wo)}" data-hc="${x.id}" data-hc-html="${esc(info)}"${d.shiny ? " data-hc-shiny" : ""} aria-label="${esc(tip)}" aria-pressed="${HOMEV.xmodus ? xon : x.hat}">${img(x.id, "", false, d.shiny)}</button>`;
 }
 /* 0.96.0: Rückgängig über mehrere Schritte. Jede Änderung in den Boxen (Klick, Ziehen, alle an/aus, gestrichelte übernehmen,
@@ -792,8 +794,9 @@ function homeVerlauf(schritt) {
 }
 /* Marken für Plätze setzen (an) oder nehmen. Nehmen trifft die markierten Formen eines Platzes (bei Arten alle der Art) */
 async function homeMarken(d, plaetze, an) {
-  const tabelle = d.shiny ? "schillernd" : "gefangen";
-  const ids = an ? plaetze.filter((i) => !d.hat.has(i))
+  // 0.99.12: Im Shiny-Modus heißt abwählen „nicht gefangen“ (wie in der Shiny-Liste); was es im Spiel nie schillernd gibt, bleibt aus.
+  const tabelle = d.shiny && an ? "schillernd" : "gefangen";
+  const ids = an ? plaetze.filter((i) => !d.hat.has(i) && !(d.shiny && shinyLock(i) === "nie"))
     : [...new Set(plaetze.filter((i) => d.hat.has(i)).flatMap((i) => d.platzVon.get(i)?.marken?.length ? d.platzVon.get(i).marken : [i]))];
   if (!ids.length) return;
   const stand = await homeStand(d.spiel);
@@ -801,8 +804,8 @@ async function homeMarken(d, plaetze, an) {
   homeVerlauf({spiel: d.spiel, name: d.spiel_name, tabelle, an, ids,
     text: `${ids.length} ${an ? "als" : "nicht mehr"} ${tabelle}${ids.length === 1 ? ` (${d.platzVon.get(plaetze[0])?.name || ""})` : ""}`,
     gefangen: an && d.shiny ? ids.filter((i) => !stand.gefangen.has(i)) : [],          // schillernd setzt auch gefangen
-    schillernd: !an && !d.shiny ? ids.filter((i) => stand.schillernd.has(i)) : [],     // nicht gefangen nimmt auch diese
-    alpha: !an && !d.shiny ? ids.filter((i) => stand.alpha.has(i)) : []});
+    schillernd: !an ? ids.filter((i) => stand.schillernd.has(i)) : [],                 // nicht gefangen nimmt auch diese
+    alpha: !an ? ids.filter((i) => stand.alpha.has(i)) : []});
   S.caughtGame = null;
   return homeView();
 }
@@ -833,6 +836,10 @@ async function homeRueckgaengig() {
 async function homeView() {
   const rid = RID;
   await livingDexSpielfarben();
+  await loadCaught();             // Shiny-Sperren des Spiels für den Shiny-Modus
+  // 0.99.12: In Generation I gibt es keine schillernden Pokémon: kein Shiny-Modus
+  const ohneShiny = !!S.shinyGen1;
+  if (ohneShiny) HOMEV.shiny = false;
   const d = await api("/api/home?" + qs({spiel: S.game, modus: HOMEV.modus, shiny: HOMEV.shiny ? 1 : ""}));
   if (rid !== RID) return;
   d.hat = new Set(d.boxen.flatMap((b) => b.plaetze.filter((x) => x.hat).map((x) => x.id)));
@@ -856,7 +863,7 @@ async function homeView() {
       ${z ? `<button type="button" class="btn small hzurueck" data-hzurueck data-tip="Nimmt den letzten Schritt zurück: ${esc(z.text)} in ${esc(z.name)}. Bis zu ${HOME_VERLAUF} Schritte, bis die Seite neu lädt.">↶ Rückgängig (${HOMEV.verlauf.length})</button>` : ""}
       <span class="grow"></span>${homeUnteransichten("boxen")}</div><div class="bar">
       <select data-hmodus data-tip="Arten: ein Platz je Art. Mit Formen: ein Platz je Form${inHome ? ", die HOME lagert" : " im Spiel"}">${d.modi.map((m) => `<option value="${esc(m.id)}"${m.id === d.modus ? " selected" : ""}>${esc(m.name)}</option>`).join("")}</select>
-      <label class="hint" data-tip="Belegt ist ein Platz erst mit der Marke „schillernd“"><input type="checkbox" data-hshiny${d.shiny ? " checked" : ""}> Shiny</label>
+      <label class="hint" data-tip="${ohneShiny ? "In Generation I gibt es keine schillernden Pokémon." : "Belegt ist ein Platz erst mit der Marke „schillernd“. Abwählen heißt dann nicht gefangen; was es im Spiel nie schillernd gibt, ist gesperrt."}"><input type="checkbox" data-hshiny${d.shiny ? " checked" : ""}${ohneShiny ? " disabled" : ""}> Shiny</label>
       <label class="hint"><input type="checkbox" data-hluecken${HOMEV.luecken ? " checked" : ""}> nur Boxen mit Lücken</label>
       <input id="hq" list="hql" placeholder="Wo gehört … hin?" value="${esc(HOMEV.such)}" autocomplete="off"><datalist id="hql">${namen.map((n) => `<option value="${esc(n)}">`).join("")}</datalist>
       <span class="hint grow" id="hwo"></span></div>

@@ -46,10 +46,18 @@ async function livingDexSpielfarben() {
   if (LD_FARBEN) return LD_FARBEN;
   LD_KATALOG = LD_KATALOG || api("/api/livingdex").catch((e) => { LD_KATALOG = null; throw e; });
   const d = await LD_KATALOG.catch(teil("Editionsfarben", {editionen: []}));
-  LD_FARBEN = new Map((S.meta?.spiele || []).map((g) => [g.name, d.editionen.filter((e) => e.spiel === g.kennung).reverse().map((e) => e.farbe)]));
+  LD_FARBEN = new Map((S.meta?.spiele || []).map((g) => [g.name, d.editionen.filter((e) => e.spiel === g.kennung)]));
   return LD_FARBEN;
 }
-const livingDexSpielPunkte = (name) => `${(LD_FARBEN?.get(name) || []).map((f) => `<i class="ld-punkt" style="--edition:#${esc(f)}"></i>`).join("")}${esc(name)}`;
+// 0.99.12: Spielname in Editionsfarbe (bei Spielpaaren jede Edition in ihrer Farbe) statt eines Punkts davor
+function livingDexSpielFarbig(name) {
+  const eds = LD_FARBEN?.get(name) || [];
+  if (!eds.length) return esc(name);
+  return name.split(" / ").map((teil) => {
+    const e = eds.find((x) => x.name === teil) || eds[0];
+    return `<span class="edname" style="--edition:#${esc(e.farbe)}">${esc(teil)}</span>`;
+  }).join(" / ");
+}
 function livingDexErhaltBox(el, art, formId) {
   if (!el) return;
   LD_KATALOG = LD_KATALOG || api("/api/livingdex").catch((e) => { LD_KATALOG = null; throw e; });

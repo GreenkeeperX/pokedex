@@ -109,6 +109,9 @@ Farbtokens in `:root` (wie im VR-Navigator), dunkle Ansicht über `prefers-color
   der Typwirkung neben dem Diagramm; dasselbe gilt, wenn eine Karte sonst nicht ins Fenster passt (sonst `#hc.eng`:
   höchstens Fensterhöhe). `data-hc-shiny` und die Shiny-Ansichten der Liste zeigen das schillernde Bild.
 - Suchfelder mit eigenem × (`.sfeld` mit `.sx`), weil nicht jeder Browser eines zeigt.
+- Spielnamen in Editionsfarbe: `livingDexSpielFarbig(name)` (`.edname`, Spielpaare je Edition gefärbt); Punkte (`.ld-punkt`)
+  nur, wo Editionen als Liste untereinander stehen.
+- Detailseite: ein Kasten mit Klasse `links2` steht links unter der Hauptkarte (die rechte Spalte reicht über beide Reihen).
 - `data-tip-type`: Typ-Hinweise rechnet die Oberfläche aus der Typtabelle des Spiels.
 - Rechenwege (Schaden, Werte, Effort Levels, Fangchance) liegen als HTML in `TIPM`; das Element trägt nur
   `data-tip-calc="n"` (`tipRef(html)`), gebaut von `partsTip`, `dmgTip`, `catchTip` und `speedTip`. Lange Listen
