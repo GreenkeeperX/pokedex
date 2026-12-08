@@ -8,6 +8,10 @@
     {"art": 807, "editionen": ["legends-za"], "weg": "Mega-Dimension abschließen und die Zusatzmissionen für Diancie und Mewtu über ihre Geheimgeschenke freischalten und abschließen. Anschließend Zeraora in Mission EX3 fangen.", "quelle": "https://www.serebii.net/legendsz-a/sidemissions/raginglightning.shtml", "dlc": true},
     {"art": 1025, "editionen": ["scarlet", "violet"], "weg": "Die Mysteriöse Pirsifbeere per Geheimgeschenk empfangen. Nach dem Schulturnier und beiden Teilen des DLC den Epilog spielen.", "quelle": "https://press.pokemon.com/en-NZ/Mythical-Pokemon-from-Kitakami-Discovered", "dlc": true}
   ],
+  "voraussetzungen": [
+    {"art": 486, "editionen": ["sword", "shield"], "dlc": true, "braucht": [377, 378, 379, 894, 895], "weg": "Feste Begegnung mit allen fünf Regis im Team", "quelle": "https://bulbapedia.bulbagarden.net/wiki/List_of_mutually_exclusive_Pok%C3%A9mon", "beleg": "as Regigigas requires Regirock, Regice, Registeel, Regieleki, and Regidrago, it cannot be caught without either using multiple save files or trading"},
+    {"art": 486, "editionen": ["omega-ruby", "alpha-sapphire", "brilliant-diamond", "shining-pearl"], "dlc": false, "braucht": [377, 378, 379], "weg": "Feste Begegnung mit Regirock, Regice und Registeel im Team", "quelle": "https://bulbapedia.bulbagarden.net/wiki/Regigigas_(Pok%C3%A9mon)", "beleg": "requires Regirock, Regice, and Registeel in the player's party"}
+  ],
   "eigentausch": {
     "gruppen": [
       ["red", "blue", "yellow"], ["red-japan", "green-japan", "blue-japan"], ["gold", "silver", "crystal"],

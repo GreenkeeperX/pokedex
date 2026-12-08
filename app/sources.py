@@ -12,11 +12,16 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.21"
+VERSION = "0.99.22"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.22", "08.12.2026", [
+        "Durchgänge: Yancy (männliche Spielfigur) und Curtis (weibliche) in Schwarz 2/Weiß 2 sind jetzt zugeordnet; in XD gibt es nur zwei Feuersteine (höchstens zwei von Vulnona, Arkani und Flamara).",
+        "Regigigas zählt nur noch, wenn die nötigen Regis in derselben Edition erreichbar sind; mit der Krone-Schneefelder also nur mit mehreren Durchgängen (Regieleki und Regidrago sind eine Wahl).",
+        "Ab wann ein Spielstand Pokémon abgeben kann, steht jetzt auch für Ultrasonne/Ultramond, Karmesin/Purpur und Legenden: Z-A im Plan.",
+    ]),
     ("0.99.21", "08.12.2026", [
         "Living-Dex-Planer: Die Zahlen „in anderen Editionen“, „in keiner Edition belegt“ und „auch in GO“ zeigen im Tooltip die gemeinten Arten als Bildraster (Bild und Name, bei anderen Editionen mit deren Zahl).",
     ]),

@@ -55,7 +55,7 @@ from .go import FANG_LEVEL, FANG_IV, _attacken, go_form, _art_of, _aktuell_roh, 
 from .fortschritt import vertreter, _gefangen_alle, fortschritt
 from .livingdex import (livingdex_sammlung, LIVINGDEX_UNGEKLAERT, LIVINGDEX_BELEGE, LIVINGDEX_WAHLEN, LIVINGDEX_FANGMETHODEN, _livingdex_lesen, _livingdex_fang,
     LIVINGDEX_STARTERORTE, LIVINGDEX_STARTERREGIONEN, LIVINGDEX_SPIELGESCHENKE, LIVINGDEX_LEVELFELDER, LIVINGDEX_FORMFELDER, _livingdex_belege, _livingdex_geschenke, _livingdex_wahlen,
-    _livingdex_bedingungen, _livingdex_eventarchiv, _livingdex_export, _livingdex_nester, _livingdex_zuchteltern, _livingdex_levelregeln, _livingdex_nur_slot2, _livingdex_go, laufende_aktionen, livingdex_katalog, _KATALOG, _katalog_stand, _katalog_neu)
+    _livingdex_bedingungen, _livingdex_eventarchiv, _livingdex_export, _livingdex_nester, _livingdex_zuchteltern, _livingdex_levelregeln, _livingdex_nur_slot2, _livingdex_go, _livingdex_voraussetzung, laufende_aktionen, livingdex_katalog, _KATALOG, _katalog_stand, _katalog_neu)
 from .detailseite import (_evolutions, evo_text, _more, _extras, detail, WISSEN, _WISSEN, knowledge, _optik, _held,
     _pokopia)
 from .teams import (slot_details, _members, improvements, foreign_moves, team_view, tera_effect, _pool, team_suggest,
