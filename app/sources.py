@@ -12,11 +12,18 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.45"
+VERSION = "0.99.46"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.46", "08.12.2026", [
+        "Living-Dex-Planer: „Alle Arten: Status und Erhaltswege“ hat eine Suche (Name oder Nummer, mit ×)",
+        "Durchgänge: Fehlt die Schwester-Edition, plant der Plan ein zweites eigenes Legendäres als Tauschware für ihr Legendäres ein "
+        "(Option „Tauschware für Tausche mit anderen einplanen“, Standard an)",
+        "Erhaltswege: je Art „Laut Plan“, also aus welchem Durchgang sie kommt, bei Entwicklungen wie Starterstufen per Zucht und "
+        "Entwickeln, bei Legendären als Tauschware oder Tauschziel",
+    ]),
     ("0.99.45", "08.12.2026", [
         "Pokopia-Dorf: neue Ansicht „Bewohner“ im Reiter Team mit Talenten, Umgebung (farbig), Lieblingsdingen und Habitaten "
         "jedes Pokémon (PokéWiki). Talent, Umgebung und Lieblingsding filtern per Klick, ein Habitat springt zur Habitat-Ansicht",

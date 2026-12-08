@@ -271,6 +271,17 @@
         const festLauf = win.livingDexDurchgaenge([wa, wb], new Set(["a", "b"]), new Set(), true, false, {"a|Starterwahl": {"0": "7"}});
         prüfe(festLauf.zuteilung.get("7")?.edition === "a" && festLauf.zuteilung.get("7")?.lauf === 1 && festLauf.summe === 3,
           "Festgelegte Wahl wird nicht übernommen");
+        // 0.99.46: Tauschware. Ohne die Schwester-Edition braucht ihr Legendäres ein zweites eigenes zum Tauschen (ein Durchgang mehr);
+        // mit beiden Editionen nicht
+        const wk = {...leer, id: "k", name: "K", spiel: "kl", fang: [50, 1007], wahlen: []};
+        const wl = {...leer, id: "l", name: "L", spiel: "kl", fang: [50, 1008], wahlen: []};
+        const leg = new Set([1007, 1008]), legNamen = new Map([[1007, {name: "Koraidon"}], [1008, {name: "Miraidon"}]]);
+        const tw = win.livingDexDurchgaenge([wk, wl], new Set(["k"]), new Set(), true, false, {}, null, leg);
+        prüfe(tw.summe === 2 && tw.tauschware.get("k")?.fuer.join() === "1008" &&
+          win.livingDexDurchgangsplan(tw, legNamen).includes("als Tauschware für Miraidon"), "Tauschware für das andere Legendäre fehlt");
+        const beide = win.livingDexDurchgaenge([wk, wl], new Set(["k", "l"]), new Set(), true, false, {}, null, leg);
+        const ohne = win.livingDexDurchgaenge([wk, wl], new Set(["k"]), new Set());
+        prüfe(!beide.tauschware.size && beide.summe === 0 && ohne.summe === 0, "Tauschware trotz beider Editionen oder ohne Option");
         const festPlan = win.livingDexDurchgangsplan(festLauf, new Map(), new Set(["a|0"]));
         prüfe(festPlan.includes("1</b> von 3 erledigt") && festPlan.includes('data-ld-erledigt="a|0" checked'), "Abgehakter Durchgang fehlt im Stand");
         // 0.99.7: Erhaltswege als Marken für die Detailseite in HOME (Quellennamen im Tooltip, gleiche Kurzform einmal)

@@ -213,7 +213,7 @@ function livingDexAbdeckung(editionen, wahl, erweiterungen, istErhalt, ohne = nu
 // vorhanden: Arten, die schon als vorhanden gelten (Option „Vollständige Sammlung bis 3DS“); ihre Wahlen kosten keinen Durchgang.
 // 0.99.23: Bietet eine Edition nichts außerhalb von vorhanden (alle Editionen bis 3DS), braucht sie keinen Durchgang: Sie steht
 // unter entfallen statt in den Plänen.
-function livingDexDurchgaenge(editionen, wahl, erweiterungen, allein = true, pokedex = false, fest = {}, vorhanden = null) {
+function livingDexDurchgaenge(editionen, wahl, erweiterungen, allein = true, pokedex = false, fest = {}, vorhanden = null, legendaer = null) {
   // Eine Option ist eine Art oder ein Bündel, etwa Serpifeu mit Sodamak in Schwarz/Weiß. Für den Pokédex (registrieren statt
   // besitzen) ist sie eine Entwicklungslinie, wo die Wahl eine hat (Generation 1: Bisasam, Bisaknosp und Bisaflor aus einem Starter).
   const optionen = (g) => (pokedex && g.linien?.length ? g.linien : null) || g.optionen || g.arten.map((art) => [art]);
@@ -293,11 +293,35 @@ function livingDexDurchgaenge(editionen, wahl, erweiterungen, allein = true, pok
     return g.arten.filter((art) => !behalten.has(art));
   }))]));
   for (const id of formen.keys()) if (!laeufe.has(id)) laeufe.set(id, 1);
+  // 0.99.46: Tauschware (legendaer: Set der legendären Arten, sonst aus). Fehlt die Schwester-Edition in der Auswahl, kommen ihre
+  // Legendären nur über einen Tausch mit anderen Menschen; dafür bietet man meist ein eigenes Legendäres an. Legendäre gibt es
+  // je Spielstand einmal und sie lassen sich nicht züchten: Jede Tauschrunde (je eines der eigenen gegen je eines der anderen)
+  // braucht einen weiteren Durchgang bis zum Fang. Durchgang 1 behält sein Exemplar.
+  const tauschware = new Map();
+  if (legendaer?.size) for (const e of editionen) {
+    if (!wahl.has(e.id) || !gruppen.has(e.id) || !e.spiel) continue;
+    const schwestern = editionen.filter((s) => s.spiel === e.spiel && s.id !== e.id);
+    if (!schwestern.length || schwestern.some((s) => wahl.has(s.id))) continue;
+    const mitDlc = erweiterungen.has(e.id);
+    const hier = new Set(livingDexSoloarten(e, mitDlc ? e.dlc : null, null, false).keys());
+    const dort = new Set(schwestern.flatMap((s) => [...livingDexSoloarten(s, mitDlc ? s.dlc : null, null, false).keys()]));
+    const biete = [...hier].filter((art) => legendaer.has(art) && !dort.has(art)).sort((a, b) => a - b);
+    const fuer = [...dort].filter((art) => legendaer.has(art) && !hier.has(art) && !frei.has(art)).sort((a, b) => a - b);
+    if (!biete.length || !fuer.length) continue;
+    const runden = Math.ceil(fuer.length / biete.length);
+    tauschware.set(e.id, {biete, fuer, schwestern, runden});
+    laeufe.set(e.id, Math.max(laeufe.get(e.id) || 1, runden + 1));
+  }
   const plaene = editionen.filter((e) => laeufe.has(e.id)).map((e) => ({edition: e, laeufe: laeufe.get(e.id), formen: formen.get(e.id) || [],
     // Allein: so viele Durchgänge, wie die Edition ohne die übrigen gewählten bräuchte.
-    allein: allein ? livingDexDurchgaenge([e], new Set([e.id]), erweiterungen, false, pokedex, {}, vorhanden).summe || 1 : null,
-    gruppen: gruppen.get(e.id).map((g, i) => ({...g, optionen: optionen(g), plaetze: plaetze.get(`${e.id}|${i}`) || []}))}));
-  return {plaene, frei, zuteilung, ausschluss, pokedex, entfallen, bestand: !!vorhanden?.size, summe: plaene.reduce((n, p) => n + p.laeufe, 0)};
+    allein: allein ? livingDexDurchgaenge([e], new Set([e.id]), erweiterungen, false, pokedex, {}, vorhanden, legendaer).summe || 1 : null,
+    gruppen: [...gruppen.get(e.id).map((g, i) => ({...g, optionen: optionen(g), plaetze: plaetze.get(`${e.id}|${i}`) || []})),
+      ...(tauschware.has(e.id) ? [(() => {
+        const t = tauschware.get(e.id), k = t.biete.join("+");
+        return {name: "Tauschware", arten: t.biete, optionen: [t.biete], zeit: "story", wann: "", tauschware: t,
+          plaetze: Array.from({length: t.runden + 1}, (_, i) => i ? k : undefined)};
+      })()] : [])]}));
+  return {plaene, frei, zuteilung, ausschluss, pokedex, entfallen, tauschware, bestand: !!vorhanden?.size, summe: plaene.reduce((n, p) => n + p.laeufe, 0)};
 }
 
 const LD_ZEIT = {start: 0, story: 1, liga: 2};
@@ -326,6 +350,8 @@ function livingDexDurchgangsplan(ergebnis, artenNachId, erledigt = new Set()) {
   const name = (art) => artenNachId.get(art)?.name || `#${art}`;
   const optionName = (k) => k.split("+").map((art) => esc(name(Number(art)))).join(" + ");
   const edName = (e) => e.farbe ? livingDexEdName(e) : esc(e.name);
+  const namen = (arten) => arten.map((art) => name(art)).join(", ");
+  for (const p of ergebnis.plaene) for (const g of p.gruppen) if (g.tauschware) g.wann = `${namen(g.tauschware.biete)} gefangen ${g.tauschware.biete.length > 1 ? "sind" : "ist"}`;
   const reihen = new Map(ergebnis.plaene.map((p) => [p, livingDexLaeufe(p)]));
   // 0.99.23: Editionen, die nichts außerhalb der Sammlung bis 3DS bieten, stehen in einer Zeile statt im Plan.
   const entfallen = ergebnis.entfallen?.length ? `<p class="hint ld-entfallen">Keine Durchgänge nötig dank deiner Sammlung bis 3DS:
@@ -378,7 +404,8 @@ function livingDexDurchgangsplan(ergebnis, artenNachId, erledigt = new Set()) {
           const fertigLauf = erledigt.has(`${p.edition.id}|${k}`);
           return `<li class="${fertigLauf ? "fertig" : ""}"><label class="ld-erledigt" data-tip="Abhaken, wenn du diesen Durchgang gespielt und die Pokémon übertragen hast. Seine Wahlen bleiben dann fest.">
             <input type="checkbox" data-ld-erledigt="${esc(p.edition.id)}|${k}"${fertigLauf ? " checked" : ""}></label>
-            <span>${teile.length ? `<strong>${halte[k].text}</strong>: ${teile.map((t) =>
+            <span>${teile.length ? `<strong>${halte[k].text}</strong>: ${teile.map((t) => t.g.tauschware ?
+            `${optionName(t.k)} <small class="hint" data-tip="Zum Tauschen mit anderen Menschen: Für ${esc(namen(t.g.tauschware.fuer))} bieten die meisten ein gleichwertiges Pokémon. Dieses Exemplar gibst du ab, das aus dem ersten Durchgang behältst du.">(als Tauschware für ${esc(namen(t.g.tauschware.fuer))})</small>` :
             `${auswahl(t, k)} <small class="hint">(${esc(t.g.name)}, ${esc(t.g.wann)})</small>`).join(", ")}` :
             `<strong>${halte[k].text}</strong>: <span class="hint" data-tip="Für diese Edition ist hier keine bestimmte Wahl nötig: Die übrigen Optionen liefern andere Durchgänge, andere Editionen${ergebnis.bestand ? " oder deine Sammlung bis 3DS" : ""}.">frei wählen</span>`}</span></li>`;
         }).join("")}</ol>
@@ -386,7 +413,9 @@ function livingDexDurchgangsplan(ergebnis, artenNachId, erledigt = new Set()) {
         ${p.laeufe > 1 ? `<p class="hint">Was hier nicht steht, ist frei wählbar. Abbrechen geht erst, wenn du die Pokémon aus dem Spielstand bekommst. ${abgabe}</p>` : ""}
         ${p.formen.map((g) => `<p class="hint">Nur für Formen: ${esc(g.form.join(" oder "))} (${esc(g.wann)}, <a href="${esc(g.url)}" target="_blank" rel="noopener">${esc(g.quelle)}</a>):
           je Durchgang eine; für alle ${g.form.length} Formen ${g.form.length} Durchgänge.</p>`).join("")}
-        <ul class="hint">${p.gruppen.map((g) => `<li>${g.url ? `<a href="${esc(g.url)}" target="_blank" rel="noopener">${esc(g.name)}</a>` : esc(g.name)}
+        <ul class="hint">${p.gruppen.map((g) => g.tauschware ? `<li>Tauschware: ${esc(namen(g.tauschware.fuer))} gibt es nur in
+          ${g.tauschware.schwestern.map(edName).join(", ")}, also per Tausch mit anderen. Dafür bietest du ${esc(namen(g.tauschware.biete))} an;
+          Legendäre gibt es einmal je Spielstand und sie schlüpfen aus keinem Ei. ${g.tauschware.runden === 1 ? "Ein weiterer Durchgang" : `${g.tauschware.runden} weitere Durchgänge`} bis zum Fang.</li>` : `<li>${g.url ? `<a href="${esc(g.url)}" target="_blank" rel="noopener">${esc(g.name)}</a>` : esc(g.name)}
           (${esc(g.wann)} · ${esc(g.quelle)}): ${g.optionen.map((option) => {
             const k = option.join("+"), weg = ergebnis.zuteilung.get(k);
             const anderswo = option.every((art) => ergebnis.frei.has(art)) ? ergebnis.frei.get(option[0]) : null;
@@ -750,6 +779,7 @@ async function livingDexView() {
         <details class="sub haupt" id="ld-generationen"><summary data-tip="Je Generation, wie viele Arten deine Auswahl abdeckt. Klappe eine Generation auf, um die fehlenden Pokémon zu sehen; darunter stehen alle Arten mit Status und Erhaltsweg.">Arten nach Generation<span class="slinks"><button type="button" class="link" data-ld-alle="auf">alle auf</button> · <button type="button" class="link" data-ld-alle="zu">alle zu</button></span></summary><div></div>
     <details class="sub" id="ld-liste" hidden><summary data-tip="Alle Arten mit ihrem Status in deiner Auswahl. In der Ansicht „Erhaltswege“ lässt sich je Art aufklappen, woher sie kommt oder warum sie fehlt.">Alle Arten: Status und Erhaltswege</summary>
           <div class="bar ld-filter">
+            <span class="sfeld grow"><input id="ld-suche" type="search" placeholder="Name oder Nummer" data-tip="Nach Name oder Nationaldex-Nummer suchen"><button type="button" class="sx" aria-label="Suche leeren" data-tip="Suche leeren">×</button></span>
             <label data-tip="Belegt: mindestens ein Weg in deiner Auswahl. Fehlt in der Auswahl: bis zur neuesten gewählten Generation kein Weg in deinen Editionen; der Status sagt, ob eine andere Edition die Art bietet. Erst später eingeführt: stammt aus einer jüngeren Generation als deine Editionen.">Zeigen <select id="ld-filter"><option value="">Alle Arten</option><option value="ja">Im Dex</option>
               <option value="nein">Kein Eintrag im Import</option><option value="unbekannt">Fehlt in der Auswahl</option><option value="spaeter">Erst später eingeführt</option></select></label>
             <label>Ansicht <select id="ld-darstellung"><option value="box">HOME-Boxenraster</option><option value="beleg">Erhaltswege</option></select></label>
@@ -765,6 +795,7 @@ async function livingDexView() {
     </details>
         </details>
         <details class="sub haupt" id="ld-durchgangsfach"><summary data-tip="Wie oft du jede gewählte Edition durchspielen musst, um alle Arten aus Entweder-oder-Wahlen zu bekommen, und was du in welchem Durchgang wählst.">Durchgänge je Edition<span class="slinks"><button type="button" class="link" data-ld-alle="auf">alle auf</button> · <button type="button" class="link" data-ld-alle="zu">alle zu</button></span></summary>
+          <label class="ld-tauschware" data-tip="Fehlt die Schwester-Edition (etwa Purpur zu Karmesin), kommen ihre Legendären nur über einen Tausch mit anderen Menschen. Dafür planst du ein zweites Exemplar deines Legendären als Tauschware ein: je Tausch ein weiterer Durchgang bis zum Fang."><input type="checkbox" id="ld-tauschware"> Tauschware für Tausche mit anderen einplanen</label>
           <label class="ld-ziel" data-tip="Living Dex: von jeder Art ein Exemplar besitzen. Pokédex: jede Art einmal registrieren; dann zählen die Entwicklungen einer gewählten Art mit.">Ziel
             <select id="ld-ziel"><option value="besitz">Living Dex (jede Art besitzen)</option><option value="dex">Pokédex (jede Art registrieren)</option></select></label><div></div></details>
       </section>
@@ -817,10 +848,13 @@ async function livingDexView() {
   }
   const zusammen = [...mengen].sort(([a], [b]) => b - a);
   $("#ld-ziel", plan).value = store.get("livingDexZiel", "besitz") === "dex" ? "dex" : "besitz";
-  for (const id of ["altbestand", "tausch", "sonder", "events", "go", "durchgaenge"]) {
-    $(`#ld-${id}`, plan).checked = store.get(`livingDexOption-${id}`, id === "events" || id === "durchgaenge");
+  for (const id of ["altbestand", "tausch", "sonder", "events", "go", "durchgaenge", "tauschware"]) {
+    $(`#ld-${id}`, plan).checked = store.get(`livingDexOption-${id}`, id === "events" || id === "durchgaenge" || id === "tauschware");
   }
   const altbestand = d.arten.filter((a) => a.art <= d.regeln.nationaldex_bis_3ds).map((a) => a.art);
+  const legendaere = new Set(d.arten.filter((a) => a.legendaer).map((a) => a.art));
+  // 0.99.46: Vorstufen aus den Levelwegen aller Editionen, für „laut Plan“ bei Entwicklungen
+  const vorstufeVon = new Map(d.editionen.flatMap((e) => [...e.levelwege, ...(e.dlc?.levelwege || [])]).map((w) => [w.art, w.von]));
   const seitenlaenge = 30;
   let seite = 0;
   const format = new Intl.NumberFormat("de-DE");
@@ -972,12 +1006,15 @@ async function livingDexView() {
     filter.value = "";
   }
 
+  let letzteDurchgaenge = null;
   function zeichnen(auswahlNeu = true) {
     const lauf = $("#ld-durchgaenge", plan);
     lauf.disabled = !istErhalt();
     const altFeld = $("#ld-altbestand", plan);
     const durchgaenge = livingDexDurchgaenge(d.editionen, wahl, erweiterungen, true, $("#ld-ziel", plan).value === "dex",
-      store.get("livingDexDurchgangFest", {}) || {}, altFeld.checked && !altFeld.disabled ? new Set(altbestand) : null);
+      store.get("livingDexDurchgangFest", {}) || {}, altFeld.checked && !altFeld.disabled ? new Set(altbestand) : null,
+      $("#ld-tauschware", plan).checked ? legendaere : null);
+    letzteDurchgaenge = durchgaenge;
     const mehrfach = !istErhalt() || lauf.checked;
     const {treffer, luecken, anzahl, solo} = livingDexAbdeckung(d.editionen, wahl, erweiterungen, istErhalt(),
       mehrfach ? null : durchgaenge.ausschluss);
@@ -1093,7 +1130,10 @@ async function livingDexView() {
     bilderZeigen();
     if (!ausgangspunkt || !nenner) return;
     const ohneEintrag = istErhalt() || luecken.length ? "unbekannt" : "nein";
-    const zeilen = d.arten.filter((a) => !filter.value || filter.value === (treffer.has(a.art) ? "ja" : spaeter(a) ? "spaeter" : ohneEintrag));
+    // 0.99.46: Suche nach Name (Teil, ohne Groß/klein) oder Nummer (genau, führende Nullen egal)
+    const such = ($("#ld-suche", liste)?.value || "").trim().toLowerCase(), suchNr = /^#?\d+$/.test(such) ? Number(such.replace("#", "")) : null;
+    const zeilen = d.arten.filter((a) => (!filter.value || filter.value === (treffer.has(a.art) ? "ja" : spaeter(a) ? "spaeter" : ohneEintrag))
+      && (!such || (suchNr !== null ? a.art === suchNr : a.name.toLowerCase().includes(such))));
     if (sort.value === "name") zeilen.sort((a, b) => kollator.compare(a.name, b.name) || a.art - b.art);
     if (sort.value === "gen") zeilen.sort((a, b) => b.gen - a.gen || a.art - b.art);
     const start = seite * seitenlaenge;
@@ -1129,6 +1169,8 @@ async function livingDexView() {
         istErhalt() && editionen?.flatMap((e) => (solo.get(e.id)?.get(a.art) || []).map((w) =>
           `<li>${livingDexEdName(e)} · ${esc(livingDexWegText(w, artenNachId))}</li>`));
       if (ausAltbestand.has(a.art)) belege.push("<li>Als Teil einer vollständigen Sammlung bis einschließlich 3DS vorausgesetzt.</li>");
+      const lautPlan = istErhalt() && planHerkunft(a.art);
+      const planLi = lautPlan ? [`<li><b>Laut Plan</b> · ${lautPlan}</li>`] : [];
       for (const b of zusatz.get(a.art) || []) {
         belege.push(`<li>${b.edition.farbe ? livingDexEdName(b.edition) : esc(b.edition.name)} · ${esc(b.weg)}${b.quelle ? ` <a href="${esc(b.quelle)}" target="_blank" rel="noopener">Quelle</a>` : ""}</li>`);
       }
@@ -1143,11 +1185,48 @@ async function livingDexView() {
         }
       }
       return `<tr><td>${a.art}</td><td>${a.id ? `<a href="#pokemon/${a.id}">${esc(a.name)}</a>` : esc(a.name)}</td><td>${a.gen}</td>
-        <td>${belege || gruende.length ? `<details><summary>${status}</summary><ul class="hint">${[...(belege || []), ...gruende].join("")}</ul></details>` : status}</td></tr>`;
+        <td>${belege || gruende.length || planLi.length ? `<details><summary>${status}</summary><ul class="hint">${[...planLi, ...(belege || []), ...gruende].join("")}</ul></details>` : status}</td></tr>`;
     }).join("") || '<tr><td colspan="4">Keine Arten für diesen Filter.</td></tr>';
     zurueck.disabled = seite === 0;
     weiter.disabled = start + seitenlaenge >= zeilen.length;
     $("#ld-seitenstand", liste).textContent = zeilen.length ? `${start + 1}–${Math.min(start + seitenlaenge, zeilen.length)} von ${format.format(zeilen.length)}` : "0 Arten";
+  }
+
+  /* 0.99.46: Wie eine Art laut Durchgangsplan kommt: aus einer Wahl (Edition, Durchgang in Spielreihenfolge) oder als
+     Entwicklung einer gewählten Art. Mit Zucht schlüpft die Vorstufe erneut aus dem Ei; ohne (Generation 1, XD) braucht jede
+     Stufe ihren eigenen Durchgang, das rechnet der Plan schon. Leer, wenn die Art nicht an einer Wahl hängt. */
+  function planHerkunft(art) {
+    const dg = letzteDurchgaenge;
+    if (!dg) return "";
+    const wo = (a) => {
+      for (const [k, z] of dg.zuteilung) if (k.split("+").map(Number).includes(a)) {
+        const p = dg.plaene.find((q) => q.edition.id === z.edition);
+        if (p) return {p, text: `${livingDexEdName(p.edition)}, Durchgang ${livingDexLaeufe(p).folge.indexOf(z.lauf - 1) + 1}`};
+      }
+      return null;
+    };
+    const direkt = wo(art);
+    if (direkt) return `aus der Wahl in ${direkt.text}`;
+    for (const p of dg.plaene) for (const g of p.gruppen) {
+      const t = g.tauschware;
+      if (!t) continue;
+      const laeufe = livingDexLaeufe(p).folge.map((k, i) => g.plaetze[k] ? i + 1 : 0).filter(Boolean).join(", ");
+      const nm = (arten) => arten.map((x) => esc(artenNachId.get(x)?.name || `#${x}`)).join(", ");
+      if (t.biete.includes(art)) return `in ${livingDexEdName(p.edition)} fangen und behalten; weitere Exemplare aus Durchgang ${laeufe} tauschst du gegen ${nm(t.fuer)}`;
+      if (t.fuer.includes(art)) return `per Tausch mit anderen gegen ${nm(t.biete)} aus ${livingDexEdName(p.edition)}, Durchgang ${laeufe}`;
+    }
+    let von = vorstufeVon.get(art), n = 0;
+    while (von && n++ < 3) {
+      const quelle = wo(von);
+      if (quelle) {
+        const vn = esc(artenNachId.get(von)?.name || `#${von}`);
+        return PROFIL(quelle.p.edition.spiel).zucht === false
+          ? `${vn} aus ${quelle.text} entwickeln (ohne Zucht in dieser Edition verbraucht das die Vorstufe)`
+          : `${vn} aus ${quelle.text}: ein Ei züchten und das Junge entwickeln; ${vn} selbst behältst du`;
+      }
+      von = vorstufeVon.get(von);
+    }
+    return "";
   }
 
   /* 0.99.5: statt „ungeklärt“ sagt der Status, ob eine fehlende Art in einer anderen Edition erhältlich ist oder in keiner
@@ -1290,10 +1369,17 @@ async function livingDexView() {
     }
   });
 
+  plan.addEventListener("input", (ev) => {
+    if (ev.target.id !== "ld-suche") return;
+    seite = 0;
+    zeichnen(false);
+  });
+
   plan.addEventListener("change", (ev) => {
     const feld = ev.target;
+    if (feld.id === "ld-suche") return;
     if (feld === vergleichswahl || feld.closest("#ld-persoenlich, #ld-lager, #ld-sicherung, #ld-bedarf")) return;
-    if (feld.matches("#ld-altbestand, #ld-tausch, #ld-sonder, #ld-events, #ld-go, #ld-durchgaenge")) {
+    if (feld.matches("#ld-altbestand, #ld-tausch, #ld-sonder, #ld-events, #ld-go, #ld-durchgaenge, #ld-tauschware")) {
       store.set(`livingDexOption-${feld.id.slice(3)}`, feld.checked);
     }
     if (feld.id === "ld-ziel") store.set("livingDexZiel", feld.value);
