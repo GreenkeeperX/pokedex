@@ -177,6 +177,12 @@ der eigenen gegen je eines der anderen, `runden` = aufgerundet gesuchte durch ge
 bis zum Fang (Pseudo-Wahl „Tauschware“, `tauschware` je Edition im Ergebnis). Durchgang 1 behält sein Exemplar. Wann das
 Legendäre im Spiel kommt, ist nicht hinterlegt; der Haltepunkt heißt deshalb „bis … gefangen ist“ (Spieltiefe Geschichte).
 Annahme: Wer tauscht, will Gleichwertiges; das ist Brauch, keine Spielregel.
+Andere Exklusive ohne Zucht (geprüft 08.12.2026 über alle Editionspaare: Arten der Ei-Gruppe „Unbekannt“ ohne Baby-Pokémon)
+sind nur Ultrabestien und Paradox-Pokémon; von ihnen liefert ein Spielstand ein zweites Exemplar (Ultra-Taskforce in
+Sonne/Mond, Ultrapforten und Poni-Hain in Ultrasonne/Ultramond, Zone Null in Karmesin/Purpur). Sie brauchen keinen weiteren
+Durchgang; der Plan nennt sie als Hinweis (`regeln.tauschexemplare` mit Beleg, `zweites` je Edition im Ergebnis, seit 0.99.49).
+Koraidon und Miraidon gibt es nach dem Abspann ein zweites Mal, doch das Reit-Exemplar lässt sich nicht tauschen; deshalb
+bleibt dort der weitere Durchgang.
 
 „Laut Plan“ (seit 0.99.46): In der Ansicht „Erhaltswege“ steht je Art, wie sie laut Durchgangsplan kommt: aus der Wahl in
 Edition und Durchgang (Nummer in Spielreihenfolge), als Entwicklung einer gewählten Art (mit Zucht: Ei züchten und das Junge
