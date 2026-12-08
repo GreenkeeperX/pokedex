@@ -12,11 +12,19 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.10"
+VERSION = "0.99.11"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.11", "08.12.2026", [
+        "Living-Dex-Planer: Oben sind nur noch die Zahlen farbig. Die Aufteilung der fehlenden Arten (andere Editionen, keine Edition, auch in GO) steht ohne Klammern in einer eigenen Zeile.",
+        "Hover-Karten im Planer zeigen neben dem Wertediagramm die Editionen untereinander, je Generation in Erscheinungsfolge (Rot/Blau vor Gelb), ohne die Typwirkung. Passt eine Karte sonst nicht ins Fenster, rückt ihr Zusatz ebenso neben das Diagramm. In Shiny-Ansichten zeigen die Karten das schillernde Bild.",
+        "HOME-Boxen: Die Hover-Karte nennt den Platz, was ein Klick tut, und aus welchen Spielen (mit Editionsfarben) du übertragen kannst.",
+        "Pokémon-Liste: Das Suchfeld hat ein × zum Leeren. „ausgrauen“ ist kürzer (Erklärung im Tooltip), das Feld „Basiswerte ab“ ist niedriger. In den Shiny-Ansichten wechselt der Pokéball zwischen schillernd und nicht gefangen.",
+        "„Als Shiny erhältlich“ zeigt nur noch, was es im gewählten Spiel selbst schillernd gibt, ohne „nur per Tausch“ (in Generation I gibt es keine Shinys).",
+        "Pokémon HOME hat keinen Reiter „Karte“ mehr. Pokémon GO: Die Detailseite zeigt unter „So bekommst du es“, was gerade läuft, die Vorstufe zum Entwickeln und die üblichen Wege laut den Merkmalen (legendär, mysteriös, regional, Crypto, Mega).",
+    ]),
     ("0.99.10", "08.12.2026", [
         "HOME-Boxen: Jeder Platz zeigt beim Hovern die Hover-Karte wie in der Pokémon-Liste. Darunter stehen der Platz (Box, Reihe, Spalte), ob du es in diesem Spiel hast, in welchen Spielen sonst (übertragbar) und was ein Klick tut.",
         "Living-Dex-Planer: Die Bilder in „Alle Arten“, im Kaufvergleich und in den Überschneidungen zeigen dieselbe Hover-Karte, darunter die Editionen mit Erhaltsweg je Generation.",

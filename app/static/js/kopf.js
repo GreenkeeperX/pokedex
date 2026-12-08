@@ -144,6 +144,7 @@ async function versionsDialog() {
 }
 function nav(tab) {
   $("#nav").innerHTML = TABS.map(([k, n]) => k === "karte" && BATTLE() ? ["kampf", "Kampf"] : k === "karte" && GO() ? ["aktuell", "Aktuell"] : [k, n])
+    .filter(([k]) => !(k === "karte" && SAMMLUNG()))       // 0.99.11: HOME hat keine Karte
     .flatMap((x) => x[0] === "karte" && RAIDS() ? [x, ["raids", "Raids"]] : x[0] === "karte" && REQ_GAME() ? [x, ["auftraege", "Aufträge"]] : [x])
     .map(([k, n]) => `<a href="#${k === "home" && store.get("homeAnsicht", "") === "planer" ? "home/planer" : k}" class="${k === tab || k === reiterVon(tab) ? "on" : ""}">${n}</a>`).join("");
 }
@@ -222,7 +223,8 @@ async function route() {
   if ((tab === "karte") !== ONMAP) { ONMAP = tab === "karte"; MAPFOLD = ONMAP; $("#dock")?.classList.toggle("fold", MAPFOLD || $("#stick").classList.contains("hid")); }
   const rid = RID;
   if (tab === "karte" && BATTLE()) { location.replace("#kampf"); return; }
-  if (tab === "karte" && GO()) { location.replace("#aktuell"); return; }      // GO hat keine Karten: was gerade läuft
+  if (tab === "karte" && GO()) { location.replace("#aktuell"); return; }
+  if (tab === "karte" && SAMMLUNG()) { location.replace("#home"); return; }      // GO hat keine Karten: was gerade läuft
   if (tab === "aktuell" && !GO()) { location.replace("#karte"); return; }
   if (tab === "kampf" && !BATTLE()) { location.replace("#karte"); return; }   // Spielwechsel: Kampf gibt es nur im Kampfspiel (Champions)
   if (tab === "raids" && !RAIDS()) { location.replace("#karte"); return; }   // Raids nur mit Tera-Raids (Karmesin/Purpur)
@@ -306,13 +308,17 @@ async function loadCaught(force = false) {
 // 0.51: Shiny-Sperre im Spiel: "nie" (gibt es dort nicht schillernd), "tausch" (nur per Tausch oder Verteilung) oder ""
 const shinyLock = (id) => S.shinyLock?.get(id) || (S.shinyGen1 ? "tausch" : "");
 // Klick am Pokéball: nicht gefangen → gefangen → schillernd → nicht gefangen; „nie“ überspringt schillernd.
-// 0.93.0: In der Liste mit „nur schillernde“ schaltet der Ball direkt schillernd an und aus (gefangen bleibt).
+// 0.93.0: In der Liste mit „nur schillernde“ schaltet der Ball direkt schillernd; 0.99.11: aus heißt dann nicht gefangen.
 const shinyListe = () => ["schill", "shinyok"].includes(S.filter?.nur) && /^#pokemon\/?$/.test(location.hash || "#pokemon");
 async function toggleCaught(id, plain = false) {
   if (shinyListe() && !plain && !BATTLE() && shinyLock(id) !== "nie") {
-    const an = !isShiny(id);
-    await api("/api/schillernd", {spiel: S.game, id, an});
-    if (an) { S.shiny.add(id); S.caught.add(id); } else S.shiny.delete(id);
+    if (isShiny(id)) {
+      await api("/api/gefangen", {spiel: S.game, id, an: false});
+      S.caught.delete(id); S.shiny.delete(id); S.alpha.delete(id);
+    } else {
+      await api("/api/schillernd", {spiel: S.game, id, an: true});
+      S.shiny.add(id); S.caught.add(id);
+    }
   } else if (isCaught(id) && !isShiny(id) && !plain && !BATTLE() && shinyLock(id) !== "nie") {
     await api("/api/schillernd", {spiel: S.game, id, an: true});
     S.shiny.add(id);
@@ -412,7 +418,7 @@ function filterBar(f, id, opts = {}) {
     return `<button class="tb t t${t}${st === 1 ? " in" : st === -1 ? " out" : ""}" data-fb="${id}" data-t="${t}" aria-pressed="${st === 1}">${esc(n)}</button>`;
   }).join("") + `<span class="hint bhint">Klick: gewählt · nochmal: ausgeschlossen (rot) · nochmal: egal</span>`;
   return `<div class="filters" id="${id}">
-    <div class="bar">${opts.search === false ? "" : `<input class="grow" data-f="q" type="search" placeholder="Name oder Nummer" value="${esc(f.q)}">`}
+    <div class="bar">${opts.search === false ? "" : `<span class="sfeld grow"><input data-f="q" type="search" placeholder="Name oder Nummer" value="${esc(f.q)}"><button type="button" class="sx" aria-label="Suche leeren" data-tip="Suche leeren">×</button></span>`}
       <span class="seg" data-tip="${esc("Gewählte Typen: „Typ ist“ = das Pokémon hat den Typ.\n„stark gegen“ = ein eigener Typ trifft ihn sehr effektiv, und seine Attacken treffen das Pokémon höchstens normal (beide eigenen Typen zusammengerechnet). Mit „klar“ nur, wenn sie höchstens ½ treffen.")}">
         <button data-fa="typ" class="${f.art !== "gegen" ? "on" : ""}">Typ ist</button><button data-fa="gegen" class="${f.art === "gegen" ? "on" : ""}">stark gegen</button></span>
       <label class="klar" data-tip="Nur klar stark: trifft sehr effektiv und steckt höchstens ½ ein"${f.art === "gegen" ? "" : " hidden"}><input type="checkbox" data-f="klar"${f.klar ? " checked" : ""}> klar</label>
@@ -429,10 +435,10 @@ function filterBar(f, id, opts = {}) {
       <label data-tip="Mega-Entwicklungen und Gigadynamax-Formen gibt es nur im Kampf"><input type="checkbox" data-f="kampf"${f.kampf ? " checked" : ""}> mit Mega und Gigadynamax</label>
       <label data-tip="„bis“: Pokémon bis zu dieser Generation; „nur“: nur Pokémon, die in dieser Generation neu kamen"><select data-f="genmodus"><option value="bis">bis</option><option value="nur"${f.genmodus === "nur" ? " selected" : ""}>nur</option></select>
         Gen <select data-f="gen"><option value="">alle</option>${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((g) => `<option${+f.gen === g ? " selected" : ""}>${g}</option>`).join("")}</select></label>
-      <label data-tip="Nur deine Favoriten (Stern), deine Sammlung (als gefangen markiert, Pokéball) oder deine schillernden Pokémon im gewählten Spiel. „Als Shiny erhältlich“: alle des Spiels außer denen, die es dort nie schillernd gibt (Shiny-Sperre); beide Shiny-Ansichten zeigen die schillernden Bilder."><select data-f="nur"><option value="">alle Pokémon</option><option value="fav"${f.nur === "fav" ? " selected" : ""}>nur Favoriten</option><option value="gef"${f.nur === "gef" ? " selected" : ""}>nur aus deiner Sammlung</option><option value="schill"${f.nur === "schill" ? " selected" : ""}>nur schillernde</option><option value="shinyok"${f.nur === "shinyok" ? " selected" : ""}>als Shiny erhältlich</option></select></label>
+      <label data-tip="Nur deine Favoriten (Stern), deine Sammlung (als gefangen markiert, Pokéball) oder deine schillernden Pokémon im gewählten Spiel. „Als Shiny erhältlich“: alle des Spiels, die es dort selbst schillernd gibt (ohne Shiny-Sperre und ohne „nur per Tausch“; in Generation I gibt es keine); beide Shiny-Ansichten zeigen die schillernden Bilder."><select data-f="nur"><option value="">alle Pokémon</option><option value="fav"${f.nur === "fav" ? " selected" : ""}>nur Favoriten</option><option value="gef"${f.nur === "gef" ? " selected" : ""}>nur aus deiner Sammlung</option><option value="schill"${f.nur === "schill" ? " selected" : ""}>nur schillernde</option><option value="shinyok"${f.nur === "shinyok" ? " selected" : ""}>als Shiny erhältlich</option></select></label>
       ${areaSelect(f)}
-      ${id === "lf" ? `<label data-tip="Nur Ansicht: Pokémon, die in diesem Spiel nicht als gefangen markiert sind, erscheinen blass (wie fehlende Plätze in den HOME-Boxen). Die Liste bleibt vollständig."><input type="checkbox" data-f="grau"${f.grau ? " checked" : ""}> nicht gefangene ausgrauen</label>` : ""}
-      <label>Basiswerte ab <input data-f="min" type="number" min="0" max="800" step="10" style="width:80px" value="${esc(f.min)}"></label>
+      ${id === "lf" ? `<label data-tip="Nicht gefangene ausgrauen. Nur Ansicht: Pokémon, die in diesem Spiel nicht als gefangen markiert sind, erscheinen blass (wie fehlende Plätze in den HOME-Boxen). Die Liste bleibt vollständig."><input type="checkbox" data-f="grau"${f.grau ? " checked" : ""}> ausgrauen</label>` : ""}
+      <label>Basiswerte ab <input class="klein" data-f="min" type="number" min="0" max="800" step="10" style="width:80px" value="${esc(f.min)}"></label>
       <span class="hint grow" data-cnt="${id}"></span>${id === "lf" ? `<a class="btn small" href="#jagd" data-tip="Zähler für Shiny-Jagden mit Quote je Methode">Shiny-Jagd</a><a class="btn small" href="#nuzlocke" data-tip="Nuzlocke-Lauf: erste Begegnung je Gebiet, Team, Box, Friedhof und Levelgrenze">Nuzlocke</a><a class="btn small" href="#fortschritt" data-tip="Wie viel du je Spiel, Generation und Typ schon hast">Fortschritt</a><a class="btn small" href="#fehlt" data-tip="Welche Pokémon des Spiel-Dex dir noch fehlen und wie du sie bekommst">Was fehlt mir noch?</a>` : ""}</div></div>`;
 }
 function bindFilter(f, id, onChange, save) {

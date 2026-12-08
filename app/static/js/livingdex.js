@@ -40,6 +40,16 @@ function livingDexWegChips(wege) {
 /* 0.99.7: Detailseite in Pokémon HOME: wo es die Art gibt, je Edition mit Weg, erst deine Auswahl (Living-Dex-Planer), dann
    die übrigen Editionen, je Generation; dazu laufende und frühere Events und Pokémon GO. Der Katalog lädt einmal je Seite. */
 let LD_KATALOG = null;
+// 0.99.11: Editionsfarben je Spielname (für Hover-Karten außerhalb des Planers); einmal je Seite aus dem Katalog
+let LD_FARBEN = null;
+async function livingDexSpielfarben() {
+  if (LD_FARBEN) return LD_FARBEN;
+  LD_KATALOG = LD_KATALOG || api("/api/livingdex").catch((e) => { LD_KATALOG = null; throw e; });
+  const d = await LD_KATALOG.catch(teil("Editionsfarben", {editionen: []}));
+  LD_FARBEN = new Map((S.meta?.spiele || []).map((g) => [g.name, d.editionen.filter((e) => e.spiel === g.kennung).reverse().map((e) => e.farbe)]));
+  return LD_FARBEN;
+}
+const livingDexSpielPunkte = (name) => `${(LD_FARBEN?.get(name) || []).map((f) => `<i class="ld-punkt" style="--edition:#${esc(f)}"></i>`).join("")}${esc(name)}`;
 function livingDexErhaltBox(el, art, formId) {
   if (!el) return;
   LD_KATALOG = LD_KATALOG || api("/api/livingdex").catch((e) => { LD_KATALOG = null; throw e; });
@@ -441,10 +451,10 @@ function livingDexEditionenTip(name, editionen, gewaehlt = null, status = "") {
     if (!spiele.has(e.spiel)) spiele.set(e.spiel, []);
     spiele.get(e.spiel).push(e);
   }
-  const zeilen = [...gens].sort(([a], [b]) => a - b).map(([gen, spiele]) => `<span class="ld-tipgen">Gen. ${gen}</span> ${[...spiele.values()].map((es) =>
+  const zeilen = [...gens].sort(([a], [b]) => a - b).map(([gen, spiele]) => `<span class="ld-tipgen">Gen. ${gen}</span><span>${[...spiele.values()].reverse().map((es) =>
     `<span class="ld-tiped">${es.map((e) => `<i class="ld-punkt" style="--edition:#${esc(e.farbe)}"></i>`).join("")} ${es.map((e) =>
-      gewaehlt?.has(e.id) ? `<b>${esc(e.name)}</b>` : esc(e.name)).join(" / ")}</span>`).join(" · ")}`);
-  return `${kopf}<br>Erhältlich in:<br>${zeilen.join("<br>")}${gewaehlt ? '<br><span class="hint">Fett: in deiner Auswahl</span>' : ""}`;
+      gewaehlt?.has(e.id) ? `<b>${esc(e.name)}</b>` : esc(e.name)).join(" / ")}</span>`).join("")}</span>`);
+  return `${kopf}<br>Erhältlich in:<div class="ld-tipliste">${zeilen.join("")}</div>${gewaehlt ? '<span class="hint">Fett: in deiner Auswahl</span>' : ""}`;
 }
 
 function livingDexBildseiten(plan, d, woErhaeltlich = null, gewaehlt = null) {
@@ -456,7 +466,7 @@ function livingDexBildseiten(plan, d, woErhaeltlich = null, gewaehlt = null) {
       const a = el.dataset.quelle === "formen" ? formen.get(Math.abs(id)) : arten.get(Math.abs(id));
       if (!a) return "";
       const name = a.name + (id < 0 ? " ✦" : "");
-      const tip = woErhaeltlich && el.dataset.quelle !== "formen" ? (a.id ? ` data-hc="${a.id}" data-hc-html="${esc(livingDexEditionenTip(name, woErhaeltlich(a.art), gewaehlt))}"` :
+      const tip = woErhaeltlich && el.dataset.quelle !== "formen" ? (a.id ? ` data-hc="${a.id}" data-hc-kompakt data-hc-html="${esc(livingDexEditionenTip(name, woErhaeltlich(a.art), gewaehlt))}"` :
         ` data-tip-html="${esc(livingDexEditionenTip(name, woErhaeltlich(a.art), gewaehlt))}"`) : a.id ? ` data-hc="${a.id}"` : ` title="${esc(name)}"`;
       return a.id ? `<a class="hp hat" href="#pokemon/${a.id}"${tip}>${img(a.id)}<span>${esc(name)}</span></a>` :
         `<span class="hp">${esc(name)}</span>`;
@@ -759,7 +769,8 @@ async function livingDexView() {
   // Kaufliste, Fehlzahlen und Tabelle, was davon GO ohne Kauf brächte.
   const goSet = new Set(d.go?.arten || []);
   const goZaehlt = () => !!$("#ld-go", plan)?.checked && !$("#ld-go", plan).disabled;
-  const goHinweis = (n, wovon) => n && !goZaehlt() && istErhalt() ? ` <span class="ld-gohinweis" data-tip="${esc(`${n} ${wovon} gibt es auch in Pokémon GO (veröffentlicht laut PvPoke), über HOME übertragbar, ohne Kauf. Ob eine Art gerade erscheint, wechselt. Unter „Was zählt zur Auswahl?“ lässt sich GO mitzählen.`)}">${n} auch in GO</span>` : "";
+  const goTip = (n, wovon) => `${n} ${wovon} gibt es auch in Pokémon GO (veröffentlicht laut PvPoke), über HOME übertragbar, ohne Kauf. Ob eine Art gerade erscheint, wechselt. Unter „Was zählt zur Auswahl?“ lässt sich GO mitzählen.`;
+  const goHinweis = (n, wovon) => n && !goZaehlt() && istErhalt() ? ` <span class="ld-gohinweis" data-tip="${esc(goTip(n, wovon))}">${n} auch in GO</span>` : "";
   const bilderZeigen = livingDexBildseiten(plan, d, woErhaeltlich, wahl);
   livingDexPlatzbedarf($("#ld-bedarf div", plan), d);
   livingDexSicherung($("#ld-sicherung div", plan), d);
@@ -1020,7 +1031,7 @@ async function livingDexView() {
         if (ausAltbestand.has(a.art)) status = "Im angenommenen 3DS-Bestand";
       }
       return `<${tag} class="hp${treffer.has(a.art) ? " hat" : ""}" ${a.id ? `href="#pokemon/${a.id}"` : ""}
-        aria-label="${esc(a.name)} · ${status}" ${a.id ? `data-hc="${a.id}" data-hc-html` : "data-tip-html"}="${esc(livingDexEditionenTip(a.name, woErhaeltlich(a.art), wahl, status))}">
+        aria-label="${esc(a.name)} · ${status}" ${a.id ? `data-hc="${a.id}" data-hc-kompakt data-hc-html` : "data-tip-html"}="${esc(livingDexEditionenTip(a.name, woErhaeltlich(a.art), wahl, status))}">
         ${a.id ? img(a.id) : ""}<span>${esc(a.name)}</span></${tag}>`;
     }).join("");
     tbody.innerHTML = seitenarten.map((a) => {
@@ -1079,11 +1090,15 @@ async function livingDexView() {
     const fehlen = istErhalt() ? d.arten.filter((a) => !treffer.has(a.art) && !spaeter(a)) : [];
     const anderswo = fehlen.filter((a) => woErhaeltlich(a.art).length).length;
     // 0.99.8: Zahlen farbig: grün vorhanden, gelb anderswo erhältlich, rot ohne Beleg, blau erst später
-    const offenText = istErhalt() ? `<span class="ld-z-offen" data-tip="Arten bis zur neuesten gewählten Generation, für die deine Auswahl mit den gewählten Zusatzwegen keinen Weg hat.">${format.format(offen)} fehlen in deiner Auswahl</span>${offen ?
-      ` <small class="hint">(<span class="ld-z-anders">${format.format(anderswo)} in anderen Editionen</span>, <span class="ld-z-keine">${format.format(offen - anderswo)} in keiner Edition belegt</span>${goHinweis(fehlen.filter((a) => goSet.has(a.art)).length, "der fehlenden Arten").replace(" <span", ", <span")})</small>` : ""}` :
-      `<span class="ld-z-offen">${format.format(offen)} ${luecken.length ? "ungeklärt" : "ohne Eintrag im Import"}</span>`;
-    zahlen.innerHTML = `<strong class="ld-z-hat">${format.format(treffer.size)} von ${format.format(nenner)} Arten</strong> ${status} ·
-      ${offenText}${danach ? ` · <span class="ld-z-spaeter">${format.format(danach)} erst später eingeführt</span>` : ""}`;
+    // 0.99.11: nur die Zahlen farbig; die Aufteilung der fehlenden Arten steht ohne Klammern in einer eigenen Zeile
+    const zahl = (n, art) => `<b class="ld-z-${art}">${format.format(n)}</b>`;
+    const goFehlt = fehlen.filter((a) => goSet.has(a.art)).length;
+    const offenText = istErhalt() ? `<span data-tip="Arten bis zur neuesten gewählten Generation, für die deine Auswahl mit den gewählten Zusatzwegen keinen Weg hat.">${zahl(offen, "offen")} fehlen in deiner Auswahl</span>` :
+      `${zahl(offen, "offen")} ${luecken.length ? "ungeklärt" : "ohne Eintrag im Import"}`;
+    const teile = istErhalt() && offen ? `<span class="ld-z-teile">davon ${zahl(anderswo, "anders")} in anderen Editionen · ${zahl(offen - anderswo, "keine")} in keiner Edition belegt${goFehlt && !goZaehlt() ?
+      ` · <span data-tip="${esc(goTip(goFehlt, "der fehlenden Arten"))}">${zahl(goFehlt, "go")} auch in GO</span>` : ""}</span>` : "";
+    zahlen.innerHTML = `<strong>${zahl(treffer.size, "hat")} von ${format.format(nenner)} Arten</strong> ${status} ·
+      ${offenText}${danach ? ` · ${zahl(danach, "spaeter")} erst später eingeführt` : ""}${teile}`;
     lueckenEl.textContent = istErhalt() ? `${mitAltbestand ? "Der 3DS-Bestand zählt als vorhanden. Die Boxen zeigen auch die belegten Erhaltswege deiner Editionen." : "Die Boxen zeigen, für welche Arten ein Weg vorliegt."}${luecken.length ?
       ` Für ${luecken.join(", ")} fehlen Erhaltsbelege.` : ""}` :
       luecken.length ? `Dex-Daten fehlen ganz oder teilweise für ${luecken.join(", ")}.` : "";
