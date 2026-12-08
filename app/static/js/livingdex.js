@@ -484,7 +484,7 @@ function livingDexEditionenTip(name, editionen, status = "") {
   }
   const zeilen = [...gens].sort(([a], [b]) => a - b).map(([gen, spiele]) => `<span class="ld-tipgen">Gen. ${gen}</span><span>${[...spiele.values()].reverse().map((es) =>
     `<span class="ld-tiped">${es.map((e) =>
-      livingDexEdName(e)).join(" / ")}</span>`).join("")}</span>`);
+      livingDexEdName(e, esc(e.name.replace(" (Japan)", " (JP)")))).join(" / ")}</span>`).join("")}</span>`);   // 0.99.17: kurz, damit nichts umbricht
   return `${kopf}<br>Erhältlich in:<div class="ld-tipliste">${zeilen.join("")}</div>`;
 }
 
