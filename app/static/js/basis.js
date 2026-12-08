@@ -11,7 +11,7 @@ const store = {
   set(k, v) { try { localStorage.setItem("px." + k, JSON.stringify(v)); } catch (e) { /* privates Fenster */ } },
 };
 const filter0 = (extra = {}) => Object.assign({q: "", typen: {}, modus: "und", art: "typ", klar: false, formen: "relevant", sort: "nr", endstufe: false, ohne_leg: false,
-  kampf: false, gen: "", genmodus: "bis", min: "", nur: "", gebiet: ""}, extra);
+  kampf: false, gen: "", genmodus: "bis", min: "", nur: "", gebiet: "", spezial: ""}, extra);
 const S = {
   meta: null, types: {}, chart: null, chartGame: null,
   game: store.get("game", "legends-arceus"),
@@ -156,7 +156,7 @@ const img = (id, cls = "", art = false, shiny = false) => {
     : `<img class="spr ${cls}" src="${normal}" alt="" loading="lazy" draggable="false" onerror="${ersatz}">`;
 };
 // Pokémon-Reiter: mit „nur schillernde“ oder „als Shiny erhältlich“ zeigen die Karten das schillernde Bild
-const SHINYBILD = () => location.hash.startsWith("#pokemon") && ["schill", "shinyok"].includes(S.filter?.nur);
+const SHINYBILD = () => location.hash.startsWith("#pokemon") && PROFIL().shiny !== false && ["schill", "shinyok"].includes(S.filter?.nur);
 
 function defense(types) {
   const ch = S.chart, out = {};
@@ -323,7 +323,7 @@ const ball = (id, on = isCaught(id)) => icon("ball", on).replace('class="ic ic-b
 const ballTip = (id) => BATTLE() ? (isCaught(id) ? "Im Kader; Klick: nicht mehr im Kader" : "In den Kader")
   : shinyListe() && shinyLock(id) !== "nie" ? (isShiny(id) ? "Schillernd; Klick: nicht mehr schillernd (bleibt gefangen)" : "Als schillernd gefangen markieren")
   : isShiny(id) ? `Schillernd in deiner Sammlung (${esc(gameName())}); Klick: doch nicht gefangen`
-  : isCaught(id) ? (shinyLock(id) === "nie" ? `In deiner Sammlung (${esc(gameName())}). Schillernd gibt es hier nicht (Shiny-Sperre); Klick: doch nicht gefangen`
+  : isCaught(id) ? (shinyLock(id) === "nie" ? `In deiner Sammlung (${esc(gameName())}). Schillernd gibt es hier nicht (${PROFIL().shiny === false ? "keine Shinys im Spiel" : "Shiny-Sperre"}); Klick: doch nicht gefangen`
     : `In deiner Sammlung (${esc(gameName())}); Klick: schillernd${shinyLock(id) === "tausch" ? (S.shinyGen1 ? " (in Generation I unsichtbar, erst nach dem Tausch nach Gold, Silber oder Kristall)" : " (hier nur per Tausch oder Verteilung)") : ""}`)
   : "Als gefangen markieren";
 /* Marken (im Team, gefangen, Favorit) links oben auf der Bildecke, nur die gesetzten: so bleibt dem Namen die ganze
@@ -350,14 +350,15 @@ function acts(id) {
 // nat: nationale Nummer zeigen statt der Nummer im Pokédex des Spiels (0.99.32, Sortierung „Nationale Nummer“)
 function monCard(r, mode = false, extra = "", nat = false) {   // extra: eigene Zeile unter den Basiswerten (0.56.2, „Was fehlt mir noch?“)
   const xmode = mode === true, inTeam = S.team.ids.includes(r.id), xs = xmode && XSEL.has(r.id);
+  const kf = PROFIL().kaempfe !== false;      // 0.99.39: ohne Kämpfe (Pokopia) keine Basiswerte und kein Netz, dafür Spezialitäten
   const nr = nat ? `<span class="nr" data-tip="Nationale Nummer">#${r.art}</span>`
     : `<span class="nr"${r.dexk ? ` data-tip="Nummer im ${r.dex + 1}. Pokédex des Spiels"` : ""}>#${r.dexk || ""}${r.nr ?? r.art}</span>`;
   return `<a class="mon${inTeam ? " inteam" : ""}${xs ? " xon" : ""}${isCaught(r.id) ? " gefangen" : ""}" href="#pokemon/${r.id}" draggable="true" data-id="${r.id}">${nr}${xmode
     ? `<span class="xs${xs ? " on" : ""}" data-act="xsel" data-id="${r.id}" data-tip="${xs ? "Ausgewählt zum Übertragen; Klick: abwählen" : "Zum Übertragen auswählen"}">⇄</span>`
     : ""}<span class="sp">${img(r.id, "", false, SHINYBILD())}${acts(r.id)}</span>
     <span class="mi"><span class="nl"><span class="n">${esc(r.name)}</span></span><span class="ty">${tchips(r.typen)}</span>
-    ${r.legendaer ? `<span class="s">legendär</span>` : ""}<span class="s">Basiswerte <b style="color:${sumColor(r.summe)}">${r.summe}</b></span>${r.forschung_offen != null ? `<span class="s">Forschung offen <b>${r.forschung_offen}</b></span>` : ""}${extra}</span>
-    ${radar(r.werte, 100)}</a>`;
+    ${r.legendaer ? `<span class="s">legendär</span>` : ""}${kf ? `<span class="s">Basiswerte <b style="color:${sumColor(r.summe)}">${r.summe}</b></span>` : ""}${r.spezial ? `<span class="s" data-tip="Spezialitäten in ${esc(gameName())}">${r.spezial.map(esc).join(" · ") || "keine Spezialität"}</span>` : ""}${r.forschung_offen != null ? `<span class="s">Forschung offen <b>${r.forschung_offen}</b></span>` : ""}${extra}</span>
+    ${kf ? radar(r.werte, 100) : ""}</a>`;
 }
 // Marken überall neu zeichnen, ohne die Seite neu aufzubauen
 const favStar = (id) => `<button class="favstar${isFav(id) ? " on" : ""}" data-act="fav" data-id="${id}" data-favstar data-tip="${isFav(id) ? "Favorit; Klick: aus den Favoriten" : "Zu den Favoriten"}">${icon("fav", isFav(id))}</button>`;

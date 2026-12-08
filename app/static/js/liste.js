@@ -13,7 +13,7 @@ function pageSize() {
    wählen und in ein anderes Spiel oder nach Pokémon HOME übertragen (danach dort gefangen; im bisherigen Spiel nur auf
    Wunsch behalten). Dasselbe gibt es in den HOME-Boxen (homeUebertragen in karte.js) */
 const XSEL = new Set();
-const xmode = () => S.filter.nur === "gef" || S.filter.nur === "schill";
+const xmode = () => S.filter.nur === "gef" || (S.filter.nur === "schill" && PROFIL().shiny !== false);
 function xferBar() {
   const box = $("#xfer");
   if (!box) return;

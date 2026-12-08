@@ -25,7 +25,8 @@ from tests.basis import HttpMitDaten, MitMiniDatenbank, app_quellen, im_paket, o
 
 SPIELE = ("red-blue", "gold-silver", "emerald", "platinum", "black-white", "x-y", "sword-shield", "legends-arceus",
           "scarlet-violet", "the-teal-mask")
-OHNE_DATEN = ("sun-moon", "legends-za", "pokopia")          # im Gerüst, aber ohne Arten: Die Abfragen antworten leer
+OHNE_DATEN = ("sun-moon", "legends-za")          # im Gerüst, aber ohne Arten: Die Abfragen antworten leer
+EIGENE = ("pokopia",)                            # nicht in der PokéAPI, Arten aus eigener Quelle (minidb.POKOPIA)
 TYP = minidb.TYP
 
 
@@ -144,6 +145,22 @@ class MiniBau(unittest.TestCase):
 
 class Welt(MitMiniDatenbank):
     """Die Abfragen der Oberfläche gegen die Mini-Datenbank."""
+
+    def test_pokopia_spezialitaeten(self):
+        """0.99.39: Pokopia: Spezialitäten (aus allen Dexen) auf der Karte und als Filter; keine Shinys; anderswo nichts davon."""
+        haupt = minidb.POKOPIA["haupt"]
+        r = abfragen.search({"spiel": "pokopia"})
+        self.assertEqual([(x["art"], x["nr"]) for x in r["rows"]], [(e["national"], e["nr"]) for e in haupt])
+        self.assertEqual({x["name"]: x["spezial"] for x in r["rows"]},
+                         {"Keimling": ["Sammeln", "Wachsen lassen"], "Glutli": ["Anzünden"], "Lohrax": ["Anzünden", "Bauen"]})
+        self.assertEqual([x["name"] for x in abfragen.search({"spiel": "pokopia", "spezial": "burn"})["rows"]], ["Glutli", "Lohrax"])
+        self.assertEqual([x["name"] for x in abfragen.search({"spiel": "pokopia", "spezial": "collect"})["rows"]], ["Keimling"])
+        self.assertEqual(abfragen.search({"spiel": "pokopia", "nur": "shinyok"})["rows"], [])
+        self.assertEqual([x["id"] for x in abfragen.meta()["spezial"]], ["burn", "build", "collect", "grow"])   # nach deutschem Namen
+        # in anderen Spielen weder Feld noch Filter
+        sv = abfragen.search({"spiel": "scarlet-violet", "spezial": "burn"})
+        self.assertEqual(sv["n"], len(erwartete_liste("scarlet-violet")))
+        self.assertNotIn("spezial", sv["rows"][0])
 
     def test_liste_je_spiel(self):
         for spiel in SPIELE:
@@ -639,7 +656,7 @@ class Welt(MitMiniDatenbank):
         self.assertEqual((m["has_data"], m["formen"], m["attacken"], m["max_gen"]), (True, len(minidb.ARTEN) + 2, len(minidb.ATTACKEN), 9))
         spiele = {s["kennung"]: s for s in m["spiele"]}
         self.assertEqual(spiele["x-y"]["pokemon"], len(erwartete_liste("x-y")))
-        self.assertEqual(spiele["pokopia"]["pokemon"], 0)
+        self.assertEqual(spiele["pokopia"]["pokemon"], len(minidb.POKOPIA["haupt"]))
         self.ohne_fehler()
 
     def test_keine_abfrage_weicht_still_aus(self):
@@ -647,7 +664,7 @@ class Welt(MitMiniDatenbank):
         bleibt leer. Die Abfragen fangen Ausnahmen und melden sie (seit 0.58.1); hier darf keine Meldung entstehen."""
         ids = [a[0] for a in minidb.ARTEN] + [f[0] for f in minidb.FORMEN]
         n = 0
-        for spiel in SPIELE + OHNE_DATEN + ("", "gibt-es-nicht"):
+        for spiel in SPIELE + OHNE_DATEN + EIGENE + ("", "gibt-es-nicht"):
             q = {"spiel": spiel}
             for fn in (abfragen.search, abfragen.move_list, abfragen.item_list, abfragen.type_chart, abfragen.missing, abfragen.areas,
                        abfragen.raid_list, abfragen.trainer_list, abfragen.request_list):
@@ -683,7 +700,7 @@ class ServerMitDaten(HttpMitDaten):
                     "gefunden", "shinysperre", "raids", "trainer", "auftraege", "kampftagebuch", "smogon", "mapgenie", "sammeln",
                     "tmorte")
         ids = [a[0] for a in minidb.ARTEN] + [f[0] for f in minidb.FORMEN]
-        for spiel in SPIELE + OHNE_DATEN:
+        for spiel in SPIELE + OHNE_DATEN + EIGENE:
             wege += [f"/api/{w}?spiel={spiel}" for w in je_spiel]
             wege += [f"/api/pokemon/{i}{x}?spiel={spiel}" for i in ids for x in ("", "/attacken")]
         codes = {}
@@ -1058,6 +1075,9 @@ class Selbsttest(HttpMitDaten):
                                                 ("emerald", "#auftraege", [], True),
                                                 ("emerald", "#raids", [], True)):
             schritte.append({"spiel": spiel, "ansicht": ansicht, "sieht": sieht, "wechselt": wechselt})
+        # 0.99.39: Pokopia ohne Kämpfe und Shinys: keine Kampf- und Shiny-Filter, keine Basiswerte; Spezialitäten statt dessen
+        schritte.append({"spiel": "pokopia", "ansicht": "#pokemon", "sieht": ["Spezialität", "Anzünden", "Glutli", "Lohrax"],
+                         "sieht_nicht": ["stark gegen", "Basiswerte", "Gigadynamax", "nur schillernde", "Shiny-Jagd", "Nuzlocke"]})
         return {"breite": self.BREITE, "hoehe": self.HOEHE, "grenze": self.GRENZE, "ruhe": 60, "version": sources.VERSION,
                 "schritte": schritte}
 

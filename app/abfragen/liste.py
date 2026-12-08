@@ -2,7 +2,7 @@
 
 Teil des Pakets app.abfragen; alle Namen sind auch dort erreichbar.
 """
-from .. import db, fehler, typen
+from .. import db, fehler, serebii, typen
 
 from .basis import data, form_types, game_of, profil, row
 from .auftraege import research_open
@@ -57,7 +57,7 @@ def own_marks(table, spiel):
 def candidates(D, p):
     """Formen nach Filtern. p: spiel, q, typ, typ2, gen (genmodus bis|nur), endstufe, ohne_leg, min,
     formen (relevant|standard|alle), kampf, gegen (klar: nur klar stark), nur (fav|gef: Favoriten oder Gefangene),
-    gebiet (kommt dort im Spiel vor, aus PKHeX)."""
+    gebiet (kommt dort im Spiel vor, aus PKHeX), spezial (Spezialität in Pokopia, Serebii-Kennung)."""
     g, gen, ch = game_of(D, p.get("spiel"))
     in_game = D.in_game.get(g["id"], {}) if g else None
     q = str(p.get("q") or "").strip().lower()
@@ -76,6 +76,10 @@ def candidates(D, p):
     sperren = shiny_locks(p.get("spiel")) if p.get("nur") == "shinyok" else {"nie": [], "tausch": []}
     nie = set(sperren["nie"]) | set(sperren["tausch"])
     keine_shinys = bool(sperren.get("gen1"))      # 0.99.12: Generation I hat keine Shinys (das Flag galt im Filter noch nicht)
+    pr = profil(g)
+    if p.get("nur") == "shinyok" and not pr["shiny"]:
+        keine_shinys = True                         # 0.99.39: Spiel ohne schillernde Pokémon (Pokopia)
+    spezial = str(p.get("spezial") or "") if pr["spezialitaeten"] else ""
     mn = _int(p.get("min")) or 0
     formen = p.get("formen") or "relevant"
     out = []
@@ -93,6 +97,8 @@ def candidates(D, p):
         if keine_shinys or f["id"] in nie:
             continue
         if area is not None and f["id"] not in area:
+            continue
+        if spezial and spezial not in D.spezial.get(f["id"], ()):
             continue
         if max_gen and (f["gen"] != max_gen if only_gen else f["gen"] > max_gen):
             continue
@@ -136,6 +142,9 @@ def search(p):
         return {"rows": [], "n": 0, "ohne_daten": True}
     g, gen, found = candidates(D, p)
     rows = [row(D, f, g, gen, nr) for f, nr in found]
+    if profil(g)["spezialitaeten"]:                                   # 0.99.39: Spezialitäten (Pokopia) auf der Karte
+        for r in rows:
+            r["spezial"] = sorted(serebii.spezial_de(k) for k in D.spezial.get(r["id"], ()))
     if profil(g)["forschung"] and p.get("sort") == "forschung":      # 0.49: wo noch viele Forschungspunkte zu holen sind
         con = db.game()
         try:

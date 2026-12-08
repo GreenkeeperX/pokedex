@@ -839,7 +839,7 @@ async function homeView() {
   await livingDexSpielfarben();
   await loadCaught();             // Shiny-Sperren des Spiels für den Shiny-Modus
   // 0.99.12: In Generation I gibt es keine schillernden Pokémon: kein Shiny-Modus
-  const ohneShiny = !!S.shinyGen1;
+  const ohneShiny = !!S.shinyGen1 || PROFIL().shiny === false;      // 0.99.39: auch in Spielen ohne Shinys (Pokopia)
   if (ohneShiny) HOMEV.shiny = false;
   const d = await api("/api/home?" + qs({spiel: S.game, modus: HOMEV.modus, shiny: HOMEV.shiny ? 1 : ""}));
   if (rid !== RID) return;
@@ -865,7 +865,7 @@ async function homeView() {
   main.innerHTML = `<div class="box"><div class="bar"><h2 style="margin:0">Boxen: ${esc(d.spiel_name)}</h2>
       <span class="grow"></span>${homeUnteransichten("boxen")}</div><div class="bar">
       <select data-hmodus data-tip="Arten: ein Platz je Art. Mit Formen: ein Platz je Form${inHome ? ", die HOME lagert" : " im Spiel"}">${d.modi.map((m) => `<option value="${esc(m.id)}"${m.id === d.modus ? " selected" : ""}>${esc(m.name)}</option>`).join("")}</select>
-      <label class="hint" data-tip="${ohneShiny ? "In Generation I gibt es keine schillernden Pokémon." : "Belegt ist ein Platz erst mit der Marke „schillernd“. Abwählen heißt dann nicht gefangen; was es im Spiel nie schillernd gibt, ist gesperrt."}"><input type="checkbox" data-hshiny${d.shiny ? " checked" : ""}${ohneShiny ? " disabled" : ""}> Shiny</label>
+      <label class="hint" data-tip="${ohneShiny ? (S.shinyGen1 ? "In Generation I gibt es keine schillernden Pokémon." : `In ${esc(gameName())} gibt es keine schillernden Pokémon.`) : "Belegt ist ein Platz erst mit der Marke „schillernd“. Abwählen heißt dann nicht gefangen; was es im Spiel nie schillernd gibt, ist gesperrt."}"><input type="checkbox" data-hshiny${d.shiny ? " checked" : ""}${ohneShiny ? " disabled" : ""}> Shiny</label>
       <label class="hint"><input type="checkbox" data-hluecken${HOMEV.luecken ? " checked" : ""}> nur Boxen mit Lücken</label>
       <input id="hq" list="hql" placeholder="Wo gehört … hin?" value="${esc(HOMEV.such)}" autocomplete="off"><datalist id="hql">${namen.map((n) => `<option value="${esc(n)}">`).join("")}</datalist>
       <span class="hint grow" id="hwo"></span></div>

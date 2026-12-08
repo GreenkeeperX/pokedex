@@ -70,10 +70,14 @@ FELDER = {
     "erschienen": str,          # Erscheinungstag (JJJJ-MM-TT), ordnet die Gruppe „Ableger“ (neueste oben; 0.99.37); leer sonst
     "fundorte": bool,           # Fundorte je Gebiet (Liste „Gebiete“); nein: Spiel ohne wilde Begegnungen in den Daten (0.99.30)
     "sammlung": bool,           # Sammlung (HOME): Detailseite zeigt Erhaltswege aller Editionen statt Fundorte (0.99.7)
+    "kaempfe": bool,            # Kämpfe mit Typwirkung und Basiswerten; nein: Filter dafür entfallen (Pokopia, 0.99.39)
+    "shiny": bool,              # schillernde Pokémon gibt es im Spiel; nein: keine Marke „schillernd“, keine Shiny-Filter (0.99.39)
+    "spezialitaeten": bool,     # Spezialitäten je Pokémon (Pokopia, Serebii): Filter und Anzeige in der Liste (0.99.39)
 }
 # Was die Oberfläche braucht: diese Felder gibt der Server je Spiel in /api/meta mit (basis.js: PROFIL())
 OBERFLAECHE = ("fangformel", "baelle", "werte", "faehigkeiten", "tera", "raids", "auftraege", "forschung", "kampf", "spawnkarten",
-               "go", "ligen", "ableger", "fundorte", "sammlung", "home", "team", "erschienen")
+               "go", "ligen", "ableger", "fundorte", "sammlung", "home", "team", "erschienen",
+               "kaempfe", "shiny", "spezialitaeten")
 # Fangformel: bei diesen Werten zeigt die Tabelle nur eine Richtung (das Spiel rechnet anders als die Formel ab Generation 3)
 FANG_GROB = ("gen12", "letsgo", "legenden")
 
@@ -86,7 +90,8 @@ def grund(gen):
             "faehigkeiten": gen >= 3, "zucht": gen >= 2, "eiattacken": "zucht", "tera": False, "raids": "", "auftraege": "", "blaubeer": False,
             "forschung": False, "crypto": False, "kampf": False, "go": False, "ligen": False, "spawnkarten": False, "eigene_dexe": False,
             "home": "beide" if gen >= 8 else "bank" if gen >= 6 else "transporter" if gen == 5 else "kette" if gen >= 3 else "vc",
-            "home_nach": (), "team": True, "erschienen": "", "ableger": False, "fundorte": True, "sammlung": False}
+            "home_nach": (), "team": True, "erschienen": "", "ableger": False, "fundorte": True, "sammlung": False,
+            "kaempfe": True, "shiny": True, "spezialitaeten": False}
 
 
 _ORRE = {"zucht": False, "crypto": True}
@@ -170,7 +175,7 @@ SPIELE = {
     "champions": {"gen": 9, "fangformel": "keine", "werte": "ohne", "zucht": False, "kampf": True, "ableger": True, "fundorte": False,
                   "home": "rein", "erschienen": "2026-04-08"},
     "pokopia": {"gen": 9, "eigen": "Pokopia", "werte": "ohne", "eigene_dexe": True, "ableger": True, "fundorte": False,
-                "home": "nein", "team": False, "erschienen": "2026-03-05"},
+                "home": "nein", "team": False, "erschienen": "2026-03-05", "kaempfe": False, "shiny": False, "spezialitaeten": True},
     # Entscheidung 07.12.2026: GO als Spiel in der Auswahl mit eigenen Reitern (Pokédex und Werte von PvPoke)
     "pokemon-go": {"gen": 9, "eigen": "Pokémon GO", "werte": "ohne", "faehigkeiten": False, "zucht": False, "fangformel": "keine",
                    "typfaktoren": "go", "go": True, "ligen": True, "ableger": True, "fundorte": False,
