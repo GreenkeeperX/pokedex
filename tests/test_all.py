@@ -4364,7 +4364,7 @@ class Spiele(unittest.TestCase):
         """Die Oberfläche vergleicht das gewählte Spiel nicht mehr mit einer Kennung und liest genau die Felder, die der Server schickt."""
         js = oberflaeche_js()
         self.assertEqual(re.findall(r'S\.game *[!=]==? *"[^"]*"|"\]\.includes\(S\.game\)|S\.game(?: \|\| "")?\)?\.startsWith', js), [])
-        self.assertEqual(set(re.findall(r"PROFIL\(\)\.([a-z_]+)", js)), set(spiele.OBERFLAECHE))
+        self.assertEqual(set(re.findall(r"PROFIL\((?:g\.kennung)?\)\.([a-z_]+)", js)), set(spiele.OBERFLAECHE))
         self.assertNotIn("REQ_GAMES", js)
 
 

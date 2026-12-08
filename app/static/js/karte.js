@@ -265,7 +265,7 @@ async function mgView(slug, want) {
       ${lst.karten.length > 1 ? `<span class="seg">${lst.karten.map((k) => `<a class="btn${k.slug === slug ? " on" : ""}" href="#karte/mg/${esc(k.slug)}">${esc(k.titel)}</a>`).join("")}</span>` : ""}
       ${regions.length ? `<select id="mggo" aria-label="Gehe zu"><option value="">Gehe zu …</option>${regions.map((r, i) => `<option value="${i}">${esc(r[0])}</option>`).join("")}</select>` : ""}
       ${PROFIL().spawnkarten ? `<a class="btn" href="#karte/obsidianfieldlands" data-tip="Einzelkarten je Gebiet mit Tageszeit- und Wetterfilter">Einzelkarten</a>` : ""}
-      <a class="btn" href="#karte/gebiete" data-tip="Alle Orte mit ihren Pokémon als Liste">Gebiete</a>
+      ${PROFIL().fundorte ? `<a class="btn" href="#karte/gebiete" data-tip="Alle Orte mit ihren Pokémon als Liste">Gebiete</a>` : ""}
       <a class="btn" href="#sammeln" data-tip="Sammelobjekte aller Karten des Spiels mit deinem Fortschritt (Haken per Rechtsklick)">Sammelobjekte</a>
       <input id="mgq" type="search" placeholder="Ort, Symbol oder Pokémon suchen" style="width:240px">
       <label class="mgot" data-tip="Was du als erledigt markiert hast (Rechtsklick oder ✓ in den Details), ausblenden"><input type="checkbox" id="gothide"${gotHide ? " checked" : ""}> erledigte ausblenden</label>
@@ -1076,7 +1076,7 @@ async function areasView(want) {
   if (rid !== RID) return;
   if (!d || !d.gebiete.length) {
     main.innerHTML = `<div class="box"><h2>Gebiete</h2><p class="hint">Für ${esc(gameName())} gibt es keine Fundorte in den Daten.</p>
-      <p><a href="#karte/obsidianfieldlands">Karte von Legenden: Arceus öffnen</a></p></div>`;
+      <p><a class="btn" href="#karte">Zur Karte</a></p></div>`;
     return;
   }
   const key = "gebiet:" + S.game;
@@ -1124,7 +1124,7 @@ async function mapView(karte, fid) {
       if (e.status !== 404) throw e;
       // 0.59.0: Die Spawnpunkte fehlen (Quelle beim Abgleich nicht erreicht): sagen, woran es liegt, statt „Fehler: keine Karte“
       main.innerHTML = `<div class="box"><h2>Karte</h2><p>Für diese Karte sind noch keine Kartendaten da. Der Abgleich holt sie; ob eine Quelle gefehlt hat, steht im Protokoll.</p>
-        <a class="btn" href="#einstellungen">Einstellungen, Abgleich</a> <a class="btn" href="#karte/gebiete">Gebiete</a></div>`;
+        <a class="btn" href="#einstellungen">Einstellungen, Abgleich</a>${PROFIL().fundorte ? ` <a class="btn" href="#karte/gebiete">Gebiete</a>` : ""}</div>`;
       return;
     }
   }
@@ -1173,7 +1173,7 @@ async function mapView(karte, fid) {
     ${objs.length || pts.length ? `<div class="bar mlays">${pts.length ? `<button class="mlay heatbtn${heatOn ? " on" : ""}" id="heatbtn" data-tip="Wo es welche Pokémon gibt: Bilder je Kartenfeld, je größer, desto wahrscheinlicher">▦ Übersicht mit Bildern</button>` : ""}${hasCond ? condSel("mapZeit", "Tageszeit", d.zeiten || [], fz) + condSel("mapWetter", "Wetter", d.wetterarten || [], fw) : ""}
       ${objs.length ? `<label class="mgot" data-tip="Symbole, die du als erledigt markiert hast (Rechtsklick auf ein Symbol oder ✓ in den Details), ausblenden"><input type="checkbox" id="gothide"${gotHide ? " checked" : ""}> gefundene ausblenden</label>` : ""}
 </div>` : ""}
-    ${S.game && !PROFIL().spawnkarten ? `<div class="note info">Für ${esc(gameName())} gibt es noch keine Karte; gezeigt ist Legenden: Arceus. <a href="#karte/gebiete">Gebiete von ${esc(gameName())}</a></div>` : ""}
+    ${S.game && !PROFIL().spawnkarten ? `<div class="note info">Für ${esc(gameName())} gibt es noch keine Karte; gezeigt ist Legenden: Arceus.${PROFIL().fundorte ? ` <a href="#karte/gebiete">Gebiete von ${esc(gameName())}</a>` : ""}</div>` : ""}
     ${d.kacheln || d.bild ? "" : `<div class="note">Das Kartenbild fehlt noch; der nächste Abgleich lädt es (Einstellungen → Abgleich). Die Spawnpunkte stimmen trotzdem.</div>`}
     <div class="mapwrap"><div class="mapcol"><div id="map" class="map"><div class="mapin"><div class="tiles"></div><div class="pins"></div></div></div>
       <div class="mapzoom"><button data-mz="1" data-tip="näher">+</button><input type="range" id="mapz" aria-label="Zoom" data-tip="Zoom stufenlos"><button data-mz="-1" data-tip="weiter weg">−</button><button data-mz="0" data-tip="ganze Karte">⤢</button></div></div>

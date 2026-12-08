@@ -82,8 +82,9 @@ function statusBox(k) {
       ${tr("Daten", `pokeapi.db ${sp.pokeapi_db != null ? fmtBytes(sp.pokeapi_db) : "fehlt"}, user.db ${sp.user_db != null ? fmtBytes(sp.user_db) : "fehlt"}, Datenordner ${sp.datenordner != null ? fmtBytes(sp.datenordner) : `<button class="link" data-jump="diskd" data-tip="Zählt den Datenordner (Speicherplatz im Kasten Sicherung)">zählen</button>`}`)}
       ${tr("Arbeitsspeicher", `${sp.ram.jetzt != null ? `jetzt ${fmtBytes(sp.ram.jetzt)}, ` : ""}höchstens ${fmtBytes(sp.ram.spitze)} seit dem Start`)}
     </table>
-    ${k.quellen.length ? `<h3>Letzter Abgleich je Quelle</h3><div class="scroll"><table class="rows"><tr><th>Quelle</th><th>Stand</th><th>Fehler</th><th>Zeit</th></tr>
-      ${k.quellen.map((q) => `<tr><td>${esc(qn(q.quelle))}</td><td>${q.ok ? "✓" : "✗"} ${esc(q.meldung)}</td><td class="num">${q.fehler}</td><td class="nw">${esc(deTime(q.zeit))}</td></tr>`).join("")}</table></div>` : ""}
+    ${k.quellen.length ? `<details class="sub" id="abgleichd"${k.quellen.some((q) => !q.ok) ? " open" : ""}><summary><b>Letzter Abgleich je Quelle</b> ${k.quellen.some((q) => q.ok) ? `<span class="badge ok">${k.quellen.filter((q) => q.ok).length} ok</span>` : ""}${k.quellen.some((q) => !q.ok) ? `<span class="badge bad">${k.quellen.filter((q) => !q.ok).length} mit Problem</span>` : ""}</summary>
+      <div class="scroll"><table class="rows"><tr><th>Quelle</th><th>Stand</th><th>Fehler</th><th>Zeit</th></tr>
+      ${k.quellen.map((q) => `<tr><td>${esc(qn(q.quelle))}</td><td>${q.ok ? "✓" : "✗"} ${esc(q.meldung)}</td><td class="num">${q.fehler}</td><td class="nw">${esc(deTime(q.zeit))}</td></tr>`).join("")}</table></div></details>` : ""}
     ${lt ? `<details class="sub" id="leistungd"><summary><b>Leistungstest</b> <span class="hint">${esc(deTime(lt.zeit))}, ${esc(gameName(lt.spiel))}, Detailseite von Form ${lt.pokemon}</span></summary>
       <div class="scroll"><table class="rows"><tr><th>Weg</th><th>erste</th><th>wiederholt</th><th>Größe</th><th>gepackt</th></tr>
       ${lt.abrufe.map((a) => `<tr><td data-tip="${esc(a.weg)}">${esc(a.name)}${a.status === 200 ? "" : ` <b class="errc">${a.status || esc(a.meldung || "")}</b>`}</td><td class="num">${ms(a.erste_ms)}</td><td class="num">${ms(a.wieder_ms)}</td><td class="num">${fmtBytes(a.bytes)}</td><td class="num">${fmtBytes(a.gepackt)}</td></tr>`).join("")}</table></div>
