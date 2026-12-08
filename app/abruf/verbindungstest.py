@@ -484,6 +484,9 @@ def diagnose(proben=None, stand=None):
         probe(f"Serebii, Pokopia {serebii.POKOPIA_DEX[dex]} (Leser)", url,
               lambda t: f"{len(serebii.pokopia_dex(t))} Pokémon gelesen, z. B. " + ", ".join(
                   f"#{r['nr']} {r['name']} ({', '.join(r['spezial'])})" for r in serebii.pokopia_dex(t)[:5]), keep=600_000, headers=html)
+    probe("Serebii, Pokopia Items (Leser)", serebii.POKOPIA_ITEMS,
+          lambda t: f"{len(serebii.pokopia_items(t))} Items gelesen, z. B. " + ", ".join(
+              f"{r['name']} ({serebii.POKOPIA_GRUPPEN[r['gruppe']]})" for r in serebii.pokopia_items(t)[:5]), keep=600_000, headers=html)
     probe("GitHub, Projekte zu Legenden: Z-A", "https://api.github.com/search/repositories?" + urllib.parse.urlencode(
         {"q": "legends z-a pokemon data", "sort": "updated", "per_page": "15"}),
         lambda t: f"{json.loads(t).get('total_count', 0)} Projekte: " + ", ".join(r.get("full_name", "") for r in json.loads(t).get("items", [])[:15]), keep=True)

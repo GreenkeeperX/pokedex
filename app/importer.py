@@ -20,7 +20,7 @@ import sqlite3
 
 from . import altissimo, companion, fehler, pokemongo, pokewiki, serebii, shiny, showdown, spiele
 
-VERSION = "31"                 # erhöhen, wenn sich die aufbereiteten Tabellen ändern: dann baut der nächste Abgleich neu
+VERSION = "32"                 # erhöhen, wenn sich die aufbereiteten Tabellen ändern: dann baut der nächste Abgleich neu
 DE, EN = 6, 9
 _INT = re.compile(r"-?\d+")
 
@@ -1494,6 +1494,14 @@ def _derive_serebii(con, ser):
     Gibt (Attacken, Pokopia-Einträge) zurück."""
     ser = ser or {}
     con.execute("CREATE TABLE pokopia (dex TEXT, nr INTEGER, art INTEGER, form INTEGER, name TEXT, spezial TEXT)")
+    # 0.99.41: Items von Pokopia (Serebii), Reihenfolge der Seite; gruppen und herkunft als JSON-Listen
+    con.execute("CREATE TABLE pokopia_item (id TEXT PRIMARY KEY, nr INTEGER, name TEXT, gruppe TEXT, gruppen TEXT, text TEXT, "
+                "schlagwort TEXT, herkunft TEXT)")
+    for n, it in enumerate(ser.get("pokopia_items") or []):
+        if it.get("id") and it.get("gruppe") in serebii.POKOPIA_GRUPPEN:
+            con.execute("INSERT OR IGNORE INTO pokopia_item VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                        (str(it["id"])[:80], n, str(it.get("name") or "")[:120], it["gruppe"], json.dumps(it.get("gruppen") or [it["gruppe"]]),
+                         str(it.get("text") or "")[:600], str(it.get("schlagwort") or "")[:40], json.dumps(it.get("herkunft") or [], ensure_ascii=False)))
     moves = {k.replace("-", ""): i for i, k in con.execute("SELECT id, kennung FROM attacke")}
     n_moves = 0
     for k, v in (ser.get("za") or {}).items():

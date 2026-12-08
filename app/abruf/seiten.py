@@ -15,7 +15,8 @@ SEREBII_PAUSE = 2.0         # Sekunden zwischen zwei Seiten bei Serebii
 
 
 def _serebii(st, log, at):
-    """Seiten von Serebii: Abklingzeiten in Legenden: Z-A und die Pokédexe von Pokopia, {"za": {...}, "pokopia": {Dex: [...]}}.
+    """Seiten von Serebii: Abklingzeiten in Legenden: Z-A, die Pokédexe und (seit 0.99.41) die Items von Pokopia,
+    {"za": {...}, "pokopia": {Dex: [...]}, "pokopia_items": [...]}.
     Fehlt etwas (Sperre, Fehler, Seite ohne Treffer), gilt dafür der letzte Lauf (serebii.json im Datenordner)."""
     old = store.load_json("serebii.json", {})
     if _resting(st, "serebii", at):
@@ -32,13 +33,19 @@ def _serebii(st, log, at):
         rows = serebii.pokopia_dex(src.get(url, absent=(404,)) or "")
         if rows:
             pk[dex] = rows
-    out = {"za": za or old.get("za") or {}, "pokopia": {**(old.get("pokopia") or {}), **pk}}
-    st["sources"]["serebii"] = src.result(abklingzeiten=len(za), pokopia=sum(len(v) for v in pk.values()))
+    items = []
+    if not src.stopped:
+        STATE["step"] = "Serebii: Pokopia, Items"
+        items = serebii.pokopia_items(src.get(serebii.POKOPIA_ITEMS, absent=(404,)) or "")
+    out = {"za": za or old.get("za") or {}, "pokopia": {**(old.get("pokopia") or {}), **pk},
+           "pokopia_items": items or old.get("pokopia_items") or []}
+    st["sources"]["serebii"] = src.result(abklingzeiten=len(za), pokopia=sum(len(v) for v in pk.values()), pokopia_items=len(items))
     if src.blocked:
         st["rest"]["serebii"] = _iso(now() + timedelta(hours=REST_H))
-    log(f"Serebii: {len(za)} Abklingzeiten in Z-A, Pokopia " + (", ".join(f"{serebii.POKOPIA_DEX[k]} {len(v)}" for k, v in pk.items()) or "ohne Treffer"))
-    if out["za"] or out["pokopia"]:
-        if za or pk:
+    log(f"Serebii: {len(za)} Abklingzeiten in Z-A, Pokopia " + (", ".join(f"{serebii.POKOPIA_DEX[k]} {len(v)}" for k, v in pk.items()) or "ohne Treffer")
+        + f", {len(items)} Pokopia-Items")
+    if out["za"] or out["pokopia"] or out["pokopia_items"]:
+        if za or pk or items:
             store.save_json("serebii.json", out)
         return out
     return old

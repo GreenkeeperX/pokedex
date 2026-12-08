@@ -17,7 +17,7 @@ from .. import db, fehler, importer, pokemongo, smogon, sources, store, waechter
 
 from .grundlage import (BOOT_WAIT_S, CSV_RAW, EXTRA_DIR, LOG_LINES, NAMES, REST_H, SD_RAW, STATE, _Source, _hash, _iso,
     _parallel, _resting, _running, csv_list, due, load_settings, now, rests)
-from .medien import EXTRAS, _editionscover, _images, _sprites, _tiles
+from .medien import EXTRAS, SEREBII_BILDER, _editionscover, _images, _sprites, _tiles
 from .quellen import _eventraids, _livingformdex, _pokemongo, _altissimo, _companion, _pkhex, _spawns
 from .wiki import _pokewiki
 from .seiten import _bisafans, _serebii, _shiny, _trainer
@@ -145,7 +145,7 @@ def _media(st, log, settings, at):
         if db.has_data() and settings["sprites"] and not _resting(st, "extras", at):
             total = None
             for kind in EXTRAS:
-                if kind == "itemhq":
+                if kind in SEREBII_BILDER:
                     continue                # eigener Faden (Serebii)
                 res = _images(kind, log)
                 total = res if total is None else dict(res, **{k: total[k] + res[k] for k in ("requests", "errors", "neu", "fehlen", "offen")})
@@ -206,9 +206,13 @@ def _media_mg(st, log, at):
 
 
 def _media_itemhq(st, log, settings, at):
-    """Große Item-Bilder von Serebii: eine Sekunde Pause je Abruf, deshalb neben den anderen Bildern."""
+    """Große Item-Bilder von Serebii und (seit 0.99.41) die Item-Bilder von Pokopia: eine Sekunde Pause je Abruf, deshalb
+    neben den anderen Bildern."""
     if db.has_data() and settings["sprites"] and not _resting(st, "itemhq", at) and not _resting(st, "extras", at):
         res = _images("itemhq", log)
+        if not res["blocked"]:
+            pk = _images("pokopiaitem", log)
+            res = dict(pk, **{k: res[k] + pk[k] for k in ("requests", "errors", "neu", "fehlen", "offen")})
         st["sources"]["itemhq"] = res
         if res["blocked"]:
             st["rest"]["itemhq"] = _iso(now() + timedelta(hours=REST_H))

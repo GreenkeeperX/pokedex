@@ -2575,6 +2575,25 @@ rect 0 0 9 9 [[Außerhalb]]"""
         self.assertEqual(con.execute("SELECT attacke, abklingzeit FROM attacke_spiel ORDER BY attacke").fetchall(), [(151, 9), (453, 3)])
         self.assertEqual(con.execute("SELECT form, nr FROM spiel_form ORDER BY nr").fetchall(), [(1, 1), (25, 79)])
         self.assertEqual(con.execute("SELECT name, spezial FROM pokopia WHERE nr = 79").fetchone(), ("Peakychu", '["generate", "litter"]'))
+        # 0.99.41: Items von Pokopia (erfunden): zwei Abschnitte, ein Item steht in beiden, Navigationsanker ohne Tabelle fallen weg
+        zeile = ('<tr><td><a href="items/{k}.shtml"><img src="items/{k}.png" width="64" height="64"></a></td><td>{n}</td>'
+                 '<td>{t}</td><td>{s}</td><td>{h}</td></tr>')
+        it = ('<a name="top"></a><table><tr><td><a href="#materials">Materials</a></td></tr></table>'
+              '<a name="materials"></a><table><tr><td>Pic</td><td>Name</td><td>Description</td><td>Tag</td><td>Obtain</td></tr>'
+              + zeile.format(k="twig", n="Twig", t="A small twig.", s="", h="Withered Wastelands<br />Trees")
+              + zeile.format(k="oldvase", n="Old Vase", t="An old vase.", s="Decoration", h="Bleak Beach")
+              + '</table><a name="lostrelics(s)"></a><table>'
+              + zeile.format(k="oldvase", n="Old Vase", t="An old vase.", s="Decoration", h="Bleak Beach")
+              + '</table><a name="unbekannt"></a><table>' + zeile.format(k="x", n="X", t="", s="", h="") + '</table>')
+        items = serebii.pokopia_items(it)
+        self.assertEqual([(x["id"], x["gruppe"], x["gruppen"], x["schlagwort"], x["herkunft"]) for x in items],
+                         [("twig", "materials", ["materials"], "", ["Welkwüstia", "Trees"]),
+                          ("oldvase", "materials", ["materials", "lostrelics(s)"], "Dekoration", ["Trübküstia"])])
+        con.execute("DROP TABLE pokopia")
+        con.execute("DROP TABLE pokopia_item")
+        _imp._derive_serebii(con, {"pokopia_items": items + [{"id": "y", "gruppe": "unbekannt"}]})
+        self.assertEqual(con.execute("SELECT id, nr, gruppen, herkunft FROM pokopia_item ORDER BY nr").fetchall(),
+                         [("twig", 0, '["materials"]', '["Welkwüstia", "Trees"]'), ("oldvase", 1, '["materials", "lostrelics(s)"]', '["Trübküstia"]')])
 
     def test_0_43_0_karten_dex_und_routentrainer(self):
         """Kartenpunkte eindeutschen und Bilder herauslösen, Nummer je Regional-Dex, Trainer von Ortsseiten (erfunden)."""

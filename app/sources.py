@@ -12,11 +12,17 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.40"
+VERSION = "0.99.41"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.41", "08.12.2026", [
+        "Pokopia: Der Reiter Items zeigt die Items von Pokopia (Serebii) mit Gruppe, Schlagwort, Herkunft und Beschreibung; "
+        "Relikte und Fossilien stehen zusätzlich unter ihrer eigenen Gruppe. Namen und Texte sind noch englisch, die Bilder "
+        "lädt der nächste Abgleich",
+        "Die Umschalter „alle/habe ich/fehlen“ der Maschinen erscheinen nur noch, wo sie gelten",
+    ]),
     ("0.99.40", "08.12.2026", [
         "Pokopia: Der Reiter Attacken zeigt die 15 Attacken, die Ditto von Pokémon lernt: von wem, wo, wie man sie "
         "freischaltet, was sie bewirken und ob ein Gericht sie verstärkt, mit Marke „gelernt“ (Quelle: BisaFans)",

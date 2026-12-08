@@ -225,6 +225,11 @@ POKOPIA = {"haupt": [{"national": 1, "nr": 1, "name": "Keimling", "spezial": ["g
                      {"national": 4, "nr": 2, "name": "Glutli", "spezial": ["burn"]},
                      {"national": 5, "nr": 3, "name": "Lohrax", "spezial": ["burn", "build"]}],
            "becken": [{"national": 1, "nr": 1, "name": "Keimling", "spezial": ["collect"]}]}
+# Pokopia-Items (wie von serebii.pokopia_items gelesen): die Vase steht auch unter den kleinen Relikten
+POKOPIA_ITEMS = [{"id": "zweig", "name": "Twig", "gruppe": "materials", "gruppen": ["materials"], "text": "A small twig.",
+                  "schlagwort": "", "herkunft": ["Welkwüstia"]},
+                 {"id": "altevase", "name": "Old Vase", "gruppe": "furniture", "gruppen": ["furniture", "lostrelics(s)"],
+                  "text": "An old vase.", "schlagwort": "Dekoration", "herkunft": ["Trübküstia"]}]
 # Bewährte Sets (Showdown, Random Battle) für Generation 9
 SETS = {9: {"dornwald": {"level": 84, "sets": [{"role": "Bulky Attacker", "movepool": ["Saugwurzel", "Giftranke", "Erdstoss", "Kraftschub"],
                                                  "abilities": ["Blattwerk"], "teraTypes": ["Grass"]}]}}}      # englische Namen
@@ -501,7 +506,7 @@ def bauen(path):
     Gibt die Zahlen des Importers zurück."""
     extra = importer.load_extra(os.path.join(HIER, "..", "extra"))
     with mock.patch.multiple(importer, MIN_SPECIES=len(ARTEN), MIN_MOVES=len(ATTACKEN)):
-        return importer.build(path, csvs(), sd_texts(), extra, sets=SETS, wiki={"trainer": [dict(t) for t in TRAINER], "serebii": {"pokopia": POKOPIA}}, go=GO)
+        return importer.build(path, csvs(), sd_texts(), extra, sets=SETS, wiki={"trainer": [dict(t) for t in TRAINER], "serebii": {"pokopia": POKOPIA, "pokopia_items": POKOPIA_ITEMS}}, go=GO)
 
 
 _fertig = {}
