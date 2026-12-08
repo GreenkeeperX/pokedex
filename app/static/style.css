@@ -1146,3 +1146,6 @@ b.ld-zahl{color:var(--go);font-variant-numeric:tabular-nums}.ld-nurhier{color:va
 .ld-laeufe select{font-size:.85rem;padding:1px 4px}
 .ld-durchgang.fertig>summary{color:var(--muted)}
 .ld-erledigt input{margin:.25em 0 0}
+/* 0.99.7: Erhalt in den Editionen (Detailseite in HOME) */
+.ld-erhaltliste{list-style:none;margin:4px 0 8px;padding:0;display:grid;gap:3px}
+#erhaltbox h3{font-size:.9rem;margin:8px 0 2px;color:var(--muted)}

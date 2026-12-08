@@ -4249,6 +4249,9 @@ class Spiele(unittest.TestCase):
         self.assertEqual(spiele.EIGENE, (("pokopia", "Pokopia", 9), ("pokemon-go", "Pokémon GO", 9)))
         self.assertIs(importer.EIGENE_SPIELE, spiele.EIGENE)
         self.assertEqual((abfragen.HOME, spiele.HOME), ("pokemon-home", "pokemon-home"))
+        # 0.99.7: nur HOME zeigt auf der Detailseite die Erhaltswege aller Editionen statt Fundorten
+        self.assertEqual(self.wo(lambda p: p["sammlung"]), set())
+        self.assertTrue(spiele.profil(spiele.HOME)["sammlung"])
 
     def test_erweiterung_erbt_vom_hauptspiel(self):
         erbt = lambda k: {f: v for f, v in self.p[k].items() if f not in ("hauptspiel", "lernliste")}

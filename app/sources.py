@@ -12,11 +12,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.6"
+VERSION = "0.99.7"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.7", "08.12.2026", [
+        "Pokémon HOME: Die Detailseite zeigt statt „Fundorte“ die Erhaltswege in allen Editionen, erst in deiner Auswahl aus dem Living-Dex-Planer, dann die übrigen, je Generation; Schwestereditionen mit denselben Wegen stehen in einer Zeile, Editionen deiner Auswahl ohne Weg darunter.",
+        "Dazu Events, Boni und Aktionen für die Art (laufende hervorgehoben) und ob es sie in Pokémon GO gibt.",
+    ]),
     ("0.99.6", "08.12.2026", [
         "Durchgänge zum Abarbeiten: Jeder Durchgang lässt sich abhaken, oben stehen der Stand und der nächste offene Durchgang.",
         "Hast du in einem Durchgang etwas anderes gewählt, stellst du es in seiner Zeile um; der Plan verteilt die übrigen Wahlen neu. Abgehakte Durchgänge behalten ihre Wahlen. Beides steht auch in der Sicherung des Plans.",

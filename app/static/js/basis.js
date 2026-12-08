@@ -298,6 +298,8 @@ const PROFIL = () => S.meta?.spiele?.find((g) => g.kennung === S.game)?.profil |
 const BATTLE = () => !!PROFIL().kampf;
 /* Pokémon GO: GO-Werte und WP auf der Detailseite, Reiter „Aktuell“ statt „Karte“, keine Fundorte und Lernlisten */
 const GO = () => !!PROFIL().go;
+/* Sammlung (Pokémon HOME): Detailseite mit den Erhaltswegen aller Editionen statt Fundorten (0.99.7) */
+const SAMMLUNG = () => !!PROFIL().sammlung;
 const TERA = () => !!PROFIL().tera;          // Tera-Typ je Team-Platz
 const RAIDS = () => !!PROFIL().raids;        // Reiter Raids (Tera-Raids)
 const GEN = () => S.meta?.spiele?.find((g) => g.kennung === S.game)?.gen || 9;

@@ -15,6 +15,86 @@ function homeUnteransichten(aktiv) {
   ].map(([id, href, name]) => `<a class="btn small${id === aktiv ? " on" : ""}" href="${href}"${id === aktiv ? ' aria-current="page"' : ""}>${name}</a>`).join("")}</nav>`;
 }
 
+// Ein Erhaltsweg als Text: belegter Weg (Text), Entwicklung ab Level, Entwicklung mit Bedingung oder Zucht mit Ditto.
+function livingDexWegText(w, artenNachId) {
+  if (typeof w === "string") return w;
+  const elternteil = artenNachId.get(w.von)?.name || `#${w.von}`;
+  return w.bedingung ? `${w.bedingung} · benötigt ${elternteil}` : w.level ? `aus ${elternteil} ab Level ${w.level}` : `Ei von ${elternteil} mit Ditto`;
+}
+
+/* Erhaltswege kurz als Marken: Art des Wegs und, wenn es kein Quellenname ist, das Wozu (Wahl, Ort, DLC); der ganze Text
+   steht im Tooltip. Gleiche Kurzformen erscheinen einmal. */
+const LD_QUELLEN = new Set(["PokéAPI", "PKHeX", "Bulbapedia", "Serebii", "PokéWiki", "Living Form Dex", "Basisspiel"]);
+function livingDexWegChips(wege) {
+  const kurz = new Map();
+  for (const w of wege) {
+    const [roh, ...rest] = w.split(" · "), art = roh.replace(/^(PokéAPI|PKHeX)-/, "");
+    const zusatz = rest.filter((t) => !LD_QUELLEN.has(t));
+    const k = zusatz.length && !w.startsWith("aus ") && !w.startsWith("Ei ") ? `${art} (${zusatz[0]})` : art;
+    if (!kurz.has(k)) kurz.set(k, []);
+    kurz.get(k).push(w);
+  }
+  return [...kurz].map(([k, voll]) => `<span class="cls" data-tip="${esc([...new Set(voll)].join("\n"))}">${esc(k)}</span>`).join(" ");
+}
+
+/* 0.99.7: Detailseite in Pokémon HOME: wo es die Art gibt, je Edition mit Weg, erst deine Auswahl (Living-Dex-Planer), dann
+   die übrigen Editionen, je Generation; dazu laufende und frühere Events und Pokémon GO. Der Katalog lädt einmal je Seite. */
+let LD_KATALOG = null;
+function livingDexErhaltBox(el, art, formId) {
+  if (!el) return;
+  LD_KATALOG = LD_KATALOG || api("/api/livingdex").catch((e) => { LD_KATALOG = null; throw e; });
+  LD_KATALOG.then((d) => {
+    if (!el.isConnected) return;
+    const artenNachId = new Map(d.arten.map((a) => [a.art, a]));
+    const wahl = new Set(store.get("livingDexWahl", []) || []);
+    const dlcWahl = new Set(store.get("livingDexDlc", []) || []);
+    const zeilen = [];
+    for (const e of d.editionen) {
+      // Mit DLC rechnen, wenn die Edition einen hat: in deiner Auswahl nur, wenn du ihn gewählt hast.
+      const dlc = e.dlc && (!wahl.has(e.id) || dlcWahl.has(e.id)) ? e.dlc : null;
+      const wege = livingDexSoloarten(e, dlc).get(art);
+      if (wege) zeilen.push({e, wege: wege.map((w) => livingDexWegText(w, artenNachId))});
+    }
+    const sonder = d.regeln.sonderwege.filter((r) => r.art === art);
+    const jetzt = Date.now();
+    const gruppe = (liste) => {
+      const gens = new Map();
+      for (const z of liste) {
+        if (!gens.has(z.e.gen)) gens.set(z.e.gen, []);
+        gens.get(z.e.gen).push(z);
+      }
+      // Schwestereditionen mit denselben Wegen in einer Zeile
+      const zeile = (zs) => {
+        const gleich = new Map();
+        for (const z of zs) {
+          const chips = livingDexWegChips(z.wege);
+          if (!gleich.has(chips)) gleich.set(chips, []);
+          gleich.get(chips).push(z.e);
+        }
+        return [...gleich].map(([chips, eds]) => `<li>${eds.map((e) => `<i class="ld-punkt" style="--edition:#${esc(e.farbe)}"></i>`).join("")}
+          <b>${esc(eds.map((e) => e.name).join(", "))}</b> ${chips}</li>`).join("");
+      };
+      return [...gens].sort(([a], [b]) => b - a).map(([gen, zs]) => `<h3>Generation ${gen}</h3><ul class="ld-erhaltliste">${zeile(zs)}</ul>`).join("");
+    };
+    const meine = zeilen.filter((z) => wahl.has(z.e.id)), andere = zeilen.filter((z) => !wahl.has(z.e.id));
+    const ohneWeg = d.editionen.filter((e) => wahl.has(e.id) && !meine.some((z) => z.e === e));
+    const formHinweis = formId !== artenNachId.get(art)?.id ? "<p class=\"hint\">Gezählt wird die Art; ob eine Form in einer Edition vorkommt, steht im Pokémon-Reiter des Spiels.</p>" : "";
+    el.innerHTML = `<h2 data-fold="erhalt">Erhalt in den Editionen</h2>${formHinweis}
+      ${wahl.size ? `<details class="sub nosep" open><summary>In deiner Auswahl · ${meine.length} von ${wahl.size} Editionen</summary>
+        ${meine.length ? gruppe(meine) : '<p class="hint">In keiner deiner Editionen ohne Events und Tausch belegt.</p>'}
+        ${ohneWeg.length && meine.length ? `<p class="hint">Nicht in: ${esc(ohneWeg.map((e) => e.name).join(", "))}</p>` : ""}</details>` :
+        '<p class="hint">Im <a href="#home/planer">Living-Dex-Planer</a> gewählte Editionen stehen hier zuerst.</p>'}
+      <details class="sub"${wahl.size ? "" : " open"}><summary>${wahl.size ? "Weitere Editionen" : "Alle Editionen"} · ${andere.length}</summary>
+        ${andere.length ? gruppe(andere) : '<p class="hint">Keine weitere Edition.</p>'}</details>
+      ${sonder.length ? `<details class="sub"><summary>Events, Boni und Aktionen · ${sonder.length}</summary><ul class="ld-erhaltliste">${sonder.map((r) =>
+        `<li><b>${esc(r.editionen.map((id) => d.editionen.find((e) => e.id === id)?.name || id).join(", "))}</b>
+        ${r.bis ? (Date.parse(r.bis) > jetzt ? `<span class="ld-aktionsart">läuft bis ${esc(deTime(r.bis))}</span>` : `<span class="hint">bis ${esc(deTime(r.bis))}</span>`) : ""}
+        <span class="hint">${esc(r.weg)}</span>${r.quelle ? ` <a href="${esc(r.quelle)}" target="_blank" rel="noopener">Quelle</a>` : ""}</li>`).join("")}</ul></details>` : ""}
+      ${d.go?.arten?.includes(art) ? '<p class="hint">Pokémon GO: veröffentlicht, über HOME übertragbar (ob die Art gerade erscheint, wechselt).</p>' : ""}
+      <p class="hint">Ohne Tausch mit anderen Spielern; Entwicklungen und Zucht innerhalb derselben Edition. Rechnung wie im <a href="#home/planer">Living-Dex-Planer</a>.</p>`;
+  }).catch(teil("Erhaltswege", null));
+}
+
 // ohne: Arten aus Entweder-oder-Wahlen, die in diesem Durchgang nicht gewählt sind; ihre Linie fehlt dann mit.
 // mitWahlen: Arten aus Entweder-oder-Wahlen zählen als Weg (für die Durchgänge aus, dort ohnehin ausgeschlossen).
 function livingDexSoloarten(e, dlc, ohne = null, mitWahlen = true) {
@@ -942,12 +1022,8 @@ async function livingDexView() {
       const belege = nurTausch ? [`<li>Eigentausch · ${esc(artenNachId.get(tausch.weg.von)?.name)} von
         ${esc(d.editionen.find((e) => e.id === tausch.von).name)} nach ${esc(editionen[0].name)}${tausch.weg.item ? ` mit ${esc(tausch.weg.item)}` : ""}${tausch.weg.partner ? ` gegen ${esc(artenNachId.get(tausch.weg.partner)?.name)}` : ""}</li>`] :
         herkunft === "Per GO" ? ["<li>Pokémon GO · in GO veröffentlicht, über HOME übertragbar; ob die Art gerade erscheint, wechselt.</li>"] :
-        istErhalt() && editionen?.flatMap((e) => (solo.get(e.id)?.get(a.art) || []).map((w) => {
-        const elternteil = artenNachId.get(w.von)?.name;
-        const weg = typeof w === "string" ? w : w.bedingung ? `${w.bedingung} · benötigt ${elternteil}` :
-          w.level ? `aus ${elternteil} ab Level ${w.level}` : `Ei von ${elternteil} mit Ditto`;
-        return `<li>${esc(e.name)} · ${esc(weg)}</li>`;
-      }));
+        istErhalt() && editionen?.flatMap((e) => (solo.get(e.id)?.get(a.art) || []).map((w) =>
+          `<li>${esc(e.name)} · ${esc(livingDexWegText(w, artenNachId))}</li>`));
       if (ausAltbestand.has(a.art)) belege.push("<li>Als Teil einer vollständigen Sammlung bis einschließlich 3DS vorausgesetzt.</li>");
       for (const b of zusatz.get(a.art) || []) {
         belege.push(`<li>${esc(b.edition.name)} · ${esc(b.weg)}${b.quelle ? ` <a href="${esc(b.quelle)}" target="_blank" rel="noopener">Quelle</a>` : ""}</li>`);

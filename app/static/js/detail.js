@@ -95,8 +95,10 @@ async function detailView(id, slot = null) {
         ${optikHtml(d)}
       </div>
     </div>
-    ${GO() ? "" : `<div class="box" style="margin-top:12px"><h2 data-fold="enc">Fundorte in ${esc(gameName())}</h2>${encHtml(d)}</div>
-    <div class="box" id="mbox"></div>`}`;
+    ${GO() ? "" : SAMMLUNG() ? `<div class="box" style="margin-top:12px" id="erhaltbox"><h2 data-fold="erhalt">Erhalt in den Editionen</h2>
+      <p class="hint">Lädt die Erhaltswege …</p></div>` : `<div class="box" style="margin-top:12px"><h2 data-fold="enc">Fundorte in ${esc(gameName())}</h2>${encHtml(d)}</div>`}
+    ${GO() ? "" : `<div class="box" id="mbox"></div>`}`;
+  if (SAMMLUNG()) livingDexErhaltBox($("#erhaltbox"), d.art, d.id);
   header();
   if (!GO()) renderMoves(d.attacken, level);
   if (LA()) elBox(d, inTeam ? DSLOT : null);

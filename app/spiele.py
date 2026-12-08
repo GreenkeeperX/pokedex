@@ -52,10 +52,11 @@ FELDER = {
     "go": bool,                 # Pokémon GO: GO-Werte und WP auf der Detailseite, Reiter Aktuell statt Karte
     "spawnkarten": bool,        # Einzelkarten mit Spawnpunkten, Tageszeit und Wetter
     "eigene_dexe": bool,        # eigene Pokédexe aus der Tabelle pokopia
+    "sammlung": bool,           # Sammlung (HOME): Detailseite zeigt Erhaltswege aller Editionen statt Fundorte (0.99.7)
 }
 # Was die Oberfläche braucht: diese Felder gibt der Server je Spiel in /api/meta mit (basis.js: PROFIL())
 OBERFLAECHE = ("fangformel", "baelle", "werte", "faehigkeiten", "tera", "raids", "auftraege", "forschung", "kampf", "spawnkarten",
-               "go")
+               "go", "sammlung")
 # Fangformel: bei diesen Werten zeigt die Tabelle nur eine Richtung (das Spiel rechnet anders als die Formel ab Generation 3)
 FANG_GROB = ("gen12", "letsgo", "legenden")
 
@@ -66,7 +67,8 @@ def grund(gen):
             "schaden": "hauptreihe", "typfaktoren": "hauptreihe",
             "fangformel": "gen12" if gen <= 2 else "genau", "baelle": "standard", "werte": "dv" if gen <= 2 else "ev",
             "faehigkeiten": gen >= 3, "zucht": gen >= 2, "eiattacken": "zucht", "tera": False, "raids": "", "auftraege": "", "blaubeer": False,
-            "forschung": False, "crypto": False, "kampf": False, "go": False, "spawnkarten": False, "eigene_dexe": False}
+            "forschung": False, "crypto": False, "kampf": False, "go": False, "spawnkarten": False, "eigene_dexe": False,
+            "sammlung": False}
 
 
 _ORRE = {"zucht": False, "crypto": True}
@@ -173,6 +175,7 @@ def profil(kennung, gen=None):
         for quelle in (haupt, eintrag):
             p.update({k: v for k, v in quelle.items() if k not in ("gen", "eigen", "hauptspiel", "lernliste")})
         p.update({k: eintrag[k] for k in ("hauptspiel", "lernliste") if k in eintrag})
+        p["sammlung"] = kennung == HOME     # HOME ist kein Spiel der Liste SPIELE, sondern die Sammlung über alle Spiele
         _fertig[key] = MappingProxyType(p)
     return _fertig[key]
 

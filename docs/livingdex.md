@@ -97,6 +97,10 @@ Listen. Es ist kein belegtes Nein im Spiel. Die Übersicht zeigt dies auch für 
 berücksichtigt keine Besitzmarke bei der theoretischen Auswahl. Die Tabelle nennt die Editionen mit Treffer, hat
 Sortierung, Statusfilter, Seitennavigation und Links zu vorhandenen Detailseiten.
 
+Die Detailseite im Spiel Pokémon HOME (Profilfeld `sammlung`) nutzt dieselbe Rechnung: je Edition die Wege aus
+`livingDexSoloarten`, getrennt nach deiner Auswahl und den übrigen Editionen; ein DLC zählt dort, wenn die Edition nicht
+gewählt ist oder du ihn gewählt hast. Darunter stehen die Sonderwege der Art (Events, Boni, Aktionen).
+
 „Erhältlich je Edition“ berechnet erst jede gewählte Edition für sich. Belegte Fänge und Spielgeschenke sind
 Startpunkte für einfache Level-Entwicklungen, deren Ergebnisse wieder als Vorstufen dienen können. Zeilen der PokéAPI
 für eine Regionalform (`required_pokemon_form_id`, `evolved_pokemon_form_id`, `region_id`) gelten nur für diese Form
