@@ -31,6 +31,9 @@ def _pokewiki(st, log, at):
     old_texts = store.load_json("pokewiki_texte.json", {})
     if old_texts:
         old["texte"] = old_texts            # liegen in einer eigenen Datei, siehe _wiki_texts
+    old_pk = store.load_json("pokewiki_pokopia.json", {})
+    if old_pk.get("items"):
+        old["pokopia_items"] = old_pk["items"]       # ebenso, siehe _pokopia_items_de
     if _resting(st, "pokewiki", at):
         log(f"PokéWiki ruht bis {st['rest']['pokewiki'][:16].replace('T', ' ')} UTC")
         return old
@@ -78,13 +81,17 @@ def _pokewiki(st, log, at):
     texte = _wiki_texts(src, log, at)
     if texte:
         out["texte"] = texte
+    pk = _pokopia_items_de(src, log, at)
+    if pk:
+        out["pokopia_items"] = pk
     st["sources"]["pokewiki"] = src.result(seiten=sum(len(v) for k in ("attacken", "items") for v in out[k].values()),
-                                           karten=len(karte), texte=sum(len(texte.get(k) or {}) for k in WIKI_TEXT_KINDS))
+                                           karten=len(karte), texte=sum(len(texte.get(k) or {}) for k in WIKI_TEXT_KINDS),
+                                           pokopia_items=len(pk or {}))
     if src.blocked:
         st["rest"]["pokewiki"] = _iso(now() + timedelta(hours=REST_H))
     if src.stopped or not any(out["attacken"].values()):
-        return dict(old, texte=texte) if texte else old
-    store.save_json("pokewiki.json", {k: v for k, v in out.items() if k != "texte"})
+        return dict(old, **{k: v for k, v in (("texte", texte), ("pokopia_items", pk)) if v})
+    store.save_json("pokewiki.json", {k: v for k, v in out.items() if k not in ("texte", "pokopia_items")})
     return out
 
 
@@ -178,3 +185,55 @@ def _wiki_texts(src, log, at):
             + (" (unvollständig, Rest beim nächsten Abgleich)" if src.stopped else ""))
         store.save_json("pokewiki_texte.json", out)
     return out
+
+
+def _pokopia_items_de(src, log, at):
+    """0.99.42: Pokopia-Items auf Deutsch aus dem PokéWiki (pokewiki_pokopia.json): {"stand", "items": {Seitentitel:
+    {"de", "en", "text"}}, "ohne": [Titel ohne Infobox]}. Die Item-Liste kommt jedes Mal (eine Anfrage), die Itemseiten
+    alle WIKI_TEXT_TAGE Tage ganz, sonst nur neue Titel. Gibt {Titel: {...}} zurück; bei Sperre gilt der letzte Lauf."""
+    old = store.load_json("pokewiki_pokopia.json", {})
+    have = dict(old.get("items") or {})
+    if src.stopped:
+        return have
+    STATE.update(step="PokéWiki: Item-Liste von Pokopia")
+    t = src.get(pokewiki.batch_url([pokewiki.POKOPIA_ITEMLISTE]), absent=(404,))
+    if src.stopped or not t:
+        return have
+    try:
+        titles = pokewiki.pokopia_itemliste(pokewiki.pages(t).get(pokewiki.POKOPIA_ITEMLISTE, ""))
+    except ValueError as e:
+        log(f"PokéWiki: Item-Liste von Pokopia nicht lesbar ({e})")
+        fehler.melden(e, "Item-Liste Pokopia", "pokewiki")
+        return have
+    if not titles:
+        log("PokéWiki: Item-Liste von Pokopia ohne Items, es gilt der letzte Lauf")
+        return have
+    age = _ago(old.get("stand"), at)
+    full = age is None or age >= timedelta(days=WIKI_TEXT_TAGE)
+    ohne = set(old.get("ohne") or ()) if not full else set()
+    todo = [x for x in titles if full or (x not in have and x not in ohne)]
+    got = {} if full else {k: v for k, v in have.items() if k in titles}
+    for i in range(0, len(todo), pokewiki.BATCH):
+        STATE.update(step="PokéWiki: Items von Pokopia", done=i, total=len(todo))
+        part = todo[i:i + pokewiki.BATCH]
+        t = src.get(pokewiki.batch_url(part))
+        if src.stopped:
+            break
+        try:
+            seiten = pokewiki.pages(t or "{}")
+        except ValueError as e:
+            log(f"PokéWiki: Antwort nicht lesbar ({e})")
+            seiten = {}
+        for title in part:
+            v = pokewiki.pokopia_item(seiten.get(title, ""))
+            if v:
+                got[title] = v
+            else:
+                ohne.add(title)
+    if src.stopped:                     # unvollständig: Bisheriges behalten, Neues dazu
+        got = dict(have, **got)
+    out = {"stand": _iso(at) if full and not src.stopped else old.get("stand"), "items": got, "ohne": sorted(ohne - set(got))}
+    if todo:
+        store.save_json("pokewiki_pokopia.json", out)
+        log(f"PokéWiki: {len(got)} Items von Pokopia auf Deutsch" + (" (unvollständig, Rest beim nächsten Abgleich)" if src.stopped else ""))
+    return got

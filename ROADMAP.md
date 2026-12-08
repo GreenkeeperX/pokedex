@@ -25,8 +25,11 @@ Soul-Link (0.73.0, 0.74.0) sind erledigt.
    „Attacken“ mit Dittos Attacken (0.99.40 erledigt), „Items“
    mit den Pokopia-Items (Serebii: Gruppen, Bild, Herkunft; 0.99.41 erledigt), „Team“ als Dorf (Bewohner, Lebensräume mit Marke
    „gebaut“, Anfragen), „Typen“ als Übersicht der Spezialitäten. Offen: deutsche Namen der Spezialitäten (bisher eigene
-   Übersetzung), ob Shinys über Events kommen, welche Gerichte welche Attacke Dittos verstärken, deutsche Namen der Items
-   (op.gg führt sie mit den englischen Kennungen; Seite lädt im Browser nach, ungeprüft), Rezepte der Items.
+   Übersetzung), ob Shinys über Events kommen, welche Gerichte welche Attacke Dittos verstärken, Rezepte der Items (das PokéWiki führt sie
+   in `{{Pokopia Herstellung}}`). Die Spezialitäten heißen im PokéWiki „Talente“ (Vorlage `{{Spin-off/Pokopia}}` auf den
+   Pokémon-Seiten, mit Lebensräumen, Tageszeit, Wetter und Lieblingsdingen): Namen mit dem Schritt „Team“/„Typen“ übernehmen.
+   Englisch ist sonst noch: Rezepte und Zutaten in Legenden: Arceus (Altissimo), Texte der Kartenpunkte (Map Genie u. a.),
+   Trainer und Orte der Crypto-Pokémon (PKHeX), Eventnamen in GO (ScrapedDuck); das PokéWiki hätte zum Teil deutsche Seiten.
 3. **Funktionen**, in dieser Reihenfolge:
    1. Export aus PKHeX übernehmen (Entscheidung 19.11.2026, statt eines eigenen Spielstandlesers): den „Box Data Report“
       als CSV einlesen und daraus Gefangenes markieren, mit Vorschau und Bestätigung. Wartet auf einen Beispielexport:

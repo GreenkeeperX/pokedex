@@ -173,12 +173,18 @@ class Welt(MitMiniDatenbank):
             self.assertEqual(abfragen.ditto_attacken({"spiel": spiel})["attacken"], [], spiel)
 
     def test_pokopia_items(self):
-        """0.99.41: Items in Pokopia aus der eigenen Tabelle, Gruppen deutsch, ein Item in mehreren Gruppen."""
+        """0.99.41: Items in Pokopia aus der eigenen Tabelle, Gruppen deutsch, ein Item in mehreren Gruppen. 0.99.42: Name,
+        Text und Fundorte deutsch aus dem PokéWiki, wo zugeordnet (über den englischen Namen, Groß- und Kleinschreibung egal)."""
         r = abfragen.item_list({"spiel": "pokopia"})
         self.assertTrue(r["eigene"])
         self.assertEqual([(x["id"], x["tasche"], x["gruppen"], x["art"]) for x in r["items"]],
-                         [("zweig", "Materialien", ["Materialien"], ""), ("altevase", "Möbel", ["Möbel", "Relikte (klein)"], "Dekoration")])
-        self.assertEqual(r["taschen"], ["Materialien", "Möbel", "Relikte (klein)"])
+                         [("zweig", "Materialien", ["Materialien"], ""), ("altevase", "Möbel", ["Möbel", "Aus kleinen Fundsachen"], "Dekoration")])
+        self.assertEqual(r["taschen"], ["Materialien", "Möbel", "Aus kleinen Fundsachen"])
+        zweig, vase = r["items"]
+        self.assertEqual((zweig["name"], zweig["name_englisch"], zweig["englisch"], zweig["fundorte"], zweig["orte_englisch"]),
+                         ("Twig", True, True, ["Welkwüstia"], True))
+        self.assertEqual((vase["name"], vase["name_en"], vase["name_englisch"], vase["text"], vase["englisch"], vase["fundorte"]),
+                         ("Alte Vase", "Old Vase", False, "Eine alte Vase.", False, ["Trübküstia, Begutachten"]))
         self.assertEqual(r["items"][0]["bild_url"], "pokopiaitem/zweig")
         self.assertNotIn("eigene", abfragen.item_list({"spiel": "emerald"}))
 
@@ -1102,7 +1108,7 @@ class Selbsttest(HttpMitDaten):
         schritte.append({"spiel": "pokopia", "ansicht": "#attacken", "sieht": ["Dittos Attacken", "Aquaknarre", "Schiggy", "von 15 gelernt"],
                          "sieht_nicht": ["Physisch", "Team-Attacken"]})
         # 0.99.41: Items in Pokopia: Gruppen von Serebii statt der Taschen
-        schritte.append({"spiel": "pokopia", "ansicht": "#items", "sieht": ["Twig", "Old Vase", "Relikte (klein)", "Serebii"]})
+        schritte.append({"spiel": "pokopia", "ansicht": "#items", "sieht": ["Twig", "Alte Vase", "Eine alte Vase.", "Aus kleinen Fundsachen", "PokéWiki", "1 von 2"]})
         return {"breite": self.BREITE, "hoehe": self.HOEHE, "grenze": self.GRENZE, "ruhe": 60, "version": sources.VERSION,
                 "schritte": schritte}
 

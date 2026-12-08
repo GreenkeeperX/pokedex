@@ -71,7 +71,7 @@ async function itemsView() {
       <span class="hint grow" id="itemn"></span></div>
     ${d.hinweis ? `<div class="note info">${esc(d.hinweis)}</div>` : ""}
     <div class="scroll sticky" id="itembox"></div>
-    <p class="hint">${d.eigene ? `Quelle: <a href="https://www.serebii.net/pokemonpokopia/items.shtml" target="_blank" rel="noopener">Serebii</a> (Namen, Beschreibung und Herkunft englisch); Gruppen und Schlagwörter eigene Übersetzung, Gebiete nach BisaFans. Bilder lädt der Abgleich.`
+    <p class="hint">${d.eigene ? `Quellen: <a href="https://www.serebii.net/pokemonpokopia/items.shtml" target="_blank" rel="noopener">Serebii</a> (Liste, Gruppen, Bilder) und <a href="https://www.pokewiki.de/Item-Liste_(Pok%C3%A9mon_Pokopia)" target="_blank" rel="noopener">PokéWiki</a> (deutsche Namen, Beschreibungen und Fundorte; ${d.items.filter((x) => !x.name_englisch).length} von ${d.items.length} zugeordnet, der Rest englisch). Gruppen nach dem PokéWiki, Schlagwörter eigene Übersetzung. Bilder lädt der Abgleich.`
       : `Quelle: PokéAPI; Items ohne Eintrag dort und deutsche Namen: PKHeX${d.rezepte ? "; Rezepte und Fundorte der Zutaten: Altissimo (englisch)" : ""}. Englisch, wo es keinen deutschen Text gibt. Bilder lädt der Abgleich.`}</p></div>`;
   header();
   const num = (v) => `<td class="c num" data-s="${v ?? -1}">${v || "–"}</td>`;
@@ -107,11 +107,11 @@ async function itemsView() {
     [HERSTELLEN]: [[th("Name"), "22%", name], [th("Zutaten"), "30%", recipe], [th("Wo", "Wo das Rezept zu haben ist"), "16%", where],
                    [thc("✓", "Rezept habe ich"), "44px", (x) => `<td class="c" data-s="${rzHave.has(String(x.id)) ? 1 : 0}"><span class="tmck${rzHave.has(String(x.id)) ? " on" : ""}" data-tm="${x.id}" data-ka="rezept" data-tip="${rzHave.has(String(x.id)) ? "Rezept habe ich; Klick: doch nicht" : "Rezept als vorhanden abhaken"}">✓</span></td>`],
                    [th("Rezept bekommen", "", true), "", (x) => `<td class="why" lang="en">${esc(x.rezept?.hinweis && x.rezept.hinweis !== "N/A" ? x.rezept.hinweis : "–")}</td>`]],
-    // 0.99.41: eigene Items (Pokopia): Gruppe, Schlagwort, Herkunft und Beschreibung (englisch)
-    eigene: [[th("Name"), "20%", (x) => `<td lang="en"><span class="iname">${itemImg(x)}<b>${esc(x.name)}</b></span></td>`],
+    // 0.99.41: eigene Items (Pokopia): Gruppe, Schlagwort, Herkunft und Beschreibung; 0.99.42: deutsch, wo das PokéWiki es hat
+    eigene: [[th("Name"), "20%", (x) => `<td${x.name_englisch ? ` lang="en"` : ""}><span class="iname"${x.name_englisch ? "" : ` data-tip="englisch: ${esc(x.name_en)}"`}>${itemImg(x)}<b>${esc(x.name)}</b></span></td>`],
              [th("Gruppe"), "11%", (x) => `<td>${esc(x.gruppen.join(", "))}</td>`], [th("Art", "Schlagwort bei Serebii"), "9%", (x) => `<td>${esc(x.art)}</td>`],
-             [th("Herkunft", "Gebiete (Natural: liegt dort, Original: Startbestand, Treasure: Schatz), Bausätze, Laden, Rezept", true), "30%", (x) => `<td class="why" lang="en">${esc(x.fundorte.join("; "))}</td>`],
-             [th("Beschreibung", "", true), "", (x) => `<td class="why" lang="en">${esc(x.text)}</td>`]],
+             [th("Fundorte", "Gebiete, Herstellung, Laden, Fundsachen; wo das PokéWiki nichts hat, die Herkunft bei Serebii (englisch)", true), "30%", (x) => `<td class="why"${x.orte_englisch ? ` lang="en"` : ""}>${esc(x.fundorte.join("; "))}</td>`],
+             [th("Beschreibung", "", true), "", (x) => `<td class="why"${x.englisch ? ` lang="en"` : ""}>${esc(x.text)}</td>`]],
   };
   const draw = () => {
     const ql = q.toLowerCase();
@@ -120,7 +120,7 @@ async function itemsView() {
     if (art && !arts.includes(art)) art = "";
     $("#itemart").innerHTML = `<option value="">jede Art</option>` + arts.map((a) => `<option${a === art ? " selected" : ""}>${esc(a)}</option>`).join("");
     const isTm = pocket === "Maschinen";
-    const xs = inPocket.filter((x) => (!art || x.art === art) && (!ql || x.name.toLowerCase().includes(ql) || x.text.toLowerCase().includes(ql)
+    const xs = inPocket.filter((x) => (!art || x.art === art) && (!ql || x.name.toLowerCase().includes(ql) || (x.name_en || "").toLowerCase().includes(ql) || x.text.toLowerCase().includes(ql)
       || (x.fundorte || []).join(" ").toLowerCase().includes(ql)
       || (x.attacke?.name || "").toLowerCase().includes(ql))
       && (!isTm || !tmShow || (tmShow === "habe") === tmHave.has(String(x.id))));
