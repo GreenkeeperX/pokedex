@@ -254,6 +254,12 @@ POKOPIA_BEWOHNER = {
                             "lieblinge": ["Etwas Süßes"], "zeiten": [], "wetter": [], "gebiete": []}]},
     "Unbekannt": {"pokopia": [{"zusatz": "", "nr": 9, "habitate": [], "talente": [], "umgebung": "", "lieblinge": [], "zeiten": [],
                                "wetter": [], "gebiete": []}]}}
+# PokéLife-Challenges (wie von pokewiki.pokopia_challenges gelesen): eine mit Level, eine tägliche, ein Titel zweimal
+POKOPIA_CHALLENGES = [{"titel": "Neue Freundschaften (1)", "aufgabe": "mit 6× Pokémon anfreunden", "belohnung": "50 Münzen", "level": 1,
+                       "text": "Baue Habitate.", "taeglich": False},
+                      {"titel": "Neue Freundschaften (1)", "aufgabe": "doppelt", "belohnung": "", "level": None, "text": "", "taeglich": False},
+                      {"titel": "Kostbare Federn", "aufgabe": "1× Buntschwinge sammeln", "belohnung": "300 Münzen", "level": None,
+                       "text": "", "taeglich": True}]
 # dieselben auf Deutsch (wie von pokewiki.pokopia_item gelesen): nur die Vase hat eine Seite, der Zweig bleibt englisch
 POKOPIA_ITEMS_DE = {"Alte Vase": {"de": "Alte Vase", "en": "Old vase", "text": "Eine alte Vase.", "orte": "Trübküstia, Begutachten"}}
 # Bewährte Sets (Showdown, Random Battle) für Generation 9
@@ -535,7 +541,8 @@ def bauen(path):
         return importer.build(path, csvs(), sd_texts(), extra, sets=SETS, wiki={"trainer": [dict(t) for t in TRAINER], "serebii": {"pokopia": POKOPIA, "pokopia_items": POKOPIA_ITEMS},
                                                                                       "pokopia_items": POKOPIA_ITEMS_DE,
                                                                                       "pokopia_habitate": POKOPIA_HABITATE,
-                                                                                      "texte": {"pokemon": POKOPIA_BEWOHNER}}, go=GO)
+                                                                                      "texte": {"pokemon": POKOPIA_BEWOHNER},
+                                                                                      "pokopia_challenges": POKOPIA_CHALLENGES}, go=GO)
 
 
 _fertig = {}

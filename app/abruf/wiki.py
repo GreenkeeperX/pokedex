@@ -37,6 +37,9 @@ def _pokewiki(st, log, at):
     old_hab = store.load_json("pokewiki_habitate.json", [])
     if old_hab:
         old["pokopia_habitate"] = old_hab           # ebenso, siehe _pokopia_habitate
+    old_ch = store.load_json("pokewiki_challenges.json", [])
+    if old_ch:
+        old["pokopia_challenges"] = old_ch          # ebenso, siehe _pokopia_challenges
     if _resting(st, "pokewiki", at):
         log(f"PokéWiki ruht bis {st['rest']['pokewiki'][:16].replace('T', ' ')} UTC")
         return old
@@ -90,14 +93,20 @@ def _pokewiki(st, log, at):
     habs = _pokopia_habitate(src, log)
     if habs:
         out["pokopia_habitate"] = habs
+    chs = _pokopia_challenges(src, log)
+    if chs:
+        out["pokopia_challenges"] = chs
     st["sources"]["pokewiki"] = src.result(seiten=sum(len(v) for k in ("attacken", "items") for v in out[k].values()),
                                            karten=len(karte), texte=sum(len(texte.get(k) or {}) for k in WIKI_TEXT_KINDS),
-                                           pokopia_items=len(pk or {}), habitate=len(habs or []))
+                                           pokopia_items=len(pk or {}), habitate=len(habs or []),
+                                           challenges=len(chs or []))
     if src.blocked:
         st["rest"]["pokewiki"] = _iso(now() + timedelta(hours=REST_H))
     if src.stopped or not any(out["attacken"].values()):
-        return dict(old, **{k: v for k, v in (("texte", texte), ("pokopia_items", pk), ("pokopia_habitate", habs)) if v})
-    store.save_json("pokewiki.json", {k: v for k, v in out.items() if k not in ("texte", "pokopia_items", "pokopia_habitate")})
+        return dict(old, **{k: v for k, v in (("texte", texte), ("pokopia_items", pk), ("pokopia_habitate", habs),
+                                              ("pokopia_challenges", chs)) if v})
+    store.save_json("pokewiki.json", {k: v for k, v in out.items() if k not in ("texte", "pokopia_items", "pokopia_habitate",
+                                                                                 "pokopia_challenges")})
     return out
 
 
@@ -268,3 +277,27 @@ def _pokopia_habitate(src, log):
     store.save_json("pokewiki_habitate.json", habs)
     log(f"PokéWiki: {len(habs)} Habitate von Pokopia mit {sum(len(h['pokemon']) for h in habs)} Pokémon")
     return habs
+
+
+def _pokopia_challenges(src, log):
+    """0.99.48: PokéLife-Challenges von Pokopia aus dem Artikel „Pokémon Pokopia“ (eine Anfrage je Lauf), gelesen mit
+    pokewiki.pokopia_challenges; Ergebnis in pokewiki_challenges.json. Bei Sperre, Fehler oder leerer Tabelle gilt der letzte Lauf."""
+    old = store.load_json("pokewiki_challenges.json", [])
+    if src.stopped:
+        return old
+    STATE.update(step="PokéWiki: Challenges von Pokopia")
+    t = src.get(pokewiki.batch_url([pokewiki.POKOPIA_SPIEL]), absent=(404,))
+    if src.stopped or not t:
+        return old
+    try:
+        chs = pokewiki.pokopia_challenges(pokewiki.pages(t).get(pokewiki.POKOPIA_SPIEL, ""))
+    except ValueError as e:
+        log(f"PokéWiki: Challenges von Pokopia nicht lesbar ({e})")
+        fehler.melden(e, "Challenges Pokopia", "pokewiki")
+        return old
+    if not chs:
+        log("PokéWiki: Challenges von Pokopia ohne Treffer, es gilt der letzte Lauf")
+        return old
+    store.save_json("pokewiki_challenges.json", chs)
+    log(f"PokéWiki: {len(chs)} Challenges von Pokopia")
+    return chs

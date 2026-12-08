@@ -20,7 +20,7 @@ import sqlite3
 
 from . import altissimo, companion, fehler, pokemongo, pokewiki, serebii, shiny, showdown, spiele
 
-VERSION = "35"                 # erhöhen, wenn sich die aufbereiteten Tabellen ändern: dann baut der nächste Abgleich neu
+VERSION = "36"                 # erhöhen, wenn sich die aufbereiteten Tabellen ändern: dann baut der nächste Abgleich neu
 DE, EN = 6, 9
 _INT = re.compile(r"-?\d+")
 
@@ -1619,6 +1619,26 @@ def _derive_bewohner(con, seiten):
     return n
 
 
+def _derive_challenges(con, chs):
+    """0.99.48: PokéLife-Challenges von Pokopia (abruf._pokopia_challenges) in pokopia_challenge (reihe, Titel, Aufgabe,
+    Belohnung, Umgebungslevel, Text, täglich). Gibt die Zahl der Zeilen zurück."""
+    con.execute("CREATE TABLE pokopia_challenge (reihe INTEGER, titel TEXT PRIMARY KEY, aufgabe TEXT, belohnung TEXT, level INTEGER, "
+                "text TEXT, taeglich INTEGER)")
+    n = 0
+    for reihe, c in enumerate(chs or []):
+        if not isinstance(c, dict) or not str(c.get("titel") or "").strip():
+            continue
+        try:
+            con.execute("INSERT INTO pokopia_challenge VALUES (?, ?, ?, ?, ?, ?, ?)",
+                        (reihe, str(c["titel"])[:120], str(c.get("aufgabe") or "")[:300], str(c.get("belohnung") or "")[:120],
+                         c.get("level") if isinstance(c.get("level"), int) else None, str(c.get("text") or "")[:400],
+                         int(bool(c.get("taeglich")))))
+        except sqlite3.IntegrityError:
+            continue                    # derselbe Titel zweimal: der erste gilt
+        n += 1
+    return n
+
+
 def go_faehigkeit_name(con, go_id, name):
     """Name einer GO-Attacke, die in den Hauptspielen eine Fähigkeit ist (pokemongo.FAEHIGKEIT): „Würggeschoss
     (Pfeilhechti)“ aus den deutschen Namen der Fähigkeit und der Art; sonst name."""
@@ -1745,6 +1765,7 @@ def build(path, csvs, sd_texts=None, extra=None, strict=True, pkhex=None, spawns
         n_abkling, n_pokopia = _derive_serebii(con, (wiki or {}).get("serebii"), (wiki or {}).get("pokopia_items"))
         n_habitate = _derive_habitate(con, (wiki or {}).get("pokopia_habitate"))
         n_bewohner = _derive_bewohner(con, ((wiki or {}).get("texte") or {}).get("pokemon"))
+        n_challenges = _derive_challenges(con, (wiki or {}).get("pokopia_challenges"))
         n_wiki_karte = _derive_wiki_karte(con, wiki)
         n_orte = _derive_companion(con, alt)
         n_go = _derive_go(con, go)
@@ -1766,7 +1787,7 @@ def build(path, csvs, sd_texts=None, extra=None, strict=True, pkhex=None, spawns
                  "games": con.execute("SELECT COUNT(*) FROM spiel").fetchone()[0],
                  "sd_pokemon": len(sd_dex), "sd_moves": len(sd_moves), "diff": n_check, "fundorte": n_fund, "raids": n_raid, "crypto": n_crypto, "fangraten": n_fangrate, "spawns": n_spawn, "items": n_item, "sets": n_sets, "werte_alt": n_alt, "wiki_attacken": n_wiki_moves, "wiki_items": n_wiki_items,
                  "kartenobjekte": n_obj, "lernen": n_lernen, "abklingzeiten": n_abkling, "pokopia": n_pokopia, "wiki_karte": n_wiki_karte, "orte": n_orte, "rezepte": n_rez, "go": n_go,
-                 "texte": n_texte, "shinysperren": n_shiny, "forschung": n_forschung, "auftraege": n_auftrag, "missionen": n_mission, "blaubeer": n_blaubeer, "habitate": n_habitate, "bewohner": n_bewohner, "trainer": n_trainer, "kuerzel_unbekannt": unbekannt, "check": why}
+                 "texte": n_texte, "shinysperren": n_shiny, "forschung": n_forschung, "auftraege": n_auftrag, "missionen": n_mission, "blaubeer": n_blaubeer, "habitate": n_habitate, "bewohner": n_bewohner, "challenges": n_challenges, "trainer": n_trainer, "kuerzel_unbekannt": unbekannt, "check": why}
     finally:
         con.close()
     return stats

@@ -65,7 +65,8 @@ const habWann = (m) => {
 };
 // 0.99.45: Umschalter Habitate/Bewohner im Dorf; die Wahl bleibt gespeichert
 const dorfSicht = () => `<span class="seg">${[["habitate", "Habitate", "Alle Habitate: Aufbau und welche Pokémon sie anlocken"],
-  ["bewohner", "Bewohner", "Alle Pokémon: Talente, Umgebung, Lieblingsdinge und ihre Habitate"]].map(([k, n, t]) =>
+  ["bewohner", "Bewohner", "Alle Pokémon: Talente, Umgebung, Lieblingsdinge und ihre Habitate"],
+  ["challenges", "Challenges", "PokéLife-Challenges: Aufgabe, Belohnung und ab welchem Umgebungslevel, zum Abhaken"]].map(([k, n, t]) =>
   `<button class="${store.get("dorfSicht", "habitate") === k ? "on" : ""}" data-dsicht="${k}" data-tip="${t}">${n}</button>`).join("")}</span>`;
 const dorfSichtKlick = () => main.querySelectorAll("[data-dsicht]").forEach((b) => b.addEventListener("click", () => {
   store.set("dorfSicht", b.dataset.dsicht); route(); }));
@@ -75,6 +76,7 @@ const umgChip = (u, n) => u ? `<span class="umg ${UMGEBUNG[u] || ""}" data-bumg=
 
 async function dorfView() {
   if (store.get("dorfSicht", "habitate") === "bewohner") return bewohnerView();
+  if (store.get("dorfSicht", "habitate") === "challenges") return challengeView();
   const rid = RID, q = store.get("dorfQ", ""), mode = store.get("dorfMode", "alle"), dex = store.get("dorfDex", "");
   main.innerHTML = `<div class="box"><div class="bar"><b>Dorf in</b> <select class="gamesel"></select> ${dorfSicht()}
       <input id="hq" class="grow" type="search" placeholder="Suchen: Habitat, Pokémon, Aufbau, Gebiet" value="${esc(q)}">
@@ -273,5 +275,51 @@ async function talentView() {
     Object.assign(S.filter, {spezial: a.dataset.ttal, q: ""});
     store.set("filter2", S.filter);
     location.hash = "#pokemon";
+  });
+}
+
+
+// 0.99.48: PokéLife-Challenges im Dorf (Ansicht „Challenges“): Aufgabe, Belohnung, ab welchem Umgebungslevel, Beschreibung, mit
+// Haken „erledigt“ (gefunden, Karte „challenge“). Die täglichen stehen darunter ohne Haken, weil sie jeden Tag neu kommen.
+async function challengeView() {
+  const rid = RID;
+  main.innerHTML = `<div class="box"><div class="bar"><b>Dorf in</b> <select class="gamesel"></select> ${dorfSicht()}
+      <span class="sfeld grow"><input id="cq" type="search" placeholder="Suchen: Titel, Aufgabe, Belohnung" value="${esc(store.get("chQ", ""))}"><button type="button" class="sx" aria-label="Suche leeren" data-tip="Suche leeren">×</button></span>
+      <span class="seg">${[["alle", "Alle"], ["offen", "Offen"], ["erledigt", "Erledigt"]].map(([k, n]) =>
+        `<button class="${k === store.get("chMode", "alle") ? "on" : ""}" data-chmode="${k}">${n}</button>`).join("")}</span>
+      <span id="chn" class="hint"></span></div>
+    <div id="chlist"><p class="hint">Lädt …</p></div>
+    <p class="hint">Quelle: <a href="https://www.pokewiki.de/Pok%C3%A9mon_Pokopia" target="_blank" rel="noopener">PokéWiki, Pokémon Pokopia</a> (Abschnitt Challenges). Die Wünsche einzelner Pokémon führt keine Quelle als Liste.</p></div>`;
+  header();
+  const [d, g] = await Promise.all([api("/api/pokopia/challenges?" + qs({spiel: S.game})).catch(teil("Challenges", {challenges: []})),
+    api("/api/gefunden?" + qs({spiel: S.game, karte: "challenge"})).catch(teil("Erledigte Challenges", {}))]);
+  if (rid !== RID) return;
+  const fertig = new Set(g.challenge || []), cs = d.challenges || [];
+  const draw = () => {
+    const ql = ($("#cq")?.value || "").trim().toLowerCase(), m = store.get("chMode", "alle");
+    const passt = (c) => !ql || [c.titel, c.aufgabe, c.belohnung, c.text].join(" ").toLowerCase().includes(ql);
+    const haupt = cs.filter((c) => !c.taeglich), tg = cs.filter((c) => c.taeglich && passt(c));
+    const zeig = haupt.filter((c) => passt(c) && (m === "alle" || (m === "erledigt") === fertig.has(c.titel)));
+    $("#chn").innerHTML = `${habZahl(haupt.filter((c) => fertig.has(c.titel)).length, haupt.length, "Erledigte Challenges")} erledigt`;
+    const zeile = (c, haken) => `<tr class="${haken && fertig.has(c.titel) ? "fertig" : ""}">${haken ? `<td><span class="a req${fertig.has(c.titel) ? " on" : ""}" data-ch="${esc(c.titel)}" data-tip="${fertig.has(c.titel) ? "Erledigt; Klick: wieder offen" : "Als erledigt markieren"}">${fertig.has(c.titel) ? "✓" : "○"}</span></td>` : ""}
+      <td><b>${esc(c.titel)}</b>${c.text ? `<div class="hint">${esc(c.text)}</div>` : ""}</td><td>${esc(c.aufgabe) || `<span class="hint">–</span>`}</td>
+      <td>${esc(c.belohnung)}</td>${haken ? `<td class="num">${c.level != null ? `<span data-tip="Erforderliches Umgebungslevel">${c.level}</span>` : ""}</td>` : ""}</tr>`;
+    $("#chlist").innerHTML = !cs.length ? `<p class="hint">Noch keine Challenges: Sie kommen mit dem nächsten Abgleich aus dem PokéWiki.</p>`
+      : `<table class="rows lines chtab"><thead><tr><th></th><th>Challenge</th><th>Aufgabe</th><th>Belohnung</th><th class="num" data-tip="Erforderliches Umgebungslevel">Level</th></tr></thead>
+        <tbody>${zeig.map((c) => zeile(c, true)).join("") || `<tr><td colspan="5" class="hint">Nichts gefunden.</td></tr>`}</tbody></table>
+        ${tg.length ? `<h3>Tägliche Challenges</h3><table class="rows lines chtab"><thead><tr><th>Challenge</th><th>Aufgabe</th><th>Belohnung</th></tr></thead>
+        <tbody>${tg.map((c) => zeile(c, false)).join("")}</tbody></table>` : ""}`;
+  };
+  draw(); dorfSichtKlick();
+  $("#cq").addEventListener("input", () => { store.set("chQ", $("#cq").value); draw(); });
+  main.querySelectorAll("[data-chmode]").forEach((b) => b.addEventListener("click", () => {
+    store.set("chMode", b.dataset.chmode); main.querySelectorAll("[data-chmode]").forEach((x) => x.classList.toggle("on", x === b)); draw(); }));
+  $("#chlist").addEventListener("click", (e) => {
+    const el = e.target.closest("[data-ch]");
+    if (!el) return;
+    const k = el.dataset.ch, an = !fertig.has(k);
+    const setzen = (v) => { if (v) fertig.add(k); else fertig.delete(k); draw(); };
+    setzen(an);
+    api("/api/gefunden", {spiel: S.game, karte: "challenge", objekt: k, an}).catch(ungespeichert(() => setzen(!an)));
   });
 }

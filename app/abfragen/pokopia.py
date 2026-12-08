@@ -131,3 +131,24 @@ def pokopia_bewohner(p):
     out.sort(key=lambda b: (reihe.get(b["dex"], 3), b["nr"] is None, b["nr"] or 0, b["art"]))
     return {"spiel": g["kennung"], "bewohner": out,
             **{k: [{"name": n, "n": c} for n, c in sorted(v.items(), key=lambda x: (-x[1], x[0]))] for k, v in zahl.items()}}
+
+
+def pokopia_challenges(p):
+    """0.99.48: PokéLife-Challenges für das Dorf (Ansicht „Challenges“): {spiel, challenges: [{titel, aufgabe, belohnung, level,
+    text, taeglich}]} in Seitenfolge. Nur in Spielen mit dem Profilfeld dorf, sonst leer. Die Marke „erledigt“ liegt in user.db
+    (gefunden, Karte „challenge“, Objekt = Titel)."""
+    D = data()
+    g = game_of(D, p.get("spiel"))[0] if D else None
+    leer = {"spiel": g["kennung"] if g else "", "challenges": []}
+    if not g or not profil(g)["dorf"]:
+        return leer
+    con = db.game()
+    try:
+        rows = con.execute("SELECT * FROM pokopia_challenge ORDER BY reihe").fetchall()
+    except Exception as err:
+        fehler.melden(err)
+        return leer
+    finally:
+        con.close()
+    return {"spiel": g["kennung"], "challenges": [{"titel": r["titel"], "aufgabe": r["aufgabe"], "belohnung": r["belohnung"],
+                                                    "level": r["level"], "text": r["text"], "taeglich": bool(r["taeglich"])} for r in rows]}
