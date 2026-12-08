@@ -20,7 +20,13 @@ Soul-Link (0.73.0, 0.74.0) sind erledigt.
    Statuskarte „messen“ (der Test öffnet selbst keine Karten, weil das Zusammenführen den Kartencache schreibt). Danach
    anhand von Arbeitsspeicher und Antwortzeiten entscheiden, ob der Speicher der Karten verkleinert werden soll
    (Python-Objekte, fertige und gepackte Antworten); ohne Messung keine Optimierung.
-2. **Funktionen**, in dieser Reihenfolge:
+2. **Pokopia-Reiter** (Kurzkonzept, Entscheidung 08.12.2026: Namen und Reihenfolge der Reiter bleiben, damit nichts
+   verrutscht). Gebaut wird in dieser Reihenfolge, je Schritt eine Version: Filter im Pokémon-Reiter (0.99.39 erledigt),
+   „Attacken“ mit Dittos Fähigkeiten (von wem, wann, Marke „gelernt“; gepflegte Liste mit Belegen in `extra/`), „Items“
+   mit den Pokopia-Items (Serebii: Gruppen, Bild, Herkunft, Rezepte), „Team“ als Dorf (Bewohner, Lebensräume mit Marke
+   „gebaut“, Anfragen), „Typen“ als Übersicht der Spezialitäten. Offen: deutsche Namen der Spezialitäten, Fähigkeiten und
+   Gebiete (bisher eigene Übersetzung), ob Shinys über Events kommen.
+3. **Funktionen**, in dieser Reihenfolge:
    1. Export aus PKHeX übernehmen (Entscheidung 19.11.2026, statt eines eigenen Spielstandlesers): den „Box Data Report“
       als CSV einlesen und daraus Gefangenes markieren, mit Vorschau und Bestätigung. Wartet auf einen Beispielexport:
       Welche Spalten der Bericht hat und ob Arten als Name oder Nummer stehen, ist öffentlich nicht beschrieben.

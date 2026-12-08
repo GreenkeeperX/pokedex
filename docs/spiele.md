@@ -56,6 +56,9 @@ Generation und steht im Fehlerregister („Spiel ohne Profil“), ebenso eine ab
 | `erschienen` | Datum | Erscheinungstag; ordnet die Gruppe „Ableger“ in der Spielauswahl, neueste oben (Wunsch 08.12.2026): Champions 08.04.2026 ([RPG Site](https://www.rpgsite.net/news/19954-pokemon-champions-releases-on-april-8-for-nintendo-switch-and-switch-2)), Pokopia 05.03.2026 ([Gematsu](https://www.gematsu.com/2025/11/pokemon-pokopia-launches-march-5-2026)), GO 06.07.2016 | `gameOptions` |
 | `ableger` | ja/nein | kein Hauptspiel (GO, Champions, Pokopia): eigene Gruppe „Ableger“ in der Spielauswahl statt unter seiner Generation (Entscheidung 08.12.2026) | `profil`, `gameOptions` |
 | `fundorte` | ja/nein | Fundorte je Gebiet in den Daten: nein bei Pokopia, Champions und GO (ohne wilde Begegnungen); dann gibt es keinen Knopf „Gebiete“ | `profil` |
+| `kaempfe` | ja/nein | Kämpfe mit Typwirkung und Basiswerten; nein bei Pokopia: kein „stark gegen“, keine Mega- und Gigadynamax-Formen, keine Basiswerte (Filter, Sortierung, Karte), kein Nuzlocke (0.99.39) | `filterBar`, `filterQuery`, `monCard` |
+| `shiny` | ja/nein | schillernde Pokémon gibt es im Spiel; nein bei Pokopia (unten „Schillernd in Pokopia“): keine Marke „schillernd“, keine Shiny-Filter, kein Shiny-Modus der HOME-Boxen, keine Shiny-Jagd (0.99.39) | `candidates`, `shinyLock`, `filterBar`, `homeView` |
+| `spezialitaeten` | ja/nein | Spezialitäten je Pokémon (Tabelle `pokopia`, Serebii): Filter „Spezialität“ und Anzeige auf den Karten der Liste (0.99.39) | `candidates`, `search`, `meta`, `filterBar` |
 | `sammlung` | ja/nein | Sammlung über alle Spiele (nur Pokémon HOME): die Detailseite zeigt statt der Fundorte die Erhaltswege in allen Editionen (Living-Dex-Katalog), getrennt nach deiner Auswahl und den übrigen | `profil`, `SAMMLUNG()` |
 
 Die Spiele mit Abweichungen: Rot/Grün und Blau (Japan) mit Hauptspiel Rot/Blau; Colosseum und XD (Crypto, keine Zucht);
@@ -125,6 +128,12 @@ Belege (abgerufen 08.12.2026):
 - Schlüssel von Tabellen, die genau einem Spiel gehören (`fangrate`, Forschung, Aufträge von Legenden: Arceus):
   `abfragen.LA` und `abfragen.ZA` nennen sie; die Oberfläche speichert Haken der Spawnkarten unter `MAPSPIEL`.
 - Einstiegswerte der Karten je Spiel (`MGSTART`, `MGFIRST`, `MG_EDITION` in `karte.js`): Darstellung, keine Spielregel.
+
+## Schillernd in Pokopia
+
+Bisher gibt es in Pokopia keine schillernden Pokémon ([GamesRadar](https://www.gamesradar.com/games/pokemon/pokopia-shiny-pokemon),
+Stand 13.03.2026: „there are no shiny Pokemon in Pokemon Pokopia“; [GamePro](https://www.gamepro.de/artikel/pokemon-pokopia-shinys,3449171.html):
+keine Anzeichen, über Events nicht ausgeschlossen). Deshalb `shiny` nein; kommen sie später, genügt es, das Feld umzustellen.
 
 ## Offen
 

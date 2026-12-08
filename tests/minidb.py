@@ -219,6 +219,12 @@ TRAINER = (
      "team": [{"nr": 5, "lvl": 70}]},
     {"spiele": ["emerald"], "name": "Rivalo", "seite": "Rivalo", "rolle": "Rivale", "titel": "Route 1", "team": [{"nr": 6, "lvl": 5}]},
 )
+# Pokopia (wie von Serebii gelesen): Pokédex mit Nummer und Spezialitäten (Serebii-Kennungen). Glutli und Lohrax zünden an,
+# Lohrax baut auch; Keimling lässt wachsen, steht außerdem im zweiten Dex (Sprudelbecken) mit „Sammeln“.
+POKOPIA = {"haupt": [{"national": 1, "nr": 1, "name": "Keimling", "spezial": ["grow"]},
+                     {"national": 4, "nr": 2, "name": "Glutli", "spezial": ["burn"]},
+                     {"national": 5, "nr": 3, "name": "Lohrax", "spezial": ["burn", "build"]}],
+           "becken": [{"national": 1, "nr": 1, "name": "Keimling", "spezial": ["collect"]}]}
 # Bewährte Sets (Showdown, Random Battle) für Generation 9
 SETS = {9: {"dornwald": {"level": 84, "sets": [{"role": "Bulky Attacker", "movepool": ["Saugwurzel", "Giftranke", "Erdstoss", "Kraftschub"],
                                                  "abilities": ["Blattwerk"], "teraTypes": ["Grass"]}]}}}      # englische Namen
@@ -495,7 +501,7 @@ def bauen(path):
     Gibt die Zahlen des Importers zurück."""
     extra = importer.load_extra(os.path.join(HIER, "..", "extra"))
     with mock.patch.multiple(importer, MIN_SPECIES=len(ARTEN), MIN_MOVES=len(ATTACKEN)):
-        return importer.build(path, csvs(), sd_texts(), extra, sets=SETS, wiki={"trainer": [dict(t) for t in TRAINER]}, go=GO)
+        return importer.build(path, csvs(), sd_texts(), extra, sets=SETS, wiki={"trainer": [dict(t) for t in TRAINER], "serebii": {"pokopia": POKOPIA}}, go=GO)
 
 
 _fertig = {}

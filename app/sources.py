@@ -12,11 +12,16 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.38"
+VERSION = "0.99.39"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.39", "08.12.2026", [
+        "Pokopia: Filter „Spezialität“ im Pokémon-Reiter, und die Karten zeigen die Spezialitäten statt der Basiswerte",
+        "Pokopia: Filter, die dort nichts bedeuten, entfallen (stark gegen, Mega und Gigadynamax, Basiswerte, Shiny-Filter, "
+        "Shiny-Jagd, Nuzlocke); in Pokopia gibt es keine Kämpfe und bisher keine schillernden Pokémon",
+    ]),
     ("0.99.38", "08.12.2026", [
         "Aufträge: Erledigte Zeilen bleiben ausgegraut, das grüne Häkchen ist aber wieder kräftig.",
     ]),

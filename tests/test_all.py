@@ -4251,6 +4251,12 @@ class Spiele(unittest.TestCase):
         abl = {k: spiele.profil(k)["erschienen"] for k in spiele.SPIELE if spiele.profil(k)["ableger"]}
         self.assertTrue(abl and all(re.fullmatch(r"\d{4}-\d{2}-\d{2}", v) for v in abl.values()), abl)
         self.assertEqual(sorted(abl, key=abl.get, reverse=True), ["champions", "pokopia", "pokemon-go"])
+
+    def test_ohne_kaempfe_und_shinys(self):
+        """0.99.39: nur Pokopia ist ohne Kämpfe, ohne Shinys und mit Spezialitäten (Filter der Liste)."""
+        for feld, erwartet in (("kaempfe", False), ("shiny", False), ("spezialitaeten", True)):
+            self.assertEqual({k for k in spiele.SPIELE if spiele.profil(k)[feld] is erwartet}, {"pokopia"}, feld)
+            self.assertIn(feld, spiele.OBERFLAECHE)
     ROOT = os.path.join(os.path.dirname(__file__), "..")
     # Die Listen, wie sie bis 0.59.0 in abfragen.py und app.js standen (dort entfernt). Das Profil muss dasselbe sagen.
     SV = {"scarlet-violet", "the-teal-mask", "the-indigo-disk"}

@@ -9,7 +9,7 @@ import threading
 import time
 from datetime import datetime, timezone
 
-from .. import attacken, db, fehler, spiele, typen
+from .. import attacken, db, fehler, serebii, spiele, typen
 
 from .fangen import HISUI_BALLS
 
@@ -113,6 +113,13 @@ class Data:
             for sp, gebiet, nr, fid in con.execute("SELECT spiel, gebiet, MIN(gebiet_nr), form FROM fundort WHERE art IN (0, 1, 2) "
                                                    "GROUP BY spiel, gebiet, form ORDER BY 3"):
                 self.areas.setdefault(sp, {}).setdefault(gebiet, set()).add(fid)
+        except Exception as err:
+            fehler.melden(err)
+        # 0.99.39: Spezialitäten in Pokopia (Serebii-Kennungen) je Form, aus allen Pokédexen des Spiels
+        self.spezial = {}
+        try:
+            for fid, sp in con.execute("SELECT form, spezial FROM pokopia"):
+                self.spezial.setdefault(fid, set()).update(json.loads(sp or "[]"))
         except Exception as err:
             fehler.melden(err)
         self.methods = _names(con, "pokemon_move_method_prose", "pokemon_move_method_id")
@@ -297,6 +304,9 @@ def meta():
     rel = [f for f in D.forms.values() if f["relevant"] and not f["kampfform"]]
     return {"typen": [{"id": t, "name": n, "kennung": D.type_key.get(t)} for t, n in D.types.items()],
             "hisui_baelle": HISUI_BALLS,
+            # 0.99.39: Spezialitäten (Pokopia) für den Filter der Liste: Kennung und deutscher Name, nach Name
+            "spezial": sorted(({"id": k, "name": serebii.spezial_de(k)} for k in set().union(*D.spezial.values())),
+                              key=lambda x: x["name"]),
             "formen": len([f for f in D.forms.values() if f["relevant"]]), "attacken": len(D.moves), "max_gen": D.max_gen,
             "verteilung": {"werte": [sorted(f["werte"][i] for f in rel) for i in range(6)], "summe": sorted(f["summe"] for f in rel)}}
 

@@ -314,10 +314,10 @@ async function loadCaught(force = false) {
   S.caughtGame = S.game;
 }
 // 0.51: Shiny-Sperre im Spiel: "nie" (gibt es dort nicht schillernd), "tausch" (nur per Tausch oder Verteilung) oder ""
-const shinyLock = (id) => S.shinyLock?.get(id) || (S.shinyGen1 ? "tausch" : "");
+const shinyLock = (id) => PROFIL().shiny === false ? "nie" : S.shinyLock?.get(id) || (S.shinyGen1 ? "tausch" : "");   // 0.99.39: Spiel ohne Shinys
 // Klick am Pokéball: nicht gefangen → gefangen → schillernd → nicht gefangen; „nie“ überspringt schillernd.
 // 0.93.0: In der Liste mit „nur schillernde“ schaltet der Ball direkt schillernd; 0.99.11: aus heißt dann nicht gefangen.
-const shinyListe = () => ["schill", "shinyok"].includes(S.filter?.nur) && /^#pokemon\/?$/.test(location.hash || "#pokemon");
+const shinyListe = () => PROFIL().shiny !== false && ["schill", "shinyok"].includes(S.filter?.nur) && /^#pokemon\/?$/.test(location.hash || "#pokemon");
 async function toggleCaught(id, plain = false) {
   if (shinyListe() && !plain && !BATTLE() && shinyLock(id) !== "nie") {
     if (isShiny(id)) {
@@ -421,38 +421,42 @@ function areaSelect(f) {
 }
 /* ------------------------------------------------------------------ Filter (Liste und Team) */
 function filterBar(f, id, opts = {}) {
+  // 0.99.39: Spiel ohne Kämpfe (Pokopia): kein „stark gegen“, keine Kampfformen, keine Basiswerte; ohne Shinys keine Shiny-Filter;
+  // mit Spezialitäten ein Filter danach (Spielprofil kaempfe, shiny, spezialitaeten)
+  const kf = PROFIL().kaempfe !== false, sh = PROFIL().shiny !== false, spz = PROFIL().spezialitaeten ? S.meta?.spezial || [] : [];
   const bub = Object.entries(S.types).map(([t, n]) => {
     const st = f.typen[t] || 0;
     return `<button class="tb t t${t}${st === 1 ? " in" : st === -1 ? " out" : ""}" data-fb="${id}" data-t="${t}" aria-pressed="${st === 1}">${esc(n)}</button>`;
   }).join("") + `<span class="hint bhint">Klick: gewählt · nochmal: ausgeschlossen (rot) · nochmal: egal</span>`;
   return `<div class="filters" id="${id}">
     <div class="bar">${opts.search === false ? "" : `<span class="sfeld grow"><input data-f="q" type="search" placeholder="Name oder Nummer" value="${esc(f.q)}"><button type="button" class="sx" aria-label="Suche leeren" data-tip="Suche leeren">×</button></span>`}
-      <span class="seg" data-tip="${esc("Gewählte Typen: „Typ ist“ = das Pokémon hat den Typ.\n„stark gegen“ = ein eigener Typ trifft ihn sehr effektiv, und seine Attacken treffen das Pokémon höchstens normal (beide eigenen Typen zusammengerechnet). Mit „klar“ nur, wenn sie höchstens ½ treffen.")}">
+      ${kf ? `<span class="seg" data-tip="${esc("Gewählte Typen: „Typ ist“ = das Pokémon hat den Typ.\n„stark gegen“ = ein eigener Typ trifft ihn sehr effektiv, und seine Attacken treffen das Pokémon höchstens normal (beide eigenen Typen zusammengerechnet). Mit „klar“ nur, wenn sie höchstens ½ treffen.")}">
         <button data-fa="typ" class="${f.art !== "gegen" ? "on" : ""}">Typ ist</button><button data-fa="gegen" class="${f.art === "gegen" ? "on" : ""}">stark gegen</button></span>
-      <label class="klar" data-tip="Nur klar stark: trifft sehr effektiv und steckt höchstens ½ ein"${f.art === "gegen" ? "" : " hidden"}><input type="checkbox" data-f="klar"${f.klar ? " checked" : ""}> klar</label>
+      <label class="klar" data-tip="Nur klar stark: trifft sehr effektiv und steckt höchstens ½ ein"${f.art === "gegen" ? "" : " hidden"}><input type="checkbox" data-f="klar"${f.klar ? " checked" : ""}> klar</label>` : ""}
       <span class="seg" data-tip="Mehrere gewählte Typen: „und“ = alle zugleich, „oder“ = einer davon reicht">
         <button data-fm="und" class="${f.modus === "und" ? "on" : ""}">und</button><button data-fm="oder" class="${f.modus === "oder" ? "on" : ""}">oder</button></span>
       <select data-f="formen" data-tip="${esc(FORMEN_TIP)}"><option value="relevant">Formen mit eigenen Werten</option><option value="standard">nur Standardform</option><option value="alle">alle Formen</option></select>
-      ${opts.sort === false ? "" : `<select data-f="sort"><option value="nr" data-tip="Nummer im Pokédex des Spiels; Spiele mit mehreren Dexen der Reihe nach">Nummer</option><option value="nat">Nationale Nummer</option><option value="name">Name</option><option value="summe">Basiswerte</option>
-        <option value="ang">Angriff</option><option value="spang">Sp.-Angriff</option><option value="init">Initiative</option><option value="kp">KP</option><option value="vert">Verteidigung</option>${PROFIL().forschung ? `<option value="forschung" data-tip="Wo bis zum Forschungslevel 10 noch die meisten Punkte offen sind (abgehakte Stufen zählen nicht)">Offene Forschung</option>` : ""}</select>`}
+      ${opts.sort === false ? "" : `<select data-f="sort"><option value="nr" data-tip="Nummer im Pokédex des Spiels; Spiele mit mehreren Dexen der Reihe nach">Nummer</option><option value="nat">Nationale Nummer</option><option value="name">Name</option>${kf ? `<option value="summe">Basiswerte</option>
+        <option value="ang">Angriff</option><option value="spang">Sp.-Angriff</option><option value="init">Initiative</option><option value="kp">KP</option><option value="vert">Verteidigung</option>` : ""}${PROFIL().forschung ? `<option value="forschung" data-tip="Wo bis zum Forschungslevel 10 noch die meisten Punkte offen sind (abgehakte Stufen zählen nicht)">Offene Forschung</option>` : ""}</select>`}
       <button data-act="freset" data-fid="${id}">Zurücksetzen</button></div>
     <div class="bubbles">${bub}</div>
     <div class="bar">
       <label><input type="checkbox" data-f="endstufe"${f.endstufe ? " checked" : ""}> nur Endstufen</label>
       <label><input type="checkbox" data-f="ohne_leg"${f.ohne_leg ? " checked" : ""}> ohne Legendäre</label>
-      <label data-tip="Mega-Entwicklungen und Gigadynamax-Formen gibt es nur im Kampf"><input type="checkbox" data-f="kampf"${f.kampf ? " checked" : ""}> mit Mega und Gigadynamax</label>
+      ${kf ? `<label data-tip="Mega-Entwicklungen und Gigadynamax-Formen gibt es nur im Kampf"><input type="checkbox" data-f="kampf"${f.kampf ? " checked" : ""}> mit Mega und Gigadynamax</label>` : ""}
       <label data-tip="„bis“: Pokémon bis zu dieser Generation; „nur“: nur Pokémon, die in dieser Generation neu kamen"><select data-f="genmodus"><option value="bis">bis</option><option value="nur"${f.genmodus === "nur" ? " selected" : ""}>nur</option></select>
         Gen <select data-f="gen"><option value="">alle</option>${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((g) => `<option${+f.gen === g ? " selected" : ""}>${g}</option>`).join("")}</select></label>
-      <label data-tip="Nur deine Favoriten (Stern), deine Sammlung (als gefangen markiert, Pokéball) oder deine schillernden Pokémon im gewählten Spiel. „Als Shiny erhältlich“: alle des Spiels, die es dort selbst schillernd gibt (ohne Shiny-Sperre und ohne „nur per Tausch“; in Generation I gibt es keine); beide Shiny-Ansichten zeigen die schillernden Bilder."><select data-f="nur"><option value="">alle Pokémon</option><option value="fav"${f.nur === "fav" ? " selected" : ""}>nur Favoriten</option><option value="gef"${f.nur === "gef" ? " selected" : ""}>nur aus deiner Sammlung</option><option value="schill"${f.nur === "schill" ? " selected" : ""}>nur schillernde</option><option value="shinyok"${f.nur === "shinyok" ? " selected" : ""}>als Shiny erhältlich</option></select></label>
+      <label data-tip="Nur deine Favoriten (Stern), deine Sammlung (als gefangen markiert, Pokéball) oder deine schillernden Pokémon im gewählten Spiel. „Als Shiny erhältlich“: alle des Spiels, die es dort selbst schillernd gibt (ohne Shiny-Sperre und ohne „nur per Tausch“; in Generation I gibt es keine); beide Shiny-Ansichten zeigen die schillernden Bilder."><select data-f="nur"><option value="">alle Pokémon</option><option value="fav"${f.nur === "fav" ? " selected" : ""}>nur Favoriten</option><option value="gef"${f.nur === "gef" ? " selected" : ""}>nur aus deiner Sammlung</option>${sh ? `<option value="schill"${f.nur === "schill" ? " selected" : ""}>nur schillernde</option><option value="shinyok"${f.nur === "shinyok" ? " selected" : ""}>als Shiny erhältlich</option>` : ""}</select></label>
       ${areaSelect(f)}
+      ${spz.length ? `<label data-tip="Nur Pokémon mit dieser Spezialität (was sie im Spiel für dich erledigen; Serebii, Namen eigene Übersetzung)">Spezialität <select data-f="spezial"><option value="">alle</option>${spz.map((x) => `<option value="${esc(x.id)}"${f.spezial === x.id ? " selected" : ""}>${esc(x.name)}</option>`).join("")}</select></label>` : ""}
       ${id === "lf" ? `<label data-tip="Nicht gefangene ausgrauen. Nur Ansicht: Pokémon, die in diesem Spiel nicht als gefangen markiert sind, erscheinen blass (wie fehlende Plätze in den HOME-Boxen). Die Liste bleibt vollständig."><input type="checkbox" data-f="grau"${f.grau ? " checked" : ""}> ausgrauen</label>` : ""}
-      <label>Basiswerte ab <input class="klein" data-f="min" type="number" min="0" max="800" step="10" style="width:80px" value="${esc(f.min)}"></label>
-      <span class="hint grow" data-cnt="${id}"></span>${id === "lf" ? `<a class="btn small" href="#jagd" data-tip="Zähler für Shiny-Jagden mit Quote je Methode">Shiny-Jagd</a><a class="btn small" href="#nuzlocke" data-tip="Nuzlocke-Lauf: erste Begegnung je Gebiet, Team, Box, Friedhof und Levelgrenze">Nuzlocke</a><a class="btn small" href="#fortschritt" data-tip="Wie viel du je Spiel, Generation und Typ schon hast">Fortschritt</a><a class="btn small" href="#fehlt" data-tip="Welche Pokémon des Spiel-Dex dir noch fehlen und wie du sie bekommst">Was fehlt mir noch?</a>` : ""}</div></div>`;
+      ${kf ? `<label>Basiswerte ab <input class="klein" data-f="min" type="number" min="0" max="800" step="10" style="width:80px" value="${esc(f.min)}"></label>` : ""}
+      <span class="hint grow" data-cnt="${id}"></span>${id === "lf" ? `${sh ? `<a class="btn small" href="#jagd" data-tip="Zähler für Shiny-Jagden mit Quote je Methode">Shiny-Jagd</a>` : ""}${kf ? `<a class="btn small" href="#nuzlocke" data-tip="Nuzlocke-Lauf: erste Begegnung je Gebiet, Team, Box, Friedhof und Levelgrenze">Nuzlocke</a>` : ""}<a class="btn small" href="#fortschritt" data-tip="Wie viel du je Spiel, Generation und Typ schon hast">Fortschritt</a><a class="btn small" href="#fehlt" data-tip="Welche Pokémon des Spiel-Dex dir noch fehlen und wie du sie bekommst">Was fehlt mir noch?</a>` : ""}</div></div>`;
 }
 function bindFilter(f, id, onChange, save) {
   const box = $("#" + id);
   $('[data-f="formen"]', box).value = f.formen;
-  if ($('[data-f="sort"]', box)) $('[data-f="sort"]', box).value = f.sort;
+  if ($('[data-f="sort"]', box)) $('[data-f="sort"]', box).value = sortOk(f.sort);
   let timer;
   const changed = () => { save(); clearTimeout(timer); timer = setTimeout(onChange, 180); };
   $$("[data-f]", box).forEach((el) => el.addEventListener(el.type === "search" || el.type === "number" ? "input" : "change", () => {
@@ -462,7 +466,7 @@ function bindFilter(f, id, onChange, save) {
   $$("[data-fa]", box).forEach((b) => b.addEventListener("click", () => {
     f.art = b.dataset.fa;
     $$("[data-fa]", box).forEach((x) => x.classList.toggle("on", x === b));
-    $(".klar", box).hidden = f.art !== "gegen";
+    if ($(".klar", box)) $(".klar", box).hidden = f.art !== "gegen";
     changed();
   }));
   $$("[data-fm]", box).forEach((b) => b.addEventListener("click", () => {
@@ -478,8 +482,15 @@ function bindFilter(f, id, onChange, save) {
     changed();
   }));
 }
-const filterQuery = (f) => ({q: f.q, formen: f.formen, sort: f.sort, endstufe: f.endstufe ? 1 : "", ohne_leg: f.ohne_leg ? 1 : "", kampf: f.kampf ? 1 : "",
-  gen: f.gen, genmodus: f.gen && f.genmodus === "nur" ? "nur" : "", min: f.min, modus: f.modus, nur: f.nur || "", gebiet: f.gebiet && gameAreas().includes(f.gebiet) ? f.gebiet : "", klar: f.art === "gegen" && f.klar ? 1 : "",
-  [f.art === "gegen" ? "gegen" : "typen"]: Object.keys(f.typen).filter((t) => f.typen[t] === 1).join(","),
-  ohne: Object.keys(f.typen).filter((t) => f.typen[t] === -1).join(",")});
+/* 0.99.39: Filter, die es im Spiel nicht gibt (Spielprofil), zählen nicht, bleiben aber für andere Spiele gemerkt */
+const sortOk = (s) => PROFIL().kaempfe === false && !["nr", "nat", "name"].includes(s) ? "nr" : s;
+function filterQuery(f) {
+  const kf = PROFIL().kaempfe !== false, gegen = kf && f.art === "gegen";
+  const nur = PROFIL().shiny === false && ["schill", "shinyok"].includes(f.nur) ? "" : f.nur || "";
+  return {q: f.q, formen: f.formen, sort: sortOk(f.sort), endstufe: f.endstufe ? 1 : "", ohne_leg: f.ohne_leg ? 1 : "", kampf: kf && f.kampf ? 1 : "",
+    gen: f.gen, genmodus: f.gen && f.genmodus === "nur" ? "nur" : "", min: kf ? f.min : "", modus: f.modus, nur, gebiet: f.gebiet && gameAreas().includes(f.gebiet) ? f.gebiet : "", klar: gegen && f.klar ? 1 : "",
+    spezial: PROFIL().spezialitaeten ? f.spezial || "" : "",
+    [gegen ? "gegen" : "typen"]: Object.keys(f.typen).filter((t) => f.typen[t] === 1).join(","),
+    ohne: Object.keys(f.typen).filter((t) => f.typen[t] === -1).join(",")};
+}
 
