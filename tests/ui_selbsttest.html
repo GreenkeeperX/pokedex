@@ -199,6 +199,12 @@
         const fgPlan = win.livingDexDurchgangsplan(tief, new Map());
         prüfe(tief.summe === 4 && tief.zuteilung.get("11")?.edition === "g" && fgPlan.includes("nur bis Abgeben geht (nach dem Pokédex)") &&
           fgPlan.includes("1× ganz, 1× Anfang"), "Späte Wahl verlängert einen kurzen Durchgang oder der Haltepunkt fehlt");
+        // 0.99.6: Festgelegte Wahl bleibt in ihrem Durchgang, abgehakte Durchgänge zählen im Stand
+        const festLauf = win.livingDexDurchgaenge([wa, wb], new Set(["a", "b"]), new Set(), true, false, {"a|Starterwahl": {"0": "7"}});
+        prüfe(festLauf.zuteilung.get("7")?.edition === "a" && festLauf.zuteilung.get("7")?.lauf === 1 && festLauf.summe === 3,
+          "Festgelegte Wahl wird nicht übernommen");
+        const festPlan = win.livingDexDurchgangsplan(festLauf, new Map(), new Set(["a|0"]));
+        prüfe(festPlan.includes("1 von 3 erledigt") && festPlan.includes('data-ld-erledigt="a|0" checked'), "Abgehakter Durchgang fehlt im Stand");
         // 0.99.3: Ziel Pokédex zählt eine Entwicklungslinie als eine Option, Living Dex jede Stufe einzeln
         const we = {...leer, id: "e", name: "E", wahlen: [{name: "Starter mit Stufen", arten: [1, 2, 4, 5], linien: [[1, 2], [4, 5]], dlc: false, zeit: "story", wann: "Beginn"}]};
         prüfe(win.livingDexDurchgaenge([we], new Set(["e"]), new Set()).summe === 4 &&

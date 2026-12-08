@@ -152,7 +152,10 @@ Edition mit weniger Durchgängen. Jede Wahl belegt ihre Durchgänge von vorn, sp
 eine Näherung; bei den heutigen Wahlen (gleiche Arten in Schwesterausgaben) trifft sie die kleinste Zahl. Ein Durchgang endet
 nach seiner spätesten Wahl (`zeit`) und frühestens, wenn der Spielstand abgeben kann (`abgabe`); Durchgang 1 wird ganz gespielt; „allein“ ist dieselbe
 Rechnung nur mit dieser Edition. Ohne „Mehrere Durchgänge je Edition“ zählt je Edition nur, was der erste Durchgang wählt; die Linie der übrigen
-Arten fehlt dann mit (`ausschluss`). Die Kaufhilfe zählt weiter alle Wahlen.
+Arten fehlt dann mit (`ausschluss`). Seit 0.99.6 lässt sich der Plan abarbeiten: je Durchgang ein Haken
+(`livingDexDurchgangErledigt`, „Edition|Durchgang“), je Wahl eine Auswahl der Option (`livingDexDurchgangFest`,
+{"Edition|Wahl": {Durchgang: Option}}). Feste Optionen stehen vor der Verteilung, abgehakte Durchgänge legen ihre Wahlen fest;
+beides steht in der Sicherung des Plans. Die Kaufhilfe zählt weiter alle Wahlen.
 
 Offen (keine Quelle oder bewusst ausgelassen): wie Yancy und Curtis am Geschlecht hängen (Bündel ist belegt, die
 Zuordnung nicht), Perlu als Schmerbe oder Saganabyss (Entwicklung nur per Tausch), Arceus-Geschenk in der Sinjoh-Ruine
