@@ -12,11 +12,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.8"
+VERSION = "0.99.9"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.9", "08.12.2026", [
+        "Living-Dex-Planer: Solange Pokémon GO nicht mitzählt, siehst du, wo GO helfen würde. „Zusätzliche Arten je Kauf“ führt GO als eigene Zeile ohne Kauf, und jeder Kauf nennt, wie viele seiner neuen Arten es auch in GO gibt. Im Tooltip steht, was der Kauf mit GO noch brächte.",
+        "Auch die Fehlzahl oben, die offenen Arten nach dem Kaufvorschlag und der Status fehlender Arten in der Liste nennen den GO-Anteil.",
+    ]),
     ("0.99.8", "08.12.2026", [
         "Pokémon-Liste: Neue Option „nicht gefangene ausgrauen“. Pokémon, die du im gewählten Spiel nicht als gefangen markiert hast, erscheinen blass, die Liste bleibt vollständig.",
         "Living-Dex-Planer: Die Zahlen oben sind farbig: grün was deine Auswahl abdeckt, gelb was fehlt (davon gelb in anderen Editionen, rot in keiner), blau was erst später eingeführt wurde.",

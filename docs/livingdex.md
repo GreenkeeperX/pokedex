@@ -249,6 +249,10 @@ nur Arten, die kein anderer Weg bringt; ihr Status heißt „Per GO“. Grundlag
 nicht ob sie gerade erscheint: viele Arten gibt es dort nur in Events, Raids oder Forschung (Mysteriöses wie Mew nur
 über einmalige Spezialforschungen). Was gerade in Raids, Eiern und Feldforschung steckt und in der Auswahl fehlt, zeigt
 oben „Gerade in GO“ als Hinweis, ohne die Zählung zu ändern. Quellen und Prüfungen: [Abrufe](abrufe.md).
+Solange GO nicht mitzählt (seit 0.99.9), zeigt der Planer, wo GO helfen würde: „Zusätzliche Arten je Kauf“ führt
+Pokémon GO als eigene Zeile ohne Kauf, jeder Kauf nennt, wie viele seiner neuen Arten es auch in GO gibt (im Tooltip, was
+er mit GO noch brächte), die Fehlzahl oben und die offenen Arten nach dem Kaufvorschlag nennen ihren GO-Anteil, und der
+Status fehlender Arten endet mit „in GO“.
 
 ### Sammlung, Lager und Besuch
 

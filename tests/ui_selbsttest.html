@@ -166,6 +166,9 @@
         prüfe(!zählt(erhalt_x) && q("#ld-zaehlstand").textContent !== kaufBasis && Number(q("#ld-eventplus").textContent) > 0, "Archiv ändert den Ausgangsbestand des Kaufvergleichs nicht");
         events.click();
         prüfe(zählt(erhalt_x), "Abwahl des Archivs stellt den eigenen Bestand nicht wieder her");
+        // 0.99.9: Zählt GO noch nicht mit, steht GO als eigene Zeile in „Zusätzliche Arten je Kauf“
+        const goPlusZahl = Number(q("#ld-goplus").textContent.replace(/\D/g, "")) || 0;
+        if (!q("#ld-go").disabled && !q("#ld-go").checked && goPlusZahl) prüfe(q('#ld-plus [data-angebot="go"]'), "GO fehlt in „Zusätzliche Arten je Kauf“");
         const eltern = {fang: [3], fang_pkhex: [], nester: [], starter: [], geschenke: [], belege: [],
           levelwege: [], zuchtwege: [{von: 3, art: 1}]};
         const entwicklung = {von: 3, arten: [2], weg: "Nach einem Spielauftrag", titel: "Test", umfang: "Basisspiel"};

@@ -754,6 +754,11 @@ async function livingDexView() {
   const wege = (e, dlc) => (dlc ? erweitert : bestand).get(e.id);
   let angebote = [], restarten = [];
   const woErhaeltlich = (art) => d.editionen.filter((e) => bestand.get(e.id)?.has(art) || erweitert.get(e.id)?.has(art));
+  // 0.99.9: Wo Pokémon GO hilft: veröffentlichte Arten (PvPoke), über HOME übertragbar. Zählt GO noch nicht mit, zeigen
+  // Kaufliste, Fehlzahlen und Tabelle, was davon GO ohne Kauf brächte.
+  const goSet = new Set(d.go?.arten || []);
+  const goZaehlt = () => !!$("#ld-go", plan)?.checked && !$("#ld-go", plan).disabled;
+  const goHinweis = (n, wovon) => n && !goZaehlt() && istErhalt() ? ` <span class="ld-gohinweis" data-tip="${esc(`${n} ${wovon} gibt es auch in Pokémon GO (veröffentlicht laut PvPoke), über HOME übertragbar, ohne Kauf. Ob eine Art gerade erscheint, wechselt. Unter „Was zählt zur Auswahl?“ lässt sich GO mitzählen.`)}">${n} auch in GO</span>` : "";
   const bilderZeigen = livingDexBildseiten(plan, d, woErhaeltlich, wahl);
   livingDexPlatzbedarf($("#ld-bedarf div", plan), d);
   livingDexSicherung($("#ld-sicherung div", plan), d);
@@ -831,7 +836,9 @@ async function livingDexView() {
   vergleichsfach.addEventListener("toggle", ueberschneidungZeichnen);
   vergleichswahl.addEventListener("change", ueberschneidungZeichnen);
 
+  let letzteBasis = new Map();
   function kaufZeichnen(basis) {
+    letzteBasis = basis;
     angebote = livingDexAngebote(d.editionen, wahl, erweiterungen, basis, wege, $("#ld-plattform", plan).value);
     const erreichbar = new Set([...basis.keys(), ...angebote.flatMap((p) => p.neu)]);
     restarten = d.arten.filter((a) => !erreichbar.has(a.art)).map((a) => a.art);
@@ -845,8 +852,11 @@ async function livingDexView() {
     const mitNeu = angebote.map((p, i) => [p, i]).filter(([p]) => p.neu.length);
     const max = Math.max(0, ...mitNeu.map(([p]) => p.neu.length));
     const ohne = angebote.length - mitNeu.length;
-    $("#ld-plus div", plan).innerHTML = (mitNeu.map(([p, i]) => `<details class="ld-angebot" data-angebot="${i}"><summary>
-      ${livingDexZahl(p.neu.length, max)} ${esc(p.name)}</summary><div></div></details>`).join("") ||
+    const goNeu = istErhalt() && !goZaehlt() ? [...goSet].filter((art) => artenNachId.has(art) && !basis.has(art)).sort((a, b) => a - b) : [];
+    const goZeile = goNeu.length ? `<details class="ld-angebot ld-goangebot" data-angebot="go"><summary>${livingDexZahl(goNeu.length, Math.max(max, goNeu.length))}
+      Pokémon GO <span class="hint">ohne Kauf, über HOME</span></summary><div></div></details>` : "";
+    $("#ld-plus div", plan).innerHTML = goZeile + (mitNeu.map(([p, i]) => `<details class="ld-angebot" data-angebot="${i}"><summary>
+      ${livingDexZahl(p.neu.length, max)} ${esc(p.name)}${((n) => goHinweis(n, `der ${p.neu.length} Arten (mit GO brächte dieser Kauf noch ${p.neu.length - n})`))(p.neu.filter((art) => goSet.has(art)).length)}</summary><div></div></details>`).join("") ||
       `<p class="hint">${angebote.length ? "Kein einzelner Kauf ergänzt eine Art." : "Alle Angebote dieser Plattform sind bereits ausgewählt."}</p>`) +
       (mitNeu.length && ohne ? `<p class="hint">${ohne} weitere ${ohne === 1 ? "Kauf bringt" : "Käufe bringen"} keine zusätzliche Art.</p>` : "");
   }
@@ -855,7 +865,10 @@ async function livingDexView() {
   $("#ld-plus", plan).addEventListener("toggle", (ev) => {
     const zeile = ev.target;
     if (zeile.open && zeile.hasAttribute("data-angebot")) {
-      $("div", zeile).innerHTML = livingDexBildgruppe(angebote[+zeile.dataset.angebot].neu) || "Die Auswahl enthält diese Arten bereits.";
+      const arten = zeile.dataset.angebot === "go" ? [...goSet].filter((art) => artenNachId.has(art) && !letzteBasis.has(art)).sort((a, b) => a - b) :
+        angebote[+zeile.dataset.angebot].neu;
+      $("div", zeile).innerHTML = (livingDexBildgruppe(arten) || "Die Auswahl enthält diese Arten bereits.") + (zeile.dataset.angebot === "go" ?
+        '<p class="hint">Veröffentlicht in Pokémon GO laut PvPoke, ohne Rücksicht darauf, ob die Art gerade erscheint. „Gerade in GO“ unter den Fehlenden nennt aktuelle Raids, Eier und Forschung.</p>' : "");
       bilderZeigen();
     }
   }, true);
@@ -1048,7 +1061,8 @@ async function livingDexView() {
 
   /* 0.99.5: statt „ungeklärt“ sagt der Status, ob eine fehlende Art in einer anderen Edition erhältlich ist oder in keiner
      (dann nur über Events oder ohne Beleg). */
-  const fehltText = (art) => woErhaeltlich(art).length ? "Fehlt · in anderen Editionen" : "Fehlt · in keiner Edition belegt";
+  const fehltText = (art) => (woErhaeltlich(art).length ? "Fehlt · in anderen Editionen" : "Fehlt · in keiner Edition belegt") +
+    (goSet.has(art) && !goZaehlt() ? " · in GO" : "");
   function zeichneSummen(treffer, nenner, luecken, anzahl, spaeter, mitAltbestand) {
     $("#ld-balken", plan).innerHTML = anzahl && nenner ? pbar(treffer.size, nenner) : "";
     liste.hidden = nachGen.hidden = !anzahl || !nenner;
@@ -1065,7 +1079,7 @@ async function livingDexView() {
     const anderswo = fehlen.filter((a) => woErhaeltlich(a.art).length).length;
     // 0.99.8: Zahlen farbig: grün vorhanden, gelb anderswo erhältlich, rot ohne Beleg, blau erst später
     const offenText = istErhalt() ? `<span class="ld-z-offen" data-tip="Arten bis zur neuesten gewählten Generation, für die deine Auswahl mit den gewählten Zusatzwegen keinen Weg hat.">${format.format(offen)} fehlen in deiner Auswahl</span>${offen ?
-      ` <small class="hint">(<span class="ld-z-anders">${format.format(anderswo)} in anderen Editionen</span>, <span class="ld-z-keine">${format.format(offen - anderswo)} in keiner Edition belegt</span>)</small>` : ""}` :
+      ` <small class="hint">(<span class="ld-z-anders">${format.format(anderswo)} in anderen Editionen</span>, <span class="ld-z-keine">${format.format(offen - anderswo)} in keiner Edition belegt</span>${goHinweis(fehlen.filter((a) => goSet.has(a.art)).length, "der fehlenden Arten").replace(" <span", ", <span")})</small>` : ""}` :
       `<span class="ld-z-offen">${format.format(offen)} ${luecken.length ? "ungeklärt" : "ohne Eintrag im Import"}</span>`;
     zahlen.innerHTML = `<strong class="ld-z-hat">${format.format(treffer.size)} von ${format.format(nenner)} Arten</strong> ${status} ·
       ${offenText}${danach ? ` · <span class="ld-z-spaeter">${format.format(danach)} erst später eingeführt</span>` : ""}`;
@@ -1141,7 +1155,7 @@ async function livingDexView() {
         ${schritte.map(({produkt, neu, exklusiv}) => `<details class="ld-angebot"><summary>${livingDexZahl(neu.length, max)} ${esc(produkt.name)} <span class="hint">weitere Arten</span></summary>
           <p class="hint">${exklusiv.length} davon deckt in dieser Kombination nur dieser Kauf ab.</p>${livingDexBildgruppe(neu)}</details>`).join("")}<p class="hint">${r.minimum ? "Minimum für das gewählte Kaufziel und die belegten Arten." : "Beste gefundene Kombination im Suchzeitraum."}
         Basisspiel und DLC zählen je einmal. Die Rechnung gilt für den gewählten Ausgangspunkt und Plattformfilter.</p>
-        <details><summary>${restarten.length} offene Arten nach diesen Käufen</summary>
+        <details><summary>${restarten.length} offene Arten nach diesen Käufen${goHinweis(restarten.filter((art) => goSet.has(art)).length, "davon")}</summary>
         ${livingDexBildgruppe(restarten) || "Für jede Art ist mindestens ein Weg belegt."}</details>`;
       return;
     }
