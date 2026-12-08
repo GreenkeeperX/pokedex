@@ -235,12 +235,18 @@ function livingDexLager(el, d, solo) {
 }
 
 function livingDexSicherung(el, d) {
-  const schluessel = ["Wahl", "Dlc", "Lager"];
-  const lesen = () => Object.fromEntries(schluessel.map((k) => [k, store.get("livingDex" + k,
-    k === "Lager" ? {staende: [], routen: []} : [])]));
+  // 0.99.6: dazu der Stand der Durchgänge (abgehakt, festgelegte Wahlen); ältere Dateien ohne ihn setzen ihn zurück.
+  const schluessel = ["Wahl", "Dlc", "Lager", "DurchgangFest", "DurchgangErledigt"];
+  const leer = (k) => k === "Lager" ? {staende: [], routen: []} : k === "DurchgangFest" ? {} : [];
+  const lesen = () => Object.fromEntries(schluessel.map((k) => [k, store.get("livingDex" + k, leer(k))]));
   const editionen = new Set(d.editionen.map((e) => e.id)), formen = new Set(d.formen.map((f) => f.id));
   function gueltig(p) {
     if (!p || !["Wahl", "Dlc"].every((k) => Array.isArray(p[k]) && p[k].every((id) => editionen.has(id)))) return false;
+    if (p.DurchgangErledigt !== undefined && !(Array.isArray(p.DurchgangErledigt) &&
+        p.DurchgangErledigt.every((x) => typeof x === "string" && /^[a-z0-9-]+\|\d+$/.test(x)))) return false;
+    if (p.DurchgangFest !== undefined && !(p.DurchgangFest && typeof p.DurchgangFest === "object" && !Array.isArray(p.DurchgangFest) &&
+        Object.values(p.DurchgangFest).every((reihe) => reihe && typeof reihe === "object" &&
+          Object.entries(reihe).every(([lauf, k]) => /^\d+$/.test(lauf) && typeof k === "string" && /^\d+(\+\d+)*$/.test(k))))) return false;
     const {staende, routen, exemplare = []} = p.Lager || {};
     if (!Array.isArray(staende) || !Array.isArray(routen)) return false;
     const ids = new Set(staende.map((s) => s?.key));
@@ -253,7 +259,7 @@ function livingDexSicherung(el, d) {
         typeof x.shiny === "boolean" && Array.isArray(x.ziele) && x.ziele.every((z) => z !== x.von && ids.has(z))) &&
       routen.every((r) => r && ids.has(r.von) && ids.has(r.nach) && r.von !== r.nach && formen.has(r.form) && typeof r.shiny === "boolean");
   }
-  el.innerHTML = `<p class="hint">Diese Datei sichert die Editionsauswahl, Exemplare und Lagerplanung dieses Browsers.</p>
+  el.innerHTML = `<p class="hint">Diese Datei sichert die Editionsauswahl, Exemplare, Lagerplanung und den Stand der Durchgänge dieses Browsers.</p>
     <button class="small" data-export>Plan herunterladen</button> <label>Plan einlesen <input type="file" accept=".json" data-import></label>
     <p class="hint" role="status"></p>`;
   $("[data-export]", el).onclick = () => download("living-dex-plan.json", JSON.stringify({livingdex: 2, plan: lesen()}, null, 2), "application/json");
@@ -268,7 +274,7 @@ function livingDexSicherung(el, d) {
       const alt = lesen(), geschrieben = [];
       try {
         for (const k of schluessel) {
-          localStorage.setItem("px.livingDex" + k, JSON.stringify(neu.plan[k]));
+          localStorage.setItem("px.livingDex" + k, JSON.stringify(neu.plan[k] ?? leer(k)));
           geschrieben.push(k);
         }
       } catch (e) {

@@ -96,7 +96,9 @@ function livingDexAbdeckung(editionen, wahl, erweiterungen, istErhalt, ohne = nu
    Eine Art braucht keinen eigenen Durchgang, wenn eine gewählte Edition sie ohne Wahl bietet. Die übrigen verteilt der Plan
    auf die Durchgänge der Editionen, die sie anbieten: zuerst die Arten mit den wenigsten Angeboten, zuerst in freie Plätze
    vorhandener Durchgänge, sonst mit einem weiteren Durchgang. Das ist eine Näherung, kein Beweis der kleinsten Zahl. ausschluss: was ein einziger Durchgang je Edition nicht bringt. */
-function livingDexDurchgaenge(editionen, wahl, erweiterungen, allein = true, pokedex = false) {
+/* 0.99.6: fest: was du in einem Durchgang schon gewählt oder festgelegt hast, je Edition und Wahl die Option je Durchgang
+   ({"x|Starterwahl (Kalos)": {"0": "650"}}). Feste Optionen stehen vorab; der Rest verteilt sich um sie herum. */
+function livingDexDurchgaenge(editionen, wahl, erweiterungen, allein = true, pokedex = false, fest = {}) {
   // Eine Option ist eine Art oder ein Bündel, etwa Serpifeu mit Sodamak in Schwarz/Weiß. Für den Pokédex (registrieren statt
   // besitzen) ist sie eine Entwicklungslinie, wo die Wahl eine hat (Generation 1: Bisasam, Bisaknosp und Bisaflor aus einem Starter).
   const optionen = (g) => (pokedex && g.linien?.length ? g.linien : null) || g.optionen || g.arten.map((art) => [art]);
@@ -125,15 +127,34 @@ function livingDexDurchgaenge(editionen, wahl, erweiterungen, allein = true, pok
   });
   const laeufe = new Map([...gruppen].filter(([, eigene]) => eigene.length).map(([id]) => [id, 1]));
   const plaetze = new Map(), zuteilung = new Map();
+  for (const [id, eigene] of gruppen) eigene.forEach((g, i) => {
+    const gueltig = new Set(optionen(g).map(schluessel));
+    for (const [lauf, k] of Object.entries(fest?.[`${id}|${g.name}`] || {})) {
+      if (!gueltig.has(k) || !(Number(lauf) >= 0)) continue;
+      const platz = `${id}|${i}`;
+      if (!plaetze.has(platz)) plaetze.set(platz, []);
+      plaetze.get(platz)[Number(lauf)] = k;
+      if (!zuteilung.has(k)) zuteilung.set(k, {edition: id, lauf: Number(lauf) + 1, fest: true});
+      laeufe.set(id, Math.max(laeufe.get(id), Number(lauf) + 1));
+    }
+  });
+  // Erster freier Durchgang einer Wahl (feste Optionen können Lücken lassen).
+  const naechster = (platz) => {
+    const reihe = plaetze.get(platz) || [];
+    let i = 0;
+    while (reihe[i] !== undefined) i++;
+    return i;
+  };
   // Aufwand eines Durchgangs: wie weit er gespielt werden muss (Spielbeginn 1, Geschichte 2, bis nach der Liga 3).
   // Durchgang 1 wird ohnehin ganz gespielt. Jede Wahl belegt ihre Durchgänge von vorn, also liegen späte Wahlen
   // möglichst in denselben Durchgängen, und kurze Durchgänge bleiben kurz.
   const tiefe = (g) => LD_ZEIT[g.zeit] + 1 || 2;
   const laufTiefe = (id, lauf) => lauf === 1 ? 3 : Math.max(0, ...gruppen.get(id)
-    .filter((g, i) => (plaetze.get(`${id}|${i}`)?.length || 0) >= lauf).map(tiefe));
-  for (const [k, orte] of [...angebote].sort((a, b) => a[1].length - b[1].length || a[0].localeCompare(b[0], "de", {numeric: true}))) {
+    .filter((g, i) => plaetze.get(`${id}|${i}`)?.[lauf - 1] !== undefined).map(tiefe));
+  for (const [k, orte] of [...angebote].filter(([k]) => !zuteilung.has(k))
+    .sort((a, b) => a[1].length - b[1].length || a[0].localeCompare(b[0], "de", {numeric: true}))) {
     // Erst kein weiterer Durchgang, dann möglichst wenig zusätzliche Spieltiefe, dann Editionen mit wenigen Durchgängen.
-    const belegt = ([id, i]) => plaetze.get(`${id}|${i}`)?.length || 0;
+    const belegt = ([id, i]) => naechster(`${id}|${i}`);
     const kosten = (o) => {
       const lauf = belegt(o) + 1, t = tiefe(gruppen.get(o[0])[o[1]]);
       return lauf <= laeufe.get(o[0]) ? Math.max(0, t - laufTiefe(o[0], lauf)) : 10 + t;
@@ -141,10 +162,10 @@ function livingDexDurchgaenge(editionen, wahl, erweiterungen, allein = true, pok
     const ort = orte.map((o, n) => ({o, n, c: kosten(o)}))
       .sort((a, b) => a.c - b.c || laeufe.get(a.o[0]) - laeufe.get(b.o[0]) || a.n - b.n)[0].o;
     if (belegt(ort) + 1 > laeufe.get(ort[0])) laeufe.set(ort[0], laeufe.get(ort[0]) + 1);
-    const platz = `${ort[0]}|${ort[1]}`;
+    const platz = `${ort[0]}|${ort[1]}`, index = naechster(platz);
     if (!plaetze.has(platz)) plaetze.set(platz, []);
-    plaetze.get(platz).push(k);
-    zuteilung.set(k, {edition: ort[0], lauf: plaetze.get(platz).length});
+    plaetze.get(platz)[index] = k;
+    zuteilung.set(k, {edition: ort[0], lauf: index + 1});
   }
   // Ein Durchgang je Edition: je Wahl die Option des ersten Durchgangs, sonst die erste Option (die es dann anderswo gibt).
   const ausschluss = new Map([...gruppen].map(([id, eigene]) => [id, new Set(eigene.flatMap((g, i) => {
@@ -162,14 +183,25 @@ function livingDexDurchgaenge(editionen, wahl, erweiterungen, allein = true, pok
 
 const LD_ZEIT = {start: 0, story: 1, liga: 2};
 
-function livingDexDurchgangsplan(ergebnis, artenNachId) {
+/* 0.99.6: erledigt: Set aus "Edition|Durchgang" (Durchgang ab 0). Je Durchgang ein Haken; je Wahl eine Auswahl, mit der du
+   festlegst, was du dort nimmst (oder genommen hast). Oben der Stand und der nächste offene Durchgang. */
+function livingDexDurchgangsplan(ergebnis, artenNachId, erledigt = new Set()) {
   const name = (art) => artenNachId.get(art)?.name || `#${art}`;
   const optionName = (k) => k.split("+").map((art) => esc(name(Number(art)))).join(" + ");
   if (!ergebnis.plaene.length) return '<p class="hint">In deiner Auswahl gibt es keine belegte Entweder-oder-Wahl. Ein Durchgang je Edition genügt.</p>';
   const mehr = ergebnis.plaene.filter((p) => p.laeufe > 1);
   const editionen = `${ergebnis.plaene.length} ${ergebnis.plaene.length === 1 ? "Edition" : "Editionen"}`;
+  const fertig = ergebnis.plaene.reduce((n, p) => n + Array.from({length: p.laeufe}, (_, k) => erledigt.has(`${p.edition.id}|${k}`)).filter(Boolean).length, 0);
+  const offen = ergebnis.plaene.flatMap((p) => Array.from({length: p.laeufe}, (_, k) => ({p, k}))).filter(({p, k}) => !erledigt.has(`${p.edition.id}|${k}`));
+  const naechster = offen[0];
+  const naechstText = naechster ? (() => {
+    const teile = naechster.p.gruppen.filter((g) => g.plaetze[naechster.k]).map((g) => optionName(g.plaetze[naechster.k]));
+    return `Nächster offener Durchgang: <a href="#" data-ld-springe="${esc(naechster.p.edition.id)}">${esc(naechster.p.edition.name)}, Durchgang ${naechster.k + 1}</a>${teile.length ? ` mit ${teile.join(", ")}` : ""}.`;
+  })() : "Alle Durchgänge sind erledigt.";
   return `<p>${mehr.length ? `Für alle Arten aus Entweder-oder-Wahlen brauchst du <strong>${ergebnis.summe} Durchgänge</strong> in ${editionen}.` :
       "Ein Durchgang je Edition genügt: Was eine Wahl ausschließt, bietet eine andere gewählte Edition."}</p>
+    <div class="ld-durchgangsstand">${pbar(fertig, ergebnis.summe)}<span>${fertig} von ${ergebnis.summe} erledigt</span></div>
+    <p class="hint">${naechstText} Hake erledigte Durchgänge ab; was du in einem Durchgang anders gewählt hast, stellst du in seiner Zeile um. Der Plan verteilt den Rest neu. Gespeichert in diesem Browser.</p>
     <details class="ld-erklaerung"><summary>So wird gerechnet</summary>
     <p>Gerechnet ist über deine ganze Auswahl: Was eine Edition ohne Wahl bietet oder ein Durchgang einer anderen Edition bringt,
       braucht keinen eigenen Durchgang. „Allein“ nennt die Zahl, wenn du nur diese Edition hättest. Bietet mehr als eine Edition
@@ -196,10 +228,21 @@ function livingDexDurchgangsplan(ergebnis, artenNachId) {
       };
       const halte = laeufe.map(halt);
       const kurz = [...halte.reduce((m, h) => m.set(h.kurz, (m.get(h.kurz) || 0) + 1), new Map())].map(([t, n]) => `${n}× ${t}`).join(", ");
-      return `<details class="ld-durchgang"${p.laeufe > 1 ? " open" : ""}><summary>${esc(p.edition.name)} · ${p.laeufe} ${p.laeufe === 1 ? "Durchgang" : "Durchgänge"}
+      const fertigHier = laeufe.filter((_, k) => erledigt.has(`${p.edition.id}|${k}`)).length;
+      const auswahl = (t, k) => t.g.optionen.length > 1 ? `<select data-ld-fest="${esc(p.edition.id)}" data-gruppe="${esc(t.g.name)}" data-lauf="${k}"
+          aria-label="${esc(t.g.name)} in Durchgang ${k + 1}">${t.g.optionen.map((option) => {
+            const ok = option.join("+");
+            return `<option value="${esc(ok)}"${ok === t.k ? " selected" : ""}>${optionName(ok)}</option>`;
+          }).join("")}</select>` : optionName(t.k);
+      return `<details class="ld-durchgang${fertigHier === p.laeufe ? " fertig" : ""}" data-ld-edition="${esc(p.edition.id)}"${p.laeufe > 1 && fertigHier < p.laeufe ? " open" : ""}><summary>${esc(p.edition.name)} · ${p.laeufe} ${p.laeufe === 1 ? "Durchgang" : "Durchgänge"}${fertigHier ? ` · ${fertigHier} erledigt` : ""}
         <small class="hint">(${p.laeufe > 1 ? `${kurz}; ` : ""}<span data-tip="So viele Durchgänge bräuchte ${esc(p.edition.name)}, wenn es deine einzige Edition wäre. ${p.laeufe < p.allein ? `Mit deiner übrigen Auswahl genügen ${p.laeufe}, weil andere Editionen die restlichen Wahlen liefern.` : "Deine übrigen Editionen sparen hier keinen Durchgang."}">allein ${p.allein}</span>)</small></summary>
-        <ol>${laeufe.map((teile, k) => `<li>${teile.length ? `<strong>${halte[k].text}</strong>: ${teile.map((t) =>
-          `${optionName(t.k)} <small class="hint">(${esc(t.g.name)}, ${esc(t.g.wann)})</small>`).join(", ")}` : "keine Wahl festgelegt"}</li>`).join("")}</ol>
+        <ol class="ld-laeufe">${laeufe.map((teile, k) => {
+          const fertigLauf = erledigt.has(`${p.edition.id}|${k}`);
+          return `<li class="${fertigLauf ? "fertig" : ""}"><label class="ld-erledigt" data-tip="Abhaken, wenn du diesen Durchgang gespielt und die Pokémon übertragen hast. Seine Wahlen bleiben dann fest.">
+            <input type="checkbox" data-ld-erledigt="${esc(p.edition.id)}|${k}"${fertigLauf ? " checked" : ""}></label>
+            <span>${teile.length ? `<strong>${halte[k].text}</strong>: ${teile.map((t) =>
+            `${auswahl(t, k)} <small class="hint">(${esc(t.g.name)}, ${esc(t.g.wann)})</small>`).join(", ")}` : "keine Wahl festgelegt"}</span></li>`;
+        }).join("")}</ol>
         ${p.laeufe > 1 ? `<p class="hint">Was hier nicht steht, ist frei wählbar. Abbrechen geht erst, wenn du die Pokémon aus dem Spielstand bekommst. ${abgabe}</p>` : ""}
         ${p.formen.map((g) => `<p class="hint">Nur für Formen: ${esc(g.form.join(" oder "))} (${esc(g.wann)}, <a href="${esc(g.url)}" target="_blank" rel="noopener">${esc(g.quelle)}</a>):
           je Durchgang eine; für alle ${g.form.length} Formen ${g.form.length} Durchgänge.</p>`).join("")}
@@ -749,7 +792,8 @@ async function livingDexView() {
   function zeichnen(auswahlNeu = true) {
     const lauf = $("#ld-durchgaenge", plan);
     lauf.disabled = !istErhalt();
-    const durchgaenge = livingDexDurchgaenge(d.editionen, wahl, erweiterungen, true, $("#ld-ziel", plan).value === "dex");
+    const durchgaenge = livingDexDurchgaenge(d.editionen, wahl, erweiterungen, true, $("#ld-ziel", plan).value === "dex",
+      store.get("livingDexDurchgangFest", {}) || {});
     const mehrfach = !istErhalt() || lauf.checked;
     const {treffer, luecken, anzahl, solo} = livingDexAbdeckung(d.editionen, wahl, erweiterungen, istErhalt(),
       mehrfach ? null : durchgaenge.ausschluss);
@@ -761,7 +805,7 @@ async function livingDexView() {
     $("#ld-durchgangszeile", plan).innerHTML = istErhalt() && durchgaenge.summe > durchgaenge.plaene.length ?
       `Für alle Wahlen: ${durchgaenge.summe} Durchgänge in ${durchgaenge.plaene.length} ${durchgaenge.plaene.length === 1 ? "Edition" : "Editionen"}${mehrfach ? "" : " (gezählt ist nur der erste je Edition)"}.
        <button type="button" class="link" id="ld-zu-durchgaengen">Plan ansehen</button>` : "";
-    $("#ld-durchgangsfach div", plan).innerHTML = istErhalt() ? livingDexDurchgangsplan(durchgaenge, artenNachId) :
+    $("#ld-durchgangsfach div", plan).innerHTML = istErhalt() ? livingDexDurchgangsplan(durchgaenge, artenNachId, new Set(store.get("livingDexDurchgangErledigt", []) || [])) :
       '<p class="hint">Die Durchgänge gehören zur Erhaltsansicht.</p>';
     if (auswahlNeu) {
       ueberschneidungZeichnen();
@@ -988,6 +1032,16 @@ async function livingDexView() {
       bilderZeigen();
       return;
     }
+    const sprung = ev.target.closest("[data-ld-springe]");
+    if (sprung) {
+      ev.preventDefault();
+      const ziel = $(`.ld-durchgang[data-ld-edition="${CSS.escape(sprung.dataset.ldSpringe)}"]`, plan);
+      if (ziel) {
+        ziel.open = true;
+        ziel.scrollIntoView({block: "start"});
+      }
+      return;
+    }
     if (ev.target.closest("#ld-aktionen-zeigen")) {
       store.set("aktionenWeg", []);
       drawAktionen();
@@ -1041,6 +1095,30 @@ async function livingDexView() {
       store.set(`livingDexOption-${feld.id.slice(3)}`, feld.checked);
     }
     if (feld.id === "ld-ziel") store.set("livingDexZiel", feld.value);
+    // 0.99.6: Durchgänge abhaken und Wahlen festlegen. Die Option steht in einem Durchgang je Wahl nur einmal.
+    const festlegen = (auswahlFeld) => {
+      const fest = store.get("livingDexDurchgangFest", {}) || {};
+      const schluessel = `${auswahlFeld.dataset.ldFest}|${auswahlFeld.dataset.gruppe}`;
+      const reihe = Object.fromEntries(Object.entries(fest[schluessel] || {}).filter(([, k]) => k !== auswahlFeld.value));
+      reihe[auswahlFeld.dataset.lauf] = auswahlFeld.value;
+      fest[schluessel] = reihe;
+      store.set("livingDexDurchgangFest", fest);
+    };
+    if (feld.matches("select[data-ld-fest]")) {
+      festlegen(feld);
+      zeichnen(false);
+      return;
+    }
+    if (feld.matches("input[data-ld-erledigt]")) {
+      const erledigt = new Set(store.get("livingDexDurchgangErledigt", []) || []);
+      if (feld.checked) {
+        erledigt.add(feld.dataset.ldErledigt);
+        for (const auswahlFeld of $$("select[data-ld-fest]", feld.closest("li"))) festlegen(auswahlFeld);
+      } else erledigt.delete(feld.dataset.ldErledigt);
+      store.set("livingDexDurchgangErledigt", [...erledigt]);
+      zeichnen(false);
+      return;
+    }
     if (feld === modus) {
       store.set("livingDexAnsicht", modus.value);
       modusZeichnen();
