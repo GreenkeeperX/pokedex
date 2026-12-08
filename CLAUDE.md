@@ -78,6 +78,7 @@ Feste Regeln (wie im VR-Navigator und im eShopKompass):
   (DittoBase: Kacheln selbst gezeichnet mit `app/png.py`, PNG lesen und schreiben ohne Abhängigkeit)
 - `app/rankedboost.py`: Megakarten von RankedBoost (Ortsbilder statt Kacheln, Pokémon je Ort), ohne Netz
 - `app/ironmon.py`: Weltkarten HeartGold/SoulSilver (HGSS IronMON Map, Trainer und Items), ohne Netz; Kacheln macht der Browser
+- `app/poketools.py`: Karten von Pokopia (PokeTools, ein Bild je Gebiet mit Punkten aus der Next.js-Seite), ohne Netz
 - `app/raidnester.py`: Raid-Nester Schwert/Schild (PKHeX Raid Plugin, Bildkarten je Teil), ohne Netz
 - `app/pokearth.py`: Regionskarten von Serebii (PokéEarth, ein Bild und ein Punkt je Ort) für die übrigen Spiele, für Kalos
   aus einer PokéWiki-Bildkarte mit großem Bild von Bulbapedia, für Alola je Insel aus den PokéWiki-Bildkarten, ohne Netz

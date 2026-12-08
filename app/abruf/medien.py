@@ -120,7 +120,7 @@ DISK_LABEL = {"pokeapi.db": "Spieldatenbank", "user.db": "Deine Daten (Teams, Sa
               "sicherung": "Tägliche Sicherungen deiner Daten", "karten": "Karten Legenden: Arceus (Spieldaten)",
               "mapgenie": "Karten (Daten und Kacheln)", "formen": "Bilder der Formen", "bisafans.json": "Aufträge (BisaFans)",
               "pokewiki_trainer.json": "Trainerteams (PokéWiki)"}
-DISK_TILES = {"im": "HeartGold/SoulSilver: Weltkarten (im Browser umgewandelt)", "rn": "Schwert/Schild: Raid-Nester",
+DISK_TILES = {"im": "HeartGold/SoulSilver: Weltkarten (im Browser umgewandelt)", "rn": "Schwert/Schild: Raid-Nester", "pt": "Pokopia: PokeTools",
               "se": "Serebii PokéEarth", "rb": "RankedBoost", "pc": "pokemoncompletion", "db": "DittoBase", "ign": "IGN"}
 DISK_CACHE_S = 300          # so lange gilt eine Zählung (viele Kacheln: das Durchzählen dauert)
 _disk = {"at": 0.0, "data": None, "dir": None}

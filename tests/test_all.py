@@ -4594,6 +4594,72 @@ class Waechter(TempData):
         self.assertEqual(waechter.erledigen({"alle": True}), {"hinweise": []})
 
 
+class PokeTools(TempData):
+    """0.99.29: Pokopia-Karten von PokeTools (Next.js-Seite mit Gebieten und Punkten, ein Bild je Gebiet; erfundene Daten)."""
+    DATEN = {"regions": [{"slug": "erfund-strand", "title": "Erfund Strand", "w": 400, "h": 200},
+                         {"slug": "böse/../x", "title": "Böse", "w": 10, "h": 10},
+                         {"slug": "erfund-insel", "title": "Erfund Insel", "w": 300, "h": 300}],
+             "pins": [{"id": 1, "region": "erfund-strand", "category": "Workbench", "group": "Locations", "title": "Workbench",
+                       "description": "", "x": 0.5, "y": 0.5, "href": "/x"},
+                      {"id": 2, "region": "erfund-strand", "category": "Pokémon Center", "group": "Locations",
+                       "title": "Erfund Center", "description": "**Repair Cost:**\n- Brick x10\n\n**Time to Complete:** 1 Day",
+                       "x": 0.1, "y": 0.9, "href": None},
+                      {"id": 3, "region": "erfund-strand", "category": "Erfundenes", "group": "Items", "title": "Erfundenes Ding",
+                       "description": "", "x": 0.2, "y": 0.2, "href": None},
+                      {"id": 4, "region": "erfund-strand", "category": "Misc", "group": "Items", "title": "Außerhalb",
+                       "description": "", "x": 1.5, "y": 0.2, "href": None},
+                      {"id": 5, "region": "erfund-insel", "category": "Recipe", "group": "Collectibles", "title": "Erfund Rezept",
+                       "description": "", "x": 0.3, "y": 0.3, "href": None}],
+             "categories": []}
+
+    def seite(self):
+        flight = '1:["$","div",null,' + json.dumps(self.DATEN) + "]"
+        mitte = len(flight) // 2
+        push = lambda t: "<script>self.__next_f.push(" + json.dumps([1, t]) + ")</script>"
+        return "<html><script>self.__next_f.push([0])</script>" + push(flight[:mitte]) + push(flight[mitte:]) + "</html>"
+
+    @staticmethod
+    def webp(w, h):
+        return b"RIFF" + bytes(4) + b"WEBPVP8X" + bytes(8) + (w - 1).to_bytes(3, "little") + (h - 1).to_bytes(3, "little") + b"erfunden"
+
+    def test_lesen(self):
+        from app import poketools
+        d = poketools.extract(self.seite())
+        self.assertEqual(d["pins"][0]["title"], "Workbench")
+        self.assertIsNone(poketools.extract("<html>keine Karte</html>"))
+        self.assertEqual([r[0] for r in poketools.regions(d)], ["erfund-strand", "erfund-insel"])
+        self.assertIsNone(poketools.bild_url("../x"))
+        m = poketools.parse(d, "erfund-strand", 400, 200, titel="Erfund Strand")
+        self.assertEqual((m["slug"], m["titel"], m["bilder"]), ("pt-erfund-strand", "Erfund Strand (PokeTools)",
+                                                                [[0, 0, 0, 400, 200, "pt/erfund-strand.webp"]]))
+        self.assertEqual([o[4] for o in m["orte"]], ["Workbench", "Erfund Center", "Erfundenes Ding"])    # außerhalb fällt weg
+        self.assertEqual(m["orte"][1][5], "**Reparaturkosten:**\n- Brick ×10\n\n**Dauer:** 1 Tag")
+        self.assertEqual([(g["titel"], [k["titel"] for k in g["kategorien"]]) for g in m["gruppen"]],
+                         [("Orte", ["Werkbank", "Pokémon-Center"]), ("Items", ["Erfundenes"])])
+        self.assertEqual(poketools.parse(d, "erfund-insel", 300, 300)["orte"][0][0], poketools.ID0 + 10_000)
+        self.assertIsNone(poketools.parse(d, "fehlt", 300, 300))
+
+    def test_abgleich(self):
+        from app import poketools
+        seite, bilder = self.seite(), {"erfund-strand": self.webp(400, 200), "erfund-insel": self.webp(300, 300)}
+        abrufe = []
+
+        def fake(self_, u, raw=False, absent=(), data=None):
+            abrufe.append(u)
+            if u == poketools.PAGE:
+                return seite
+            return next((b for s, b in bilder.items() if u == poketools.bild_url(s)), None)
+        with mock.patch.object(abruf._Source, "get", fake):
+            abruf._poketools(lambda *a: None)
+            n = len(abrufe)
+            abruf._poketools(lambda *a: None)
+        self.assertEqual(len(abrufe) - n, 1)                 # beim zweiten Mal nur die Seite, die Bilder liegen schon da
+        karten = abruf.mg_maps("pokopia")["karten"]
+        self.assertEqual([k["slug"] for k in karten], ["pt-erfund-strand", "pt-erfund-insel"])
+        with open(abruf.mg_image("pokopia", "pt-erfund-insel", 0), "rb") as fh:
+            self.assertEqual(fh.read(), bilder["erfund-insel"])
+
+
 class StatuskarteHttp(HttpTest):
     """0.66.0: /api/statuskarte antwortet auch ohne Spieldaten."""
 

@@ -34,7 +34,7 @@ liest; ein Ersatz nur hier wirkte nicht auf die Funktionen des Pakets.
 """
 # Die Module, die abruf.py bisher einband, bleiben erreichbar (wie bisher abruf.sources, abruf.db, abruf.store)
 from .. import (altissimo, bisafans, companion, db, dittobase, fehler, ign, importer, ironmon, mapgenie, pkcompletion,
-    pokearth, pokewiki, raidnester, rankedboost, serebii, shiny, smogon, sources, store)
+    pokearth, poketools, pokewiki, raidnester, rankedboost, serebii, shiny, smogon, sources, store)
 
 from .grundlage import (PAUSE, REST_H, NET_RETRY, MAX_ERRORS, BOOT_WAIT_S, LOG_LINES, SPRITES_MAX, SPRITE_MISS_DAYS,
     GH_API, CSV_RAW, SD_RAW, SPRITE_RAW, POKEWIKI_API, EXTRA_DIR, SETTINGS, UHR, RESUME_MAX, REST_FILE, NAMES,
@@ -52,7 +52,7 @@ from .wiki import wiki_titles, _pokewiki, WIKI_TEXT_KINDS, _WIKI_SUFFIX, wiki_te
 from .seiten import (SEREBII_PAUSE, _serebii, BISA_PAUSE, _bisafans, SHINY_DAYS, SHINY_PAGE, _shiny, TRAINER_DAYS,
     _trainer)
 from .karten import (mg_dir, _mapgenie, _pkcompletion, _save_maps, _ign, _dittobase, _rankedboost, _ironmon,
-    _raidnester, tile_convert_state, TILE_UPLOAD_MAX, tile_upload, _pokearth, _region_image, _pw_islands, _pw_island,
+    _raidnester, _poketools, tile_convert_state, TILE_UPLOAD_MAX, tile_upload, _pokearth, _region_image, _pw_islands, _pw_island,
     _pw_region, mg_image, MAP_GAMES, MAP_FILES, mg_maps, _mg_cache, _mg_lock, _mg, _tile_rest, _miss_load, _miss_add,
     _miss_save, mg_status, _mg_map, mg_stock, start_stock, _mg_probe, _tile_of, mg_tile, TILE_SRC, _cdn_tile)
 from .lauf import (_aktiver_bau, run, _st_lock, _save_lock, _Merker, _run, _media, _smogon, _media_tiles, _media_mg, _media_itemhq,

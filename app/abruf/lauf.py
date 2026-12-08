@@ -21,7 +21,7 @@ from .medien import EXTRAS, _editionscover, _images, _sprites, _tiles
 from .quellen import _eventraids, _livingformdex, _pokemongo, _altissimo, _companion, _pkhex, _spawns
 from .wiki import _pokewiki
 from .seiten import _bisafans, _serebii, _shiny, _trainer
-from .karten import (_dittobase, _ign, _ironmon, _mapgenie, _pkcompletion, _pokearth, _raidnester, _rankedboost,
+from .karten import (_dittobase, _ign, _ironmon, _mapgenie, _pkcompletion, _pokearth, _poketools, _raidnester, _rankedboost,
     start_stock)
 
 
@@ -197,7 +197,7 @@ def _media_tiles(st, log, settings, at):
 
 
 def _media_mg(st, log, at):
-    for key, run in (("mapgenie", _mapgenie), ("pkcompletion", _pkcompletion), ("ign", _ign), ("dittobase", _dittobase), ("rankedboost", _rankedboost), ("ironmon", _ironmon), ("raidnester", _raidnester), ("pokearth", _pokearth)):
+    for key, run in (("mapgenie", _mapgenie), ("pkcompletion", _pkcompletion), ("ign", _ign), ("dittobase", _dittobase), ("rankedboost", _rankedboost), ("ironmon", _ironmon), ("raidnester", _raidnester), ("pokearth", _pokearth), ("poketools", _poketools)):
         if db.has_data() and not _resting(st, key, at):
             res = run(log)
             st["sources"][key] = res
