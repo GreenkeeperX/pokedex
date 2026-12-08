@@ -89,8 +89,7 @@ function livingDexErhaltBox(el, art, formId) {
           if (!gleich.has(chips)) gleich.set(chips, []);
           gleich.get(chips).push(z.e);
         }
-        return [...gleich].map(([chips, eds]) => `<li>${eds.map((e) => `<i class="ld-punkt" style="--edition:#${esc(e.farbe)}"></i>`).join("")}
-          <b>${esc(eds.map((e) => e.name).join(", "))}</b> ${chips}</li>`).join("");
+        return [...gleich].map(([chips, eds]) => `<li>${eds.map((e) => `<i class="ld-punkt" style="--edition:#${esc(e.farbe)}"></i>`).join("")}<b>${esc(eds.map((e) => e.name).join(", "))}</b> ${chips}</li>`).join("");
       };
       return [...gens].sort(([a], [b]) => b - a).map(([gen, zs]) => `<h3>Generation ${gen}</h3><ul class="ld-erhaltliste">${zeile(zs)}</ul>`).join("");
     };
@@ -415,11 +414,11 @@ function livingDexAktionen(d, jetzt = Date.now()) {
     const beginn = r.ab && Date.parse(r.ab) > jetzt ? datum(Date.parse(r.ab)) : "";
     const knapp = !beginn && Date.parse(r.bis) - jetzt < 7 * tag;
     return `<li class="${knapp ? "knapp" : ""}" data-tip="${esc(r.weg)}"><strong class="ld-aktionsart">${beginn ? "Angekündigt" : knapp ? "Endet bald" : "Läuft gerade"}:</strong>
-      ${esc(arten.get(r.art) || String(r.art))} in ${punkte(r.editionen)} ${namen(r.editionen)}
+      ${esc(arten.get(r.art) || String(r.art))} in <span class="ld-mitpunkt">${punkte(r.editionen)}${namen(r.editionen)}</span>
       ${beginn ? `ab <span class="ld-aktionszeit">${esc(beginn)}</span> ` : ""}bis <span class="ld-aktionszeit">${esc(ende)}</span>${r.quelle ? ` · <a href="${esc(r.quelle)}" target="_blank" rel="noopener">Meldung</a>` : ""}</li>`;
   });
   const laufen = wege.filter((r) => !r.ab || Date.parse(r.ab) <= jetzt);
-  const kurz = wege.map((r) => `${punkte(r.editionen)} ${esc(arten.get(r.art) || String(r.art))}`).join(", ");
+  const kurz = wege.map((r) => `<span class="ld-mitpunkt">${punkte(r.editionen)}${esc(arten.get(r.art) || String(r.art))}</span>`).join(", ");
   const weg = (store.get("aktionenWeg", []) || []).length;
   return `<details class="ld-aktionsfach"><summary data-tip="Zeitlich begrenzte Erhaltswege in allen Editionen, auch nicht gewählten. Oben auf jeder Seite erscheinen nur die deiner Auswahl.">
       <strong class="ld-aktionsart">${laufen.length ? "Läuft gerade" : "Angekündigt"}:</strong> ${kurz}
@@ -460,7 +459,7 @@ function livingDexEditionenTip(name, editionen, gewaehlt = null, status = "") {
     spiele.get(e.spiel).push(e);
   }
   const zeilen = [...gens].sort(([a], [b]) => a - b).map(([gen, spiele]) => `<span class="ld-tipgen">Gen. ${gen}</span><span>${[...spiele.values()].reverse().map((es) =>
-    `<span class="ld-tiped">${es.map((e) => `<i class="ld-punkt" style="--edition:#${esc(e.farbe)}"></i>`).join("")} ${es.map((e) =>
+    `<span class="ld-tiped">${es.map((e) => `<i class="ld-punkt" style="--edition:#${esc(e.farbe)}"></i>`).join("")}${es.map((e) =>
       gewaehlt?.has(e.id) ? `<b>${esc(e.name)}</b>` : esc(e.name)).join(" / ")}</span>`).join("")}</span>`);
   return `${kopf}<br>Erhältlich in:<div class="ld-tipliste">${zeilen.join("")}</div>${gewaehlt ? '<span class="hint">Fett: in deiner Auswahl</span>' : ""}`;
 }
@@ -778,7 +777,7 @@ async function livingDexView() {
   const goSet = new Set(d.go?.arten || []);
   const goZaehlt = () => !!$("#ld-go", plan)?.checked && !$("#ld-go", plan).disabled;
   const goTip = (n, wovon) => `${n} ${wovon} gibt es auch in Pokémon GO (veröffentlicht laut PvPoke), über HOME übertragbar, ohne Kauf. Ob eine Art gerade erscheint, wechselt. Unter „Was zählt zur Auswahl?“ lässt sich GO mitzählen.`;
-  const goHinweis = (n, wovon) => n && !goZaehlt() && istErhalt() ? ` <span class="ld-gohinweis" data-tip="${esc(goTip(n, wovon))}">${n} auch in GO</span>` : "";
+  const goHinweis = (n, wovon) => n && !goZaehlt() && istErhalt() ? ` <span class="ld-gohinweis" data-tip="${esc(goTip(n, wovon))}">· <b class="ld-z-go">${n}</b> auch in GO</span>` : "";
   const bilderZeigen = livingDexBildseiten(plan, d, woErhaeltlich, wahl);
   livingDexPlatzbedarf($("#ld-bedarf div", plan), d);
   livingDexSicherung($("#ld-sicherung div", plan), d);
@@ -873,10 +872,16 @@ async function livingDexView() {
     const max = Math.max(0, ...mitNeu.map(([p]) => p.neu.length));
     const ohne = angebote.length - mitNeu.length;
     const goNeu = istErhalt() && !goZaehlt() ? [...goSet].filter((art) => artenNachId.has(art) && !basis.has(art)).sort((a, b) => a - b) : [];
-    const goZeile = goNeu.length ? `<details class="ld-angebot ld-goangebot" data-angebot="go"><summary>${livingDexZahl(goNeu.length, Math.max(max, goNeu.length))}
-      Pokémon GO <span class="hint">ohne Kauf, über HOME</span></summary><div></div></details>` : "";
-    $("#ld-plus div", plan).innerHTML = goZeile + (mitNeu.map(([p, i]) => `<details class="ld-angebot" data-angebot="${i}"><summary>
-      ${livingDexZahl(p.neu.length, max)} ${esc(p.name)}${((n) => goHinweis(n, `der ${p.neu.length} Arten (mit GO brächte dieser Kauf noch ${p.neu.length - n})`))(p.neu.filter((art) => goSet.has(art)).length)}</summary><div></div></details>`).join("") ||
+    // 0.99.13: GO steht nach seiner Zahl zwischen den Käufen (vorher immer oben)
+    const groesst = Math.max(max, goNeu.length);
+    const zeilenKauf = mitNeu.map(([p, i]) => [p.neu.length, `<details class="ld-angebot" data-angebot="${i}"><summary>
+      ${livingDexZahl(p.neu.length, groesst)} ${esc(p.name)}${((n) => goHinweis(n, `der ${p.neu.length} Arten (mit GO brächte dieser Kauf noch ${p.neu.length - n})`))(p.neu.filter((art) => goSet.has(art)).length)}</summary><div></div></details>`]);
+    if (goNeu.length) {
+      const stelle = zeilenKauf.findIndex(([n]) => n < goNeu.length);
+      zeilenKauf.splice(stelle < 0 ? zeilenKauf.length : stelle, 0, [goNeu.length, `<details class="ld-angebot ld-goangebot" data-angebot="go"><summary>${livingDexZahl(goNeu.length, groesst)}
+      Pokémon GO <span class="hint">ohne Kauf, über HOME</span></summary><div></div></details>`]);
+    }
+    $("#ld-plus div", plan).innerHTML = (zeilenKauf.map(([, html]) => html).join("") ||
       `<p class="hint">${angebote.length ? "Kein einzelner Kauf ergänzt eine Art." : "Alle Angebote dieser Plattform sind bereits ausgewählt."}</p>`) +
       (mitNeu.length && ohne ? `<p class="hint">${ohne} weitere ${ohne === 1 ? "Kauf bringt" : "Käufe bringen"} keine zusätzliche Art.</p>` : "");
   }
