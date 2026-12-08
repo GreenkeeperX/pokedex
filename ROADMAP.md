@@ -35,8 +35,8 @@ Spielfiguren und getrennte Nachweise für Wiederveröffentlichungen (etwa Krista
 Geplant nach dem Review vom 07.12.2026, in dieser Reihenfolge:
 1. Raids in Schwert/Schild: Die Basisnester aus den kostenlosen Updates fehlen in den PokéAPI-Tabellen, Living Form Dex
    trennt Basis und DLC nicht. Schwert zählt deshalb rund 370 statt rund 520 Arten. Braucht eine Quelle mit Nest und DLC.
-2. „Ungeklärt“ trennen in „in der Auswahl nicht erhältlich“, „kein Weg belegt“ und „Daten fehlen“; Hinweis auf das
-   Ende von Pokémon Bank bei aktivem 3DS-Bestand.
+2. Hinweis auf das Ende von Pokémon Bank bei aktivem 3DS-Bestand. (Fehlende Arten sind seit 0.99.5 getrennt in „in anderen
+   Editionen“ und „in keiner Edition belegt“; mit allen Editionen bis Generation 8 bleiben nur Event-Arten wie Mew.)
 3. Erwartungszahlen je Edition als Test; Planstand zusätzlich in user.db statt nur im Browser.
 
 Offen: Pokémon GO zählt veröffentlichte Arten, nicht die gerade erhältlichen; Wildfänge in GO hat keine Quelle.

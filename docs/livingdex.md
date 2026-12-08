@@ -160,7 +160,8 @@ Zuordnung nicht), Perlu als Schmerbe oder Saganabyss (Entwicklung nur per Tausch
 `abgabe` für Ultrasonne/Ultramond, Karmesin/Purpur und Legenden: Z-A. Die Rechnung modelliert die Erreichbarkeit von Arten im
 Spiel; HOME-Übertragbarkeit und der tatsächliche Besitz mehrerer Exemplare sind eigene Fragen.
 
-Arten ohne Beleg bleiben ungeklärt. Der Schwesterversionsvergleich stellt die Basisspiele nebeneinander,
+Arten ohne Weg in der Auswahl „fehlen in deiner Auswahl“ (seit 0.99.5, vorher „ungeklärt“); Zahl und Status trennen, ob
+eine andere Edition die Art bietet („in anderen Editionen“) oder keine („in keiner Edition belegt“, meist Event-Arten). Der Schwesterversionsvergleich stellt die Basisspiele nebeneinander,
 einschließlich geprüfter kostenloser Updates. Eine einzeln ausgewiesene Art hat ihren Nachweis innerhalb der angezeigten Schwestergruppe nur in dieser Edition.
 Schlurp zählt in Rot und Blau über den Tausch gegen Lahmus auf Route 18. Gelb hat einen Wildfang.
 Die hinterlegten Tauschangebote verwenden die tatsächlichen Editionen, die geforderte Art und gegebenenfalls den
@@ -185,7 +186,7 @@ Basis- und DLC-Nester als „Pokémon Den“ zusammenfasst. Paldea ergänzt regu
 ausgewählte feste Begegnungen und Zuchtwege, Z-A ergänzt Starterwahl und Fossilien im Forschungslabor. In Galar kommen reguläre Nester
 aus den editionsgebundenen PokéAPI-Tabellen. Eine Zeitgrenze, Fremdspiel- oder Mehrspielerpflicht,
 unbestätigte Wege und Hinweise auf einen bestimmten Port verhindern die direkte Übernahme. Das betrifft etwa
-Celebi in Kristall. Einträge ohne Beleg bleiben ungeklärt.
+Celebi in Kristall. Einträge ohne Beleg zählen nicht.
 [Quellen und Sonderfälle](livingdex-quellen.md) · [Zucht in Paldea](https://www.serebii.net/scarletviolet/breeding.shtml).
 
 ### Editionswahl und Kaufvergleich

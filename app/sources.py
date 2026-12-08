@@ -12,11 +12,19 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.4"
+VERSION = "0.99.5"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.5", "08.12.2026", [
+        "Living-Dex-Planer: Der Zugewinn jeder Option unter „Was zählt zur Auswahl?“ steht immer da, grau solange sie aus ist. 3DS-Bestand und frühere Events stehen untereinander.",
+        "Statt „ungeklärt“ steht, wie viele Arten in deiner Auswahl fehlen und ob es sie in anderen Editionen gibt oder in keiner.",
+        "Laufende Events sind ein klappbares Fach mit Farbpunkt je Edition; oben ausgeblendete Hinweise lassen sich dort wieder zeigen.",
+        "Tooltips der Pokémon nennen die Editionen je Generation, Schwestereditionen in einer Zeile, deine Auswahl fett; auch in „Alle Arten“.",
+        "Hauptfächer haben größere Überschriften, „Arten nach Generation“ und „Durchgänge je Edition“ lassen sich ganz auf- und zuklappen. Die rechte Spalte scrollt nur neben den Editionen mit, Überschneidungen und Schwesterversionen stehen in voller Breite darunter.",
+        "Durchgänge: Die Erklärung ist eingeklappt, „allein“ hat einen Tooltip.",
+    ]),
     ("0.99.4", "08.12.2026", [
         "Durchgänge möglichst kurz: Bieten mehrere Editionen eine Wahl, landet sie dort, wo sie keinen weiteren Durchgang kostet und der Durchgang am kürzesten bleibt. Späte Wahlen teilen sich Durchgänge, die übrigen enden früh.",
         "Je Durchgang steht der Haltepunkt mit dem Zeitpunkt, ab dem der Spielstand Pokémon abgeben kann, und je Edition eine Kurzfassung wie „1× ganz, 2× Anfang“.",
