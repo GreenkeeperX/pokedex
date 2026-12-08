@@ -1014,6 +1014,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, found(q.get("spiel"), q.get("karte")))
             elif path == "/api/raids":
                 self._send(200, abfragen.raid_list(q))
+            elif path == "/api/go/team":
+                self._send(200, abfragen.go_team(q))
             elif path == "/api/go/attacken":
                 self._send(200, abfragen.go_attacken(q))
             elif path == "/api/go/aktuell":

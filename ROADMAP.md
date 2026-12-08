@@ -43,9 +43,11 @@ Geplant nach dem Review vom 07.12.2026, in dieser Reihenfolge:
 Offen: Pokémon GO zählt veröffentlichte Arten, nicht die gerade erhältlichen; Wildfänge in GO hat keine Quelle.
 
 Pokémon GO als Spiel (Entscheidung 07.12.2026: eigener Eintrag in der Spielauswahl mit angepassten Reitern, wie Champions).
-Schritt 1 (Pokédex, Detailseite, Typen, Reiter „Aktuell“) ist umgesetzt. Geplant als Schritt 2:
-- Team für die PvP-Ligen (Super-, Hyper- und Meisterliga, je drei Pokémon) mit den Ranglisten von PvPoke,
-- Items und Fangen in GO (Bälle, Beeren, Wurf) erst nach einem Kurzkonzept; bis dahin zeigt „Items“ die Hauptreihe.
+Schritt 1 (Pokédex, Detailseite, Typen, Reiter „Aktuell“) und Schritt 2 (Reiter Attacken, Ligen auf der Detailseite,
+Team für die Ligen mit den Ranglisten von PvPoke) sind umgesetzt. Offen:
+- Items und Fangen in GO (Bälle, Beeren, Wurf) erst nach einem Kurzkonzept; bis dahin zeigt „Items“ die Hauptreihe,
+- Werte von Crypto-Pokémon im Kampf (Angriff ×1,2, Verteidigung ×0,83) und Level 51 mit Kumpel-Bonus,
+- Team für die Ligen nur aus der Sammlung (HOME-Boxen für GO), Cups außer den drei offenen Ligen.
 
 | Phase | Stand und Abnahme |
 |---|---|

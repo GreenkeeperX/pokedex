@@ -99,6 +99,7 @@ async function caughtBox() {
     <p class="hint">„Bestes Team suchen“ mit „nur aus deiner Sammlung“ im Filter baut ein Team nur aus Pokémon, die du als gefangen markiert hast.</p>`;
 }
 async function teamView() {
+  if (PROFIL().ligen) return goTeamView();
   const rid = RID;
   const t = S.team, w = weights();
   main.innerHTML = `
@@ -461,6 +462,87 @@ async function movesView() {
   $("#mgen").addEventListener("change", (e) => { f.gen = e.target.value; draw(); });
   $("#mgm").addEventListener("change", (e) => { f.genmodus = e.target.value; draw(); });
   await load();
+}
+
+/* 0.99.27: Team für die Ligen in Pokémon GO (Spielprofil `ligen`): drei Plätze je Liga, Werte und Rang aus der Rangliste
+   von PvPoke, gemeinsame Schwächen, Lücken (Konter ohne sehr effektive Antwort im Team), Vorschläge für den freien Platz.
+   Gespeichert in diesem Browser je Liga („184“, „105c“ für die Crypto-Form). */
+async function goTeamView() {
+  const rid = RID;
+  const zustand = Object.assign({liga: 1500, teams: {}}, store.get("goTeam", {}));
+  const team = () => zustand.teams[zustand.liga] || [];
+  const speichern = () => store.set("goTeam", zustand);
+  const komma = (x) => Number(x).toLocaleString("de-DE");
+  const schluessel = (m) => `${m.id}${m.crypto ? "c" : ""}`;
+  main.innerHTML = `<div id="goteam"><div class="box"><div class="bar"><b>Team in</b> <select class="gamesel"></select><span class="seg" id="goliga"></span>
+      <span class="grow"></span><button data-go="voll" data-tip="Füllt freie Plätze nacheinander mit dem Vorschlag, der die meisten Lücken schließt">Team vervollständigen</button>
+      <button data-go="leer">Leeren</button></div>
+    <div class="bar"><input id="goadd" class="grow" type="search" placeholder="Pokémon hinzufügen: Name (sortiert nach Platz in der Rangliste)"></div>
+    <div id="gotreffer" class="bar"></div>
+    <div class="tslots goslots" id="goslots"><p class="hint">Lädt …</p></div></div>
+    <div class="cols tcols"><div class="box"><h2>Gemeinsame Schwächen</h2><div id="goschwach"></div></div>
+      <div class="box"><h2>Lücken</h2><div id="goluecken"></div></div>
+      <div class="box"><h2>Vorschläge für den freien Platz</h2><div id="govor"></div></div></div>
+    <p class="hint" id="gostand"></p></div>`;
+  header();
+  let d = null;
+  const zeichnen = () => {
+    $("#goliga").innerHTML = d.ligen.map((l) => `<button data-liga="${l.grenze}" class="${l.grenze === d.liga.grenze ? "on" : ""}"
+      data-tip="${l.grenze < 10000 ? `bis ${deZahl(l.grenze)} WP` : "ohne WP-Grenze"}">${esc(l.name)}</button>`).join("");
+    const karten = d.mitglieder.map((m) => {
+      const r = m.rang, w = m.werte;
+      return `<div class="tslot gokarte"><button class="small goweg" data-weg="${schluessel(m)}" aria-label="Entfernen" data-tip="Aus dem Team nehmen">✕</button>
+        <a href="#pokemon/${m.id}" data-hc="${m.id}">${img(m.id)}</a><div><b>${esc(m.name)}</b></div><div>${tchips(m.typen)}</div>
+        ${r ? `<div><b>Platz ${deZahl(r.rang)}</b> <span class="hint">· Wertung ${komma(r.wertung)}</span></div>
+          <div class="gomoves">${r.moveset.map((a) => `${a.typ ? `<span class="t t${a.typ} tdot"></span>` : ""}${esc(a.name)}`).join("<br>")}</div>
+          <div class="hint" data-tip="${esc(r.rollen.map((x) => `${x.name}: ${komma(x.wertung)}`).join("\n"))}">Stark als ${r.rollen.slice().sort((a, b) => b.wertung - a.wertung).slice(0, 2).map((x) => esc(x.name)).join(", ")}</div>` :
+          '<div class="hint">nicht in der Rangliste dieser Liga</div>'}
+        ${w ? `<div class="hint" data-tip="Werte mit dem höchsten Wertprodukt unter der Grenze">${w.beste.iv.join("/")} · Level ${komma(w.beste.level)} · WP ${deZahl(w.beste.wp)}</div>` :
+          '<div class="hint">schon auf Level 1 über der Grenze</div>'}</div>`;
+    });
+    for (let i = d.mitglieder.length; i < d.plaetze; i++) karten.push('<div class="tslot gokarte leer"><span class="hint">frei</span></div>');
+    $("#goslots").innerHTML = karten.join("");
+    $("#goschwach").innerHTML = d.mitglieder.length < 2 ? '<p class="hint">Ab zwei Mitgliedern.</p>' : d.schwaechen.length ?
+      `<ul>${d.schwaechen.map((s) => `<li>${tchip(s.typ)} trifft ${s.mitglieder.map(esc).join(" und ")} sehr effektiv; niemand widersteht.</li>`).join("")}</ul>` :
+      '<p class="hint">Keine: Gegen jeden Typ, der zwei Mitglieder sehr effektiv trifft, widersteht ein anderes.</p>';
+    $("#goluecken").innerHTML = !d.mitglieder.some((m) => m.rang) ? '<p class="hint">Mit Mitgliedern aus der Rangliste.</p>' : d.luecken.length ?
+      `<ul>${d.luecken.map((l) => `<li>${l.id ? `<a href="#pokemon/${l.id}" data-hc="${l.id}">${esc(l.name)}</a>` : esc(l.name)} <span class="hint">kontert ${l.gegen.map(esc).join(", ")}</span></li>`).join("")}</ul>
+        <p class="hint">Konter laut Rangliste, gegen die keine empfohlene Attacke des Teams sehr effektiv ist.</p>` :
+      '<p class="hint">Keine: Gegen jeden Konter hat das Team eine sehr effektive Attacke.</p>';
+    $("#govor").innerHTML = d.mitglieder.length >= d.plaetze ? '<p class="hint">Das Team ist voll.</p>' : d.vorschlaege.length ?
+      `<ul>${d.vorschlaege.map((v) => `<li><button class="link" data-add="${schluessel(v)}">${esc(v.name)}</button> <span class="hint">Platz ${deZahl(v.rang)}${d.luecken.length ? ` · schließt ${v.deckt} von ${d.luecken.length} Lücken` : ""}</span></li>`).join("")}</ul>` :
+      '<p class="hint">Keine Rangliste für diese Liga.</p>';
+    $("#gostand").innerHTML = d.stand ? `Rangliste von <a href="https://pvpoke.com/" target="_blank" rel="noopener">PvPoke</a>, Stand ${esc(deTime(d.stand))}. Wirkung der Typen nach Pokémon GO (×1,6 sehr effektiv, ×0,625 nicht sehr effektiv).` :
+      "Die Ranglisten erscheinen nach dem nächsten Abgleich.";
+  };
+  const laden = async () => {
+    const neu = await api("/api/go/team?" + qs({spiel: S.game, liga: zustand.liga, m: team().join(",")})).catch(teil("Team in GO", null));
+    if (rid !== RID || !neu) return null;
+    d = neu;
+    zeichnen();
+    return d;
+  };
+  const setzen = (liste) => { zustand.teams[zustand.liga] = liste.slice(0, d?.plaetze || 3); speichern(); return laden(); };
+  const treffer = () => {
+    const q = $("#goadd").value.trim().toLowerCase();
+    const xs = q && d ? d.kandidaten.filter((k) => k.name.toLowerCase().includes(q) && !team().includes(schluessel(k))).slice(0, 8) : [];
+    $("#gotreffer").innerHTML = xs.map((k) => `<button class="small" data-add="${schluessel(k)}">${esc(k.name)} <span class="hint">Platz ${deZahl(k.rang)}</span></button>`).join("");
+  };
+  $("#goteam").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-liga],[data-add],[data-weg],[data-go]");
+    if (!b || rid !== RID) return;
+    if (b.dataset.liga) { zustand.liga = +b.dataset.liga; speichern(); laden(); }
+    else if (b.dataset.add) { if (team().length < (d?.plaetze || 3)) { $("#goadd").value = ""; treffer(); setzen([...team(), b.dataset.add]); } }
+    else if (b.dataset.weg) setzen(team().filter((k) => k !== b.dataset.weg));
+    else if (b.dataset.go === "leer") setzen([]);
+    else if (b.dataset.go === "voll") {
+      while (d && d.mitglieder.length < d.plaetze && d.vorschlaege.length) {
+        if (!await setzen([...team(), schluessel(d.vorschlaege[0])])) break;
+      }
+    }
+  });
+  $("#goadd").addEventListener("input", treffer);
+  await laden();
 }
 
 /* 0.99.25: Attacken in Pokémon GO (Kampf gegen Trainer, Werte von PvPoke): Sofort-Attacken mit Schaden und Energie je Runde,

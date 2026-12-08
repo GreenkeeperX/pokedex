@@ -47,6 +47,7 @@ Generation und steht im Fehlerregister („Spiel ohne Profil“), ebenso eine ab
 | `crypto` | ja/nein | Crypto-Pokémon | `detail` |
 | `kampf` | ja/nein | Kampfspiel: Kader statt Sammlung, Reiter Kampf statt Karte, Level 50 fest, Doppelkampf | `damage_view`, `BATTLE()` |
 | `go` | ja/nein | Pokémon GO: GO-Werte, WP und Attacken auf der Detailseite (Tabelle `go_form`), Reiter Aktuell statt Karte, keine Fundorte und Lernlisten | `detail`, `GO()` |
+| `ligen` | ja/nein | Team für die Ligen im Kampf gegen Trainer: drei Plätze, Liga mit WP-Grenze, Rangliste von PvPoke (`/api/go/team`, seit 0.99.27) | `teamView`, `PROFIL().ligen` |
 | `spawnkarten` | ja/nein | Einzelkarten mit Spawnpunkten, eigene Punkte auf der Karte von Map Genie | `_mg_map` (eigene Punkte in der zusammengeführten Karte), Karte in `karte.js` |
 | `eigene_dexe` | ja/nein | eigene Pokédexe (Tabelle `pokopia`) | `_pokopia` |
 | `sammlung` | ja/nein | Sammlung über alle Spiele (nur Pokémon HOME): die Detailseite zeigt statt der Fundorte die Erhaltswege in allen Editionen (Living-Dex-Katalog), getrennt nach deiner Auswahl und den übrigen | `profil`, `SAMMLUNG()` |

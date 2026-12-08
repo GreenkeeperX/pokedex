@@ -12,11 +12,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.26"
+VERSION = "0.99.27"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.27", "08.12.2026", [
+        "Pokémon GO: Der Reiter Team baut ein Team für die Super-, Hyper- oder Meisterliga mit drei Plätzen. Je Pokémon stehen Platz und Wertung in der Rangliste von PvPoke, empfohlene Attacken, Rollen und die besten Werte unter der WP-Grenze.",
+        "Die Bewertung nennt gemeinsame Schwächen, Lücken (Konter ohne sehr effektive Antwort im Team) und Vorschläge für den freien Platz; „Team vervollständigen“ füllt freie Plätze damit.",
+    ]),
     ("0.99.26", "08.12.2026", [
         "Pokémon GO: Die Detailseite zeigt je Liga (Super-, Hyper-, Meisterliga) Level und WP mit 15/15/15 unter der Grenze, die Werte mit dem höchsten Wertprodukt und den Platz in der Rangliste von PvPoke mit Rollen, empfohlenen Attacken, guten Paarungen und Kontern.",
     ]),

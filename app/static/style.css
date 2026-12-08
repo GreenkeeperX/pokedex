@@ -1122,6 +1122,9 @@ b.ld-zahl{color:var(--go);font-variant-numeric:tabular-nums}.ld-nurhier{color:va
   background:color-mix(in srgb,var(--info) var(--anteil),var(--card))}
 .ld-matrix td.diag{font-weight:600;background:var(--chip)}   /* 0.99.18: Farben wie bis 0.99.15 (Wunsch User) */
 .ld-matrix th{vertical-align:middle}.ld-tipkopf{font-weight:600;margin-bottom:2px}.ld-tipliste1{margin:2px 0 3px}.ld-tiptext{max-width:420px}
+.goslots{grid-template-columns:repeat(3,minmax(0,1fr))}.gokarte{cursor:default;display:flex;flex-direction:column;gap:3px;align-items:center}
+.gokarte.leer{justify-content:center;border-style:dashed}.gokarte .goweg{position:absolute;top:6px;right:6px}.gomoves{line-height:1.5}
+.tdot{display:inline-block;width:9px;height:9px;padding:0;border-radius:50%;margin-right:5px;vertical-align:middle}   /* 0.99.27: Team in GO */
 .goligen td,.goligen th{vertical-align:top}.goligen .gorang+.gorang{margin-top:8px}   /* 0.99.26: Ligen in GO */
 .ld-tipraster{width:420px;margin:6px 0 2px;grid-template-columns:repeat(5,minmax(0,1fr))}.ld-tipraster .hp{min-height:48px;padding:2px;background:rgba(255,255,255,.05);cursor:default}
 .ld-tipraster .hp span{color:#eef2f1;font-size:.72rem}.ld-tipraster .hp small{font-size:.66rem;line-height:1.1;text-align:center;color:#a9b6b3}
