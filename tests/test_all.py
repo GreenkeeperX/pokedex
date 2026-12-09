@@ -2707,6 +2707,7 @@ rect 0 0 9 9 [[Außerhalb]]"""
                           ("oldvase", "materials", ["materials", "lostrelics(s)"], "Dekoration", ["Trübküstia"])])
         con.execute("DROP TABLE pokopia")
         con.execute("DROP TABLE pokopia_item")
+        con.execute("DROP TABLE pokopia_rezept")
         # 0.99.42: deutsche Namen aus dem PokéWiki (Itemliste und Itemseite, erfunden), zugeordnet über den englischen Namen
         from app import pokewiki
         liste = ("== Sammlung ==\n{{Gallery|\n{{Gallery/Box|Itemsprite Alte Vase POKO.png|[[Alte Vase]]|colorlight=d5e46e}}\n"
@@ -2714,9 +2715,15 @@ rect 0 0 9 9 [[Außerhalb]]"""
         self.assertEqual(pokewiki.pokopia_itemliste(liste), ["Alte Vase", "Melone (Item)"])
         seite = ("{{Item Infobox\n|Name_de=Alte Vase\n|Name_en=Old vase\n|Spiele={{sk|POKO}}\n}}\n"
                  "{{Item Tabelle|mode=Beschreibungen|color=d5e46e\n|poko=Eine '''alte''' Vase.\n}}\n"
-                 "{{Item Tabelle|mode=Fundorte|color=d5e46e\n|poko=[[Trübküstia]], Begutachten einer [[Kleine Fundsache|Kleinen Fundsache]]\n}}")
+                 "{{Item Tabelle|mode=Fundorte|color=d5e46e\n|poko=[[Trübküstia]], Begutachten einer [[Kleine Fundsache|Kleinen Fundsache]]\n}}\n"
+                 "=== Herstellung ===\n{{Pokopia Herstellung\n|color=d5e46e|border=6ad51e\n|art=[[Werkbank (Item)|Werkbank]]\n|talent=Anzünden\n"
+                 "|zutat1=[[Lehm]]|anzahl1=2\n|zutat2=Stein\n|ergebnis=Alte Vase|anzahl_ergebnis=3\n|kommentar=Nebenbei [[Staub]]\n}}\n"
+                 "{{Pokopia Herstellung|art=Werkbank|zutat1=|ergebnis=Leer}}{{Pokopia Herstellung|art=Werkbank|zutat1=Stein}}")
         de = pokewiki.pokopia_item(seite)
-        self.assertEqual(de, {"de": "Alte Vase", "en": "Old vase", "text": "Eine alte Vase.", "orte": "Trübküstia, Begutachten einer Kleinen Fundsache"})
+        rz = [{"ergebnis": "Alte Vase", "n": 3, "art": "Werkbank", "talent": "Anzünden", "zutaten": [{"name": "Lehm", "n": 2}, {"name": "Stein", "n": 1}],
+               "kommentar": "Nebenbei Staub"}]          # 0.99.56: Rezepte; ohne Zutat oder ohne Ergebnis fällt eins weg
+        self.assertEqual(de, {"de": "Alte Vase", "en": "Old vase", "text": "Eine alte Vase.", "orte": "Trübküstia, Begutachten einer Kleinen Fundsache",
+                              "rezepte": rz})
         self.assertIsNone(pokewiki.pokopia_item("{{Item Infobox\n|Name_de=Apfelkuchen\n}}"))        # ohne englischen Namen
         # 0.99.43: Habitate (erfunden): Abschnitt je Dex, Aufbau mit Anzahl, Zeilen mit Zeit, Wetter, Gebiet, Sonderform
         hab = ("== Liste ==\n=== Habitatdex ===\n{{Pokopia Habitat\n|nr=001|name=Grünes Gras\n|beschreibung=Vier [[Gras]]büschel.\n"
@@ -2770,6 +2777,9 @@ rect 0 0 9 9 [[Außerhalb]]"""
                          [("twig", 0, '["materials"]', '["Welkwüstia", "Trees"]', "", "", ""),
                           ("oldvase", 1, '["materials", "lostrelics(s)"]', '["Trübküstia"]', "Alte Vase", "Eine alte Vase.",
                            "Trübküstia, Begutachten einer Kleinen Fundsache")])
+        # 0.99.56: dasselbe Rezept auf zwei Seiten zählt einmal
+        self.assertEqual(con.execute("SELECT ergebnis, n, art, talent, zutaten, kommentar FROM pokopia_rezept").fetchall(),
+                         [("Alte Vase", 3, "Werkbank", "Anzünden", '[{"name": "Lehm", "n": 2}, {"name": "Stein", "n": 1}]', "Nebenbei Staub")])
 
     def test_bulbapedia_wuensche(self):
         """0.99.52: Wünsche in Pokopia (Bulbapedia, erfunden): Tabellen mit Kopf nach Namen, rowspan, Vorlagen in Zellen,

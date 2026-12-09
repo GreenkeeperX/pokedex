@@ -101,6 +101,9 @@ Fehlschlag). Was schon geholt war, bleibt: CSV-Texte im Zwischenspeicher, Bilder
    Beschreibung und Fundorte aus `{{Item Tabelle|mode=…|poko=…}}`) je 50 auf einmal, alle 30 Tage ganz, sonst nur neue
    Titel; Seiten ohne englischen Namen merkt sich `ohne`. Ergebnis in `pokewiki_pokopia.json`. Zugeordnet wird über den
    englischen Namen (`pokewiki.en_schluessel`), was nicht passt, bleibt englisch (Spalten `name_de`, `text_de`, `orte_de`).
+   Seit 0.99.56 liest dieselbe Anfrage die Rezepte (`pokewiki.pokopia_rezepte` aus `{{Pokopia Herstellung}}`: womit, Talent,
+   bis zu fünf Zutaten, Ergebnis und Stückzahl); `abruf.POKOPIA_ITEM_FORMAT` holt bei älterem Stand einmal alle Seiten neu.
+   Tabelle `pokopia_rezept`, deutsche Namen, dasselbe Rezept auf mehreren Seiten einmal.
    **Habitate von Pokopia** (0.99.43, `abruf._pokopia_habitate`): die Seite „Habitate (Pokémon Pokopia)“, eine Anfrage je
    Lauf, gelesen mit `pokewiki.pokopia_habitate` (Abschnitte Habitatdex, Events, Blubbmeeria; Aufbau, Pokémon über die
    nationale Nummer oder den Namen einer Sonderform, Häufigkeit, Tageszeit, Wetter, Gebiet); Ergebnis in

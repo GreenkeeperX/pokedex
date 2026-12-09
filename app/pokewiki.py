@@ -598,11 +598,34 @@ def pokopia_item(wt):
     de, en = clean(p.get("Name_de", "")), clean(p.get("Name_en", ""))
     if not de or not en:
         return None
-    out = {"de": de, "en": en, "text": "", "orte": ""}
+    out = {"de": de, "en": en, "text": "", "orte": "", "rezepte": pokopia_rezepte(wt)}
     for _, q in templates_all(wt, "Item Tabelle"):
         k = {"Beschreibungen": "text", "Fundorte": "orte"}.get(q.get("mode"))
         if k and not out[k]:
             out[k] = clean(q.get("poko", ""))
+    return out
+
+
+# 0.99.56: Rezepte von Pokopia stehen auf den Itemseiten als {{Pokopia Herstellung|art=[[Werkbank (Item)|Werkbank]]|talent=…
+# |zutat1=…|anzahl1=…|…|zutat5|anzahl5|ergebnis=…|anzahl_ergebnis=…|kommentar=…}} (Parameter laut Vorlage:Pokopia Herstellung)
+REZEPT_ZUTATEN = 5
+
+
+def pokopia_rezepte(wt):
+    """Alle {{Pokopia Herstellung}} einer Seite → [{"ergebnis", "n" (Stückzahl, sonst 1), "art" (womit: Werkbank …),
+    "talent" (nötiges Talent oder ""), "zutaten": [{"name", "n"}], "kommentar"}]. Ohne Ergebnis oder ohne Zutat fällt ein
+    Rezept weg."""
+    out = []
+    for _, p in templates_all(wt or "", "Pokopia Herstellung"):
+        zutaten = []
+        for i in range(1, REZEPT_ZUTATEN + 1):
+            name = clean(p.get(f"zutat{i}", ""))
+            if name:
+                zutaten.append({"name": name, "n": _num(p.get(f"anzahl{i}")) or 1})
+        ergebnis = clean(p.get("ergebnis", ""))
+        if ergebnis and zutaten:
+            out.append({"ergebnis": ergebnis, "n": _num(p.get("anzahl_ergebnis")) or 1, "art": clean(p.get("art", "")),
+                        "talent": clean(p.get("talent", "")), "zutaten": zutaten, "kommentar": clean(p.get("kommentar", ""))})
     return out
 
 

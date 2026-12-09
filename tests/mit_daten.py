@@ -196,6 +196,14 @@ class Welt(MitMiniDatenbank):
         self.assertEqual((vase["name"], vase["name_en"], vase["name_englisch"], vase["text"], vase["englisch"], vase["fundorte"]),
                          ("Alte Vase", "Old Vase", False, "Eine alte Vase.", False, ["Trübküstia, Begutachten"]))
         self.assertEqual(r["items"][0]["bild_url"], "pokopiaitem/zweig")
+        # 0.99.56: Rezepte je Ergebnis (deutscher Name), Zutat ohne Item ohne Kennung; „Zutat für“ auch für Ergebnisse ohne Item
+        self.assertEqual(r["rezepte"], 1)
+        self.assertNotIn("rezept", zweig)
+        self.assertEqual(vase["rezept"], {"n": 1, "zutaten": [{"name": "Lehm", "n": 2, "id": None, "bild": False}], "ort": "Werkbank", "hinweis": ""})
+        self.assertEqual(vase["zutat_fuer"], ["Vasenregal"])
+        self.assertEqual(abfragen.pokopia_rezepte({"Alte Vase": "altevase"}, {"altevase"})["je"]["Vasenregal"]["zutaten"],
+                         [{"name": "Alte Vase", "n": 3, "id": "altevase", "bild": True}])
+        self.assertEqual(abfragen.pokopia_rezepte({}, set())["je"]["Vasenregal"]["ort"], "Werkbank (Talent Bauen)")
         self.assertNotIn("eigene", abfragen.item_list({"spiel": "emerald"}))
 
     def test_pokopia_habitate(self):

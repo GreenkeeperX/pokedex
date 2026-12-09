@@ -2,6 +2,9 @@
    Pokémon lernt, wo und wie, mit der Marke „gelernt“. Die Liste ist gepflegt (extra/pokopia_ditto.json, mit Quellen);
    die Marke liegt wie die Haken der Aufträge in user.db (gefunden, Karte „ditto“). */
 "use strict";
+// 0.99.56: Rezept eines Pokopia-Items als kurzer Text (Tooltips): „Herstellen (Werkbank): 1× Bauholz, 2× Stein“, weitere mit „oder“
+const pokoRezeptText = (r) => [r, ...(r.oder || [])].map((x) => `<span class="hint">Herstellen${x.ort ? ` (${esc(x.ort)})` : ""}:</span> `
+  + x.zutaten.map((z) => `${z.n}× ${esc(z.name)}`).join(", ") + (x.n > 1 ? ` → ${x.n} Stück` : "")).join("<br><span class=\"hint\">oder</span> ");
 
 async function dittoView() {
   const rid = RID, q = store.get("dittoQ", ""), mode = store.get("dittoMode", "alle");
@@ -118,7 +121,7 @@ async function dorfView() {
   const TALENT_ZEICHEN = {"Anzünden": "🔥", "Elektrisieren": "⚡"};
   const baustein = (a) => {
     const name = a.beispiel || a.name, talent = a.talent ? `<br><span class="hint">Braucht ein Pokémon mit dem Talent ${esc(a.talent)}</span>` : "";
-    const tip = a.item ? `<b>${esc(a.name)}</b>${a.beispiel ? `<br><span class="hint">Zum Beispiel ${esc(a.beispiel)} (Bild)</span>` : ""}${a.text ? `<br>${esc(a.text)}` : ""}${a.orte ? `<br><span class="hint">Fundorte: ${esc(a.orte)}</span>` : ""}${talent}<br><span class="hint">Klick: ${esc(name)} im Reiter Items</span>`
+    const tip = a.item ? `<b>${esc(a.name)}</b>${a.beispiel ? `<br><span class="hint">Zum Beispiel ${esc(a.beispiel)} (Bild)</span>` : ""}${a.text ? `<br>${esc(a.text)}` : ""}${a.orte ? `<br><span class="hint">Fundorte: ${esc(a.orte)}</span>` : ""}${a.rezept ? `<br>${pokoRezeptText(a.rezept)}` : ""}${talent}<br><span class="hint">Klick: ${esc(name)} im Reiter Items</span>`
       : `<b>${esc(a.name)}</b><br>${/^Beliebig/.test(a.name) ? "Beliebiges Teil dieser Art (Gruppe, kein bestimmtes Item)" : "Kein Item: Gelände oder Aufbau im Spiel"}${talent}`;
     return `<li class="${a.item ? "hab-item" : ""}${a.beispiel ? " bsp" : ""}"${a.item ? ` data-hitem="${esc(name)}"` : ""} data-tip-html="${esc(tip)}">${a.bild ? `<img class="ibild" src="pokopiaitem/${esc(a.item)}" alt="" loading="lazy">` : `<span class="ibild none">${a.item ? "" : "?"}</span>`}<span>${a.n > 1 ? `<b>${a.n}×</b> ` : ""}${esc(a.name)}</span>${a.talent ? `<span class="hab-talent">${TALENT_ZEICHEN[a.talent] || ""}${esc(a.talent)}</span>` : ""}</li>`;
   };

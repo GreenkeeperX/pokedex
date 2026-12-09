@@ -61,6 +61,8 @@ async function itemsView() {
   let tmShow = store.get("tmShow", ""), tmOrte = null;
   const tmKey = (x) => { const m = /\b(TM|VM|TP|HM|TR)\s*0*(\d{1,3})\b/.exec(x.name || ""); return m ? ({HM: "VM", TR: "TP"}[m[1]] || m[1]) + (+m[2]) : ""; };
   if (!(d.taschen || []).includes(pocket) && !(pocket === HERSTELLEN && d.rezepte)) pocket = "";
+  // 0.99.56: Rezepte in Pokopia (PokéWiki): Zutaten mit Bild, Klick auf eine Zutat sucht sie
+  const pokoZutaten = (r) => r.zutaten.map((z) => `<span class="zut2 zut-such" data-zsuch="${esc(z.name)}" data-tip="Klick: ${esc(z.name)} suchen">${z.bild ? `<img class="ibild zi" src="pokopiaitem/${esc(z.id)}" alt="" loading="lazy">` : `<span class="ibild zi none"></span>`}<b>${z.n}×</b> ${esc(z.name)}</span>`).join("");
   main.innerHTML = `<div class="box"><div class="bar"><h2 style="margin:0">Items</h2><span class="hint">Spiel</span><select class="gamesel"></select>
       <input id="itemq" type="search" placeholder="Name oder Beschreibung" style="width:220px" value="${esc(q)}">
       <select id="itemart" aria-label="Art"></select>
@@ -72,7 +74,7 @@ async function itemsView() {
       <span class="hint grow" id="itemn"></span></div>
     ${d.hinweis ? `<div class="note info">${esc(d.hinweis)}</div>` : ""}
     <div class="scroll sticky" id="itembox"></div>
-    <p class="hint">${d.eigene ? `Quellen: <a href="https://www.serebii.net/pokemonpokopia/items.shtml" target="_blank" rel="noopener">Serebii</a> (Liste, Gruppen, Bilder) und <a href="https://www.pokewiki.de/Item-Liste_(Pok%C3%A9mon_Pokopia)" target="_blank" rel="noopener">PokéWiki</a> (deutsche Namen, Beschreibungen und Fundorte; ${d.items.filter((x) => !x.name_englisch).length} von ${d.items.length} zugeordnet, der Rest englisch). Gruppen nach dem PokéWiki, Schlagwörter eigene Übersetzung. Bilder lädt der Abgleich.`
+    <p class="hint">${d.eigene ? `Quellen: <a href="https://www.serebii.net/pokemonpokopia/items.shtml" target="_blank" rel="noopener">Serebii</a> (Liste, Gruppen, Bilder) und <a href="https://www.pokewiki.de/Item-Liste_(Pok%C3%A9mon_Pokopia)" target="_blank" rel="noopener">PokéWiki</a> (deutsche Namen, Beschreibungen, Fundorte${d.rezepte ? " und Rezepte" : ""}; ${d.items.filter((x) => !x.name_englisch).length} von ${d.items.length} zugeordnet, der Rest englisch). Gruppen nach dem PokéWiki, Schlagwörter eigene Übersetzung. Bilder lädt der Abgleich.`
       : `Quelle: PokéAPI; Items ohne Eintrag dort und deutsche Namen: PKHeX${d.rezepte ? "; Rezepte und Fundorte der Zutaten: Altissimo (englisch)" : ""}. Englisch, wo es keinen deutschen Text gibt. Bilder lädt der Abgleich.`}</p></div>`;
   header();
   const num = (v) => `<td class="c num" data-s="${v ?? -1}">${v || "–"}</td>`;
@@ -113,6 +115,11 @@ async function itemsView() {
              [th("Gruppe"), "11%", (x) => `<td>${esc(x.gruppen.join(", "))}</td>`], [th("Art", "Schlagwort bei Serebii"), "9%", (x) => `<td>${esc(x.art)}</td>`],
              [th("Fundorte", "Gebiete, Herstellung, Laden, Fundsachen; wo das PokéWiki nichts hat, die Herkunft bei Serebii (englisch)", true), "30%", (x) => `<td class="why"${x.orte_englisch ? ` lang="en"` : ""}>${esc(x.fundorte.join("; "))}</td>`],
              [th("Beschreibung", "", true), "", (x) => `<td class="why"${x.englisch ? ` lang="en"` : ""}>${esc(x.text)}</td>`]],
+    eigeneRezept: [[th("Name"), "20%", (x) => `<td><span class="iname">${itemImg(x)}<b>${esc(x.name)}</b>${x.rezept.n > 1 ? ` <span class="hint">(${x.rezept.n} Stück)</span>` : ""}</span></td>`],
+                   [th("Zutaten"), "30%", (x) => `<td>${[x.rezept, ...(x.rezept.oder || [])].map((r) => pokoZutaten(r)).join(`<span class="hint">oder</span>`)}</td>`],
+                   [th("Womit", "Wo hergestellt wird und welches Talent es braucht"), "14%", (x) => `<td>${[x.rezept, ...(x.rezept.oder || [])].map((r) => esc(r.ort)).filter(Boolean).join("<br>")}</td>`],
+                   [thc("✓", "Rezept habe ich"), "44px", (x) => `<td class="c" data-s="${rzHave.has(String(x.id)) ? 1 : 0}"><span class="tmck${rzHave.has(String(x.id)) ? " on" : ""}" data-tm="${x.id}" data-ka="rezept" data-tip="${rzHave.has(String(x.id)) ? "Rezept habe ich; Klick: doch nicht" : "Rezept als vorhanden abhaken"}">✓</span></td>`],
+                   [th("Zutat für", "Was sich aus diesem Item herstellen lässt", true), "", (x) => `<td class="why">${esc((x.zutat_fuer || []).join(", ")) || `<span class="hint">–</span>`}${x.rezept.hinweis ? `<div class="hint">${esc(x.rezept.hinweis)}</div>` : ""}</td>`]],
   };
   const draw = () => {
     const ql = q.toLowerCase();
@@ -130,7 +137,7 @@ async function itemsView() {
       $("#tmcnt").textContent = `${got} von ${all} abgehakt`; $$("#tmseg button").forEach((b) => b.classList.toggle("on", b.dataset.tms === tmShow));
       if (tmOrte === null && !draw.loading) { draw.loading = true;
         api("/api/tmorte?" + qs({spiel: S.game})).then((o) => { tmOrte = o || {}; if (rid === RID) draw(); }).catch((e) => { tmOrte = {}; teil("Fundorte der Maschinen")(e); }); } }
-    const kind = d.eigene ? "eigene" : pocket === HERSTELLEN ? HERSTELLEN : pocket === "Maschinen" ? "Maschinen" : pocket === "Bälle" ? "Bälle"
+    const kind = d.eigene ? (pocket === HERSTELLEN ? "eigeneRezept" : "eigene") : pocket === HERSTELLEN ? HERSTELLEN : pocket === "Maschinen" ? "Maschinen" : pocket === "Bälle" ? "Bälle"
       : pocket === "Medizin" || pocket === "Beeren" ? "wirkung" : "";
     const cols = COLS[kind].filter((c, i) => !(pocket && !kind && i === 2) && !(pocket && kind === "eigene" && i === 1));      // in einer Tasche braucht es die Spalte Tasche nicht
     $("#itemn").textContent = `${xs.length} Items`;
@@ -144,6 +151,8 @@ async function itemsView() {
   };
   $$("#tmseg button").forEach((b) => b.addEventListener("click", () => { tmShow = b.dataset.tms; store.set("tmShow", tmShow); draw(); }));
   $("#itembox").addEventListener("click", async (e) => {
+    const z = e.target.closest("[data-zsuch]");
+    if (z) { q = z.dataset.zsuch; pocket = ""; store.set("itemPocket", ""); $("#itemq").value = q; draw(); return; }
     const t = e.target.closest("[data-tm]");
     if (!t) return;
     const ka = t.dataset.ka || "tm", have = ka === "rezept" ? rzHave : tmHave;

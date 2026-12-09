@@ -282,7 +282,10 @@ POKOPIA_WUENSCHE = """==List of requests==
 |}
 """
 # dieselben auf Deutsch (wie von pokewiki.pokopia_item gelesen): nur die Vase hat eine Seite, der Zweig bleibt englisch
-POKOPIA_ITEMS_DE = {"Alte Vase": {"de": "Alte Vase", "en": "Old vase", "text": "Eine alte Vase.", "orte": "Trübküstia, Begutachten"}}
+# 0.99.56: mit Rezepten (wie von pokewiki.pokopia_rezepte gelesen): die Vase aus Lehm, und aus drei Vasen ein Regal (kein Item)
+POKOPIA_ITEMS_DE = {"Alte Vase": {"de": "Alte Vase", "en": "Old vase", "text": "Eine alte Vase.", "orte": "Trübküstia, Begutachten", "rezepte": [
+    {"ergebnis": "Alte Vase", "n": 1, "art": "Werkbank", "talent": "", "zutaten": [{"name": "Lehm", "n": 2}], "kommentar": ""},
+    {"ergebnis": "Vasenregal", "n": 1, "art": "Werkbank", "talent": "Bauen", "zutaten": [{"name": "Alte Vase", "n": 3}], "kommentar": ""}]}}
 # Bewährte Sets (Showdown, Random Battle) für Generation 9
 SETS = {9: {"dornwald": {"level": 84, "sets": [{"role": "Bulky Attacker", "movepool": ["Saugwurzel", "Giftranke", "Erdstoss", "Kraftschub"],
                                                  "abilities": ["Blattwerk"], "teraTypes": ["Grass"]}]}}}      # englische Namen

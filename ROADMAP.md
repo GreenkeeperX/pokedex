@@ -28,7 +28,7 @@ Soul-Link (0.73.0, 0.74.0) sind erledigt.
    erledigt; die Wünsche nur englisch von Bulbapedia, weil keine deutsche Quelle sie als Liste führt. Offen: ob der Leser
    den echten Wikitext trifft (nach dem ersten Abgleich auf dem Server prüfen, Protokoll und Verbindungstest nennen die Zahl)), „Typen“ als Übersicht der Spezialitäten (0.99.47 erledigt)
    (Talente; deutsche Namen seit 0.99.45). Offen: ob Shinys über Events kommen, welche Gerichte welche Attacke Dittos verstärken,
-   Rezepte der Items (das PokéWiki führt sie in `{{Pokopia Herstellung}}`), Bewohner, die keine Art sind (EF-eM, Schlappchu)
+   Bewohner, die keine Art sind (EF-eM, Schlappchu)
    oder deren Seite anders heißt (Chefkoch Schlaraffel, Bauleiter Granforgita): der Abgleich fragt nur Seiten nach Artnamen.
    Englisch ist sonst noch: Rezepte und Zutaten in Legenden: Arceus (Altissimo), Texte der Kartenpunkte (Map Genie u. a.),
    Trainer und Orte der Crypto-Pokémon (PKHeX), Eventnamen in GO (ScrapedDuck); das PokéWiki hätte zum Teil deutsche Seiten.

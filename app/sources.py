@@ -12,11 +12,17 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.55"
+VERSION = "0.99.56"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.56", "09.12.2026", [
+        "Pokopia, Items: neue Ansicht „Herstellen“ mit allen Rezepten aus dem PokéWiki: Zutaten mit Bild, womit (Werkbank …) "
+        "und welches Talent es braucht, wofür ein Item selbst Zutat ist, und ein Haken „Rezept habe ich“. Ein Klick auf eine "
+        "Zutat sucht sie in der Liste",
+        "Im Dorf nennt der Tooltip eines Bausteins jetzt auch sein Rezept",
+        "Die Rezepte kommen mit dem nächsten Abgleich: er holt dafür einmal alle Itemseiten von Pokopia neu (etwa eine Minute)"]),
     ("0.99.55", "09.12.2026", [
         "Talente in Pokopia: der Filter heißt jetzt „Nicht gefangen“ wie bei den Bewohnern (vorher „Mit ungefangenen“); er "
         "zeigt nur die Pokémon, die dir noch fehlen, und blendet Talente aus, bei denen du alle hast"]),
