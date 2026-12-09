@@ -631,10 +631,11 @@ function showCard(el) {
     : `<div class="hc-body">${radar(r.werte, 190, true)}<div class="hc-eff">${glanceHtml(r.typen, d)}</div></div>${info ? `<div class="hc-info">${info}</div>` : ""}`;
   const kurz = `<div class="hc-body">${radar(r.werte, 170, true)}<div class="hc-info hc-seite">${info}</div></div>`;
   card.classList.remove("eng");
+  card.classList.toggle("dorf", dorf && !kompakt);
   card.innerHTML = kopf + (kompakt ? kurz : voll);
   card.hidden = false;
   const zuHoch = () => card.offsetHeight > window.innerHeight - 16;
-  if (!kompakt && info && zuHoch()) card.innerHTML = kopf + kurz;
+  if (!kompakt && info && zuHoch()) { card.innerHTML = kopf + kurz; card.classList.remove("dorf"); }
   card.classList.toggle("eng", zuHoch());
   place(card, el);
 }

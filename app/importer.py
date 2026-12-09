@@ -20,7 +20,7 @@ import sqlite3
 
 from . import altissimo, bulbapedia, companion, fehler, pokemongo, pokewiki, serebii, shiny, showdown, spiele
 
-VERSION = "41"                 # erhöhen, wenn sich die aufbereiteten Tabellen ändern: dann baut der nächste Abgleich neu
+VERSION = "42"                 # erhöhen, wenn sich die aufbereiteten Tabellen ändern: dann baut der nächste Abgleich neu
 DE, EN = 6, 9
 _INT = re.compile(r"-?\d+")
 
@@ -371,7 +371,8 @@ def _derive_pruefung(con, sd_dex, sd_moves):
         if not sd or sd.get("isNonstandard") in ("CAP", "LGPE", "Custom"):
             continue
         sacc = sd.get("accuracy")
-        pairs = [("Stärke", power or 0, sd.get("basePower") or 0),
+        # Stärke 1 heißt bei der PokéAPI „berechnet“ (Vendetta, Verderben), Showdown schreibt dafür 0: gleichwertig
+        pairs = [("Stärke", 0 if (power or 0) <= 1 else power, sd.get("basePower") or 0),
                  ("Genauigkeit", acc, None if sacc is True else sacc),
                  ("AP", pp, sd.get("pp")),
                  ("Priorität", prio, sd.get("priority")),

@@ -30,16 +30,24 @@ function header() {
   const gs = S.meta?.spiele || [];
   const opts = gameOptions();
   $$("select.gamesel").forEach((sel) => { sel.innerHTML = opts; sel.value = gs.some((g) => g.kennung === S.game) ? S.game : ""; });
-  const a = S.meta?.abgleich || {}, last = a.finished || a.started;
-  const stale = last && Date.now() - new Date(last) > 2 * (S.meta?.einstellungen?.tage || 7) * 86400000;
-  $("#meta").innerHTML = !S.meta?.has_data ? (a.running ? "Erster Abgleich läuft …" : "Noch keine Daten")
-    : `${S.meta.formen} Pokémon und Formen · ${S.meta.attacken} Attacken · ${gs.filter((g) => !g.home).length} Spiele`
-      + (a.running ? ` · <span>Abgleich läuft${a.step ? ": " + esc(a.step) : ""}${a.total ? ` (${a.done}/${a.total})` : ""}</span>`
-        : last ? ` · <span class="${stale ? "stale" : ""}" title="${esc(new Date(last).toLocaleString("de-DE"))}">Stand ${esc(ago(last))}</span>` : "");
+  metaZeile();
   version();
   renderTheme();
   // 0.56: läuft ein Abgleich, fragt die Seite alle 5 Sekunden nach, in jedem Reiter; sonst blieb „Abgleich läuft“ bis zum Neuladen stehen
-  if (a.running && !syncT) syncT = setTimeout(syncPoll, 5000);
+  if (S.meta?.abgleich?.running && !syncT) syncT = setTimeout(syncPoll, 5000);
+}
+/* 0.99.63: Kopfzeile mit Zahlen und Stand. Während eines Abgleichs nur dessen Schritt (die festen Zahlen fallen weg, sonst
+   bricht die Zeile um und alles springt); eine Zeile, zu Langes endet mit „…“ (Tooltip zeigt alles) */
+function metaZeile() {
+  const a = S.meta?.abgleich || {}, last = a.finished || a.started, gs = S.meta?.spiele || [];
+  const stale = last && Date.now() - new Date(last) > 2 * (S.meta?.einstellungen?.tage || 7) * 86400000;
+  const lauf = `Abgleich läuft${a.step ? ": " + a.step : ""}${a.total ? ` (${a.done}/${a.total})` : ""}`;
+  const el = $("#meta");
+  el.innerHTML = !S.meta?.has_data ? (a.running ? "Erster Abgleich läuft …" : "Noch keine Daten")
+    : a.running ? `<span>${esc(lauf)}</span>`
+    : `${S.meta.formen} Pokémon und Formen · ${S.meta.attacken} Attacken · ${gs.filter((g) => !g.home).length} Spiele`
+      + (last ? ` · <span class="${stale ? "stale" : ""}" title="${esc(new Date(last).toLocaleString("de-DE"))}">Stand ${esc(ago(last))}</span>` : "");
+  el.title = a.running ? lauf : "";
 }
 let syncT = 0;
 /* 0.58.0: fragt den schlanken Stand ab (/api/stand, wenige hundert Byte) statt der ganzen Grunddaten. Solange der Lauf
@@ -54,7 +62,8 @@ async function syncPoll() {
   if (!S.meta) return;
   const fresh = !S.meta.has_data && s.has_data;
   S.meta.abgleich = s.abgleich;
-  if (s.abgleich.running && !fresh) { header(); return; }
+  // 0.99.63: während des Laufs nur die Zeile selbst; header() baute alle 5 s auch Spielauswahl, Hinweise und Knöpfe neu
+  if (s.abgleich.running && !fresh) { metaZeile(); if (!syncT) syncT = setTimeout(syncPoll, 5000); return; }
   S.meta.has_data = s.has_data;
   header();
   try {
@@ -150,6 +159,8 @@ async function versionsDialog() {
 function nav(tab) {
   $("#nav").innerHTML = TABS.map(([k, n]) => k === "karte" && BATTLE() ? ["kampf", "Kampf"] : k === "karte" && GO() ? ["aktuell", "Aktuell"] : [k, n])
     .filter(([k]) => !(k === "karte" && SAMMLUNG()))       // 0.99.11: HOME hat keine Karte
+    // 0.99.63: in Pokopia heißt der Team-Reiter „Dorf“ (Wunsch User), an seinem Platz
+    .map(([k, n]) => k === "team" && PROFIL().dorf ? [k, "Dorf"] : [k, n])
     .flatMap((x) => x[0] === "karte" && RAIDS() ? [x, ["raids", "Raids"]] : x[0] === "karte" && REQ_GAME() ? [x, ["auftraege", "Aufträge"]] : [x])
     // 0.99.35: ohne Team (Pokopia) bleibt der Reiter an seinem Platz, ausgegraut, damit nichts verrutscht
     .map(([k, n]) => k === "team" && PROFIL().team === false && !PROFIL().dorf ? `<a class="aus" aria-disabled="true" data-tip="In ${esc(gameName())} gibt es keine Kämpfe und kein Team">${n}</a>`
@@ -205,7 +216,7 @@ function herkunftMerken(tab) {
 }
 function herkunftName(h) {
   const [t, a] = (h.slice(1) || "pokemon").split("/");
-  return {pokemon: "Liste", team: "Team", attacken: "Attacken", typen: "Typen", items: "Items", karte: "Karte", raids: "Raids",
+  return {pokemon: "Liste", team: PROFIL().dorf ? "Dorf" : "Team", attacken: "Attacken", typen: "Typen", items: "Items", karte: "Karte", raids: "Raids",
     auftraege: "Aufträge", kampf: "Kampf", einstellungen: "Einstellungen", home: a === "planer" ? "Living-Dex-Planer" : "HOME-Boxen"}[t] || "";
 }
 function unterseiten(aktiv) {

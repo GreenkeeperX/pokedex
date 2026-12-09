@@ -44,7 +44,7 @@ button.ver.frisch{color:var(--brand);border-color:var(--brand);font-weight:600}
 #vdlg .db{overflow:auto;padding:4px 20px 16px}
 #vdlg h3{font-size:15px;margin:14px 0 4px}
 #vdlg ul{margin:0;padding-left:20px}
-header.top .meta{color:var(--muted);font-size:13px;flex:1;min-width:160px}
+header.top .meta{color:var(--muted);font-size:13px;flex:1;min-width:160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 header.top .meta .stale{color:var(--warn)}
 /* Ansicht: runder Knopf mit Menü */
 .thm{position:relative}
@@ -387,8 +387,11 @@ tr.off td{opacity:.55}
 .hab-aufbau .ibild{width:56px;height:56px}.hab-aufbau .ibild.none{width:56px;height:56px;font-size:16px}   /* 0.99.53: groß wie im Item-Reiter */
 .hab-aufbau li.bsp .ibild{opacity:.75}           /* Beispiel für „Beliebige …“ */
 .hab-talent{font-size:11px;font-weight:600;color:var(--muted);white-space:nowrap}
-.hab.mitbild{padding-top:0;overflow:hidden}
-.hab-bild{display:block;width:calc(100% + 20px);margin:0 -10px 8px;aspect-ratio:16/9;object-fit:cover;background:var(--bg)}
+/* 0.99.63: Bild nicht mehr randlos über die ganze Spalte (erschlug bei zwei Spalten), sondern kleiner mit Rand und runden Ecken */
+.hab.mitbild{padding-top:10px}
+.zfuer summary{cursor:pointer;list-style:none}.zfuer summary::-webkit-details-marker{display:none}.zfuer[open] summary .hint{display:none}
+.hab-bild{display:block;width:62%;max-width:300px;margin:0 auto 8px;aspect-ratio:16/9;object-fit:cover;background:var(--bg);
+  border:1px solid var(--line);border-radius:8px}
 .hab-mon li{padding:4px 0;border-top:1px dashed var(--line)}.hab-mon li:first-child{border-top:0}
 .hab-mon .spr{width:72px;height:72px;vertical-align:middle;margin-right:6px}   /* 0.99.53: fast wie im Pokémon-Reiter */
 .hab-mon div.hint{margin-left:78px;margin-top:-14px}.hab-mon .acts{margin-left:4px;vertical-align:middle}
@@ -1245,7 +1248,8 @@ table.chtab .spr{width:56px;height:56px;vertical-align:middle;margin-right:4px} 
 .dorf-hab img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
 .dh-t{display:flex;flex-direction:column;gap:2px;padding:6px 9px}
 /* 0.99.60: Hover-Karte in Pokopia: Dorf statt Kampfwerte */
-.hc-dorfbox{margin-top:8px;font-size:12.5px;min-width:300px;max-width:380px}
+.hc-dorfbox{margin-top:8px;font-size:12.5px}
+#hc.dorf{width:360px}                            /* 0.99.63: Pokopia-Karte so breit wie ihr Inhalt braucht, nicht 520 px */
 .hc-dorf{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:0 0 6px}.hc-dorf dt{color:var(--muted)}.hc-dorf dd{margin:0}
 .hc-dorf .cls{display:inline-block;margin:0 2px 2px 0}
 .hc-et{color:var(--muted);margin:8px 0 4px}

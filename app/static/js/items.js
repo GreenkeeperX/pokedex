@@ -119,8 +119,11 @@ async function itemsView() {
                    [th("Zutaten"), "30%", (x) => `<td>${[x.rezept, ...(x.rezept.oder || [])].map((r) => pokoZutaten(r)).join(`<span class="hint">oder</span>`)}</td>`],
                    [th("Womit", "Wo hergestellt wird und welches Talent es braucht"), "14%", (x) => `<td>${[x.rezept, ...(x.rezept.oder || [])].map((r) => esc(r.ort)).filter(Boolean).join("<br>")}</td>`],
                    [thc("✓", "Rezept habe ich"), "44px", (x) => `<td class="c" data-s="${rzHave.has(String(x.id)) ? 1 : 0}"><span class="tmck${rzHave.has(String(x.id)) ? " on" : ""}" data-tm="${x.id}" data-ka="rezept" data-tip="${rzHave.has(String(x.id)) ? "Rezept habe ich; Klick: doch nicht" : "Rezept als vorhanden abhaken"}">✓</span></td>`],
-                   [th("Zutat für", "Was sich aus diesem Item herstellen lässt", true), "", (x) => `<td class="why">${esc((x.zutat_fuer || []).join(", ")) || `<span class="hint">–</span>`}${x.rezept.hinweis ? `<div class="hint">${esc(x.rezept.hinweis)}</div>` : ""}</td>`]],
+                   [th("Zutat für", "Was sich aus diesem Item herstellen lässt", true), "", (x) => `<td class="why">${zutatFuer(x.zutat_fuer || [])}${x.rezept.hinweis ? `<div class="hint">${esc(x.rezept.hinweis)}</div>` : ""}</td>`]],
   };
+  /* 0.99.63: Grundstoffe sind Zutat für Hunderte Items; dann die ersten acht und der Rest zum Aufklappen */
+  const zutatFuer = (xs) => !xs.length ? `<span class="hint">–</span>` : xs.length <= 10 ? esc(xs.join(", "))
+    : `<details class="zfuer"><summary>${esc(xs.slice(0, 8).join(", "))} <span class="hint">und ${xs.length - 8} weitere</span></summary>${esc(xs.slice(8).join(", "))}</details>`;
   const draw = () => {
     const ql = q.toLowerCase();
     const inPocket = items.filter((x) => (!pocket || x.tasche === pocket || x.gruppen?.includes(pocket) || (pocket === HERSTELLEN && x.rezept)) && (odd || !x.unfertig));

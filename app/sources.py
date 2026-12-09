@@ -12,11 +12,18 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.62"
+VERSION = "0.99.63"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.63", "09.12.2026", [
+        "Abgleich ruhiger: die Kopfzeile zeigt während des Laufs nur noch den Schritt (ohne die festen Zahlen, bricht nicht mehr "
+        "um), die Einstellungen führen nur Schritt und Protokoll nach, statt alle vier Sekunden die ganze Seite neu zu laden",
+        "Zu erledigen: Vendetta und Verderben fallen weg (Stärke 1 und 0 heißen beide „berechnet“)",
+        "Pokopia: der Team-Reiter heißt „Dorf“, die Hover-Karte ist schmaler, Habitatbilder stehen kleiner mit Rand",
+        "Pokopia, Wünsche: Texte wie „Use F8970C to …“ zeigen wieder das Wort statt des Farbcodes (nach dem nächsten Abgleich)",
+        "Pokopia, Items → Herstellen: lange Listen unter „Zutat für“ zeigen acht Items, der Rest klappt auf"]),
     ("0.99.62", "09.12.2026", [
         "Colosseum und XD: die Crypto-Pokémon auf der Detailseite nennen Trainer und Fundorte jetzt deutsch (Listen des "
         "PokéWiki, zugeordnet über Art und Level); kommt mit dem nächsten Abgleich"]),
