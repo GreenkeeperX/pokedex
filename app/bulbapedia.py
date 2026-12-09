@@ -5,6 +5,7 @@ Spalten Type, Request, Requester, Objective und, außer in den letzten Abschnitt
 aus nicht lesbar (Cloudflare); der Leser nimmt deshalb beide üblichen Formen an: Wikitabellen mit Kopfzeile (Spalten nach
 Namen, auch mit rowspan) und Vorlagen je Zeile (benannte oder Positionsparameter in derselben Reihenfolge).
 """
+import functools
 import re
 
 PAGE = "Request_(Pokopia)"
@@ -44,7 +45,7 @@ def _teile(inhalt):
     return out
 
 
-def _vorlage(m):
+def _vorlage(m, hervor=False):
     teile = _teile(m.group(1))
     name = teile[0].strip()
     pos = [t for t in teile[1:] if not re.match(r"^\s*[\w ]+\s*=", t)]
@@ -52,14 +53,18 @@ def _vorlage(m):
         return ""
     if name.lower() in _ERSTER:
         return pos[0] if pos else ""
-    # 0.99.63: {{color|F8970C|Text}} hat die Farbe vorn (vorher kam „F8970C“ statt des Textes heraus)
+    # 0.99.63: {{color|F8970C|Text}} hat die Farbe vorn (vorher kam „F8970C“ statt des Textes heraus); 0.99.65: mit hervor
+    # bleibt die Farbe als «F8970C|Text» (so hebt das Spiel Items und Mengen hervor), die Oberfläche färbt das Wort
+    if hervor and name.lower() == "color" and len(pos) >= 2 and re.fullmatch(r"\s*#?[0-9A-Fa-f]{6}\s*", pos[0]):
+        text = pos[-1].replace("«", "").replace("»", "").strip()
+        return f"«{pos[0].strip().lstrip('#').upper()}|{text}»" if text else ""
     if name.lower() in ("dl", "color", "color2", "colorlink", "tt2"):
         return pos[-1] if pos else ""
     pos = [t for t in pos if t.strip() and not re.fullmatch(r"\s*#?[0-9A-Fa-f]{3,6}\s*|\s*\d+\s*", t)]
     return pos[-1] if pos else ""
 
 
-def clean(v):
+def clean(v, hervor=False):
     """Wikitext einer Zelle als schlichter Text: ohne Fußnoten, Kommentare, Bilder und Formatierung; Vorlagen werden zu
     ihrem Text ({{p|Bulbasaur}} → Bulbasaur, {{DL|Seite|Text}} → Text), unbekannte zu ihrem letzten Textparameter."""
     v = re.sub(r"<ref[^>]*/>|<ref[^>]*>.*?</ref>", "", v or "", flags=re.S)
@@ -67,7 +72,7 @@ def clean(v):
     v = re.sub(r"<br\s*/?>", ", ", v)
     v = re.sub(r"\[\[(?:File|Image|Datei):[^\[\]]*(?:\[\[[^\]]*\]\][^\[\]]*)*\]\]", "", v, flags=re.I)
     for _ in range(4):           # verschachtelte Vorlagen von innen nach außen
-        v = re.sub(r"\{\{([^{}]*)\}\}", _vorlage, v)
+        v = re.sub(r"\{\{([^{}]*)\}\}", functools.partial(_vorlage, hervor=hervor), v)
     v = re.sub(r"\[\[(?:[^|\]]*\|)?([^\]]+)\]\]", r"\1", v)
     v = re.sub(r"\[https?://\S+\s+([^\]]+)\]", r"\1", v)
     v = re.sub(r"<[^>]+>|'''|''", "", v)
@@ -192,7 +197,8 @@ def pokopia_wuensche(wt):
         if not zeilen:
             zeilen = _vorlagen_zeilen(teil)
         for z in zeilen:
-            w = {f: clean(z.get(f, ""))[:300] for f in FELDER}
+            # 0.99.65: Aufgabe und Rezept mit den Farben des Spiels («Farbe|Wort»); Titel bleibt schlicht (Schlüssel der Marke)
+            w = {f: clean(z.get(f, ""), hervor=f in ("aufgabe", "rezept"))[:300] for f in FELDER}
             w = {f: "" if v in LEER else v for f, v in w.items()}
             if not w["titel"] or (w["titel"], w["von"]) in gesehen:
                 continue

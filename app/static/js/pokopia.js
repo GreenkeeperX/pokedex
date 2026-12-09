@@ -349,6 +349,9 @@ async function challengeView() {
 // 0.99.52: Wünsche der Pokémon im Dorf (Ansicht „Wünsche“, Bulbapedia „Request (Pokopia)“, Texte englisch): je Gebiet eine
 // Tabelle mit Haken „erledigt“ (gefunden, Karte „wunsch“, Objekt = schluessel), Filter nach Gebiet, Art des Wunschs und Stand.
 const WUNSCH_TYP = {"Habitat": "Habitat", "Item": "Item", "Storyline": "Geschichte", "Action": "Aktion", "Important": "Wichtig"};
+/* 0.99.65: hervorgehobene Wörter wie im Spiel («F8970C|Wort» aus Bulbapedia) farbig; spielTextRoh für die Suche */
+const spielText = (s) => esc(s || "").replace(/«([0-9A-F]{6})\|([^«»]*)»/g, (_, f, t) => `<span class="spielfarbe" style="--sf:#${f}">${t}</span>`).replace(/[«»]/g, "");
+const spielTextRoh = (s) => (s || "").replace(/«[0-9A-F]{6}\|([^«»]*)»/g, "$1").replace(/[«»]/g, "");
 const wunschTyp = (t) => { const b = (t || "").replace(/\*+$/, ""); return (WUNSCH_TYP[b] || b) + (t || "").slice(b.length); };
 async function wunschView() {
   const rid = RID;
@@ -374,13 +377,13 @@ async function wunschView() {
     const ql = ($("#wq")?.value || "").trim().toLowerCase(), m = store.get("wuMode", "alle");
     const gb = $("#wgeb").value, tp = $("#wtyp").value;
     const zeig = ws.filter((w) => (!gb || w.gebiet === gb) && (!tp || w.typ === tp)
-      && (!ql || [w.titel, w.von, w.von_en, w.aufgabe, w.rezept, w.typ, wunschTyp(w.typ)].join(" ").toLowerCase().includes(ql))
+      && (!ql || [w.titel, w.von, w.von_en, spielTextRoh(w.aufgabe), spielTextRoh(w.rezept), w.typ, wunschTyp(w.typ)].join(" ").toLowerCase().includes(ql))
       && (m === "alle" || (m === "erledigt") === fertig.has(w.schluessel)));
     $("#wun").innerHTML = `${habZahl(ws.filter((w) => fertig.has(w.schluessel)).length, ws.length, "Erledigte Wünsche")} erledigt`;
     const zeile = (w) => { const an = fertig.has(w.schluessel);
       return `<tr class="${an ? "fertig" : ""}"><td><span class="a req${an ? " on" : ""}" data-wu="${esc(w.schluessel)}" data-tip="${an ? "Erledigt; Klick: wieder offen" : "Als erledigt markieren"}">${an ? "✓" : "○"}</span></td>
       <td><b>${esc(w.titel)}</b>${w.typ ? `<div class="hint">${esc(wunschTyp(w.typ))}</div>` : ""}</td><td>${von(w)}</td>
-      <td>${esc(w.aufgabe) || `<span class="hint">–</span>`}</td><td>${esc(w.rezept)}</td></tr>`; };
+      <td>${spielText(w.aufgabe) || `<span class="hint">–</span>`}</td><td>${spielText(w.rezept)}</td></tr>`; };
     const gruppen = [...new Set(zeig.map((w) => w.gebiet))];
     $("#wulist").innerHTML = !ws.length ? `<p class="hint">Noch keine Wünsche: Sie kommen mit dem nächsten Abgleich von Bulbapedia.</p>`
       : !zeig.length ? `<p class="hint">Nichts gefunden.</p>`
