@@ -12,11 +12,18 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.49"
+VERSION = "0.99.50"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.50", "09.12.2026", [
+        "Abgleich: Beim Bauen der Datenbank zeigt der Stand den Teilschritt, das Protokoll nennt lange Schritte mit Dauer und "
+        "die Gesamtdauer. Hängt ein Schritt länger als 15 Minuten, steht im Protokoll und unter Fehler, woran er gerade rechnet",
+        "Speicherplatz: Der Server zählt nur noch einmal zugleich. Bisher startete jedes Neuladen der Einstellungen während eines "
+        "Abgleichs eine eigene Zählung über alle Kacheln, die den Server auslastete",
+        "Schließt der Browser eine Verbindung, bevor die Antwort fertig ist, steht das nicht mehr als Fehler (Broken pipe) im Register",
+    ]),
     ("0.99.49", "08.12.2026", [
         "Durchgänge: Bei Exklusiven ohne Zucht, von denen ein Spielstand ein zweites Exemplar liefert (Ultrabestien in Sonne/Mond "
         "und Ultrasonne/Ultramond, Paradox-Pokémon in Karmesin/Purpur), nennt der Plan sie als Tauschware ohne weiteren Durchgang",

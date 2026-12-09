@@ -5,6 +5,7 @@ Teil des Pakets app.abruf; alle Namen sind auch dort erreichbar.
 import json
 import os
 import re
+import threading
 import time
 from datetime import timedelta
 
@@ -133,6 +134,7 @@ DISK_TILES = {"im": "HeartGold/SoulSilver: Weltkarten (im Browser umgewandelt)",
               "se": "Serebii PokéEarth", "rb": "RankedBoost", "pc": "pokemoncompletion", "db": "DittoBase", "ign": "IGN"}
 DISK_CACHE_S = 300          # so lange gilt eine Zählung (viele Kacheln: das Durchzählen dauert)
 _disk = {"at": 0.0, "data": None, "dir": None}
+_disk_lock = threading.Lock()   # 0.99.50: nur eine Zählung zugleich; wer währenddessen fragt, bekommt ihr Ergebnis
 
 
 def _du(path):
@@ -168,9 +170,22 @@ def disk_known():
 
 def disk_usage(force=False):
     """Speicherplatz des Datenordners: {gesamt, frei, teile: [{name, titel, bytes, dateien, teile?}]}, groß zuerst;
-    Karten aufgeschlüsselt nach Quelle der Kacheln und je Karte. Gezählt höchstens alle DISK_CACHE_S Sekunden."""
+    Karten aufgeschlüsselt nach Quelle der Kacheln und je Karte. Gezählt höchstens alle DISK_CACHE_S Sekunden und nie
+    zweimal zugleich."""
     if not force and disk_known():
         return _disk["data"]
+    # 0.99.50: Die Einstellungen laden während eines Abgleichs alle paar Sekunden neu. Jede Anfrage zählte bisher selbst, und
+    # auf einem kleinen Server mit vielen Kacheln liefen so mehrere Zählungen nebeneinander, die den Abgleich ausbremsten.
+    angefragt = time.monotonic()
+    with _disk_lock:
+        if _disk["data"] and _disk["dir"] == db.data_dir() and _disk["at"] >= angefragt:
+            return _disk["data"]            # während des Wartens fertig gezählt
+        if not force and disk_known():
+            return _disk["data"]
+        return _disk_zaehlen()
+
+
+def _disk_zaehlen():
     import shutil
     root = db.data_dir()
     label = {**DISK_LABEL, **{k: MEDIA_LABEL.get(k, k) for k in list(IMAGES) + list(EXTRAS)}}

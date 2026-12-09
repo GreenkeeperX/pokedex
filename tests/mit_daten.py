@@ -63,6 +63,16 @@ class MiniBau(unittest.TestCase):
         self.assertEqual(z["diff"], len(minidb.SD_ANDERS_ART) + len(minidb.SD_ANDERS_ATTACKE))
         self.assertEqual(z["sets"], 1)
 
+    def test_bau_meldet_schritte(self):
+        """0.99.50: Der Bau meldet seine Teilschritte in Reihenfolge, von den PokéAPI-Tabellen bis zur Selbstprüfung."""
+        schritte = []
+        with tempfile.TemporaryDirectory() as d, mock.patch.multiple(importer, MIN_SPECIES=1, MIN_MOVES=1):
+            importer.build(os.path.join(d, "pokeapi.db"), minidb.csvs(), minidb.sd_texts(), strict=False, fortschritt=schritte.append)
+        self.assertEqual(schritte[0], "Tabellen der PokéAPI")
+        self.assertEqual(schritte[-2:], ["Selbstprüfung", "Zahlen"])
+        self.assertIn("Pokopia: Habitate", schritte)
+        self.assertEqual(len(schritte), len(set(schritte)))
+
     def test_selbstpruefung_greift(self):
         """Mit den echten Mindestmengen gilt die Mini-Datenbank nicht; ohne Pflichtdatei wird gar nicht gebaut."""
         with tempfile.TemporaryDirectory() as d:

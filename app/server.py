@@ -1140,7 +1140,12 @@ class Handler(BaseHTTPRequestHandler):
             self._fail(path, e)
 
     def _fail(self, path, e):
-        """Eine Anfrage ist gescheitert: ins Fehlerregister (Traceback einmal je Stelle und Start im Protokoll), Antwort 500."""
+        """Eine Anfrage ist gescheitert: ins Fehlerregister (Traceback einmal je Stelle und Start im Protokoll), Antwort 500.
+        0.99.50: Hat der Browser die Verbindung schon geschlossen (Seite gewechselt, neu geladen), ist das kein Fehler des
+        Dienstes: nichts ins Register, keine zweite Antwort über die geschlossene Verbindung."""
+        if isinstance(e, (BrokenPipeError, ConnectionResetError, ConnectionAbortedError)):
+            self.close_connection = True
+            return
         fehler.melden(e, re.sub(r"\d+", "N", path)[:80], "server", immer=True)
         if self.command == "POST":
             self.close_connection = True

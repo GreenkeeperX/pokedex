@@ -1901,6 +1901,28 @@ class Abgleich(TempData):
                 self.assertEqual(con.execute("SELECT COUNT(*) FROM crypto").fetchone()[0], 1)
             self.assertEqual(Path(db.pokeapi_path()).read_bytes(), vorher)
 
+    def test_bauprotokoll(self):
+        """0.99.50: Teilschritte des Baus stehen im Stand, lange mit Dauer im Log; ein Schritt über der Hängergrenze steht einmal
+        mit dem Stapel des bauenden Fadens im Log und im Register."""
+        fehler._reg.update(dir=None, liste={}, gedruckt=set())
+        zeilen = []
+        with mock.patch.object(abruf.lauf, "BAU_LANG_S", 0):
+            bau = abruf._Bauprotokoll(zeilen.append, haenger_s=0.05, blick_s=0.02)
+            bau.schritt("Erfundener Schritt")
+            self.assertEqual(abruf.STATE["step"], "Datenbank bauen: Erfundener Schritt")
+            time.sleep(0.3)
+            bau.schritt("Zweiter")
+            bau.ende()
+        haenger = [z for z in zeilen if "läuft seit" in z]
+        self.assertEqual(len(haenger), 1)
+        self.assertIn("Erfundener Schritt", haenger[0])
+        self.assertIn("test_bauprotokoll", haenger[0])               # der Stapel zeigt, wo der Faden gerade steht
+        self.assertTrue(any(z.startswith("Datenbank bauen: Erfundener Schritt in ") for z in zeilen))
+        self.assertTrue(zeilen[-1].startswith("Datenbank bauen: zusammen "))
+        self.assertEqual([(x["wo"], x["art"]) for x in fehler.liste()], [("Datenbank bauen", "Langsamer Schritt")])
+        self.assertFalse(bau.waechter.join(1) or bau.waechter.is_alive())
+        fehler._reg.update(dir=None, liste={}, gedruckt=set())
+
     def test_csv_zwischenspeicher(self):
         self.assertEqual(abruf.cached_csvs("abc"), {})
         abruf.save_csv_cache("abc", {"types": "id\n1\n"})
@@ -1933,6 +1955,37 @@ class Abgleich(TempData):
                               ("Kartendaten (Punkte, Orte)", 300), ("Map Genie: erfundenes-spiel", 40)])
             self.assertEqual(mg["teile"][0]["teile"][0]["name"], "johto")
             self.assertIs(abruf.disk_usage(), r)            # zwischengespeichert
+        abruf._disk.update(at=0.0, data=None)
+
+    def test_speicherplatz_nur_eine_zaehlung(self):
+        """0.99.50: Fragen mehrere zugleich (Einstellungen laden während des Abgleichs neu), zählt nur eine; die anderen
+        bekommen ihr Ergebnis. Neu zählen auf Wunsch zählt trotzdem neu."""
+        import tempfile
+        from app.abruf import medien
+        echt, zaehlungen, tor = medien._du, [], threading.Event()
+
+        def langsam(p):
+            zaehlungen.append(p)
+            tor.wait(5)
+            return echt(p)
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(abruf.db, "data_dir", lambda: d), \
+                mock.patch.object(medien, "_du", langsam):
+            with open(os.path.join(d, "user.db"), "wb") as f:
+                f.write(bytes(10))
+            abruf._disk.update(at=0.0, data=None)
+            ergebnisse = []
+            faeden = [threading.Thread(target=lambda: ergebnisse.append(abruf.disk_usage())) for _ in range(4)]
+            for t in faeden:
+                t.start()
+            time.sleep(0.2)
+            tor.set()
+            for t in faeden:
+                t.join(5)
+            self.assertEqual(len(ergebnisse), 4)
+            self.assertEqual(len(zaehlungen), 1)                # ein Eintrag im Ordner, also genau eine Zählung
+            self.assertTrue(all(r is ergebnisse[0] for r in ergebnisse))
+            abruf.disk_usage(force=True)
+            self.assertEqual(len(zaehlungen), 2)
         abruf._disk.update(at=0.0, data=None)
 
 
@@ -3154,6 +3207,22 @@ class Fehler(TempData):
     def tearDown(self):
         fehler._reg.update(dir=None, liste={}, gedruckt=set())
         super().tearDown()
+
+    def test_abgebrochene_verbindung_ist_kein_fehler(self):
+        """0.99.50: Schließt der Browser die Verbindung, bevor die Antwort fertig ist, landet nichts im Register und der
+        Dienst schickt keine 500 hinterher; ein echter Fehler zählt weiter."""
+        from app import server
+        h = server.Handler.__new__(server.Handler)
+        h.command, h.close_connection = "GET", False
+        h._send = mock.Mock()
+        for e in (BrokenPipeError(32, "Broken pipe"), ConnectionResetError()):
+            h._fail("/api/speicher", e)
+        h._send.assert_not_called()
+        self.assertTrue(h.close_connection)
+        self.assertEqual(fehler.liste(), [])
+        h._fail("/api/speicher", KeyError("x"))
+        self.assertEqual([(x["wo"], x["art"]) for x in fehler.liste()], [("/api/speicher", "KeyError")])
+        self.assertEqual(h._send.call_args[0][0], 500)
 
     def test_register_zaehlt_und_begrenzt(self):
         for _ in range(3):

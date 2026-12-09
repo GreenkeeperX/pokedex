@@ -114,6 +114,10 @@ Fehlschlag). Was schon geholt war, bleibt: CSV-Texte im Zwischenspeicher, Bilder
    `enhancement_level` wird als `mastery` geführt. Alte CSVs mit `mastery` behalten ihre Werte. Fehlen beide
    Spalten, sind die Level für Beherrschung und Boost-Attacken unbekannt.
    [PokéAPI-Feldbeschreibung](https://pokeapi.co/docs/v2#pokemonmoveversion).
+   Teilschritte des Baus (0.99.50, `importer.build(fortschritt=…)`, `abruf._Bauprotokoll`): Der Stand zeigt
+   „Datenbank bauen: <Schritt>“, Schritte ab `BAU_LANG_S` (10 s) stehen mit Dauer im Log, am Ende die Gesamtdauer. Läuft
+   ein Schritt länger als `BAU_HAENGER_S` (15 min), steht einmal im Log und im Fehlerregister („Langsamer Schritt“),
+   in welcher Funktion der bauende Faden gerade rechnet (die innersten sechs Aufrufe). Der Bau läuft weiter.
 5. **Bilder**: fehlende Sprites (96 × 96) und danach offizielle Artworks (475 × 475) je Form, je Art höchstens 1500 je Lauf. Gibt es ein Bild nicht (404), fragt der
    Abgleich 30 Tage nicht erneut. Danach die Extras (`abruf.EXTRAS`, Quelle „extras“): schillernde Sprites nach
    `shiny/`, animierte (Showdown-Stil, GIF) nach `anim/`, Rufe nach `rufe/`. Die Endung richtet sich nach dem Inhalt
@@ -316,6 +320,8 @@ Neustart. Den Traceback schreibt es einmal je Eintrag und Start ins Protokoll de
   nicht.
 - Abgleich selbst (`abgleich`): Abbruch des Laufs, verworfene Datenbank, Fehler in einem der parallelen Teile, Zeitplan.
 - Abfragen für die Oberfläche (`abfrage`), Karten (`karte`), abgebrochene Anfragen (`server`, Adresse ohne Nummern).
+  Hat der Browser die Verbindung schon geschlossen (`BrokenPipeError`, `ConnectionResetError`), ist das kein Fehler und
+  der Dienst schickt keine Antwort mehr (0.99.50).
 - Kein Fehler (`fehler.fehlt`): „no such table“ und „no such column“ (die Datenbank ist älter als die Version, der
   nächste Abgleich baut sie) und Abfragen, solange es noch keine Datenbank gibt.
 
