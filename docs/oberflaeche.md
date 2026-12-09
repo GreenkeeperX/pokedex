@@ -57,7 +57,8 @@ Farbtokens in `:root` (wie im VR-Navigator), dunkle Ansicht über `prefers-color
   Die Töne liegen zwischen den Hinweisfarben, damit ein Name nie wie ein Zustand aussieht; Kontrast mindestens 5:1.
   Der Server markiert (`abfragen.namen_hervor`: «P<Form>|Name», «I|Name»), die Oberfläche färbt. Seit 0.99.67 auch in
   Aufträgen und Missionen (`abfragen.namen_markierer`: alle deutschen Items und Pokémon; Felder `*_hl`, `namenHtml` in
-  `basis.js`, Item-Hoverkarte über `data-tip-item` mit den Items des Spiels aus `/api/items`).
+  `basis.js`, Item-Hoverkarte über `data-tip-item` mit den Items des Spiels aus `/api/items`) und in den Texten der
+  Kartenpunkte (Feld `th`, nur wo sich etwas ändert; `mgMd` färbt).
 - Basiswerte-Summe: Rot (um 200) bis Grün (um 680). Attackenwerte (Stärke, Genauigkeit, Wertung): Rot nach Grün.
   Preise farbig (`priceColor`).
 - Hover-Karte und Hinweise: `--hcbg`/`--tipbg`, in der dunklen Ansicht etwas heller als die Karten. Auswahl (`--sel`)

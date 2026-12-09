@@ -62,7 +62,10 @@ function mgMd(text, slug) {
     .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, (_, t, u) => { const m = u.match(/locationIds=(\d+)/);
       return m ? `<a href="#karte/mg/${esc(slug)}/${m[1]}">${t}</a>` : `<a href="${u}" target="_blank" rel="noopener">${t}</a>`; })
     .replace(/\*\*([^*]+)\*\*/g, (_, t) => `<b>${MGWORDS[t.replace(/:$/, "").trim()] ? MGWORDS[t.replace(/:$/, "").trim()] + ":" : t}</b>`)
-    .replace(/(^|[\s(\[])[*_]([^*_]+)[*_](?=[\s.,)\]]|$)/g, (_, a, t) => { const k = t.replace(/^\[|\]$/g, ""); return `${a}<i>${MGVALS[k] ? (k === t ? MGVALS[k] : `[${MGVALS[k]}]`) : t}</i>`; });
+    .replace(/(^|[\s(\[])[*_]([^*_]+)[*_](?=[\s.,)\]]|$)/g, (_, a, t) => { const k = t.replace(/^\[|\]$/g, ""); return `${a}<i>${MGVALS[k] ? (k === t ? MGVALS[k] : `[${MGVALS[k]}]`) : t}</i>`; })
+    // 0.99.67: vom Server markierte Namen (Feld th) wie in namenHtml
+    .replace(/«P(\d+)\|([^«»]*)»/g, (_, f, n) => `<a class="nm-pkmn" href="#pokemon/${f}" data-hc="${f}">${n}</a>`)
+    .replace(/«I\|([^«»]*)»/g, (_, n) => `<span class="nm-item" data-tip-item="${n}">${n}</span>`).replace(/[«»]/g, "");
   const out = [];
   let list = "";
   String(text).split("\n").forEach((raw) => {
@@ -512,7 +515,7 @@ async function mgView(slug, want) {
         `<a class="gmon${isCaught(id) ? " got" : ""}" href="#pokemon/${id}">${img(id)}${isCaught(id) ? `<span class="gball">${ball(id)}</span>` : ""}<b>${esc(n)}</b>${x ? `<span class="hint">${esc(x)}</span>` : ""}</a>`).join("")}</div>`).join("");
     }
     if (p.it?.length) body += `<div class="mgits">${p.it.map(([id, n]) => `<span class="mgit"><img src="itembild/${id}" alt="" loading="lazy" onerror="this.remove()">${esc(n)}</span>`).join("")}</div>`;
-    if (p.text) body += `<div class="mgdesc">${mgMd(p.text, slug)}</div>`;
+    if (p.text) { nmItems(); body += `<div class="mgdesc">${mgMd(p.th || p.text, slug)}</div>`; }
     if (p.o) body += (p.o.items.length ? (p.text ? `<h4>Items an dieser Stelle</h4>` : "") + itemRows(p.o.items) : "")
       + (p.o.menge ? `<p class="hint">${esc(p.o.menge)} Stück je Mal.</p>` : "") + (!p.text && !p.o.items.length && MOBJHINT[p.o.art] ? `<p class="hint">${esc(MOBJHINT[p.o.art])}</p>` : "");
     (p.drin || []).forEach((x) => { body += `<h4 data-tip="${esc(MOBJHINT[x.art] || "")}">${x.art === "kristall" ? "Pokémon im Kristallbrocken" : "Pokémon im Baum"}</h4>${itemRows(x.items)}`; });
