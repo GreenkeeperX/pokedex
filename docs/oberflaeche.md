@@ -427,7 +427,8 @@ Leitsatz: lieber melden als raten. Ein Fehler darf nicht aussehen wie „keine D
   `sicherung/`); Spieldaten als ZIP unter `/api/spieldaten`. Speicherplatz (`diskBox`): `/api/speicher` erst beim
   Aufklappen von `#diskd` (anfangs zu); Balken je Teil im Verhältnis zum Ganzen. Der Server zählt höchstens einmal
   zugleich (0.99.50); wer währenddessen fragt, etwa beim Neuladen der Einstellungen alle vier Sekunden während eines
-  Abgleichs, wartet auf dieselbe Zählung.
+  Abgleichs, wartet auf dieselbe Zählung. Beim Neuzeichnen während eines Abgleichs merkt sich die Seite offene Kästen,
+  Scrollstand und Protokollstand (`einstZustand`, `einstZurueck`, 0.99.51).
 - Fehler: die Liste des Servers (`/api/fehler`), eingeklappt, mit Anzahl; „leeren“ ruft `/api/fehler/leeren`.
 - „Zu erledigen“: „Auftrag kopieren“ (`/api/aufgabe`), „Antwort einlesen“ mit Vorschau (`/api/antwort`, erst mit `dry`),
   „herunterladen“ als CSV.

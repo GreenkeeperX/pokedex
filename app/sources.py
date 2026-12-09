@@ -12,11 +12,16 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.50"
+VERSION = "0.99.51"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.51", "09.12.2026", [
+        "Einstellungen: Während eines Abgleichs bleiben aufgeklappte Kästen (etwa Fehler) offen, die Seite bleibt, wo sie war, "
+        "und das Protokoll springt nicht mehr nach oben; stand es unten, folgt es den neuen Zeilen",
+        "Kopfzeile: Ein laufender Abgleich zeigt bei Schritten mit vielen Teilen den Stand (etwa Item-Bilder 412/1344)",
+    ]),
     ("0.99.50", "09.12.2026", [
         "Abgleich: Beim Bauen der Datenbank zeigt der Stand den Teilschritt, das Protokoll nennt lange Schritte mit Dauer und "
         "die Gesamtdauer. Hängt ein Schritt länger als 15 Minuten, steht im Protokoll und unter Fehler, woran er gerade rechnet",

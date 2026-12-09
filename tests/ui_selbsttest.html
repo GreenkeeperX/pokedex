@@ -115,6 +115,14 @@
         await warte(250);
         if (main.querySelector("#list.grau")) melde(`${jetzt}: Ausgrauen lässt sich nicht abschalten`);
       }
+      // 0.99.51: Neu zeichnen der Einstellungen (alle vier Sekunden während eines Abgleichs) lässt Aufgeklapptes offen
+      const fehlersub = s.ansicht === "#einstellungen" && main.querySelector("#fehlersub");
+      if (fehlersub) {
+        fehlersub.open = true;
+        await win.settingsView();
+        await warte(20);
+        if (!doc.querySelector("#main #fehlersub")?.open) melde(`${jetzt}: Fehler-Kasten klappt beim Neuzeichnen zu`);
+      }
       // 0.99.45: Dorf in Pokopia: Ansicht „Bewohner“ zeigt Talente und Lieblingsdinge; ein Lieblingsding filtert, ein Habitat
       // führt zurück zu den Habitaten (nur noch dieses)
       const bewohner = s.ansicht === "#team" && main.querySelector('[data-dsicht="bewohner"]');
