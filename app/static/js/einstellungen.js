@@ -109,6 +109,24 @@ const uhrShift = (hm, sign) => { const m = /^(\d\d):(\d\d)$/.exec(hm || ""); if 
   const t = ((+m[1] * 60 + +m[2] + sign * new Date().getTimezoneOffset()) % 1440 + 1440) % 1440;
   return String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0"); };
 const uhrLocal = (utc) => uhrShift(utc || "02:30", -1), uhrUtc = (local) => uhrShift(local, 1);
+/* 0.99.51: Während eines Abgleichs zeichnen die Einstellungen alle vier Sekunden neu. Damit dabei nichts zuklappt und das
+   Protokoll nicht nach oben springt, merkt sich die Seite vorher, was offen ist und wo gescrollt war, und stellt es danach
+   wieder her. Ein Protokoll, das unten stand, folgt den neuen Zeilen. */
+function einstZustand() {
+  if (!$("#plog", main)) return null;
+  return {y: window.scrollY, offen: $$("details", main).map((d) => d.open),
+    logs: Object.fromEntries($$(".log[id]", main).map((l) => [l.id, {top: l.scrollTop, unten: l.scrollTop + l.clientHeight >= l.scrollHeight - 20}]))};
+}
+function einstZurueck(z) {
+  if (!z) return;
+  const ds = $$("details", main);
+  if (ds.length === z.offen.length) ds.forEach((d, i) => { if (d.open !== z.offen[i]) d.open = z.offen[i]; });
+  for (const [id, s] of Object.entries(z.logs)) {
+    const l = $("#" + id, main);
+    if (l) l.scrollTop = s.unten ? l.scrollHeight : s.top;
+  }
+  window.scrollTo(0, z.y);
+}
 async function settingsView() {
   const rid = RID;
   const [st, pr, fe, sk] = await Promise.all([api("/api/status"), S.meta?.has_data ? api("/api/pruefung") : [],
@@ -131,6 +149,7 @@ async function settingsView() {
   const srcRow = (k, n) => { const r = src[k]; return r ? `<tr><td>${n}</td><td>${r.ok ? "✓" : "✗"} ${esc(r.msg || "")}</td><td class="num">${r.requests}</td><td class="num">${r.errors}</td><td class="nw">${esc(deTime(r.at))}</td></tr>` : ""; };
   const srcKeys = ["pokeapi", "showdown", "pkhex", "livingformdex", "eventraids", "cover", "spawns", "karten", "sprites", "extras", "itemhq", "mapgenie", "smogon", "pokewiki", "altissimo", "companion"].filter((k) => src[k]);
   const okN = srcKeys.filter((k) => src[k].ok).length, bad = srcKeys.filter((k) => !src[k].ok);
+  const zustand = einstZustand();
   main.innerHTML = `${statusBox(sk)}<div class="cols">
     <div class="box"><h2>Abgleich</h2>
       ${st.running ? `<div class="note info">Läuft: ${esc(st.step || "")}${st.total ? ` (${st.done}/${st.total})` : ""}</div>` : ""}
@@ -216,6 +235,7 @@ async function settingsView() {
         <li>Dann die Seite öffnen (etwa eine Karte im PokéWiki, bei Serebii, GamerGuides oder Pokébip), warten, bis die Karte steht, und das Lesezeichen anklicken.</li></ul></div>`;
   $$("h2.sect", main).forEach((h) => h.remove());       // die Leiste oben ersetzt die Zwischenüberschriften
   foldBoxes(main);
+  einstZurueck(zustand);
   diag(false);                                          // laufenden Test oder letztes Ergebnis zeigen
   const saveSet = async () => {
     const uhr = uhrUtc($("#uhr").value);
