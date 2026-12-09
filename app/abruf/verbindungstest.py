@@ -10,7 +10,7 @@ import time
 import urllib.parse
 from html import unescape
 
-from .. import (altissimo, bisafans, companion, db, dittobase, ign, importer, mapgenie, pokearth, pokewiki, raidnester,
+from .. import (altissimo, bisafans, bulbapedia, companion, db, dittobase, ign, importer, mapgenie, pokearth, pokewiki, raidnester,
     serebii, smogon, sources)
 
 from .grundlage import (CSV_RAW, GH_API, MG_PAUSE, PAUSE, PKHEX_ITEMS, PKHEX_RAW, PKHEX_SRC, POKEAPI_RAW, POKEWIKI_API,
@@ -532,6 +532,14 @@ def diagnose(proben=None, stand=None):
     for page in ("List_of_unobtainable_Shiny_Pok%C3%A9mon", "Shiny-locked", "Shiny_Pok%C3%A9mon"):
         probe(f"Bulbapedia, Seite {urllib.parse.unquote(page)}", "https://bulbapedia.bulbagarden.net/w/api.php?action=parse&page=" + page
               + "&prop=wikitext&format=json&redirects=1", shiny_info, keep=400_000)
+    # 0.99.52: Wünsche in Pokopia; zeigt, ob der Leser Zeilen findet, und den Anfang des Wikitexts (Aufbau der Tabellen)
+    def wunsch_info(t):
+        w = ((json.loads(t).get("parse") or {}).get("wikitext") or {}).get("*", "")
+        z = bulbapedia.pokopia_wuensche(w)
+        return (f"{len(w)} Zeichen Wikitext, {w.count('{|')} Tabellen, {w.count('|-')} Tabellenzeilen, {len(z)} Wünsche gelesen "
+                f"in {len({x['gebiet'] for x in z})} Abschnitten; Anfang: " + " ⏎ ".join(w[:1500].splitlines()[:25]))
+    probe("Bulbapedia, Seite Request (Pokopia)", "https://bulbapedia.bulbagarden.net/w/api.php?action=parse&page="
+          + urllib.parse.quote(bulbapedia.PAGE) + "&prop=wikitext&format=json&redirects=1", wunsch_info, keep=400_000)
     for page in ("Schillernde Pokémon", "Shiny-Lock"):
         probe(f"PokéWiki, Seite {page}", POKEWIKI_API + "?" + urllib.parse.urlencode(
             {"action": "parse", "page": page, "prop": "wikitext", "format": "json", "redirects": 1}), shiny_info, keep=400_000)

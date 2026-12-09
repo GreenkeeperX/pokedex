@@ -260,6 +260,27 @@ POKOPIA_CHALLENGES = [{"titel": "Neue Freundschaften (1)", "aufgabe": "mit 6× P
                       {"titel": "Neue Freundschaften (1)", "aufgabe": "doppelt", "belohnung": "", "level": None, "text": "", "taeglich": False},
                       {"titel": "Kostbare Federn", "aufgabe": "1× Buntschwinge sammeln", "belohnung": "300 Münzen", "level": None,
                        "text": "", "taeglich": True}]
+# Wünsche der Pokémon (Wikitext wie bei Bulbapedia, erfunden): eine Tabelle mit rowspan, ein Wunsch doppelt, „Alle Gebiete“
+# ohne Rezept, ein Wunsch von jemandem, der keine Art ist
+POKOPIA_WUENSCHE = """==List of requests==
+===Withered Wasteland===
+{| class="roundy"
+! Type !! Request !! Requester !! Objective !! Recipe
+|-
+| Habitat || Cozy grass || {{p|Keimling}} || Build a [[Habitat|habitat]] || {{i|Log}} ×2
+|-
+| rowspan="2" | Item
+| Warm meal || {{MSP/Pokopia|004|Glutli}} {{p|Glutli}} || Bring food || —
+|-
+| Cozy grass || {{p|Keimling}} || doppelt ||
+|}
+===All Areas===
+{| class="roundy"
+! Type !! Request !! Requester !! Objective
+|-
+| Storyline || The end || [[Professor Tangrowth]] || Talk
+|}
+"""
 # dieselben auf Deutsch (wie von pokewiki.pokopia_item gelesen): nur die Vase hat eine Seite, der Zweig bleibt englisch
 POKOPIA_ITEMS_DE = {"Alte Vase": {"de": "Alte Vase", "en": "Old vase", "text": "Eine alte Vase.", "orte": "Trübküstia, Begutachten"}}
 # Bewährte Sets (Showdown, Random Battle) für Generation 9
@@ -542,7 +563,8 @@ def bauen(path):
                                                                                       "pokopia_items": POKOPIA_ITEMS_DE,
                                                                                       "pokopia_habitate": POKOPIA_HABITATE,
                                                                                       "texte": {"pokemon": POKOPIA_BEWOHNER},
-                                                                                      "pokopia_challenges": POKOPIA_CHALLENGES}, go=GO)
+                                                                                      "pokopia_challenges": POKOPIA_CHALLENGES,
+                                                                                      "wuensche": POKOPIA_WUENSCHE}, go=GO)
 
 
 _fertig = {}

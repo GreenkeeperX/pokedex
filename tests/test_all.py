@@ -2761,12 +2761,34 @@ rect 0 0 9 9 [[Außerhalb]]"""
             {"titel": "Bauen macht Laune! (1)", "aufgabe": "", "belohnung": "100 Münzen", "level": 2, "text": "", "taeglich": False},
             {"titel": "Kostbare Federn", "aufgabe": "1× Buntschwinge sammeln", "belohnung": "300 Münzen", "level": None, "text": "Sammle eine Buntschwinge.", "taeglich": True}])
         self.assertEqual(pokewiki.pokopia_challenges("== Nichts =="), [])
+
         _imp._derive_serebii(con, {"pokopia_items": items + [{"id": "y", "gruppe": "unbekannt"}]},
                              {"Alte Vase (Tapete)": dict(de, text="Tapete."), "Alte Vase": de})     # die Seite ohne Zusatz gewinnt
         self.assertEqual(con.execute("SELECT id, nr, gruppen, herkunft, name_de, text_de, orte_de FROM pokopia_item ORDER BY nr").fetchall(),
                          [("twig", 0, '["materials"]', '["Welkwüstia", "Trees"]', "", "", ""),
                           ("oldvase", 1, '["materials", "lostrelics(s)"]', '["Trübküstia"]', "Alte Vase", "Eine alte Vase.",
                            "Trübküstia, Begutachten einer Kleinen Fundsache")])
+
+    def test_bulbapedia_wuensche(self):
+        """0.99.52: Wünsche in Pokopia (Bulbapedia, erfunden): Tabellen mit Kopf nach Namen, rowspan, Vorlagen in Zellen,
+        Zeilen als Vorlagen (Positions- und benannte Parameter), leere Zellen, Abschnitte ohne Gebiet."""
+        from app import bulbapedia
+        wt = ("Intro {{Pokopia}}\n==List of requests==\n===Bleak Beach===\n{| class=\"roundy\"\n|- style=\"x\"\n"
+              "! Type !! Request !! Requester !! Objective !! Recipe\n|-\n"
+              "| [[Habitat]] || A cozy spot || {{MSP/Pokopia|001|Bulbasaur}} {{p|Bulbasaur}} || Build a [[Tall grass|grass]] habitat<ref>x</ref> || {{i|Log}} ×2<br>{{i|Stone}}\n"
+              "|-\n| rowspan=\"2\" | Item\n| Shiny thing || {{p|Pikachu}} || Bring \'\'\'3\'\'\' {{tt|stones|hint}} || —\n"
+              "|-\n| Another || {{p|Pikachu}} || Do it ||\n|}\n"
+              "==Event only==\n{{Request row|???|Party|{{p|Eevee}}|Dance}}\n"
+              "{{Request row|type=Action|request=Named|requester={{p|Ditto}}|objective=Copy}}\n{{Request/foot}}\n"
+              "==References==\n<references/>\n")
+        self.assertEqual([(w["gebiet"], w["art"], w["titel"], w["von"], w["aufgabe"], w["rezept"]) for w in bulbapedia.pokopia_wuensche(wt)], [
+            ("Bleak Beach", "Habitat", "A cozy spot", "Bulbasaur", "Build a grass habitat", "Log ×2, Stone"),
+            ("Bleak Beach", "Item", "Shiny thing", "Pikachu", "Bring 3 stones", ""),
+            ("Bleak Beach", "Item", "Another", "Pikachu", "Do it", ""),
+            ("Event only", "???", "Party", "Eevee", "Dance", ""),
+            ("Event only", "Action", "Named", "Ditto", "Copy", "")])
+        self.assertEqual(bulbapedia.pokopia_wuensche("== Nichts =="), [])
+        self.assertEqual(bulbapedia.GEBIET_DE["Bleak Beach"], "Trübküstia")
 
     def test_0_43_0_karten_dex_und_routentrainer(self):
         """Kartenpunkte eindeutschen und Bilder herauslösen, Nummer je Regional-Dex, Trainer von Ortsseiten (erfunden)."""

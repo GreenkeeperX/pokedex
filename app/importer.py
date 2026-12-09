@@ -18,9 +18,9 @@ import os
 import re
 import sqlite3
 
-from . import altissimo, companion, fehler, pokemongo, pokewiki, serebii, shiny, showdown, spiele
+from . import altissimo, bulbapedia, companion, fehler, pokemongo, pokewiki, serebii, shiny, showdown, spiele
 
-VERSION = "36"                 # erhöhen, wenn sich die aufbereiteten Tabellen ändern: dann baut der nächste Abgleich neu
+VERSION = "37"                 # erhöhen, wenn sich die aufbereiteten Tabellen ändern: dann baut der nächste Abgleich neu
 DE, EN = 6, 9
 _INT = re.compile(r"-?\d+")
 
@@ -1639,6 +1639,39 @@ def _derive_challenges(con, chs):
     return n
 
 
+def _derive_wuensche(con, text):
+    """0.99.52: Wünsche der Pokémon in Pokopia aus Bulbapedia (bulbapedia.pokopia_wuensche) in pokopia_wunsch (reihe,
+    schluessel = „Titel · Von“ für die Marke, Gebiet deutsch, Typ, Titel, Von englisch und deutsch, Art und ihre Standardform,
+    Aufgabe, Rezept).
+    Ein englischer Artname im Feld Von wird zum deutschen (Wort für Wort, längster Name zuerst). Gibt die Zahl der Zeilen zurück."""
+    con.execute("CREATE TABLE pokopia_wunsch (reihe INTEGER, schluessel TEXT PRIMARY KEY, gebiet TEXT, typ TEXT, titel TEXT, "
+                "von TEXT, von_de TEXT, art INTEGER, form INTEGER, aufgabe TEXT, rezept TEXT)")
+    if not text:
+        return 0
+    en = {n: a for a, n in con.execute("SELECT pokemon_species_id, name FROM pokemon_species_names WHERE local_language_id = ?", (EN,))}
+    de = {a: n for a, n in con.execute("SELECT pokemon_species_id, name FROM pokemon_species_names WHERE local_language_id = ?", (DE,))}
+    std = dict(con.execute("SELECT art, id FROM form WHERE standard = 1")) if _has(con, "form") else {}
+    rx = re.compile(r"(?<![\w-])(" + "|".join(re.escape(n) for n in sorted(en, key=len, reverse=True)) + r")(?![\w-])") if en else None
+    n = 0
+    for reihe, w in enumerate(bulbapedia.pokopia_wuensche(text)):
+        arten = []
+
+        def deutsch(m):
+            a = en[m.group(1)]
+            arten.append(a)
+            return de.get(a, m.group(1))
+        von_de = rx.sub(deutsch, w["von"]) if rx else w["von"]
+        try:
+            con.execute("INSERT INTO pokopia_wunsch VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        (reihe, f"{w['titel']} · {w['von']}"[:300], bulbapedia.GEBIET_DE.get(w["gebiet"], w["gebiet"]), w["art"],
+                         w["titel"], w["von"], von_de, arten[0] if arten else None, std.get(arten[0]) if arten else None,
+                         w["aufgabe"], w["rezept"]))
+        except sqlite3.IntegrityError:
+            continue
+        n += 1
+    return n
+
+
 def go_faehigkeit_name(con, go_id, name):
     """Name einer GO-Attacke, die in den Hauptspielen eine Fähigkeit ist (pokemongo.FAEHIGKEIT): „Würggeschoss
     (Pfeilhechti)“ aus den deutschen Namen der Fähigkeit und der Art; sonst name."""
@@ -1788,6 +1821,8 @@ def build(path, csvs, sd_texts=None, extra=None, strict=True, pkhex=None, spawns
         n_bewohner = _derive_bewohner(con, ((wiki or {}).get("texte") or {}).get("pokemon"))
         schritt("Pokopia: Challenges")
         n_challenges = _derive_challenges(con, (wiki or {}).get("pokopia_challenges"))
+        schritt("Pokopia: Wünsche")
+        n_wuensche = _derive_wuensche(con, (wiki or {}).get("wuensche"))
         schritt("PokéWiki: Karte")
         n_wiki_karte = _derive_wiki_karte(con, wiki)
         schritt("PLA Companion")
@@ -1815,7 +1850,7 @@ def build(path, csvs, sd_texts=None, extra=None, strict=True, pkhex=None, spawns
                  "games": con.execute("SELECT COUNT(*) FROM spiel").fetchone()[0],
                  "sd_pokemon": len(sd_dex), "sd_moves": len(sd_moves), "diff": n_check, "fundorte": n_fund, "raids": n_raid, "crypto": n_crypto, "fangraten": n_fangrate, "spawns": n_spawn, "items": n_item, "sets": n_sets, "werte_alt": n_alt, "wiki_attacken": n_wiki_moves, "wiki_items": n_wiki_items,
                  "kartenobjekte": n_obj, "lernen": n_lernen, "abklingzeiten": n_abkling, "pokopia": n_pokopia, "wiki_karte": n_wiki_karte, "orte": n_orte, "rezepte": n_rez, "go": n_go,
-                 "texte": n_texte, "shinysperren": n_shiny, "forschung": n_forschung, "auftraege": n_auftrag, "missionen": n_mission, "blaubeer": n_blaubeer, "habitate": n_habitate, "bewohner": n_bewohner, "challenges": n_challenges, "trainer": n_trainer, "kuerzel_unbekannt": unbekannt, "check": why}
+                 "texte": n_texte, "shinysperren": n_shiny, "forschung": n_forschung, "auftraege": n_auftrag, "missionen": n_mission, "blaubeer": n_blaubeer, "habitate": n_habitate, "bewohner": n_bewohner, "challenges": n_challenges, "wuensche": n_wuensche, "trainer": n_trainer, "kuerzel_unbekannt": unbekannt, "check": why}
     finally:
         con.close()
     return stats

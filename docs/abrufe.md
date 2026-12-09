@@ -79,6 +79,12 @@ Fehlschlag). Was schon geholt war, bleibt: CSV-Texte im Zwischenspeicher, Bilder
    **Shiny-Sperren** (`abruf._shiny`, Bulbapedia „List of unobtainable Shiny Pokémon“, eine Seite als Wikitext):
    gespeichert in `bulbapedia_shiny.json`, neu geholt alle 30 Tage. `app/shiny.py` liest die Tabelle (Spalte je Generation,
    ✔/~/✘ mit Spielkürzeln), `importer._derive_shiny` legt je Spiel und Form „tausch“ oder „nie“ in `shinysperre`.
+   **Wünsche in Pokopia** (0.99.52, im selben Schritt, nach den Shiny-Sperren): Bulbapedia „Request (Pokopia)“ als Wikitext,
+   gespeichert in `bulbapedia_wuensche.json`, neu geholt alle 7 Tage (`WUENSCHE_DAYS`). `app/bulbapedia.py` liest je
+   Abschnitt (Gebiet) Wikitabellen mit Kopfzeile (Spalten nach Namen, rowspan) oder Zeilen als Vorlagen; das Protokoll nennt
+   die Zahl der gelesenen Wünsche. `importer._derive_wuensche` übersetzt Gebiete und englische Artnamen und legt sie in
+   `pokopia_wunsch`. Vom Container aus ist die Seite gesperrt (Cloudflare); der Aufbau ist darum nur aus der gerenderten
+   Seite bekannt, die Probe im Verbindungstest zeigt den Anfang des Wikitexts.
    **Fangraten Legenden: Arceus** (PKHeX `personal_la`, Byte 0x08 je Art): Tabelle `fangrate`.
    **PLA Companion** (software-notion.de, `app/companion.py`): je Karte `/apps/pla-companion/map/<Karte>/data?lang=de`
    mit 2 Sekunden Pause; Schnellreise und Lager, ausgerichtet an Geisterlichtern und Icognito von Altissimo

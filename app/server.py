@@ -1037,6 +1037,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, abfragen.pokopia_bewohner(q))
             elif path == "/api/pokopia/challenges":
                 self._send(200, abfragen.pokopia_challenges(q))
+            elif path == "/api/pokopia/wuensche":
+                self._send(200, abfragen.pokopia_wuensche(q))
             elif path == "/api/trainer":
                 self._send(200, abfragen.trainer_list(q))
             elif path == "/api/auftraege":

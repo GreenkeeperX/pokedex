@@ -303,6 +303,8 @@ def _build(st, log, force, at):
         wiki = dict(wiki, trainer=(got["trainer"] or {}).get("teams") or [])
     if (got.get("shiny") or {}).get("text"):
         wiki = dict(wiki, shiny=got["shiny"]["text"])         # 0.51: Shiny-Sperren (importer._derive_shiny)
+    if ((got.get("shiny") or {}).get("wuensche") or {}).get("text"):
+        wiki = dict(wiki, wuensche=got["shiny"]["wuensche"]["text"])     # 0.99.52: Wünsche in Pokopia (importer._derive_wuensche)
     alt, comp = got["altissimo"] or {}, got["companion"]
     if comp:
         alt.setdefault("legends-arceus", {})["companion"] = comp
