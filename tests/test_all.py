@@ -2962,6 +2962,20 @@ rect 0 0 9 9 [[Außerhalb]]"""
     ];"""
         self.assertEqual(importer.pkhex_shadow(text), [(1, 296, 30, [193, 116, 233, 238], 3000, "Peon Erfunden", "Testdorf"),
                                                       (2, 153, 30, [], 4000, "Peon Zwei", "Testburg")])
+        # 0.99.62: deutsche Trainer und Orte aus der Liste des PokéWiki (erfunden), über Art und Level; ohne Treffer bleibt PKHeX
+        from app import pokewiki
+        liste = ("Intro\n{| class=\"pwtable1\"\n! Sprite\n! Pokémon\n! Level\n! Fangort\n! Trainer\n|-\n"
+                 "| {{Sprite|296|col}} || [[Makuhita]] || 30 || [[Testort]] / [[Zweitort]] (Geschenk) || [[Peon]] [[Erfunda]]\n|-\n"
+                 "| {{Sprite|025|col}} || [[Pikachu]] || 10 || [[Ort]] || Niemand\n|-\n| ohne Nummer || x || 1 || y || z\n|}\n[[Kategorie:Liste]]")
+        rows = pokewiki.crypto_liste(liste)
+        self.assertEqual(rows, [{"art": 296, "level": 30, "orte": ["Testort", "Zweitort (Geschenk)"], "trainer": "Peon Erfunda"},
+                                {"art": 25, "level": 10, "orte": ["Ort"], "trainer": "Niemand"}])
+        import sqlite3
+        con = sqlite3.connect(":memory:")
+        with mock.patch.object(importer, "_form_maps", return_value=({}, {296: 2960, 153: 1530})):
+            self.assertEqual(importer._derive_crypto(con, {"_crypto": {"colosseum": text}}, {"colosseum": rows}), 2)
+        self.assertEqual(con.execute("SELECT nr, trainer, orte FROM crypto ORDER BY nr").fetchall(),
+                         [(1, "Peon Erfunda", '["Testort", "Zweitort (Geschenk)"]'), (2, "Peon Zwei", '["Testburg"]')])
 
     def test_kampftagebuch(self):
         db.migrate()

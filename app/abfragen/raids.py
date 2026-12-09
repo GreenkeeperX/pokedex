@@ -57,7 +57,7 @@ def raid_list(p):
 
 
 def _crypto(con, D, g, fid):
-    """Crypto-Pokémon (Colosseum, XD) aus PKHeX: Level, Attacken, Läuterungswert (Heart Gauge), Trainer und Orte (englisch)."""
+    """Crypto-Pokémon (Colosseum, XD) aus PKHeX: Level, Attacken, Läuterungswert (Heart Gauge), Trainer und Orte (deutsch aus dem PokéWiki, sonst englisch wie bei PKHeX)."""
     try:
         rows = con.execute("SELECT nr, level, attacken, messer, trainer, orte FROM crypto WHERE spiel = ? AND form = ? ORDER BY nr",
                            (g["kennung"], fid)).fetchall()

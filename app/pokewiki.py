@@ -682,6 +682,31 @@ def pokopia_habitate(wt):
     return out
 
 
+# 0.99.62: Crypto-Pokémon mit deutschen Trainern und Orten. Beide Listen sind Tabellen mit den Spalten Sprite ({{Sprite|<nationale
+# Nummer>|xd|…}}), Pokémon, Level, Fangort (mehrere mit „ / “), Trainer; Colosseum führt dazu Plusle und Ho-Oh (keine Crypto)
+CRYPTO_LISTEN = {"colosseum": "Liste der Pokémon in Pokémon Colosseum", "xd": "Liste der Crypto-Pokémon in Pokémon XD: Der Dunkle Sturm"}
+
+
+def crypto_liste(wt):
+    """Tabelle einer Crypto-Liste → [{"art" (nationale Nummer), "level", "orte": [Text], "trainer"}] in Seitenfolge; Zeilen
+    ohne Nummer oder Level fallen weg."""
+    out = []
+    for zeile in re.split(r"\n\|-[^\n]*", wt or ""):
+        z = zeile.strip()
+        if not z.startswith("|") or z.startswith("|}"):
+            continue
+        zellen = [c.strip() for c in z.lstrip("|").split("\n|}")[0].split("||")]
+        if len(zellen) < 5:
+            continue
+        m = re.search(r"\{\{\s*Sprite\s*\|\s*0*(\d+)", zellen[0])
+        lv = _num(clean(zellen[2]))
+        if not m or lv is None:
+            continue
+        orte = [clean(o) for o in re.split(r"\s+/\s+", zellen[3]) if clean(o)]
+        out.append({"art": int(m.group(1)), "level": lv, "orte": orte, "trainer": clean(zellen[4])})
+    return out
+
+
 # 0.99.58: Bewohner von Pokopia mit eigener Seite statt einer Art (Person Infobox im PokéWiki, Spiele Pokopia): Titel →
 # (Art, Zusatz). Laut ihren Seiten: Schlappchu ist ein blasses Pikachu, Chefkoch Schlaraffel ein Schlaraffel, Bauleiter
 # Granforgita ein Granforgita. Der Abgleich holt diese Seiten mit den Pokémon-Seiten

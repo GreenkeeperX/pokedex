@@ -101,6 +101,9 @@ Fehlschlag). Was schon geholt war, bleibt: CSV-Texte im Zwischenspeicher, Bilder
    Beschreibung und Fundorte aus `{{Item Tabelle|mode=…|poko=…}}`) je 50 auf einmal, alle 30 Tage ganz, sonst nur neue
    Titel; Seiten ohne englischen Namen merkt sich `ohne`. Ergebnis in `pokewiki_pokopia.json`. Zugeordnet wird über den
    englischen Namen (`pokewiki.en_schluessel`), was nicht passt, bleibt englisch (Spalten `name_de`, `text_de`, `orte_de`).
+   **Crypto-Pokémon** (0.99.62, `abruf._crypto_listen`): die Listen zu Colosseum und XD (`pokewiki.CRYPTO_LISTEN`), eine
+   Anfrage je Lauf, gelesen mit `pokewiki.crypto_liste`; Ergebnis in `pokewiki_crypto.json`. Der Bau ersetzt Trainer und
+   Orte von PKHeX dort, wo Art und Level einer Zeile passen.
    Seit 0.99.56 liest dieselbe Anfrage die Rezepte (`pokewiki.pokopia_rezepte` aus `{{Pokopia Herstellung}}`: womit, Talent,
    bis zu fünf Zutaten, Ergebnis und Stückzahl); `abruf.POKOPIA_ITEM_FORMAT` holt bei älterem Stand einmal alle Seiten neu.
    Tabelle `pokopia_rezept`, deutsche Namen, dasselbe Rezept auf mehreren Seiten einmal.

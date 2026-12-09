@@ -378,6 +378,10 @@ def diagnose(proben=None, stand=None):
     probe("PokéWiki, Habitate von Pokopia (Leser)", pokewiki.batch_url([pokewiki.POKOPIA_HABITATE]),
           lambda text: (lambda hs: f"{len(hs)} Habitate, {sum(len(h['pokemon']) for h in hs)} Pokémon-Zeilen")(
               pokewiki.pokopia_habitate(pokewiki.pages(text).get(pokewiki.POKOPIA_HABITATE, ""))))
+    # 0.99.62: Crypto-Pokémon mit deutschen Trainern und Orten (zwei Listen)
+    probe("PokéWiki, Crypto-Listen (Leser)", pokewiki.batch_url(list(pokewiki.CRYPTO_LISTEN.values())),
+          lambda text: (lambda s: "; ".join(f"{sp}: {len(pokewiki.crypto_liste(s.get(t, '')))} Zeilen" for sp, t in pokewiki.CRYPTO_LISTEN.items()))(
+              pokewiki.pages(text)))
     probe("PokéWiki, Items von Pokopia (Leser)", pokewiki.batch_url([pokewiki.POKOPIA_ITEMLISTE, "Lagerkiste", "Honig", "Lagerfeuer"]), wiki_pokopia)
     probe("PokéWiki, Kategorie Arenaleiter", pokewiki.category_url("Arenaleiter"),
           lambda t: f"{len(pokewiki.category_members(t)[0])} Seiten")

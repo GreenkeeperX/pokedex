@@ -20,7 +20,7 @@ import sqlite3
 
 from . import altissimo, bulbapedia, companion, fehler, pokemongo, pokewiki, serebii, shiny, showdown, spiele
 
-VERSION = "40"                 # erhöhen, wenn sich die aufbereiteten Tabellen ändern: dann baut der nächste Abgleich neu
+VERSION = "41"                 # erhöhen, wenn sich die aufbereiteten Tabellen ändern: dann baut der nächste Abgleich neu
 DE, EN = 6, 9
 _INT = re.compile(r"-?\d+")
 
@@ -776,21 +776,31 @@ def _derive_shiny(con, wiki):
     return len(rows)
 
 
-def _derive_crypto(con, pkhex):
-    """Tabelle crypto aus pkhex["_crypto"] ({Spiel: Quelltext}): eine Zeile je Crypto-Pokémon, Orte zusammengefasst."""
+def _derive_crypto(con, pkhex, de=None):
+    """Tabelle crypto aus pkhex["_crypto"] ({Spiel: Quelltext}): eine Zeile je Crypto-Pokémon, Orte zusammengefasst.
+    0.99.62: Trainer und Orte deutsch aus den Crypto-Listen des PokéWiki (de: {Spiel: [{art, level, orte, trainer}]}),
+    zugeordnet über Art und Level; jede Zeile der Liste einmal, ohne Treffer bleibt PKHeX (englisch)."""
     con.execute("CREATE TABLE crypto (spiel TEXT, nr INTEGER, form INTEGER, level INTEGER, attacken TEXT, messer INTEGER, "
                 "trainer TEXT, orte TEXT)")
     _, by_art = _form_maps(con)
     n = 0
     for spiel, text in ((pkhex or {}).get("_crypto") or {}).items():
-        rows = {}
+        rows, arten = {}, {}
         for nr, art, level, moves, gauge, who, where in pkhex_shadow(text):
             pid = by_art.get(art)
             if not pid:
                 continue
+            arten[(nr, pid)] = art
             r = rows.setdefault((nr, pid), [spiel, nr, pid, level, json.dumps(moves), gauge, who, []])
             if where and where not in r[7]:
                 r[7].append(where)
+        liste = [x for x in ((de or {}).get(spiel) or []) if isinstance(x, dict)]
+        for k, r in rows.items():
+            treffer = next((x for x in liste if x.get("art") == arten[k] and x.get("level") == r[3]), None)
+            if treffer:
+                liste.remove(treffer)
+                r[6] = str(treffer.get("trainer") or r[6])[:120]
+                r[7] = [str(o)[:120] for o in treffer.get("orte") or []] or r[7]
         con.executemany("INSERT INTO crypto VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                         [(*r[:7], json.dumps(r[7], ensure_ascii=False)) for r in rows.values()])
         n += len(rows)
@@ -1823,7 +1833,7 @@ def build(path, csvs, sd_texts=None, extra=None, strict=True, pkhex=None, spawns
         n_fund = _derive_fundort(con, pkhex)
         schritt("Raids, Crypto und Fangraten (PKHeX)")
         n_raid = _derive_raid(con, pkhex)
-        n_crypto = _derive_crypto(con, pkhex)
+        n_crypto = _derive_crypto(con, pkhex, (wiki or {}).get("crypto"))
         n_fangrate = _derive_fangrate(con, pkhex)
         schritt("Spawnpunkte")
         n_spawn = _derive_spawn(con, spawns)
