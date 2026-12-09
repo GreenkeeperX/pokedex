@@ -85,7 +85,7 @@ async function itemsView() {
   const name = (x) => `<td><span class="iname">${itemImg(x)}<b>${esc(x.name)}</b></span></td>`;
   const text = (x) => x.text ? `<td class="why"${x.englisch ? ` lang="en"` : ""}>${esc(x.text)}</td>`
     : x.fundorte ? `<td class="why"><span class="hint">Zu finden:</span> ${esc(x.fundorte.join("; "))}</td>`
-    : x.rezept ? `<td class="why">${esc(x.rezept.hinweis)}</td>` : `<td class="why hint">–</td>`;
+    : x.rezept ? `<td class="why">${x.rezept.hinweis_hl ? namenText(x.rezept.hinweis_hl) : esc(x.rezept.hinweis)}</td>` : `<td class="why hint">–</td>`;
   // Zutaten untereinander, mit Bild (fehlt es, bleibt nur der Name)
   const recipe = (x) => x.rezept ? `<td>${x.rezept.zutaten.map((z) => `<span class="zut2">${z.id ? `<img class="ibild zi" src="itembild/${z.id}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : `<span class="ibild zi none"></span>`}<b>${z.n}×</b> ${esc(z.name)}</span>`).join("")}</td>` : "<td></td>";
   const where = (x) => { const o = x.rezept?.ort || "", k = Object.keys(AREA_COLOR).find((a) => o.startsWith(a));
@@ -109,7 +109,7 @@ async function itemsView() {
                 [th("Wirkung", "", true), "", (x) => `<td class="why">${x.attacke?.kurz ? kurzHtml(x.attacke.kurz) : esc(x.text)}</td>`]],
     [HERSTELLEN]: [[th("Name"), "22%", name], [th("Zutaten"), "30%", recipe], [th("Wo", "Wo das Rezept zu haben ist"), "16%", where],
                    [thc("✓", "Rezept habe ich"), "44px", (x) => `<td class="c" data-s="${rzHave.has(String(x.id)) ? 1 : 0}"><span class="tmck${rzHave.has(String(x.id)) ? " on" : ""}" data-tm="${x.id}" data-ka="rezept" data-tip="${rzHave.has(String(x.id)) ? "Rezept habe ich; Klick: doch nicht" : "Rezept als vorhanden abhaken"}">✓</span></td>`],
-                   [th("Rezept bekommen", "", true), "", (x) => `<td class="why">${esc(x.rezept?.hinweis && x.rezept.hinweis !== "N/A" ? x.rezept.hinweis : "–")}</td>`]],
+                   [th("Rezept bekommen", "", true), "", (x) => `<td class="why">${x.rezept?.hinweis && x.rezept.hinweis !== "N/A" ? (x.rezept.hinweis_hl ? namenText(x.rezept.hinweis_hl) : esc(x.rezept.hinweis)) : "–"}</td>`]],
     // 0.99.41: eigene Items (Pokopia): Gruppe, Schlagwort, Herkunft und Beschreibung; 0.99.42: deutsch, wo das PokéWiki es hat
     eigene: [[th("Name"), "20%", (x) => `<td${x.name_englisch ? ` lang="en"` : ""}><span class="iname"${x.name_englisch ? "" : ` data-tip="englisch: ${esc(x.name_en)}"`}>${itemImg(x)}<b>${esc(x.name)}</b></span></td>`],
              [th("Gruppe"), "11%", (x) => `<td>${esc(x.gruppen.join(", "))}</td>`], [th("Art", "Schlagwort bei Serebii"), "9%", (x) => `<td>${esc(x.art)}</td>`],

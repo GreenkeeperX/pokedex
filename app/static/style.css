@@ -1261,6 +1261,8 @@ table.chtab .spr{width:56px;height:56px;vertical-align:middle;margin-right:4px} 
 #hc.dorf{width:360px}                            /* 0.99.63: Pokopia-Karte so breit wie ihr Inhalt braucht, nicht 520 px */
 .hc-dorf{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:0 0 6px}.hc-dorf dt{color:var(--muted)}.hc-dorf dd{margin:0}
 .hc-dorf .cls{display:inline-block;margin:0 2px 2px 0}
+/* 0.99.68: Talente und Lieblingsdinge auf der Detailseite und in der Hoverkarte lesbar groß (11 px war zu klein) */
+.dorf-bw .cls,.hc-dorf .cls{font-size:12.5px;padding:1px 6px;color:var(--ink);line-height:1.6}
 .hc-et{color:var(--muted);margin:8px 0 4px}
 .hc-habs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .hc-hab{display:flex;flex-direction:column;gap:3px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--card)}

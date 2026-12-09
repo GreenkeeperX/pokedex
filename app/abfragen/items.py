@@ -69,28 +69,30 @@ def _pokopia_items(gen):
 def _namen_rx(items, arten):
     """0.99.66: Muster für Namen von Items und Pokémon in Fließtexten (längster zuerst, ganze Wörter)."""
     namen = sorted({n for n in [*items, *arten] if len(n) >= 3}, key=len, reverse=True)
-    return re.compile(r"(?<![\wÄÖÜäöüß-])(" + "|".join(map(re.escape, namen)) + r")(?![\wÄÖÜäöüß-])") if namen else None
+    # 0.99.68: auch im Genitiv („Bisasams Wunsch“); das s bleibt außerhalb der Marke
+    return re.compile(r"(?<![\wÄÖÜäöüß-])(" + "|".join(map(re.escape, namen)) + r")(s?)(?![\wÄÖÜäöüß-])") if namen else None
 
 
 def namen_hervor(text, rx, arten, selbst=""):
     """0.99.66: Namen in einem Fließtext markieren, damit die Oberfläche sie farbig zeigt: «P<Form>|Name» für Pokémon,
     «I|Name» für Items; der eigene Name des Items bleibt schlicht. Erst als Beispiel bei den Items von Pokopia."""
     def mark(m):
-        n = m.group(1)
+        n, s = m.group(1), m.group(2)
         if n == selbst:
-            return n
-        return f"«P{arten[n]}|{n}»" if n in arten else f"«I|{n}»"
+            return n + s
+        return (f"«P{arten[n]}|{n}»" if n in arten else f"«I|{n}»") + s
     return rx.sub(mark, text.replace("«", "").replace("»", ""))
 
 
-def namen_markierer(con):
-    """0.99.67: Funktion Text → Text mit markierten Namen (namen_hervor) für Fließtexte außerhalb von Pokopia: alle deutschen
-    Itemnamen der PokéAPI und alle Pokémon (Standardform). Ohne Tabellen bleibt der Text, wie er ist."""
+def namen_markierer(con, pokopia=False):
+    """0.99.67: Funktion Text → Text mit markierten Namen (namen_hervor) für Fließtexte: alle deutschen Itemnamen der PokéAPI
+    (0.99.68: mit pokopia die Items von Pokopia) und alle Pokémon (Standardform). Ohne Tabellen bleibt der Text, wie er ist."""
     try:
         arten = {n: f for n, f in con.execute(
             "SELECT s.name, f.id FROM pokemon_species_names s JOIN form f ON f.art = s.pokemon_species_id AND f.standard = 1 "
             "WHERE s.local_language_id = ?", (importer.DE,))}
-        items = [n for (n,) in con.execute("SELECT name FROM item_names WHERE local_language_id = ?", (importer.DE,))]
+        items = [n for (n,) in (con.execute("SELECT name_de FROM pokopia_item WHERE name_de != ''") if pokopia else
+                                con.execute("SELECT name FROM item_names WHERE local_language_id = ?", (importer.DE,)))]
     except Exception as err:
         fehler.melden(err)
         return lambda t: t
@@ -157,6 +159,10 @@ def item_list(p):
             except Exception as err:
                 fehler.melden(err)
                 recs, mats = {}, {}
+            if recs:                             # 0.99.68: Namen in den Rezepthinweisen farbig
+                mark = namen_markierer(con)
+                for e in recs.values():
+                    e["hinweis_hl"] = mark(e["hinweis"])
         tms = {}
         # 0.60.0: Eine Erweiterung führt bei der PokéAPI nur ihre neuen Maschinen; die übrigen stehen beim Hauptspiel
         haupt = D.game_by.get(profil(g)["hauptspiel"]) if g else None

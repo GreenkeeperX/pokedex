@@ -2841,6 +2841,7 @@ rect 0 0 9 9 [[Außerhalb]]"""
         rx = abfragen._namen_rx(["Holz", "Zweig"], {"Glutli": 4})
         self.assertEqual(abfragen.namen_hervor("Glutli mag Holz, Holzkohle und Zweig.", rx, {"Glutli": 4}, "Zweig"),
                          "«P4|Glutli» mag «I|Holz», Holzkohle und Zweig.")
+        self.assertEqual(abfragen.namen_hervor("Glutlis Wunsch", rx, {"Glutli": 4}), "«P4|Glutli»s Wunsch")      # Genitiv
         # 0.99.65: mit hervor bleibt die Farbe des Spiels für die Oberfläche
         self.assertEqual(bulbapedia.clean("Use {{color|F8970C|Leppa Berry}} now", hervor=True), "Use «F8970C|Leppa Berry» now")
         self.assertEqual(bulbapedia.GEBIET_DE["Bleak Beach"], "Trübküstia")

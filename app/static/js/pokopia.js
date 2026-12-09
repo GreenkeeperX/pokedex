@@ -7,6 +7,7 @@ const pokoRezeptText = (r) => [r, ...(r.oder || [])].map((x) => `<span class="hi
   + x.zutaten.map((z) => `${z.n}× ${esc(z.name)}`).join(", ") + (x.n > 1 ? ` → ${x.n} Stück` : "")).join("<br><span class=\"hint\">oder</span> ");
 
 async function dittoView() {
+  nmItems();                                  // 0.99.68: Items für die Hoverkarten im Text vorladen
   const rid = RID, q = store.get("dittoQ", ""), mode = store.get("dittoMode", "alle");
   main.innerHTML = `<div class="box"><div class="bar"><b>Dittos Attacken in</b> <select class="gamesel"></select>
       <input id="dq" class="grow" type="search" placeholder="Suchen: Attacke, Pokémon, Gebiet, Wirkung" value="${esc(q)}">
@@ -30,7 +31,7 @@ async function dittoView() {
       : `<div class="dittogrid">${xs.map((x) => `<section class="hab ditto${gelernt.has(x.id) ? " on" : ""}">
           <div class="dt-mon">${x.form ? `<a href="#pokemon/${x.form}" data-hc="${x.form}">${img(x.form)}</a>` : `<span class="spr"></span>`}<span>${x.form ? `<a href="#pokemon/${x.form}" data-hc="${x.form}">${esc(x.von)}</a>` : esc(x.von)}</span></div>
           <div class="dt-info"><header><span class="hint" data-tip="Reihenfolge im Spiel (nach BisaFans)">${xs0.indexOf(x) + 1}</span> <b>${esc(x.name)}</b>${x.verstaerkbar ? ` <span class="cls" data-tip="Ein gekochtes Gericht verstärkt die Attacke">Gericht</span>` : ""}${x.seit ? ` <span class="cls" data-tip="${esc(x.seit)}">Update</span>` : ""}${haken(x)}</header>
-            <dl><dt>Wirkung</dt><dd>${esc(x.wirkung)}</dd><dt>So lernst du sie</dt><dd>${esc(x.freischaltung)}</dd>
+            <dl><dt>Wirkung</dt><dd>${namenHtml(x.wirkung_hl || x.wirkung)}</dd><dt>So lernst du sie</dt><dd>${namenHtml(x.freischaltung_hl || x.freischaltung)}</dd>
             <dt>Gebiet</dt><dd>${esc(x.gebiet)}</dd>${x.groesse ? `<dt data-tip="Wirkbereich; „nach Ausdauer“: so lange die Ausdauer reicht">Größe</dt><dd>${esc(x.groesse)}</dd>` : ""}</dl></div></section>`).join("")
           || `<p class="hint">Nichts gefunden.</p>`}</div>`;
   };
@@ -80,6 +81,7 @@ const UMGEBUNG = {"Hell": "t13", "Warm": "t10", "Kühl": "t15", "Feuchte Luft": 
 const umgChip = (u, n) => u ? `<span class="umg ${UMGEBUNG[u] || ""}" data-bumg="${esc(u)}" data-tip="Umgebung, in der es sich wohlfühlt${n ? ` (${n} Pokémon)` : ""}; Klick: alle mit dieser Umgebung">${esc(u)}</span>` : "";
 
 async function dorfView() {
+  nmItems();                                  // 0.99.68: Items für die Hoverkarten im Text vorladen
   if (store.get("dorfSicht", "habitate") === "bewohner") return bewohnerView();
   if (store.get("dorfSicht", "habitate") === "challenges") return challengeView();
   if (store.get("dorfSicht", "habitate") === "wuensche") return wunschView();
@@ -141,7 +143,7 @@ async function dorfView() {
           <header><span class="hint" data-tip="Nummer im ${esc(dexName[h.dex] || "")}">${esc(dexName[h.dex] || "")} ${String(h.nr).padStart(3, "0")}</span> <b>${esc(h.name)}</b>
             ${h.pokemon.length ? habZahl(h.pokemon.filter((x) => x.form && isCaught(x.form)).length, h.pokemon.filter((x) => x.form).length, "Pokémon dieses Habitats gefangen") : ""}
             <span class="a req${gebaut.has(h.id) ? " on" : ""}" data-hb="${esc(h.id)}" data-tip="${gebaut.has(h.id) ? "Gebaut; Klick: noch nicht gebaut" : "Als gebaut markieren"}">${gebaut.has(h.id) ? "✓" : "○"}</span></header>
-          ${h.text ? `<p class="hint">${esc(h.text)}</p>` : ""}
+          ${h.text ? `<p class="hint">${namenHtml(h.text_hl || h.text)}</p>` : ""}
           <ul class="hab-aufbau">${h.aufbau.map(baustein).join("")}</ul>
           <ul class="hab-mon">${h.pokemon.map(mon).join("") || `<li class="hint">Pokémon unbekannt</li>`}</ul></section>`).join("")
         || `<p class="hint">Nichts gefunden.</p>`}</div>`;
@@ -324,8 +326,8 @@ async function challengeView() {
     const zeig = haupt.filter((c) => passt(c) && (m === "alle" || (m === "erledigt") === fertig.has(c.titel)));
     $("#chn").innerHTML = `${habZahl(haupt.filter((c) => fertig.has(c.titel)).length, haupt.length, "Erledigte Challenges")} erledigt`;
     const zeile = (c, haken) => `<tr class="${haken && fertig.has(c.titel) ? "fertig" : ""}">${haken ? `<td><span class="a req${fertig.has(c.titel) ? " on" : ""}" data-ch="${esc(c.titel)}" data-tip="${fertig.has(c.titel) ? "Erledigt; Klick: wieder offen" : "Als erledigt markieren"}">${fertig.has(c.titel) ? "✓" : "○"}</span></td>` : ""}
-      <td><b>${esc(c.titel)}</b>${c.text ? `<div class="hint">${esc(c.text)}</div>` : ""}</td><td>${esc(c.aufgabe) || `<span class="hint">–</span>`}</td>
-      <td>${esc(c.belohnung)}</td>${haken ? `<td class="num">${c.level != null ? `<span data-tip="Erforderliches Umgebungslevel">${c.level}</span>` : ""}</td>` : ""}</tr>`;
+      <td><b>${esc(c.titel)}</b>${c.text ? `<div class="hint">${namenHtml(c.text_hl || c.text)}</div>` : ""}</td><td>${namenHtml(c.aufgabe_hl || c.aufgabe) || `<span class="hint">–</span>`}</td>
+      <td>${namenHtml(c.belohnung_hl || c.belohnung)}</td>${haken ? `<td class="num">${c.level != null ? `<span data-tip="Erforderliches Umgebungslevel">${c.level}</span>` : ""}</td>` : ""}</tr>`;
     $("#chlist").innerHTML = !cs.length ? `<p class="hint">Noch keine Challenges: Sie kommen mit dem nächsten Abgleich aus dem PokéWiki.</p>`
       : `<table class="rows lines chtab"><thead><tr><th></th><th>Challenge</th><th>Aufgabe</th><th>Belohnung</th><th class="num" data-tip="Erforderliches Umgebungslevel">Level</th></tr></thead>
         <tbody>${zeig.map((c) => zeile(c, true)).join("") || `<tr><td colspan="5" class="hint">Nichts gefunden.</td></tr>`}</tbody></table>

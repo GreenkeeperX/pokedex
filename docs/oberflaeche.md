@@ -58,7 +58,9 @@ Farbtokens in `:root` (wie im VR-Navigator), dunkle Ansicht über `prefers-color
   Der Server markiert (`abfragen.namen_hervor`: «P<Form>|Name», «I|Name»), die Oberfläche färbt. Seit 0.99.67 auch in
   Aufträgen und Missionen (`abfragen.namen_markierer`: alle deutschen Items und Pokémon; Felder `*_hl`, `namenHtml` in
   `basis.js`, Item-Hoverkarte über `data-tip-item` mit den Items des Spiels aus `/api/items`) und in den Texten der
-  Kartenpunkte (Feld `th`, nur wo sich etwas ändert; `mgMd` färbt).
+  Kartenpunkte (Feld `th`, nur wo sich etwas ändert; `mgMd` färbt). 0.99.68: Rezepthinweise (`hinweis_hl`), Pokopia-Habitate
+  und -Challenges sowie Dittos Attacken (`namen_markierer(con, pokopia=True)` mit den Items von Pokopia). Die Wünsche bleiben bei den Farben des
+  Spiels; ihre Texte sind englisch, deutsche Namen kommen darin nicht vor.
 - Basiswerte-Summe: Rot (um 200) bis Grün (um 680). Attackenwerte (Stärke, Genauigkeit, Wertung): Rot nach Grün.
   Preise farbig (`priceColor`).
 - Hover-Karte und Hinweise: `--hcbg`/`--tipbg`, in der dunklen Ansicht etwas heller als die Karten. Auswahl (`--sel`)

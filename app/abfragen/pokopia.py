@@ -10,7 +10,7 @@ import os
 from .. import db, fehler
 
 from .basis import data, game_of, profil
-from .items import pokopia_rezepte
+from .items import namen_markierer, pokopia_rezepte
 
 DITTO_DATEI = os.path.join(os.path.dirname(__file__), "..", "..", "extra", "pokopia_ditto.json")
 _DITTO_CACHE = {}
@@ -57,6 +57,13 @@ def ditto_attacken(p):
     nach_kennung = {f["kennung"]: f["id"] for f in D.forms.values()}
     out = [{**{k: a.get(k) for k in DITTO_FELDER if k != "kennung"}, "form": nach_kennung.get(a.get("kennung")),
             "seit": a.get("seit") or ""} for a in d.get("attacken") or []]
+    con = db.game()
+    try:
+        mark = namen_markierer(con, pokopia=True)        # 0.99.68: Namen in Wirkung und Weg farbig (*_hl)
+    finally:
+        con.close()
+    for x in out:
+        x["wirkung_hl"], x["freischaltung_hl"] = mark(x.get("wirkung") or ""), mark(x.get("freischaltung") or "")
     return {"spiel": g["kennung"], "attacken": out, "quellen": d.get("quellen") or []}
 
 
@@ -80,6 +87,7 @@ def pokopia_habitate(p):
         items = {}
         for r in con.execute("SELECT id, name_de, text, text_de, orte_de FROM pokopia_item WHERE name_de != ''"):
             items.setdefault(r["name_de"], {"id": r["id"], "text": r["text_de"] or r["text"], "orte": r["orte_de"]})
+        mark = namen_markierer(con, pokopia=True)        # 0.99.68: Namen in der Beschreibung farbig
     except Exception as err:
         fehler.melden(err)
         return leer
@@ -109,7 +117,7 @@ def pokopia_habitate(p):
             aufbau.append({"name": name, "n": a.get("n", 1), "item": it.get("id"), "bild": it.get("id") in have,
                            "text": it.get("text", ""), "orte": it.get("orte", ""), "beispiel": beispiel if it else "",
                            "talent": a.get("talent", ""), "rezept": rez.get(beispiel or name) if it else None})
-        out.append({"id": h["id"], "dex": h["dex"], "nr": h["nr"], "name": h["name"], "text": h["text"], "aufbau": aufbau,
+        out.append({"id": h["id"], "dex": h["dex"], "nr": h["nr"], "name": h["name"], "text": h["text"], "text_hl": mark(h["text"]), "aufbau": aufbau,
                     "bild": h["id"] in hbild, "pokemon": je.get(h["id"], [])})
     dexe = [{"id": k, "name": n} for k, n in HABITAT_DEXE if any(h["dex"] == k for h in out)]
     return {"spiel": g["kennung"], "dexe": dexe, "habitate": out}
@@ -170,13 +178,16 @@ def pokopia_challenges(p):
     con = db.game()
     try:
         rows = con.execute("SELECT * FROM pokopia_challenge ORDER BY reihe").fetchall()
+        mark = namen_markierer(con, pokopia=True)        # 0.99.68: Namen in Aufgabe, Belohnung und Text farbig (*_hl)
     except Exception as err:
         fehler.melden(err)
         return leer
     finally:
         con.close()
     return {"spiel": g["kennung"], "challenges": [{"titel": r["titel"], "aufgabe": r["aufgabe"], "belohnung": r["belohnung"],
-                                                    "level": r["level"], "text": r["text"], "taeglich": bool(r["taeglich"])} for r in rows]}
+                                                    "level": r["level"], "text": r["text"], "taeglich": bool(r["taeglich"]),
+                                                    "aufgabe_hl": mark(r["aufgabe"]), "belohnung_hl": mark(r["belohnung"]),
+                                                    "text_hl": mark(r["text"])} for r in rows]}
 
 
 def pokopia_wuensche(p):
