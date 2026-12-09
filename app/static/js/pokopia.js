@@ -195,7 +195,7 @@ async function bewohnerView() {
   const bs = d.bewohner || [], nUmg = Object.fromEntries((d.umgebungen || []).map((x) => [x.name, x.n]));
   const nLieb = Object.fromEntries((d.lieblinge || []).map((x) => [x.name, x.n])), nTal = Object.fromEntries((d.talente || []).map((x) => [x.name, x.n]));
   const segUmg = () => { $("#bwumg").innerHTML = [{name: "", n: bs.length}, ...(d.umgebungen || [])].map((x) =>
-    `<button class="${x.name === store.get("bwUmg", "") ? "on" : ""}" data-bumg="${esc(x.name)}" data-tip="${x.name ? `Umgebung ${esc(x.name)}` : "Jede Umgebung"} (${x.n} Pokémon)">${x.name ? `<span class="umg-punkt ${UMGEBUNG[x.name] || ""}"></span>${esc(x.name)}` : "Alle"}</button>`).join(""); };
+    `<button class="${x.name === store.get("bwUmg", "") ? "on" : ""}${x.name ? ` umgb ${UMGEBUNG[x.name] || ""}` : ""}" data-bumg="${esc(x.name)}" data-tip="${x.name ? `Umgebung ${esc(x.name)}` : "Jede Umgebung"} (${x.n} Pokémon)">${x.name ? esc(x.name) : "Alle"}</button>`).join(""); };
   const selTal = () => { $("#bwtal").innerHTML = `<option value="">Talent: alle</option>` + (d.talente || []).slice().sort((a, b) => a.name.localeCompare(b.name, "de")).map((x) =>
     `<option value="${esc(x.name)}"${x.name === store.get("bwTal", "") ? " selected" : ""}>${esc(x.name)} (${x.n})</option>`).join(""); };
   const chip = (attr, wert, an, tip) => `<span class="cls bw-chip${an ? " on" : ""}" ${attr}="${esc(wert)}" data-tip="${esc(tip)}">${esc(wert)}</span>`;

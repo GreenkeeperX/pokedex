@@ -402,7 +402,9 @@ tr.off td{opacity:.55}
 .hab-geb{cursor:pointer;color:inherit;text-decoration:underline dotted}
 .umg{display:inline-block;border:1px solid var(--tc);border-radius:9px;padding:0 7px;font-size:12px;cursor:pointer;white-space:nowrap;
   color:color-mix(in srgb,var(--tc) 55%,var(--ink-hi));background:color-mix(in srgb,var(--tc) 16%,transparent)}
-.umg-punkt{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--tc);margin-right:5px;vertical-align:middle}
+/* 0.99.53: Umgebungen als farbige Knöpfe statt Punkt davor (Wunsch User), Farbe wie der Chip in der Tabelle */
+.seg button.umgb{color:color-mix(in srgb,var(--tc) 55%,var(--ink-hi));background:color-mix(in srgb,var(--tc) 16%,transparent)}
+.seg button.umgb.on{color:#fff;background:color-mix(in srgb,var(--tc) 70%,#000)}
 table.bw td{vertical-align:top;padding:5px 8px}table.bw .spr{width:56px;height:56px;vertical-align:middle;margin-right:4px}
 table.bw .bw-mon div.hint{margin-left:36px}.bw-chip{white-space:nowrap;display:inline-block}table.bw .bw-mon{white-space:nowrap}table.bw .bw-mon .hint{white-space:normal}
 table.bw .acts{margin-left:4px;vertical-align:middle}table.bw .acts .a:not(.on){opacity:.35}table.bw tr:hover .acts .a:not(.on){opacity:1}

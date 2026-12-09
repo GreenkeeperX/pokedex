@@ -25,6 +25,7 @@ NEUIGKEITEN = [
         "„Beliebiger Tisch“ und ähnliche Bausteine zeigen ein Beispiel-Item mit Bild, die einfachste Form der Gruppe",
         "Bilder der Pokémon bei Bewohnern, Wünschen und Dittos Attacken größer; Dittos Attacken als Karten, Talente mit Karten wie im Pokémon-Reiter",
         "Lange Knopfgruppen (etwa die Gruppen der Items in Pokopia) brechen um, statt rechts abgeschnitten zu werden",
+        "Bewohner: die Knöpfe der Umgebungen sind selbst farbig statt mit einem Punkt davor",
         "Talente: „Mit ungefangenen“ sagt, wenn noch keins gefangen ist und deshalb dieselbe Liste bleibt"]),
     ("0.99.52", "09.12.2026", [
         "Pokopia, Reiter Team (Dorf): neue Ansicht „Wünsche“ mit den Wünschen der Pokémon je Gebiet: wer was möchte, Art des "
