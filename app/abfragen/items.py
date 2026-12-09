@@ -83,6 +83,21 @@ def namen_hervor(text, rx, arten, selbst=""):
     return rx.sub(mark, text.replace("«", "").replace("»", ""))
 
 
+def namen_markierer(con):
+    """0.99.67: Funktion Text → Text mit markierten Namen (namen_hervor) für Fließtexte außerhalb von Pokopia: alle deutschen
+    Itemnamen der PokéAPI und alle Pokémon (Standardform). Ohne Tabellen bleibt der Text, wie er ist."""
+    try:
+        arten = {n: f for n, f in con.execute(
+            "SELECT s.name, f.id FROM pokemon_species_names s JOIN form f ON f.art = s.pokemon_species_id AND f.standard = 1 "
+            "WHERE s.local_language_id = ?", (importer.DE,))}
+        items = [n for (n,) in con.execute("SELECT name FROM item_names WHERE local_language_id = ?", (importer.DE,))]
+    except Exception as err:
+        fehler.melden(err)
+        return lambda t: t
+    rx = _namen_rx(items, arten)
+    return (lambda t: namen_hervor(t, rx, arten) if t else t) if rx else (lambda t: t)
+
+
 def pokopia_rezepte(ids, have):
     """0.99.56: Rezepte von Pokopia (Tabelle pokopia_rezept) je Ergebnis, Namen deutsch. ids: {deutscher Name: Item-Kennung},
     have: Kennungen mit geladenem Bild. → {"je": {Ergebnis: {"n", "zutaten": [{"name", "n", "id", "bild"}], "ort" (womit,

@@ -12,11 +12,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.66"
+VERSION = "0.99.67"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.67", "09.12.2026", [
+        "Aufträge und Missionen (Legenden: Arceus, Z-A, Blaubeer-Missionen): Pokémon und Items in Aufgabe, Belohnung und "
+        "Missionstext stehen farbig, mit Hoverkarte; ein Klick auf ein Item sucht es im Items-Reiter",
+        "Karten: ebenso in den Texten der Kartenpunkte"]),
     ("0.99.66", "09.12.2026", [
         "Pokopia, Items: in den Beschreibungen stehen Pokémon (blauviolett, Link mit Hoverkarte) und Items (orange wie im Spiel, "
         "Hoverkarte mit Bild, Gruppe, Beschreibung und Fundorten, Klick sucht das Item) farbig; erst als Beispiel an dieser Stelle"]),

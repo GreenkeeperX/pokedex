@@ -11,6 +11,7 @@ from .. import altissimo, db, fehler, importer, mapgenie, spiele
 
 from .basis import LA, _names, _stamp, data, game_of
 from .auftraege import _auftragsspiel, _missions, _requests, quest_kind, quest_nr
+from .items import namen_markierer
 
 
 def _range(xs):
@@ -334,6 +335,17 @@ def point_pics(text, names, mons, mrx, items, irx):
 def _point_pics(r):
     """Kartenpunkte: Pokémon und Items aus dem Text als Bilder (pk, it); was der Text sonst sagt, bleibt."""
     mons, mrx, items, irx = _pic_names()
+    con = db.game()
+    try:
+        mark = namen_markierer(con)             # 0.99.67: Namen im übrigen Text farbig (Feld th, nur wo sich etwas ändert)
+    finally:
+        con.close()
+    for p in r["punkte"]:
+        t = p.get("text") or ""
+        if t and not p.get("sp"):
+            m = mark(t)
+            if m != t:
+                p["th"] = m
     if not (mrx or irx):
         return
     for p in r["punkte"]:
@@ -348,6 +360,12 @@ def _point_pics(r):
         if pk:
             p["pk"] = pk
             p["text"] = rest
+            if p.get("th"):
+                th = mark(rest)
+                if th != rest:
+                    p["th"] = th
+                else:
+                    p.pop("th")
         if it:
             p["it"] = it[:24]
 
