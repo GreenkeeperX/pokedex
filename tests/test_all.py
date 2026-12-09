@@ -21,7 +21,7 @@ from pathlib import Path
 from unittest import mock
 
 from app import abfragen, abruf, attacken, aufgaben, db, fehler, importer, server, showdown, sources, spiele, statuskarte, store, team, typen, wiederherstellung
-from app import jagd, leistung, livingformdex, pokemongo, waechter
+from app import altissimo, jagd, leistung, livingformdex, pokemongo, waechter
 from app.typen import BODEN, DRACHE, EIS, ELEKTRO, FEE, FEUER, FLUG, GEIST, KAMPF, NORMAL, PFLANZE, PSYCHO, STAHL, UNLICHT, WASSER
 from tests.basis import HttpMitDaten, HttpTest, TempData, app_quellen, im_paket, oberflaeche_js
 from tests import minidb
@@ -1347,6 +1347,30 @@ rect 50 60 70 80 [[Konikoni City]]
         self.assertEqual(importer._derive_karte(con, alt, en_de), 1)
         self.assertEqual(con.execute("SELECT karte, gebiet, art, nr FROM kartenobjekt").fetchone(),
                          ("jubilifevillage", "Jubeldorf", "irrlicht", 1))
+        # 0.99.59: Hinweise auf Deutsch, Aufträge und Missionen mit Namen; ein Satz ohne Muster bleibt englisch
+        con.execute("CREATE TABLE auftrag (spiel TEXT, nr INTEGER, name TEXT)")
+        con.execute("INSERT INTO auftrag VALUES ('legends-arceus', 18, 'Eine Puppe, bitte')")
+        con.execute("CREATE TABLE mission (spiel TEXT, nr INTEGER, name TEXT)")
+        con.execute("UPDATE rezept SET hinweis = 'Obtained from Anvin as part of Request 18: Please! Make Me a Doll!'")
+        con.execute("INSERT INTO zutat VALUES ('legends-arceus', 1, 'Aprikoko', ?)",
+                    ('["In trees in Crimson Mirelands, Cobalt Coastlands, and Coronet Highlands", "Sold at Tuli\'s shop"]',))
+        self.assertEqual(importer._rezepte_deutsch(con), 2)
+        self.assertEqual(con.execute("SELECT hinweis FROM rezept").fetchone(), ("Von Anvin bei Auftrag 18 „Eine Puppe, bitte“",))
+        self.assertEqual(json.loads(con.execute("SELECT fundorte FROM zutat").fetchone()[0]),
+                         ["Bäume: Rotes Sumpfland, Kobalt-Küstenland und Kraterberg-Hochland", "Sold at Tuli's shop"])
+        de = lambda t: altissimo.deutsch(t, {100: "Hundert"}, {7: "Sieben"})
+        self.assertEqual(de("Reward for requests 95, 97, and 100 (all in the Daybreak update)"),
+                         ("Belohnung für die Aufträge 95, 97 und 100 (seit Version 1.1)", True))
+        self.assertEqual(de("Obtained during Request 100 and as a reward for Request 101 (both in the Daybreak update)"),
+                         ("Während Auftrag 100 „Hundert“, Belohnung für Auftrag 101 (seit Version 1.1)", True))
+        self.assertEqual(de("Obtained from Irida in Obsidian Fieldlands during Mission 7: The Frenzy"), ("Von Iria (Obsidian-Grasland) während Mission 7 „Sieben“", True))
+        self.assertEqual(de("Obtained from Cyllene after attaining Survey Corps Rank 3"), ("Von Zelestis ab Rang 3 (Sterne) der Galaktik-Expedition", True))
+        self.assertEqual(de("In the overworld, ores, and Ursaluna dig spots in all wilderness areas"),
+                         ("frei in der Landschaft, Erzbrocken und Grabstellen von Ursaluna: alle Gebiete", True))
+        self.assertEqual(de("In the Berry harvest on Jubilife farm"), ("Ernte auf den Feldern von Jubeldorf (Beeren)", True))
+        self.assertEqual(de("Obtained from Mai in Obsidian Fieldlands during Mission 5: X"), ("Obtained from Mai in Obsidian Fieldlands during Mission 5: X", False))
+        self.assertEqual(de("In trees in Unknown Place"), ("In trees in Unknown Place", False))
+        self.assertEqual(de("N/A"), ("–", True))
         con.close()
 
     def test_bewaehrte_sets(self):

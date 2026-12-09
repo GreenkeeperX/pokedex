@@ -149,3 +149,100 @@ def recipes(page):
 def place(name):
     """Ort auf Deutsch, sonst wie bei Altissimo."""
     return ORTE.get(name, name)
+
+
+# ------------------------------------------------------------------ 0.99.59: Hinweise der Rezepte auf Deutsch
+# Altissimo schreibt, wie man ein Rezept bekommt und wo eine Zutat liegt, in wenigen festen Sätzen. Die werden hier nach
+# Mustern übersetzt; Aufträge und Missionen tragen ihren deutschen Namen (BisaFans, Tabellen auftrag und mission).
+# Personen und Orte nur, wo der deutsche Name belegt ist (PokéWiki: Zelestis „en Cyllene“, Ginnan „en Ginter“,
+# Raum-Zeit-Verzerrung „en Space-Time Distortion“, Galaktik-Expedition „Galaxy Team“; Iria, Volo, Lumius/Lumia aus dem
+# Artikel zum Spiel). Andere Namen (Anvin, Taeko, Craftworks …) bleiben englisch; ein Satz ohne Muster bleibt ganz englisch.
+PERSONEN = {"Cyllene": "Zelestis", "Ginter": "Ginnan", "Irida": "Iria", "Volo": "Volo", "Rei/Akari": "Lumius/Lumia"}
+_ERNTE = {"Apricorn": "Aprikokos", "Berry": "Beeren", "Medicinal": "Heilkräuter", "Mushroom": "Pilze", "Vegetable": "Gemüse"}
+_QUELLE = {"Ursaluna dig spots": "Grabstellen von Ursaluna", "space-time distortions": "Raum-Zeit-Verzerrungen",
+           "hay piles": "Heuhaufen", "leaf piles": "Laubhaufen", "snow piles": "Schneehaufen", "ores": "Erzbrocken",
+           "trees": "Bäume", "the overworld": "frei in der Landschaft"}
+_TEIL = r"(?:Ursaluna dig spots|space-time distortions|hay piles|leaf piles|snow piles|ores|trees|the overworld)"
+
+
+def _liste(xs):
+    return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " und " + xs[-1]
+
+
+def _orte(s):
+    """„Crimson Mirelands, Cobalt Coastlands, and Coronet Highlands“ → deutsche Orte; „all wilderness areas“ → alle Gebiete."""
+    s = s.strip()
+    if s == "all wilderness areas":
+        return "alle Gebiete"
+    m = re.fullmatch(r"(.+?) \((.+)\)", s)
+    if m:
+        return _orte(m.group(1)) + f" ({m.group(2)})"
+    xs = [x.strip() for x in re.split(r",\s*(?:and\s+)?|\s+and\s+", s) if x.strip()]
+    if not xs or any(x not in ORTE for x in xs):
+        return None
+    return _liste([place(x) for x in xs])
+
+
+def _auftrag(nr, auftraege):
+    name = (auftraege or {}).get(int(nr))
+    return f"Auftrag {nr}" + (f" „{name}“" if name else "")
+
+
+def _mission(nr, missionen):
+    name = (missionen or {}).get(int(nr))
+    return f"Mission {nr}" + (f" „{name}“" if name else "")
+
+
+def deutsch(text, auftraege=None, missionen=None):
+    """Hinweis zu einem Rezept oder Fundort einer Zutat auf Deutsch, so weit die Muster reichen: (Text, deutsch?).
+    auftraege, missionen: {Nummer: deutscher Name} für Legenden: Arceus. Ohne passendes Muster bleibt der Text, wie er ist."""
+    t = " ".join((text or "").split())
+    if t in ("", "N/A"):
+        return ("–" if t else ""), True
+    neu = re.sub(r"\s*\((?:all but 40 are|all|both)? ?in the Daybreak update\)|\s*\(Daybreak update\)", "", t)
+    seit = " (seit Version 1.1)" if neu != t else ""
+    t = neu
+    req = lambda s: [n for n in re.findall(r"\d+", s)]
+    m = re.fullmatch(r"Reward for [Rr]equests? ([\d, and]+)", t)
+    if m:
+        ns = req(m.group(1))
+        return ("Belohnung für " + ("" if len(ns) == 1 else "die Aufträge ") + _liste([_auftrag(n, auftraege) if len(ns) == 1 else n for n in ns])
+                + seit, True)
+    m = re.fullmatch(r"Obtained during Request (\d+)(?: and as a reward for Request (\d+))?", t)
+    if m:
+        return (f"Während {_auftrag(m.group(1), auftraege)}" + (f", Belohnung für {_auftrag(m.group(2), auftraege)}" if m.group(2) else "") + seit, True)
+    m = re.fullmatch(r"Reward for Requests ([\d ]+?) and (\d+), and obtained during Request (\d+)", t)
+    if m:
+        return (f"Belohnung für die Aufträge {m.group(1)} und {m.group(2)}, außerdem während {_auftrag(m.group(3), auftraege)}" + seit, True)
+    m = re.fullmatch(r"Obtained from (.+?) (?:in (.+?) )?(during|after completing|after battling them during|after listening to all their tutorials during|at the Wallflower after completing) Mission (\d+)(?::.*)?", t)
+    if m and m.group(1) in PERSONEN and (not m.group(2) or _orte(m.group(2))):
+        wann = {"during": "während", "after completing": "nach", "after battling them during": "nach dem Kampf in",
+                "after listening to all their tutorials during": "nach allen Erklärungen in",
+                "at the Wallflower after completing": "im Speiselokal nach"}[m.group(3)]
+        wo = f" ({_orte(m.group(2))})" if m.group(2) else ""
+        return (f"Von {PERSONEN[m.group(1)]}{wo} {wann} {_mission(m.group(4), missionen)}" + seit, True)
+    m = re.fullmatch(r"Obtained from Cyllene after attaining Survey Corps Rank (\d+)", t)
+    if m:
+        return (f"Von Zelestis ab Rang {m.group(1)} (Sterne) der Galaktik-Expedition" + seit, True)
+    m = re.fullmatch(r"After completing Mission (\d+)(?::.*)?", t) or re.fullmatch(r"After quelling .+ during Mission (\d+)(?::.*)?", t)
+    if m:
+        return (("Nach " if t.startswith("After completing") else "Nach dem Besänftigen in ") + _mission(m.group(1), missionen) + seit, True)
+    m = re.fullmatch(r"Complete Mission (\d+)(?::.*?)? and attain Survey Corps Rank (\d+)", t)
+    if m:
+        return (f"Nach {_mission(m.group(1), missionen)} und ab Rang {m.group(2)} (Sterne)" + seit, True)
+    m = re.fullmatch(r"Obtained from (\w+) as (?:part of|a reward for completing) Request (\d+)(?::.*)?", t)
+    if m:
+        return (f"Von {PERSONEN.get(m.group(1), m.group(1))} bei {_auftrag(m.group(2), auftraege)}" + seit, True)
+    m = re.fullmatch(r"In the (\w+) harvest on Jubilife farm", t)
+    if m and m.group(1) in _ERNTE:
+        return (f"Ernte auf den Feldern von {VILLAGE_NAME} ({_ERNTE[m.group(1)]})", True)
+    if t == "Dropped by wild Pokémon":
+        return "Von wilden Pokémon", True
+    if t == "Craft it at the Craftworks":
+        return "Selbst herstellen", True
+    m = re.fullmatch(r"(?:On|In) (" + _TEIL + r"(?:(?:,| and|, and) " + _TEIL + r")*) in (.+)", t)
+    if m and _orte(m.group(2)):
+        teile = [x for x in re.split(r",\s*(?:and\s+)?|\s+and\s+", m.group(1)) if x]
+        de = [_QUELLE[x] for x in teile]
+        return _liste(de) + ": " + _orte(m.group(2)), True
+    return t, False
