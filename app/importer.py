@@ -20,7 +20,7 @@ import sqlite3
 
 from . import altissimo, bulbapedia, companion, fehler, pokemongo, pokewiki, serebii, shiny, showdown, spiele
 
-VERSION = "39"                 # erhöhen, wenn sich die aufbereiteten Tabellen ändern: dann baut der nächste Abgleich neu
+VERSION = "40"                 # erhöhen, wenn sich die aufbereiteten Tabellen ändern: dann baut der nächste Abgleich neu
 DE, EN = 6, 9
 _INT = re.compile(r"-?\d+")
 
@@ -1222,7 +1222,7 @@ def _lv(r):
 
 def _derive_rezept(con, alt, en_de):
     """Rezepte zum Herstellen (Altissimo): Tabelle rezept mit Zutaten [Anzahl, Name, Item] und Tabelle zutat mit den
-    Fundorten der Zutaten (englisch). Items werden über den deutschen Namen unter den Items des Spiels gesucht."""
+    Fundorten der Zutaten (englisch; _rezepte_deutsch übersetzt nach den BisaFans-Daten). Items werden über den deutschen Namen unter den Items des Spiels gesucht."""
     con.execute("CREATE TABLE rezept (spiel TEXT, item_id INTEGER, item TEXT, zutaten TEXT, ort TEXT, hinweis TEXT)")
     con.execute("CREATE TABLE zutat (spiel TEXT, item_id INTEGER, item TEXT, fundorte TEXT)")
     n = 0
@@ -1472,6 +1472,26 @@ def _derive_trainer(con, teams):
             con.execute("INSERT INTO trainer VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                         (n, spiel, t.get("name", ""), t.get("seite", ""), t.get("rolle", ""), t.get("titel", ""), t.get("hinweis", ""),
                          1 if t.get("rueckkampf") else 0, lv, json.dumps(t.get("team") or [], ensure_ascii=False)))
+    return n
+
+
+def _rezepte_deutsch(con):
+    """0.99.59: Hinweise der Rezepte (wie man sie bekommt) und Fundorte der Zutaten (Altissimo) auf Deutsch,
+    so weit altissimo.deutsch Muster kennt; Aufträge und Missionen mit ihrem deutschen Namen. Gibt die Zahl der übersetzten
+    Texte zurück."""
+    n = 0
+    for (spiel,) in con.execute("SELECT DISTINCT spiel FROM rezept").fetchall():
+        auf = dict(con.execute("SELECT nr, name FROM auftrag WHERE spiel = ?", (spiel,)))
+        mis = dict(con.execute("SELECT nr, name FROM mission WHERE spiel = ?", (spiel,)))
+        de = lambda t: altissimo.deutsch(t, auf, mis)
+        for rid, hinweis in con.execute("SELECT rowid, hinweis FROM rezept WHERE spiel = ?", (spiel,)).fetchall():
+            h, ok = de(hinweis)
+            con.execute("UPDATE rezept SET hinweis = ? WHERE rowid = ?", (h, rid))
+            n += ok
+        for rid, fo in con.execute("SELECT rowid, fundorte FROM zutat WHERE spiel = ?", (spiel,)).fetchall():
+            xs = [de(x) for x in json.loads(fo or "[]")]
+            con.execute("UPDATE zutat SET fundorte = ? WHERE rowid = ?", (json.dumps([x for x, _ in xs], ensure_ascii=False), rid))
+            n += sum(ok for _, ok in xs)
     return n
 
 
@@ -1826,6 +1846,7 @@ def build(path, csvs, sd_texts=None, extra=None, strict=True, pkhex=None, spawns
         n_auftrag = _derive_auftrag(con, (wiki or {}).get("bisafans"))
         n_mission = _derive_mission(con, (wiki or {}).get("bisafans"))
         n_blaubeer = _derive_blaubeer(con, (wiki or {}).get("bisafans"))
+        _rezepte_deutsch(con)
         schritt("Trainer")
         n_trainer = _derive_trainer(con, (wiki or {}).get("trainer"))
         schritt("Serebii: Z-A und Pokopia")

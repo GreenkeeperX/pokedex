@@ -75,7 +75,7 @@ async function itemsView() {
     ${d.hinweis ? `<div class="note info">${esc(d.hinweis)}</div>` : ""}
     <div class="scroll sticky" id="itembox"></div>
     <p class="hint">${d.eigene ? `Quellen: <a href="https://www.serebii.net/pokemonpokopia/items.shtml" target="_blank" rel="noopener">Serebii</a> (Liste, Gruppen, Bilder) und <a href="https://www.pokewiki.de/Item-Liste_(Pok%C3%A9mon_Pokopia)" target="_blank" rel="noopener">PokéWiki</a> (deutsche Namen, Beschreibungen, Fundorte${d.rezepte ? " und Rezepte" : ""}; ${d.items.filter((x) => !x.name_englisch).length} von ${d.items.length} zugeordnet, der Rest englisch). Gruppen nach dem PokéWiki, Schlagwörter eigene Übersetzung. Bilder lädt der Abgleich.`
-      : `Quelle: PokéAPI; Items ohne Eintrag dort und deutsche Namen: PKHeX${d.rezepte ? "; Rezepte und Fundorte der Zutaten: Altissimo (englisch)" : ""}. Englisch, wo es keinen deutschen Text gibt. Bilder lädt der Abgleich.`}</p></div>`;
+      : `Quelle: PokéAPI; Items ohne Eintrag dort und deutsche Namen: PKHeX${d.rezepte ? "; Rezepte und Fundorte der Zutaten: Altissimo (übersetzt; Namen ohne belegte deutsche Form bleiben englisch)" : ""}. Englisch, wo es keinen deutschen Text gibt. Bilder lädt der Abgleich.`}</p></div>`;
   header();
   const num = (v) => `<td class="c num" data-s="${v ?? -1}">${v || "–"}</td>`;
   const price = (x) => `<td class="c num" data-s="${x.preis ?? -1}">${x.preis ? `<span style="color:${priceColor(x.preis)}">${x.preis.toLocaleString("de-DE")}</span>` : "–"}</td>`;
@@ -84,8 +84,8 @@ async function itemsView() {
   const ballCell = (x) => { const b = ballOf(x); return `<td class="c num" data-s="${b ? (b[0] || 999) : -1}">${b ? (b[0] ? `<b style="color:${ramp((b[0] - 0.8) / 3)}">×${String(b[0]).replace(".", ",")}</b>` : `<b style="color:${ramp(1)}">immer</b>`) : "–"}</td>`; };
   const name = (x) => `<td><span class="iname">${itemImg(x)}<b>${esc(x.name)}</b></span></td>`;
   const text = (x) => x.text ? `<td class="why"${x.englisch ? ` lang="en"` : ""}>${esc(x.text)}</td>`
-    : x.fundorte ? `<td class="why" lang="en"><span class="hint">Zu finden:</span> ${esc(x.fundorte.join("; "))}</td>`
-    : x.rezept ? `<td class="why" lang="en">${esc(x.rezept.hinweis)}</td>` : `<td class="why hint">–</td>`;
+    : x.fundorte ? `<td class="why"><span class="hint">Zu finden:</span> ${esc(x.fundorte.join("; "))}</td>`
+    : x.rezept ? `<td class="why">${esc(x.rezept.hinweis)}</td>` : `<td class="why hint">–</td>`;
   // Zutaten untereinander, mit Bild (fehlt es, bleibt nur der Name)
   const recipe = (x) => x.rezept ? `<td>${x.rezept.zutaten.map((z) => `<span class="zut2">${z.id ? `<img class="ibild zi" src="itembild/${z.id}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : `<span class="ibild zi none"></span>`}<b>${z.n}×</b> ${esc(z.name)}</span>`).join("")}</td>` : "<td></td>";
   const where = (x) => { const o = x.rezept?.ort || "", k = Object.keys(AREA_COLOR).find((a) => o.startsWith(a));
@@ -109,7 +109,7 @@ async function itemsView() {
                 [th("Wirkung", "", true), "", (x) => `<td class="why">${x.attacke?.kurz ? kurzHtml(x.attacke.kurz) : esc(x.text)}</td>`]],
     [HERSTELLEN]: [[th("Name"), "22%", name], [th("Zutaten"), "30%", recipe], [th("Wo", "Wo das Rezept zu haben ist"), "16%", where],
                    [thc("✓", "Rezept habe ich"), "44px", (x) => `<td class="c" data-s="${rzHave.has(String(x.id)) ? 1 : 0}"><span class="tmck${rzHave.has(String(x.id)) ? " on" : ""}" data-tm="${x.id}" data-ka="rezept" data-tip="${rzHave.has(String(x.id)) ? "Rezept habe ich; Klick: doch nicht" : "Rezept als vorhanden abhaken"}">✓</span></td>`],
-                   [th("Rezept bekommen", "", true), "", (x) => `<td class="why" lang="en">${esc(x.rezept?.hinweis && x.rezept.hinweis !== "N/A" ? x.rezept.hinweis : "–")}</td>`]],
+                   [th("Rezept bekommen", "", true), "", (x) => `<td class="why">${esc(x.rezept?.hinweis && x.rezept.hinweis !== "N/A" ? x.rezept.hinweis : "–")}</td>`]],
     // 0.99.41: eigene Items (Pokopia): Gruppe, Schlagwort, Herkunft und Beschreibung; 0.99.42: deutsch, wo das PokéWiki es hat
     eigene: [[th("Name"), "20%", (x) => `<td${x.name_englisch ? ` lang="en"` : ""}><span class="iname"${x.name_englisch ? "" : ` data-tip="englisch: ${esc(x.name_en)}"`}>${itemImg(x)}<b>${esc(x.name)}</b></span></td>`],
              [th("Gruppe"), "11%", (x) => `<td>${esc(x.gruppen.join(", "))}</td>`], [th("Art", "Schlagwort bei Serebii"), "9%", (x) => `<td>${esc(x.art)}</td>`],

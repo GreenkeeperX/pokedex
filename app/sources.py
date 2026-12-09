@@ -12,11 +12,16 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.58"
+VERSION = "0.99.59"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.59", "09.12.2026", [
+        "Legenden: Arceus, Items → Herstellen: wie man ein Rezept bekommt und wo die Zutaten liegen, steht jetzt auf Deutsch, "
+        "Aufträge und Missionen mit ihrem deutschen Namen (etwa „Belohnung für Auftrag 14 …“, „Bäume: Rotes Sumpfland“). "
+        "Personen und Orte, deren deutscher Name nicht belegt ist (Anvin, Taeko, Craftworks …), bleiben englisch. Mit dem "
+        "nächsten Abgleich"]),
     ("0.99.58", "09.12.2026", [
         "Pokopia: die Sonderbewohner Schlappchu (ein blasses Pikachu), Chefkoch Schlaraffel und Bauleiter Granforgita stehen "
         "jetzt bei den Bewohnern und in ihren Habitaten, ebenso eF-eM, das das PokéWiki „EF-eM“ schreibt. Sie kommen mit dem "

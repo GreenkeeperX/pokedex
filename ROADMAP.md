@@ -28,7 +28,8 @@ Soul-Link (0.73.0, 0.74.0) sind erledigt.
    erledigt; die Wünsche nur englisch von Bulbapedia, weil keine deutsche Quelle sie als Liste führt. Offen: ob der Leser
    den echten Wikitext trifft (nach dem ersten Abgleich auf dem Server prüfen, Protokoll und Verbindungstest nennen die Zahl)), „Typen“ als Übersicht der Spezialitäten (0.99.47 erledigt)
    (Talente; deutsche Namen seit 0.99.45). Offen: ob Shinys über Events kommen, welche Gerichte welche Attacke Dittos verstärken.
-   Englisch ist sonst noch: Rezepte und Zutaten in Legenden: Arceus (Altissimo), Texte der Kartenpunkte (Map Genie u. a.),
+   Englisch ist sonst noch: in den Rezepten von Legenden: Arceus Personen und Orte ohne belegten deutschen Namen (Anvin, Mai,
+   Melli, Taeko, Tuli, Craftworks, Läden; das PokéWiki hat für sie keine Seite), Texte der Kartenpunkte (Map Genie u. a.),
    Trainer und Orte der Crypto-Pokémon (PKHeX), Eventnamen in GO (ScrapedDuck); das PokéWiki hätte zum Teil deutsche Seiten.
 3. **Funktionen**, in dieser Reihenfolge:
    1. Export aus PKHeX übernehmen (Entscheidung 19.11.2026, statt eines eigenen Spielstandlesers): den „Box Data Report“
