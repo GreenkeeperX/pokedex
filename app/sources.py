@@ -12,11 +12,14 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.56"
+VERSION = "0.99.57"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.57", "09.12.2026", [
+        "Verbindungstest: zehn Testadressen aus der Quellenrecherche vom November gab es nicht (mehr) und meldeten „404“. "
+        "Kein Abgleich hat sie gebraucht; sie fallen weg, damit der Test nur noch echte Probleme meldet"]),
     ("0.99.56", "09.12.2026", [
         "Pokopia, Items: neue Ansicht „Herstellen“ mit allen Rezepten aus dem PokéWiki: Zutaten mit Bild, womit (Werkbank …) "
         "und welches Talent es braucht, wofür ein Item selbst Zutat ist, und ein Haken „Rezept habe ich“. Ein Klick auf eine "
