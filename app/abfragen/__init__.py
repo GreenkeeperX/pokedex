@@ -52,7 +52,7 @@ from .lernen import (pick_text, text_rows, joined, move_view, learn_game, learns
     proven_sets, owned_tms, _tm_missing, TM_RX, tm_key, COLLECT_RX, _js_round, point_key, collectibles, tm_places,
     ranked_moves, move_list, moves_of)
 from .raids import _raids, raid_list, _crypto
-from .go import FANG_LEVEL, FANG_IV, _attacken, go_form, _art_of, _aktuell_roh, gruppe_de, _form_zu, go_aktuell, go_kennzahlen, go_attacken, _RANG, _raenge, _pvpoke_formen, _gegner, go_ligen, GO_TEAM, GO_KANDIDATEN, go_team
+from .go import FANG_LEVEL, FANG_IV, _attacken, go_form, _art_of, _aktuell_roh, gruppe_de, TYP_EN, WURF, EVENT_ART, aufgabe_de, _form_zu, go_aktuell, go_kennzahlen, go_attacken, _RANG, _raenge, _pvpoke_formen, _gegner, go_ligen, GO_TEAM, GO_KANDIDATEN, go_team
 from .fortschritt import vertreter, _gefangen_alle, fortschritt
 from .pokopia import DITTO_DATEI, _DITTO_CACHE, BEISPIEL_DATEI, _BEISPIEL_CACHE, _beispiele, DITTO_FELDER, _ditto_liste, ditto_attacken, HABITAT_DEXE, pokopia_habitate, pokopia_bewohner, pokopia_challenges, pokopia_wuensche
 from .livingdex import (livingdex_sammlung, LIVINGDEX_UNGEKLAERT, LIVINGDEX_BELEGE, LIVINGDEX_WAHLEN, LIVINGDEX_FANGMETHODEN, _livingdex_lesen, _livingdex_fang,

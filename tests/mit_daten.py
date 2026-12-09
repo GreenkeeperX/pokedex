@@ -569,6 +569,7 @@ class Welt(MitMiniDatenbank):
             {"teil": "raids", "art": 8, "form": "", "name": "Zappel", "gruppe": "1-Star Raids", "shiny": False, "wp": [3, 4]},
             {"teil": "raids", "art": 8, "form": "", "name": "Zappel", "gruppe": "1-Star Raids", "shiny": False, "wp": [3, 4]},
             {"teil": "eggs", "art": 1, "form": "", "name": "Keimling", "gruppe": "2 km", "shiny": False, "wp": [5, 5]},
+            {"teil": "research", "art": 1, "form": "", "name": "Keimling", "gruppe": "Make 3 Great Throws in a row", "shiny": False, "wp": None},
             {"teil": "raids", "art": 999, "form": "", "name": "Unbekannt", "gruppe": "Mega Raids", "shiny": False, "wp": None}],
             "events": [{"name": "Vorbei", "art": "Event", "ab": "2026-11-01T10:00:00.000", "bis": "2026-11-02T10:00:00.000", "link": ""},
                        {"name": "Läuft", "art": "Event", "ab": "2026-12-01T10:00:00.000", "bis": "2026-12-20T10:00:00.000", "link": ""},
@@ -583,6 +584,14 @@ class Welt(MitMiniDatenbank):
         self.assertEqual(a["teile"][1]["gruppen"], [{"name": "2 km", "pokemon": [{"id": 1, "art": 1, "name": "Keimling", "typen": [12],
                                                                                     "shiny": False, "wp": [5, 5]}]}])
         self.assertEqual([e["name"] for e in a["events"]], ["Läuft", "Ohne Ende"])
+        # 0.99.61: Aufgaben und Event-Arten auf Deutsch, Unbekanntes bleibt
+        self.assertEqual([gr["name"] for gr in a["teile"][2]["gruppen"]], ["Mach 3 großartige Würfe hintereinander"])
+        self.assertEqual([e["art"] for e in a["events"]], ["Event", "Dyna-Kämpfe"])
+        de = abfragen.aufgabe_de
+        self.assertEqual([de(t) for t in ("Catch 20 Grass- or Water-type Pokémon", "Catch a Dragon-type Pokémon", "Make a Great Throw",
+                                          "Hatch an Egg", "Spin 3 PokéStops or Gyms", "Catch 3 Foo-type Pokémon")],
+                         ["Fange 20 Pokémon vom Typ Pflanze/Wasser", "Fange ein Pokémon vom Typ Drache", "Mach einen großartigen Wurf",
+                          "Brüte ein Ei aus", "Drehe an 3 PokéStops oder Arenen", "Catch 3 Foo-type Pokémon"])
 
     def test_spielprofil(self):
         """0.60.0: Was die Detailseite zeigt, folgt dem Spielprofil (app/spiele.py), nicht mehr der Kennung des Spiels."""
