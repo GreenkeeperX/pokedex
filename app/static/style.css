@@ -419,7 +419,10 @@ tr.off td{opacity:.55}
 .seg button.umgb.on{color:#fff;background:color-mix(in srgb,var(--tc) 70%,#000)}
 table.bw td{vertical-align:top;padding:5px 8px}table.bw .spr{width:56px;height:56px;vertical-align:middle;margin-right:4px}
 table.bw .bw-mon div.hint{margin-left:36px}.bw-chip{white-space:nowrap;display:inline-block}table.bw .bw-mon{white-space:nowrap}table.bw .bw-mon .hint{white-space:normal}
-table.bw .acts{margin-left:4px;vertical-align:middle}table.bw .acts .a:not(.on){opacity:.35}table.bw tr:hover .acts .a:not(.on){opacity:1}
+table.bw .acts{margin-left:4px;vertical-align:middle}
+/* 0.99.70: Ball in eigener Spalte rechts, mittig zur Höhe des Bilds in der Pokémon-Spalte; Chips so groß wie im Dorf-Kasten */
+table.bw td.bw-ball .acts{display:flex;justify-content:center;align-items:center;height:56px;margin:0}
+table.bw .bw-chip{font-size:12.5px;padding:1px 6px;color:var(--ink);line-height:1.6}table.bw .bw-chip.on{color:var(--ink-hi)}table.bw .acts .a:not(.on){opacity:.35}table.bw tr:hover .acts .a:not(.on){opacity:1}
 .bw-chip{cursor:pointer;margin:1px 0}.bw-chip:hover{border-color:var(--ink-hi);color:var(--ink-hi)}
 .bw-chip.on{background:var(--sel);border-color:var(--ink-hi);color:var(--ink-hi)}
 .bw-liebs{max-width:420px}.bw-lieb{margin:6px 0}

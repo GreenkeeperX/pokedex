@@ -12,11 +12,14 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.69"
+VERSION = "0.99.70"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.70", "09.12.2026", [
+        "Pokopia, Dorf › Bewohner: der Ball (gefangen) steht in einer eigenen Spalte „Gefangen“ ganz rechts, mittig zur Zeile; "
+        "Talente und Lieblingsdinge dort so groß wie im Dorf-Kasten"]),
     ("0.99.69", "09.12.2026", [
         "Farbige Namen mit Endung: „Nockchans“, „Steine“, „Blätter“, „Äste“ werden ganz markiert, die Hoverkarte zeigt das Item",
         "Farbige Namen mit Hoverkarte auch in allen Itembeschreibungen (alle Spiele, auch in der Item-Hoverkarte) und in den "
