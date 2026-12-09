@@ -12,11 +12,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.59"
+VERSION = "0.99.60"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.60", "09.12.2026", [
+        "Pokopia: die Vorschaukarte beim Überfahren eines Pokémon zeigt statt Basiswerten und Typwirkung, was im Dorf zählt: "
+        "Talente, Umgebung, Lieblingsdinge und bis zu vier Habitate mit Bild, Häufigkeit, Zeit und Wetter",
+        "Pokopia: Pokémon aus dem Team eines anderen Spiels tragen in der Liste keinen grünen „im Team“-Rahmen mehr"]),
     ("0.99.59", "09.12.2026", [
         "Legenden: Arceus, Items → Herstellen: wie man ein Rezept bekommt und wo die Zutaten liegen, steht jetzt auf Deutsch, "
         "Aufträge und Missionen mit ihrem deutschen Namen (etwa „Belohnung für Auftrag 14 …“, „Bäume: Rotes Sumpfland“). "

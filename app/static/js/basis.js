@@ -349,7 +349,7 @@ function acts(id) {
 // mode: true = Sammlung (⇄ wählt zum Übertragen aus); Favoriten im Team ohne ⇄ (0.47.7: das Häkchen nimmt ins Team oder tauscht)
 // nat: nationale Nummer zeigen statt der Nummer im Pokédex des Spiels (0.99.32, Sortierung „Nationale Nummer“)
 function monCard(r, mode = false, extra = "", nat = false) {   // extra: eigene Zeile unter den Basiswerten (0.56.2, „Was fehlt mir noch?“)
-  const xmode = mode === true, inTeam = S.team.ids.includes(r.id), xs = xmode && XSEL.has(r.id);
+  const xmode = mode === true, inTeam = PROFIL().team !== false && S.team.ids.includes(r.id), xs = xmode && XSEL.has(r.id);   // 0.99.60: kein Team-Rahmen in Pokopia
   const kf = PROFIL().kaempfe !== false;      // 0.99.39: ohne Kämpfe (Pokopia) keine Basiswerte und kein Netz, dafür Spezialitäten
   const nr = nat ? `<span class="nr" data-tip="Nationale Nummer">#${r.art}</span>`
     : `<span class="nr"${r.dexk ? ` data-tip="Nummer im ${r.dex + 1}. Pokédex des Spiels"` : ""}>#${r.dexk || ""}${r.nr ?? r.art}</span>`;
@@ -369,7 +369,7 @@ function redrawMarks() {
   $$("[data-markbtn]").forEach((b) => { const id = +b.dataset.id, k = b.dataset.markbtn, on = k === "cmp" ? cmpMarked(id) : k === "fav" ? isFav(id) : k === "alpha" ? isAlpha(id) : isCaught(id);
     b.classList.toggle("on", on); b.innerHTML = markLabel(k, on, id); if (k === "gef") b.dataset.tip = ballTip(id); });
   $$(".mon[data-id]").forEach((el) => {
-    el.classList.toggle("inteam", S.team.ids.includes(+el.dataset.id));
+    el.classList.toggle("inteam", PROFIL().team !== false && S.team.ids.includes(+el.dataset.id));
     el.classList.toggle("gefangen", isCaught(+el.dataset.id));
   });
   document.dispatchEvent(new CustomEvent("marken"));     // 0.99.44: Ansichten mit Zählern (Dorf in Pokopia) zählen neu
@@ -569,6 +569,37 @@ function suchX(root) {
 new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach(suchX))).observe(document.documentElement, {childList: true, subtree: true});
 suchX(document);
 const HCLOAD = new Set();
+// 0.99.60: Pokopia (Spiel mit Dorf, ohne Kämpfe): die Hover-Karte zeigt statt Basiswerten und Typwirkung, was im Dorf
+// zählt: Talente, Umgebung, Lieblingsdinge und die Habitate mit Bild. Bewohner und Habitate einmal je Spiel geladen
+let HCDORF = null;
+function hcDorf() {
+  if (HCDORF?.spiel === S.game) return HCDORF.daten;
+  const spiel = S.game;
+  HCDORF = {spiel, daten: null};
+  Promise.all([api("/api/pokopia/habitate?" + qs({spiel})).catch(teil("Habitate", {habitate: []})),
+    api("/api/pokopia/bewohner?" + qs({spiel})).catch(teil("Bewohner", {bewohner: []}))]).then(([h, b]) => {
+    const habs = {};
+    (h.habitate || []).forEach((x) => x.pokemon.forEach((m) => (habs[m.art] ||= []).push({x, m})));
+    const bw = {};
+    (b.bewohner || []).forEach((x) => (bw[x.art] ||= []).push(x));
+    if (HCDORF?.spiel === spiel) HCDORF.daten = {habs, bw};
+  });
+  return null;
+}
+function dorfKarte(r) {
+  const D = hcDorf();
+  if (!D) return `<p class="hint">Lädt die Dorf-Angaben …</p>`;
+  const bws = D.bw[r.art] || [], habs = D.habs[r.art] || [];
+  const chips = (xs) => xs.map((t) => `<span class="cls">${esc(t)}</span>`).join(" ");
+  const bw = bws.map((x) => `<dl class="hc-dorf">${x.zusatz ? `<dt></dt><dd><b>${esc(x.zusatz)}</b></dd>` : ""}
+      ${x.talente.length ? `<dt>Talente</dt><dd>${chips(x.talente)}</dd>` : ""}${x.umgebung ? `<dt>Umgebung</dt><dd>${umgChip(x.umgebung)}</dd>` : ""}
+      ${x.lieblinge.length ? `<dt>Mag</dt><dd>${chips(x.lieblinge)}</dd>` : ""}</dl>`).join("");
+  const hab = habs.slice(0, 4).map(({x, m}) => { const rt = HAB_RATE[m.rate] || ["", m.rate], w = habWann(m);
+    return `<div class="hc-hab">${x.bild ? `<img src="pokopiahabitat/${esc(x.id)}" alt="" loading="lazy">` : `<span class="hc-hab-leer"></span>`}
+      <span><b>${esc(x.name)}</b><br><span class="cls rate-${rt[0]}">${esc(m.rate)}</span>${w ? ` <span class="hint">${esc(w)}</span>` : ""}</span></div>`; }).join("");
+  return (bw || `<p class="hint">Keine Angaben als Bewohner.</p>`)
+    + (habs.length ? `<div class="et hc-et">Habitate${habs.length > 4 ? ` (4 von ${habs.length})` : ""}</div><div class="hc-habs">${hab}</div>` : `<p class="hint">In keinem Habitat bekannt.</p>`);
+}
 function showCard(el) {
   if (!el.isConnected || !el.matches(":hover")) return;
   const inTeam = el.closest("#dock,#slots") && el.dataset.slot !== undefined;
@@ -590,10 +621,14 @@ function showCard(el) {
   const kompakt = info && el.dataset.hcKompakt !== undefined;
   const shiny = SHINYBILD() || el.dataset.hcShiny !== undefined;
   const kopf = `<div class="hc-head">${img(r.id, "art", true, shiny)}<div><b>${esc(r.name)}</b> <span class="muted">#${r.dexk || ""}${r.nr ?? r.art}</span><div>${tchips(r.typen)}</div>
-      <div class="muted">Basiswerte <b style="color:${sumColor(r.summe)}">${r.summe}</b>${r.legendaer ? " · legendär" : ""}${r.endstufe ? " · Endstufe" : ""}</div>
+      ${PROFIL().kaempfe === false ? (r.legendaer ? `<div class="muted">legendär</div>` : "")
+        : `<div class="muted">Basiswerte <b style="color:${sumColor(r.summe)}">${r.summe}</b>${r.legendaer ? " · legendär" : ""}${r.endstufe ? " · Endstufe" : ""}</div>`}
       ${det ? `<div class="muted">${det.level ? "Level " + det.level : "ohne Level"}</div><div class="hc-mv">${mv.map((m) => `${tchip(m.typ)} ${esc(m.name)}`).join("<br>")}</div>` : ""}</div></div>
 `;
-  const voll = `<div class="hc-body">${radar(r.werte, 190, true)}<div class="hc-eff">${glanceHtml(r.typen, d)}</div></div>${info ? `<div class="hc-info">${info}</div>` : ""}`;
+  const dorf = PROFIL().kaempfe === false && PROFIL().dorf;
+  if (dorf && !hcDorf()) setTimeout(() => showCard(el), 400);      // Dorf-Angaben kommen gleich
+  const voll = dorf ? `<div class="hc-dorfbox">${dorfKarte(r)}</div>${info ? `<div class="hc-info">${info}</div>` : ""}`
+    : `<div class="hc-body">${radar(r.werte, 190, true)}<div class="hc-eff">${glanceHtml(r.typen, d)}</div></div>${info ? `<div class="hc-info">${info}</div>` : ""}`;
   const kurz = `<div class="hc-body">${radar(r.werte, 170, true)}<div class="hc-info hc-seite">${info}</div></div>`;
   card.classList.remove("eng");
   card.innerHTML = kopf + (kompakt ? kurz : voll);
