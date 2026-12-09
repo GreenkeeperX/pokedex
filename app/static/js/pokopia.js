@@ -246,7 +246,7 @@ async function talentView() {
   const rid = RID, q = store.get("talentQ", "");
   main.innerHTML = `<div class="box"><div class="bar"><b>Talente in</b> <select class="gamesel"></select>
       <span class="sfeld grow"><input id="tq" type="search" placeholder="Talent oder Pokémon" value="${esc(q)}"><button type="button" class="sx" aria-label="Suche leeren" data-tip="Suche leeren">×</button></span>
-      <span class="seg">${[["alle", "Alle"], ["offen", "Mit ungefangenen"]].map(([k, n]) =>
+      <span class="seg">${[["alle", "Alle"], ["offen", "Nicht gefangen"]].map(([k, n]) =>
         `<button class="${k === store.get("talentMode", "alle") ? "on" : ""}" data-tmode="${k}"${k === "offen" ? ` data-tip="Nur Talente, für die dir noch Pokémon fehlen; gezeigt werden dann nur die ungefangenen"` : ""}>${n}</button>`).join("")}</span>
       <span id="tn" class="hint"></span></div>
     <div id="tlist"><p class="hint">Lädt …</p></div>
@@ -272,7 +272,7 @@ async function talentView() {
     const formen = [...new Set((d.rows || []).filter((r) => r.spezial?.length).map((r) => r.id))];
     const nGef = formen.filter((x) => isCaught(x)).length;
     $("#tn").innerHTML = `${talente.length} Talente · ${habZahl(nGef, formen.length, "Gefangene Pokémon mit Talent")} gefangen`
-      + (offen && !nGef ? ` · <span data-tip="Erst mit gefangenen Pokémon (Ball im Pokémon-Reiter oder hier auf der Karte) blendet „Mit ungefangenen“ etwas aus">noch keins gefangen, daher dieselbe Liste</span>` : "");
+      + (offen && !nGef ? ` · <span data-tip="Erst mit gefangenen Pokémon (Ball im Pokémon-Reiter oder hier auf der Karte) blendet „Nicht gefangen“ etwas aus">noch keins gefangen, daher dieselbe Liste</span>` : "");
     $("#tlist").innerHTML = !talente.length ? `<p class="hint">Noch keine Talente: Sie kommen mit dem nächsten Abgleich (Serebii).</p>`
       : !zeig.length ? `<p class="hint">Nichts gefunden.</p>`
       : `<div class="talliste">${zeig.map(({t, alle, mons}) => `<section class="hab">
