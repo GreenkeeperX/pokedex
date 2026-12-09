@@ -270,7 +270,9 @@ async function talentView() {
       return {t, alle, mons};
     }).filter((x) => x.mons.length);
     const formen = [...new Set((d.rows || []).filter((r) => r.spezial?.length).map((r) => r.id))];
-    $("#tn").innerHTML = `${talente.length} Talente · ${habZahl(formen.filter((x) => isCaught(x)).length, formen.length, "Gefangene Pokémon mit Talent")} gefangen`;
+    const nGef = formen.filter((x) => isCaught(x)).length;
+    $("#tn").innerHTML = `${talente.length} Talente · ${habZahl(nGef, formen.length, "Gefangene Pokémon mit Talent")} gefangen`
+      + (offen && !nGef ? ` · <span data-tip="Erst mit gefangenen Pokémon (Ball im Pokémon-Reiter oder hier auf der Karte) blendet „Mit ungefangenen“ etwas aus">noch keins gefangen, daher dieselbe Liste</span>` : "");
     $("#tlist").innerHTML = !talente.length ? `<p class="hint">Noch keine Talente: Sie kommen mit dem nächsten Abgleich (Serebii).</p>`
       : !zeig.length ? `<p class="hint">Nichts gefunden.</p>`
       : `<div class="talliste">${zeig.map(({t, alle, mons}) => `<section class="hab">
