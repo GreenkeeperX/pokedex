@@ -18,7 +18,7 @@ LEER = {"—", "–", "-", "N/A", "n/a", "None", "none", "?"}      # leere Zelle
 KEIN_GEBIET = {"", "list of requests", "requests", "list", "trivia", "references", "see also", "in other languages"}
 
 # Vorlagen, deren erster Parameter der Text ist ({{p|Bulbasaur}} → Bulbasaur), und solche, die nur Bilder zeigen
-_ERSTER = {"p", "i", "m", "a", "t", "tt", "pkmn", "ability", "type", "item", "move", "key", "sup", "color", "nowrap", "s",
+_ERSTER = {"p", "i", "m", "a", "t", "tt", "pkmn", "ability", "type", "item", "move", "key", "sup", "nowrap", "s",
            "player", "rt", "gdis", "ga", "g"}
 _BILD = re.compile(r"^(msp|ms|sprite|bag|ii|itemicon|menuicon|pcp|ball|typeicon|tc|cat|clear|-|!)\b", re.I)
 
@@ -52,7 +52,8 @@ def _vorlage(m):
         return ""
     if name.lower() in _ERSTER:
         return pos[0] if pos else ""
-    if name.lower() in ("dl", "color2", "colorlink", "tt2"):
+    # 0.99.63: {{color|F8970C|Text}} hat die Farbe vorn (vorher kam „F8970C“ statt des Textes heraus)
+    if name.lower() in ("dl", "color", "color2", "colorlink", "tt2"):
         return pos[-1] if pos else ""
     pos = [t for t in pos if t.strip() and not re.fullmatch(r"\s*#?[0-9A-Fa-f]{3,6}\s*|\s*\d+\s*", t)]
     return pos[-1] if pos else ""

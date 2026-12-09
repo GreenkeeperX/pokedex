@@ -2833,6 +2833,9 @@ rect 0 0 9 9 [[Außerhalb]]"""
             ("Event only", "???", "Party", "Eevee", "Dance", ""),
             ("Event only", "Action", "Named", "Ditto", "Copy", "")])
         self.assertEqual(bulbapedia.pokopia_wuensche("== Nichts =="), [])
+        # 0.99.63: {{color|Farbe|Text}} ergibt den Text, nicht die Farbe
+        self.assertEqual(bulbapedia.clean("Use {{color|F8970C|Leppa Berry}} to revive {{color|F8970C|3}} patches"),
+                         "Use Leppa Berry to revive 3 patches")
         self.assertEqual(bulbapedia.GEBIET_DE["Bleak Beach"], "Trübküstia")
 
     def test_0_43_0_karten_dex_und_routentrainer(self):

@@ -152,7 +152,7 @@ async function settingsView() {
   const zustand = einstZustand();
   main.innerHTML = `${statusBox(sk)}<div class="cols">
     <div class="box"><h2>Abgleich</h2>
-      ${st.running ? `<div class="note info">Läuft: ${esc(st.step || "")}${st.total ? ` (${st.done}/${st.total})` : ""}</div>` : ""}
+      ${st.running ? `<div class="note info" id="einstlauf">Läuft: ${esc(st.step || "")}${st.total ? ` (${st.done}/${st.total})` : ""}</div>` : ""}
       ${st.unterbrochen ? `<div class="note info">Der letzte Lauf wurde von einem Neustart unterbrochen. Er wird in wenigen Minuten fortgesetzt; was schon geholt war, bleibt.</div>` : ""}
       <p>Letzter Lauf: ${st.started ? esc(deTime(st.started)) + (st.unterbrochen ? " <b>unterbrochen</b>" : st.ok === false ? " <b>mit Fehlern</b>" : "") : "noch keiner"}
       ${st.naechster && !st.running ? `<br>Nächster Lauf nach Zeitplan: ${esc(deTime(st.naechster))}` : ""}
@@ -261,7 +261,25 @@ async function settingsView() {
       dock();
     } catch (x) { $("#restmsg").innerHTML = `<div class="note stop">${esc(x.message)}</div>`; }
   });
-  if (st.running) setTimeout(() => location.hash.startsWith("#einstellungen") && refreshMeta(), 4000);
+  if (st.running) setTimeout(() => einstLive(rid), 4000);
+}
+/* 0.99.63: Während des Abgleichs alle vier Sekunden nur Schritt und Protokoll nachführen (/api/status), statt Grunddaten
+   und ganze Seite neu zu laden; das sah unruhig aus. Ist der Lauf fertig, einmal alles neu (Zahlen, Quellen, Zu erledigen). */
+async function einstLive(rid) {
+  if (rid !== RID || !location.hash.startsWith("#einstellungen")) return;
+  let st;
+  try { st = await api("/api/status"); } catch (x) { setTimeout(() => einstLive(rid), 8000); return; }
+  if (rid !== RID) return;
+  if (!st.running) { refreshMeta(); return; }
+  const note = $("#einstlauf", main);
+  if (note) note.textContent = `Läuft: ${st.step || ""}${st.total ? ` (${st.done}/${st.total})` : ""}`;
+  const log = $("#plog", main), text = (st.log || []).map(logLocal).join("\n") || "Noch kein Lauf.";
+  if (log && log.textContent !== text) {
+    const unten = log.scrollTop + log.clientHeight >= log.scrollHeight - 20;
+    log.textContent = text;
+    if (unten) log.scrollTop = log.scrollHeight;
+  }
+  setTimeout(() => einstLive(rid), 4000);
 }
 /* Lesezeichen „Seite untersuchen“ (wie im VR-Navigator): läuft im Browser auf einer fremden Seite (PokéWiki, Serebii,
    GamerGuides, Pokébip …), wo die Karte erst per Skript lädt. Sammelt, was der Server beim Abruf nicht sieht: geladene
