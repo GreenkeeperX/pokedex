@@ -97,9 +97,11 @@ async function detailView(id, slot = null) {
       </div>
     </div>
     ${GO() ? "" : SAMMLUNG() ? `<div class="box" style="margin-top:12px" id="erhaltbox"><h2 data-fold="erhalt">Erhalt in den Editionen</h2>
-      <p class="hint">Lädt die Erhaltswege …</p></div>` : `<div class="box" style="margin-top:12px"><h2 data-fold="enc">Fundorte in ${esc(gameName())}</h2>${encHtml(d)}</div>`}
+      <p class="hint">Lädt die Erhaltswege …</p></div>` : PROFIL().dorf ? `<div class="box" style="margin-top:12px" id="dorfbox"><h2 data-fold="dorf">Im Dorf von ${esc(gameName())}</h2><p class="hint">Lädt …</p></div>`
+      : `<div class="box" style="margin-top:12px"><h2 data-fold="enc">Fundorte in ${esc(gameName())}</h2>${encHtml(d)}</div>`}
     ${GO() ? "" : `<div class="box" id="mbox"></div>`}`;
   if (SAMMLUNG()) livingDexErhaltBox($("#erhaltbox"), d.art, d.id);
+  if (!SAMMLUNG() && PROFIL().dorf) dorfDetail($("#dorfbox"), d);
   header();
   if (!GO()) renderMoves(d.attacken, level);
   if (LA()) elBox(d, inTeam ? DSLOT : null);
@@ -868,3 +870,35 @@ function moveSearch(el, onPick) {
   el.addEventListener("keydown", (e) => { if (e.key === "Enter" && rows[0] && !menu.hidden) { menu.hidden = true; el.value = ""; onPick(rows[0]); } });
 }
 
+
+// 0.99.53: Detailseite in Pokopia (Spielprofil dorf): statt „Fundorte“ die Habitate, in denen das Pokémon erscheint (mit Bild,
+// Häufigkeit, Zeit, Wetter, Gebiet; Klick öffnet das Habitat im Dorf), und was es als Bewohner mag (Talente, Umgebung,
+// Lieblingsdinge). Abneigungen führt das PokéWiki nicht.
+async function dorfDetail(box, d) {
+  if (!box) return;
+  const rid = RID;
+  const [h, b] = await Promise.all([api("/api/pokopia/habitate?" + qs({spiel: S.game})).catch(teil("Habitate", {habitate: []})),
+    api("/api/pokopia/bewohner?" + qs({spiel: S.game})).catch(teil("Bewohner", {bewohner: []}))]);
+  if (rid !== RID || !box.isConnected) return;
+  const habs = (h.habitate || []).map((x) => ({x, ms: x.pokemon.filter((m) => m.art === d.art)})).filter((y) => y.ms.length);
+  const bws = (b.bewohner || []).filter((x) => x.art === d.art);
+  const chips = (xs) => xs.map((t) => `<span class="cls">${esc(t)}</span>`).join(" ");
+  const bewohner = bws.map((x) => `<div class="dorf-bw">${x.zusatz ? `<b>${esc(x.zusatz)}</b> ` : ""}<dl>
+      ${x.talente.length ? `<dt>Talente</dt><dd>${chips(x.talente)}</dd>` : ""}${x.umgebung ? `<dt>Umgebung</dt><dd>${umgChip(x.umgebung)}</dd>` : ""}
+      ${x.lieblinge.length ? `<dt>Lieblingsdinge</dt><dd>${chips(x.lieblinge)}</dd>` : ""}${x.gebiete.length ? `<dt>Gebiete</dt><dd>${esc(x.gebiete.join(", "))}</dd>` : ""}</dl></div>`).join("");
+  const karte = ({x, ms}) => `<a class="dorf-hab" href="#team" data-dhab="${esc(x.name)}" data-tip="Im Dorf öffnen">
+      ${x.bild ? `<img src="pokopiahabitat/${esc(x.id)}" alt="" loading="lazy">` : ""}<span class="dh-t"><b>${esc(x.name)}</b>
+      ${ms.map((m) => { const r = HAB_RATE[m.rate] || ["", m.rate], w = habWann(m);
+        return `<span class="hint">${m.zusatz ? `(${esc(m.zusatz)}) ` : ""}<span class="cls rate-${r[0]}">${esc(m.rate)}</span>${w ? ` · ${esc(w)}` : ""}${m.gebiete.length ? ` · nur ${esc(m.gebiete.join(", "))}` : ""}</span>`; }).join("")}</span></a>`;
+  box.innerHTML = `<h2 data-fold="dorf">Im Dorf von ${esc(gameName())}</h2>
+    ${bewohner || `<p class="hint">Keine Angaben als Bewohner.</p>`}
+    <h3>Habitate</h3>${habs.length ? `<div class="dorf-habs">${habs.map(karte).join("")}</div>` : `<p class="hint">In keinem Habitat bekannt.</p>`}
+    <p class="hint">Aus dem PokéWiki (Habitate, Pokémon-Seiten), Bilder von Serebii. Was ein Pokémon nicht mag, führt die Quelle nicht.</p>`;
+  box.addEventListener("click", (e) => {
+    const a = e.target.closest("[data-dhab]");
+    if (!a) return;
+    e.preventDefault();
+    store.set("dorfSicht", "habitate"); store.set("dorfQ", a.dataset.dhab); store.set("dorfMode", "alle"); store.set("dorfDex", "");
+    location.hash = "#team";
+  });
+}
