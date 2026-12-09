@@ -1716,13 +1716,16 @@ def _derive_moveset(con, sets):
     return len(rows)
 
 
-def build(path, csvs, sd_texts=None, extra=None, strict=True, pkhex=None, spawns=None, sets=None, wiki=None, alt=None, go=None):
+def build(path, csvs, sd_texts=None, extra=None, strict=True, pkhex=None, spawns=None, sets=None, wiki=None, alt=None, go=None,
+          fortschritt=None):
     """Baut die Datenbank unter path (wird überschrieben). csvs: {Name: Text}; sd_texts: {"pokedex": Text,
     "moves": Text}; extra: {Name: Inhalt} aus extra/; pkhex: Begegnungen je Spiel (siehe _derive_fundort);
     spawns: Spawnpunkte je Spiel und Karte (siehe _derive_spawn); pkhex["_items"]: Itemlisten (siehe _derive_item);
     alt: Altissimo je Spiel {"symbole": {Karte: Text}, "sammeln": {Karte: Text}, "rezepte": HTML}; go: Formen und
     Attacken aus pokemongo (Spiel „Pokémon GO“, siehe _derive_go).
-    Gibt Zahlen zurück; mit strict wirft die Selbstprüfung."""
+    Gibt Zahlen zurück; mit strict wirft die Selbstprüfung. fortschritt: wird mit dem Namen jedes Teilschritts aufgerufen,
+    bevor er beginnt (0.99.50, Anzeige und Dauer im Abgleich)."""
+    schritt = fortschritt or (lambda name: None)
     missing = [n for n in REQUIRED if n not in csvs]
     if missing:
         raise ValueError("Es fehlen Dateien: " + ", ".join(missing))
@@ -1731,11 +1734,14 @@ def build(path, csvs, sd_texts=None, extra=None, strict=True, pkhex=None, spawns
     con = sqlite3.connect(path)
     try:
         rows = 0
+        schritt("Tabellen der PokéAPI")
         for name in sorted(csvs):
             rows += import_csv(con, name, csvs[name])
+        schritt("Showdown lesen")
         sd_texts = sd_texts or {}
         sd_dex = showdown.pokedex(sd_texts.get("pokedex", ""))
         sd_moves = showdown.moves(sd_texts.get("moves", ""))
+        schritt("Spiele, Formen und Attacken")
         _derive_spiel(con)
         n_lernen = _derive_lernen(con, pkhex) if _has(con, "pokemon_moves") else 0
         _derive_form(con)
@@ -1743,32 +1749,52 @@ def build(path, csvs, sd_texts=None, extra=None, strict=True, pkhex=None, spawns
         _derive_attacke(con, sd_moves, (extra or {}).get("attacken_kurz"))
         _sd_tables(con, sd_dex, sd_moves)
         n_alt = _derive_werte_alt(con, {n: showdown.mod_stats(sd_texts.get(f"gen{n}", "")) for n in showdown.MOD_GENS})
+        schritt("Abgleich mit Showdown")
         n_check = _derive_pruefung(con, sd_dex, sd_moves) if sd_dex or sd_moves else 0
+        schritt("Fundorte (PKHeX)")
         n_fund = _derive_fundort(con, pkhex)
+        schritt("Raids, Crypto und Fangraten (PKHeX)")
         n_raid = _derive_raid(con, pkhex)
         n_crypto = _derive_crypto(con, pkhex)
         n_fangrate = _derive_fangrate(con, pkhex)
+        schritt("Spawnpunkte")
         n_spawn = _derive_spawn(con, spawns)
+        schritt("Items")
         pkx = (pkhex or {}).get("_items")
         n_item = _derive_item(con, pkx)
         en_de = item_en_de(pkx)
+        schritt("Kartensymbole und Rezepte (Altissimo)")
         n_obj = _derive_karte(con, alt, en_de)
         n_rez = _derive_rezept(con, alt, en_de)
+        schritt("Sets")
         n_sets = _derive_moveset(con, sets)
+        schritt("PokéWiki: Attacken und Items")
         n_wiki_moves, n_wiki_items = _derive_wiki(con, wiki)
+        schritt("PokéWiki: Texte")
         n_texte, n_forschung, unbekannt = _derive_texts(con, wiki)
+        schritt("Shiny-Sperren")
         n_shiny = _derive_shiny(con, wiki)
+        schritt("BisaFans: Aufträge und Missionen")
         n_auftrag = _derive_auftrag(con, (wiki or {}).get("bisafans"))
         n_mission = _derive_mission(con, (wiki or {}).get("bisafans"))
         n_blaubeer = _derive_blaubeer(con, (wiki or {}).get("bisafans"))
+        schritt("Trainer")
         n_trainer = _derive_trainer(con, (wiki or {}).get("trainer"))
+        schritt("Serebii: Z-A und Pokopia")
         n_abkling, n_pokopia = _derive_serebii(con, (wiki or {}).get("serebii"), (wiki or {}).get("pokopia_items"))
+        schritt("Pokopia: Habitate")
         n_habitate = _derive_habitate(con, (wiki or {}).get("pokopia_habitate"))
+        schritt("Pokopia: Bewohner")
         n_bewohner = _derive_bewohner(con, ((wiki or {}).get("texte") or {}).get("pokemon"))
+        schritt("Pokopia: Challenges")
         n_challenges = _derive_challenges(con, (wiki or {}).get("pokopia_challenges"))
+        schritt("PokéWiki: Karte")
         n_wiki_karte = _derive_wiki_karte(con, wiki)
+        schritt("PLA Companion")
         n_orte = _derive_companion(con, alt)
+        schritt("Pokémon GO")
         n_go = _derive_go(con, go)
+        schritt("Ergänzungen und Indizes")
         con.execute("CREATE TABLE extra (name TEXT PRIMARY KEY, inhalt TEXT)")
         con.executemany("INSERT INTO extra VALUES (?, ?)", [(k, json.dumps(v, ensure_ascii=False)) for k, v in (extra or {}).items()])
         for sql in ("CREATE INDEX pm_pokemon ON pokemon_moves(pokemon_id, version_group_id)",
@@ -1776,10 +1802,12 @@ def build(path, csvs, sd_texts=None, extra=None, strict=True, pkhex=None, spawns
             con.execute(sql)
         if _has(con, "encounters"):
             con.execute("CREATE INDEX enc_pokemon ON encounters(pokemon_id)")
+        schritt("Selbstprüfung")
         why = check(con)
         if why and strict:
             raise ValueError("Selbstprüfung: " + "; ".join(why))
         con.commit()
+        schritt("Zahlen")
         stats = {"tables": len(csvs), "rows": rows,
                  "forms": con.execute("SELECT COUNT(*) FROM form WHERE relevant = 1").fetchone()[0],
                  "species": con.execute("SELECT COUNT(DISTINCT art) FROM form").fetchone()[0],

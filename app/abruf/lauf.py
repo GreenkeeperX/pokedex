@@ -11,6 +11,7 @@ from contextlib import closing
 import sys
 import threading
 import time
+import traceback
 from datetime import timedelta
 
 from .. import db, fehler, importer, pokemongo, smogon, sources, store, waechter, wiederherstellung
@@ -373,14 +374,18 @@ def _build(st, log, force, at):
     STATE.update(step="Datenbank bauen", done=0, total=0)
     tmp = db.pokeapi_path() + ".neu"
     stand["csv_dateien"] = sorted(csvs)
+    bau = _Bauprotokoll(log)
     try:
-        stats = importer.build(tmp, csvs, sd_texts, extra, pkhex=pkhex, spawns=spawns, sets=sets, wiki=wiki, alt=alt, go=go)
+        stats = importer.build(tmp, csvs, sd_texts, extra, pkhex=pkhex, spawns=spawns, sets=sets, wiki=wiki, alt=alt, go=go,
+                               fortschritt=bau.schritt)
+        bau.ende()
         with closing(sqlite3.connect(tmp)) as con:
             gebaut = _iso(now())
             con.execute("CREATE TABLE bauquellen (stand TEXT NOT NULL, statistik TEXT NOT NULL, gebaut TEXT NOT NULL)")
             con.execute("INSERT INTO bauquellen VALUES (?, ?, ?)", (json.dumps(stand), json.dumps(stats), gebaut))
             con.commit()
     except Exception as e:
+        bau.ende()
         log(f"Neue Datenbank verworfen: {e}; die bisherige bleibt")
         fehler.melden(e, "Datenbank bauen", "abgleich", immer=True)
         if os.path.exists(tmp):
@@ -414,6 +419,56 @@ def _build(st, log, force, at):
 
 TEXT_LABEL = {"pokemon": "Pokémon", "attacken": "Attacken", "faehigkeiten": "Fähigkeiten"}
 CSV_CACHE = "pokeapi-csv.json.gz"      # die CSV-Texte des letzten Stands: ein Nachlauf (neue Quelle, Lücken) lädt sie nicht neu
+
+
+BAU_LANG_S = 10            # Teilschritte des Baus ab dieser Dauer stehen im Log
+BAU_HAENGER_S = 15 * 60    # läuft ein Teilschritt länger, steht im Log und im Fehlerregister, woran er gerade rechnet
+BAU_BLICK_S = 60           # so oft schaut der Wächter des Baus nach
+
+
+def _stapel(frame, tiefe=6):
+    """Die innersten Aufrufe eines Fadens als kurze Zeile: „importer.py:1612 _derive_x ← importer.py:1760 build“."""
+    teile = traceback.extract_stack(frame)[-tiefe:] if frame else []
+    return " ← ".join(f"{os.path.basename(f.filename)}:{f.lineno} {f.name}" for f in reversed(teile))
+
+
+class _Bauprotokoll:
+    """0.99.50: Teilschritte des Datenbankbaus. Zeigt den Schritt im Stand, schreibt Schritte ab BAU_LANG_S mit Dauer ins Log
+    und meldet einen Schritt, der länger als BAU_HAENGER_S läuft, einmal mit dem Stapel des bauenden Fadens (Log und
+    Fehlerregister), damit ein Hänger auf dem Server zu finden ist."""
+
+    def __init__(self, log, haenger_s=None, blick_s=None):
+        self.log, self.haenger_s = log, BAU_HAENGER_S if haenger_s is None else haenger_s
+        self.name, self.seit, self.start = "", time.monotonic(), time.monotonic()
+        self.faden, self.gemeldet, self.stop = threading.get_ident(), set(), threading.Event()
+        self.waechter = threading.Thread(target=self._wachen, args=(BAU_BLICK_S if blick_s is None else blick_s,),
+                                         daemon=True, name="bau-waechter")
+        self.waechter.start()
+
+    def _dauer_melden(self):
+        dauer = time.monotonic() - self.seit
+        if self.name and dauer >= BAU_LANG_S:
+            self.log(f"Datenbank bauen: {self.name} in {dauer:.0f} s")
+
+    def schritt(self, name):
+        self._dauer_melden()
+        self.name, self.seit = name, time.monotonic()
+        STATE.update(step=f"Datenbank bauen: {name}")
+
+    def _wachen(self, blick_s):
+        while not self.stop.wait(blick_s):
+            name, dauer = self.name, time.monotonic() - self.seit
+            if name and dauer >= self.haenger_s and name not in self.gemeldet:
+                self.gemeldet.add(name)
+                stapel = _stapel(sys._current_frames().get(self.faden))
+                self.log(f"Datenbank bauen: {name} läuft seit {dauer / 60:.0f} min, gerade in {stapel or 'unbekannt'}")
+                fehler.notiere("abgleich", "Datenbank bauen", "Langsamer Schritt", f"{name}: {stapel}")
+
+    def ende(self):
+        self._dauer_melden()
+        self.name = ""
+        self.stop.set()
+        self.log(f"Datenbank bauen: zusammen {time.monotonic() - self.start:.0f} s")
 
 
 def cached_csvs(sha):
