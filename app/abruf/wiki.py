@@ -40,6 +40,9 @@ def _pokewiki(st, log, at):
     old_ch = store.load_json("pokewiki_challenges.json", [])
     if old_ch:
         old["pokopia_challenges"] = old_ch          # ebenso, siehe _pokopia_challenges
+    old_cr = store.load_json("pokewiki_crypto.json", {})
+    if old_cr:
+        old["crypto"] = old_cr                      # ebenso, siehe _crypto_listen
     if _resting(st, "pokewiki", at):
         log(f"PokéWiki ruht bis {st['rest']['pokewiki'][:16].replace('T', ' ')} UTC")
         return old
@@ -96,17 +99,20 @@ def _pokewiki(st, log, at):
     chs = _pokopia_challenges(src, log)
     if chs:
         out["pokopia_challenges"] = chs
+    cr = _crypto_listen(src, log)
+    if cr:
+        out["crypto"] = cr
     st["sources"]["pokewiki"] = src.result(seiten=sum(len(v) for k in ("attacken", "items") for v in out[k].values()),
                                            karten=len(karte), texte=sum(len(texte.get(k) or {}) for k in WIKI_TEXT_KINDS),
                                            pokopia_items=len(pk or {}), habitate=len(habs or []),
-                                           challenges=len(chs or []))
+                                           challenges=len(chs or []), crypto=sum(len(v) for v in (cr or {}).values()))
     if src.blocked:
         st["rest"]["pokewiki"] = _iso(now() + timedelta(hours=REST_H))
     if src.stopped or not any(out["attacken"].values()):
         return dict(old, **{k: v for k, v in (("texte", texte), ("pokopia_items", pk), ("pokopia_habitate", habs),
-                                              ("pokopia_challenges", chs)) if v})
+                                              ("pokopia_challenges", chs), ("crypto", cr)) if v})
     store.save_json("pokewiki.json", {k: v for k, v in out.items() if k not in ("texte", "pokopia_items", "pokopia_habitate",
-                                                                                 "pokopia_challenges")})
+                                                                                 "pokopia_challenges", "crypto")})
     return out
 
 
@@ -283,6 +289,34 @@ def _pokopia_habitate(src, log):
     store.save_json("pokewiki_habitate.json", habs)
     log(f"PokéWiki: {len(habs)} Habitate von Pokopia mit {sum(len(h['pokemon']) for h in habs)} Pokémon")
     return habs
+
+
+def _crypto_listen(src, log):
+    """0.99.62: Crypto-Pokémon in Colosseum und XD mit deutschen Trainern und Orten (pokewiki.CRYPTO_LISTEN, eine Anfrage
+    für beide Seiten), gelesen mit pokewiki.crypto_liste; Ergebnis {Spiel: [...]} in pokewiki_crypto.json. Bei Sperre,
+    Fehler oder leeren Tabellen gilt der letzte Lauf."""
+    old = store.load_json("pokewiki_crypto.json", {})
+    if src.stopped:
+        return old
+    STATE.update(step="PokéWiki: Crypto-Pokémon")
+    t = src.get(pokewiki.batch_url(list(pokewiki.CRYPTO_LISTEN.values())), absent=(404,))
+    if src.stopped or not t:
+        return old
+    try:
+        seiten = pokewiki.pages(t)
+        out = {sp: pokewiki.crypto_liste(seiten.get(titel, "")) for sp, titel in pokewiki.CRYPTO_LISTEN.items()}
+    except ValueError as e:
+        log(f"PokéWiki: Crypto-Listen nicht lesbar ({e})")
+        fehler.melden(e, "Crypto-Listen", "pokewiki")
+        return old
+    out = {sp: rows for sp, rows in out.items() if rows} or {}
+    if not out:
+        log("PokéWiki: Crypto-Listen ohne Zeilen, es gilt der letzte Lauf")
+        return old
+    out = dict(old, **out)
+    store.save_json("pokewiki_crypto.json", out)
+    log("PokéWiki: Crypto-Pokémon " + ", ".join(f"{sp} {len(rows)}" for sp, rows in sorted(out.items())))
+    return out
 
 
 def _pokopia_challenges(src, log):
