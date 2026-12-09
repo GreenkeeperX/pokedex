@@ -689,11 +689,12 @@ rect 50 60 70 80 [[Konikoni City]]
             {"aufgabe": "Exemplare gefangen", "stufen": ["1", "3", "6", "12", "25"], "doppelt": True},
             {"aufgabe": "Registrierte Formen", "stufen": ["2", "0", "0", "0", "0"], "doppelt": False}])
         # Attacken: das genaueste Kürzel gewinnt (gen3 gilt für alle Spiele der Generation, frbg nur für Feuerrot/Blattgrün)
-        mv = pokewiki.move_texts("{{Atk-Beschreibung\n|gen3=Alt.\n|frbg=FRBG.\n|pmd=Dungeon.\n|kapu=KP.\n}}")
+        mv = pokewiki.move_texts("{{Atk-Beschreibung\n|gen3=Alt.\n|frbg=FRBG.\n|pmd=Dungeon.\n|kapu=KP.\n|go=GO.\n}}")
         per = pokewiki.per_game("attacken", mv)
         self.assertEqual(per["emerald"], [("", "Alt.")])
         self.assertEqual(per["firered-leafgreen"], [("", "FRBG.")])
         self.assertEqual(per["scarlet-violet"], [("", "KP.")])
+        self.assertEqual(per["pokemon-go"], [("", "GO.")])                     # 0.99.58: Kürzel „go“ meldete sich als unbekannt
         self.assertEqual(pokewiki.unknown_keys("attacken", mv), [])             # Spin-offs fallen still weg
         ab = pokewiki.ability_texts("{{Fähigkeit/Infobox\n|Name_en=Static\n|Gen3=Drei.\n|Gen9=Neun.\n}}")
         self.assertEqual(ab, {"gen3": "Drei.", "gen9": "Neun."})
@@ -2738,6 +2739,14 @@ rect 0 0 9 9 [[Außerhalb]]"""
         self.assertEqual((hs[0]["text"], hs[0]["aufbau"]), ("Vier Grasbüschel.", [{"name": "Grünes Grasbüschel", "n": 4}, {"name": "Beliebiger Tisch", "n": 1},
                                                                    {"name": "Lagerfeuer", "n": 2, "talent": "Anzünden"}, {"name": "Vogelhaus", "n": 1}]))
         self.assertEqual(pokewiki.clean("Lampe [[Datei:X.png|15px]] [[Link|Text]]"), "Lampe Text")     # 0.99.53: Bilder fallen weg
+        # 0.99.58: Art zu Namen aus Pokopia: Schreibung egal (EF-eM/eF-eM), „Art (Zusatz)“, Sonderbewohner mit eigener Seite
+        namen = {"eF-eM": 714, "Pikachu": 25, "Schlaraffel": 685, "Granforgita": 959}
+        self.assertEqual(pokewiki.pokopia_art(namen, "EF-eM"), (714, ""))
+        self.assertEqual(pokewiki.pokopia_art(namen, "Pikachu (Blass)"), (25, "Blass"))
+        self.assertEqual(pokewiki.pokopia_art(namen, "Schlappchu"), (25, "Schlappchu"))
+        self.assertEqual(pokewiki.pokopia_art(namen, "Chefkoch Schlaraffel"), (685, "Chefkoch"))
+        self.assertEqual(pokewiki.pokopia_art(namen, "Bauleiter Granforgita"), (959, "Bauleiter"))
+        self.assertEqual(pokewiki.pokopia_art(namen, "Niemand"), (None, ""))
         self.assertEqual(hs[0]["pokemon"], [
             {"national": 1, "spezial": "", "rate": "Häufig", "zeiten": ["morgen", "mittag", "abend", "nacht"], "wetter": ["sonne"],
              "gebiete": ["Welkwüstia", "Online-Insel"]},

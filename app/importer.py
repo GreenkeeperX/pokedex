@@ -20,7 +20,7 @@ import sqlite3
 
 from . import altissimo, bulbapedia, companion, fehler, pokemongo, pokewiki, serebii, shiny, showdown, spiele
 
-VERSION = "38"                 # erhöhen, wenn sich die aufbereiteten Tabellen ändern: dann baut der nächste Abgleich neu
+VERSION = "39"                 # erhöhen, wenn sich die aufbereiteten Tabellen ändern: dann baut der nächste Abgleich neu
 DE, EN = 6, 9
 _INT = re.compile(r"-?\d+")
 
@@ -1591,8 +1591,7 @@ def _derive_habitate(con, habs):
         for i, x in enumerate(h.get("pokemon") or []):
             art, zusatz = x.get("national"), ""
             if not art and x.get("spezial"):
-                m = re.match(r"^(.*?)\s*\((.*)\)\s*$", x["spezial"])
-                art, zusatz = (namen.get(m.group(1)), m.group(2)) if m else (namen.get(x["spezial"]), "")
+                art, zusatz = pokewiki.pokopia_art(namen, x["spezial"])      # 0.99.58: auch EF-eM und Sonderbewohner
             if art not in std:
                 continue
             fid = std[art] if zusatz else im_spiel.get(art) or std[art]
@@ -1618,13 +1617,13 @@ def _derive_bewohner(con, seiten):
     namen = {n: a for a, n in con.execute("SELECT pokemon_species_id, name FROM pokemon_species_names WHERE local_language_id = ?", (DE,))}
     n = 0
     for titel, v in (seiten or {}).items():
-        art = namen.get(titel)
+        art, sonder = pokewiki.pokopia_art(namen, titel)        # 0.99.58: Sonderbewohner (Schlappchu …) mit eigener Seite
         if art not in std or not isinstance(v, dict):
             continue
         for reihe, b in enumerate(v.get("pokopia") or []):
             if not isinstance(b, dict):
                 continue
-            zusatz = str(b.get("zusatz") or "")[:60]
+            zusatz = str(sonder or b.get("zusatz") or "")[:60]
             fid = std[art] if zusatz else im_spiel.get(art) or std[art]
             js = [json.dumps(b.get(k) or [], ensure_ascii=False) for k in ("habitate", "talente")]
             con.execute("INSERT INTO pokopia_bewohner VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",

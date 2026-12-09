@@ -12,11 +12,17 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.57"
+VERSION = "0.99.58"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.58", "09.12.2026", [
+        "Pokopia: die Sonderbewohner Schlappchu (ein blasses Pikachu), Chefkoch Schlaraffel und Bauleiter Granforgita stehen "
+        "jetzt bei den Bewohnern und in ihren Habitaten, ebenso eF-eM, das das PokéWiki „EF-eM“ schreibt. Sie kommen mit dem "
+        "nächsten Abgleich",
+        "Das Protokoll meldet das Spielkürzel „go“ nicht mehr als unbekannt: Attackentexte des PokéWiki für Pokémon GO gelten "
+        "jetzt für GO"]),
     ("0.99.57", "09.12.2026", [
         "Verbindungstest: zehn Testadressen aus der Quellenrecherche vom November gab es nicht (mehr) und meldeten „404“. "
         "Kein Abgleich hat sie gebraucht; sie fallen weg, damit der Test nur noch echte Probleme meldet"]),

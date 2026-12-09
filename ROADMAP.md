@@ -27,9 +27,7 @@ Soul-Link (0.73.0, 0.74.0) sind erledigt.
    „gebaut“, Anfragen; Habitate 0.99.43, Bewohner 0.99.45, PokéLife-Challenges 0.99.48 und Wünsche der Pokémon 0.99.52
    erledigt; die Wünsche nur englisch von Bulbapedia, weil keine deutsche Quelle sie als Liste führt. Offen: ob der Leser
    den echten Wikitext trifft (nach dem ersten Abgleich auf dem Server prüfen, Protokoll und Verbindungstest nennen die Zahl)), „Typen“ als Übersicht der Spezialitäten (0.99.47 erledigt)
-   (Talente; deutsche Namen seit 0.99.45). Offen: ob Shinys über Events kommen, welche Gerichte welche Attacke Dittos verstärken,
-   Bewohner, die keine Art sind (EF-eM, Schlappchu)
-   oder deren Seite anders heißt (Chefkoch Schlaraffel, Bauleiter Granforgita): der Abgleich fragt nur Seiten nach Artnamen.
+   (Talente; deutsche Namen seit 0.99.45). Offen: ob Shinys über Events kommen, welche Gerichte welche Attacke Dittos verstärken.
    Englisch ist sonst noch: Rezepte und Zutaten in Legenden: Arceus (Altissimo), Texte der Kartenpunkte (Map Genie u. a.),
    Trainer und Orte der Crypto-Pokémon (PKHeX), Eventnamen in GO (ScrapedDuck); das PokéWiki hätte zum Teil deutsche Seiten.
 3. **Funktionen**, in dieser Reihenfolge:
