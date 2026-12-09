@@ -12,11 +12,14 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.54"
+VERSION = "0.99.55"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.55", "09.12.2026", [
+        "Talente in Pokopia: der Filter heißt jetzt „Nicht gefangen“ wie bei den Bewohnern (vorher „Mit ungefangenen“); er "
+        "zeigt nur die Pokémon, die dir noch fehlen, und blendet Talente aus, bei denen du alle hast"]),
     ("0.99.54", "09.12.2026", [
         "Pokopia, Detailseite: statt „Die PokéAPI kennt hier keine Fundorte“ steht dort, was das Pokémon im Dorf ausmacht: "
         "Talente, Umgebung, Lieblingsdinge und Gebiete, dazu die Habitate, in denen es erscheint, mit Bild, Häufigkeit, Zeit "
