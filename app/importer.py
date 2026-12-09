@@ -20,7 +20,7 @@ import sqlite3
 
 from . import altissimo, bulbapedia, companion, fehler, pokemongo, pokewiki, serebii, shiny, showdown, spiele
 
-VERSION = "37"                 # erhöhen, wenn sich die aufbereiteten Tabellen ändern: dann baut der nächste Abgleich neu
+VERSION = "38"                 # erhöhen, wenn sich die aufbereiteten Tabellen ändern: dann baut der nächste Abgleich neu
 DE, EN = 6, 9
 _INT = re.compile(r"-?\d+")
 
@@ -1512,6 +1512,22 @@ def _derive_serebii(con, ser, de=None):
                         (str(it["id"])[:80], n, str(it.get("name") or "")[:120], it["gruppe"], json.dumps(it.get("gruppen") or [it["gruppe"]]),
                          str(it.get("text") or "")[:600], str(it.get("schlagwort") or "")[:40], json.dumps(it.get("herkunft") or [], ensure_ascii=False),
                          str(d.get("de") or "")[:120], str(d.get("text") or "")[:600], str(d.get("orte") or "")[:600]))
+    # 0.99.56: Rezepte von Pokopia (PokéWiki, {{Pokopia Herstellung}} auf den Itemseiten), Namen deutsch wie im PokéWiki;
+    # dasselbe Rezept auf mehreren Seiten zählt einmal. zutaten als JSON-Liste [{name, n}]
+    con.execute("CREATE TABLE pokopia_rezept (reihe INTEGER PRIMARY KEY, ergebnis TEXT, n INTEGER, art TEXT, talent TEXT, "
+                "zutaten TEXT, kommentar TEXT)")
+    seen = set()
+    for titel in sorted(de or {}):
+        v = (de or {})[titel]
+        for r in (v.get("rezepte") or []) if isinstance(v, dict) else []:
+            zut = json.dumps([{"name": str(z.get("name") or "")[:120], "n": int(z.get("n") or 1)} for z in r.get("zutaten") or []], ensure_ascii=False)
+            key = (r.get("ergebnis"), r.get("art"), r.get("talent"), zut)
+            if not r.get("ergebnis") or key in seen:
+                continue
+            seen.add(key)
+            con.execute("INSERT INTO pokopia_rezept (ergebnis, n, art, talent, zutaten, kommentar) VALUES (?, ?, ?, ?, ?, ?)",
+                        (str(r["ergebnis"])[:120], int(r.get("n") or 1), str(r.get("art") or "")[:80], str(r.get("talent") or "")[:40],
+                         zut, str(r.get("kommentar") or "")[:300]))
     moves = {k.replace("-", ""): i for i, k in con.execute("SELECT id, kennung FROM attacke")}
     n_moves = 0
     for k, v in (ser.get("za") or {}).items():

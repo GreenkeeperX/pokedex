@@ -10,6 +10,7 @@ import os
 from .. import db, fehler
 
 from .basis import data, game_of, profil
+from .items import pokopia_rezepte
 
 DITTO_DATEI = os.path.join(os.path.dirname(__file__), "..", "..", "extra", "pokopia_ditto.json")
 _DITTO_CACHE = {}
@@ -64,7 +65,7 @@ HABITAT_DEXE = (("haupt", "Habitatdex"), ("events", "Events"), ("becken", "Blubb
 
 def pokopia_habitate(p):
     """0.99.43: Habitate für den Reiter Team (Dorf): {spiel, dexe: [{id, name}], habitate: [{id, dex, nr, name, text,
-    aufbau: [{name, n, item, bild, text, orte}], pokemon: [{form, art, name, zusatz, rate, zeiten, wetter, gebiete}]}]}. item:
+    aufbau: [{name, n, item, bild, text, orte, beispiel, talent, rezept}], pokemon: [{form, art, name, zusatz, rate, zeiten, wetter, gebiete}]}]}. item:
     Kennung des Pokopia-Items mit demselben deutschen Namen (für Bild und Tooltip: Beschreibung, Fundorte), sonst None. Nur in Spielen mit dem Profilfeld dorf, sonst leer.
     Die Marke „gebaut“ liegt wie „gelernt“ in user.db (gefunden, Karte „habitat“)."""
     D = data()
@@ -89,6 +90,7 @@ def pokopia_habitate(p):
     hfolder = os.path.join(db.data_dir(), "pokopiahabitat")
     hbild = {os.path.splitext(x)[0] for x in os.listdir(hfolder)} if os.path.isdir(hfolder) else set()
     beispiele = _beispiele()
+    rez = pokopia_rezepte({k: v["id"] for k, v in items.items()}, have)["je"]       # 0.99.56: Rezept je Baustein
     je = {}
     for z in zeilen:
         f = D.forms.get(z["form"])
@@ -106,7 +108,7 @@ def pokopia_habitate(p):
                 it = items.get(beispiel) or {}
             aufbau.append({"name": name, "n": a.get("n", 1), "item": it.get("id"), "bild": it.get("id") in have,
                            "text": it.get("text", ""), "orte": it.get("orte", ""), "beispiel": beispiel if it else "",
-                           "talent": a.get("talent", "")})
+                           "talent": a.get("talent", ""), "rezept": rez.get(beispiel or name) if it else None})
         out.append({"id": h["id"], "dex": h["dex"], "nr": h["nr"], "name": h["name"], "text": h["text"], "aufbau": aufbau,
                     "bild": h["id"] in hbild, "pokemon": je.get(h["id"], [])})
     dexe = [{"id": k, "name": n} for k, n in HABITAT_DEXE if any(h["dex"] == k for h in out)]

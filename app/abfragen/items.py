@@ -39,6 +39,7 @@ def _pokopia_items(gen):
         con.close()
     folder = os.path.join(db.data_dir(), "pokopiaitem")
     have = {os.path.splitext(x)[0] for x in os.listdir(folder)} if os.path.isdir(folder) else set()
+    rez = pokopia_rezepte({r["name_de"]: r["id"] for r in rows if "name_de" in r.keys() and r["name_de"]}, have)
     out = []
     for r in rows:
         gruppen = [serebii.POKOPIA_GRUPPEN.get(k, k) for k in json.loads(r["gruppen"] or "[]")]
@@ -49,9 +50,41 @@ def _pokopia_items(gen):
                     "gruppen": gruppen, "text": text_de or r["text"], "englisch": not text_de, "name_englisch": not de, "preis": None, "art": r["schlagwort"], "wirkung": "", "wert": None,
                     "unfertig": False, "bild": r["id"] in have, "bild_url": f"pokopiaitem/{r['id']}",
                     "fundorte": [orte_de] if orte_de else json.loads(r["herkunft"] or "[]"), "orte_englisch": not orte_de})
+        if de and de in rez["je"]:
+            out[-1]["rezept"] = rez["je"][de]
+        if de and de in rez["fuer"]:
+            out[-1]["zutat_fuer"] = rez["fuer"][de]
     order = list(serebii.POKOPIA_GRUPPEN.values())
     return {"gen": gen, "items": out, "taschen": [t for t in order if any(t in x["gruppen"] for x in out)], "hinweis": "",
-            "rezepte": 0, "eigene": True}
+            "rezepte": sum(1 for x in out if "rezept" in x), "eigene": True}
+
+
+def pokopia_rezepte(ids, have):
+    """0.99.56: Rezepte von Pokopia (Tabelle pokopia_rezept) je Ergebnis, Namen deutsch. ids: {deutscher Name: Item-Kennung},
+    have: Kennungen mit geladenem Bild. → {"je": {Ergebnis: {"n", "zutaten": [{"name", "n", "id", "bild"}], "ort" (womit,
+    mit Talent), "hinweis", "oder": [weitere Rezepte in derselben Form]}}, "fuer": {Zutat: [Ergebnisse]}}. Ohne Tabelle
+    (Datenbank vor 0.99.56) leer."""
+    con = db.game()
+    try:
+        rows = con.execute("SELECT * FROM pokopia_rezept ORDER BY reihe").fetchall()
+    except Exception as err:
+        fehler.melden(err)
+        rows = []
+    finally:
+        con.close()
+    je, fuer = {}, {}
+    for r in rows:
+        zutaten = [dict(z, id=ids.get(z.get("name")), bild=ids.get(z.get("name")) in have) for z in json.loads(r["zutaten"] or "[]")]
+        e = {"n": r["n"], "zutaten": zutaten, "ort": r["art"] + (f" (Talent {r['talent']})" if r["talent"] else ""), "hinweis": r["kommentar"]}
+        if r["ergebnis"] in je:
+            je[r["ergebnis"]].setdefault("oder", []).append(e)
+        else:
+            je[r["ergebnis"]] = e
+        for z in zutaten:
+            ls = fuer.setdefault(z["name"], [])
+            if r["ergebnis"] not in ls:
+                ls.append(r["ergebnis"])
+    return {"je": je, "fuer": fuer}
 
 
 def item_list(p):

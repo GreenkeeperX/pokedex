@@ -443,6 +443,8 @@ tr.off td:has(> .a.req.on){opacity:1}   /* 0.99.38: erledigt grau, das gr√ºne H√
 .zut2{display:flex;align-items:center;gap:6px;white-space:nowrap;margin:1px 0}
 .zut2 .zi{width:32px;height:32px;image-rendering:auto}
 .zut2 .zi.none{background:none}
+.zut-such{cursor:pointer}
+.zut-such:hover{text-decoration:underline}
 .evo{display:grid;grid-auto-columns:max-content;gap:6px 6px;align-items:center;justify-items:center;overflow-x:auto}
 .evo .st.cur{font-weight:700;color:var(--ink-hi)}
 .evo .st{display:flex;flex-direction:column;align-items:center;font-size:13px;min-width:90px}

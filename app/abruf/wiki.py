@@ -203,6 +203,9 @@ def _wiki_texts(src, log, at):
     return out
 
 
+POKOPIA_ITEM_FORMAT = 2       # 0.99.56: Itemseiten mit Rezepten; ein älterer Stand holt einmal alle Seiten neu
+
+
 def _pokopia_items_de(src, log, at):
     """0.99.42: Pokopia-Items auf Deutsch aus dem PokéWiki (pokewiki_pokopia.json): {"stand", "items": {Seitentitel:
     {"de", "en", "text"}}, "ohne": [Titel ohne Infobox]}. Die Item-Liste kommt jedes Mal (eine Anfrage), die Itemseiten
@@ -225,7 +228,7 @@ def _pokopia_items_de(src, log, at):
         log("PokéWiki: Item-Liste von Pokopia ohne Items, es gilt der letzte Lauf")
         return have
     age = _ago(old.get("stand"), at)
-    full = age is None or age >= timedelta(days=WIKI_TEXT_TAGE)
+    full = age is None or age >= timedelta(days=WIKI_TEXT_TAGE) or old.get("format") != POKOPIA_ITEM_FORMAT
     ohne = set(old.get("ohne") or ()) if not full else set()
     todo = [x for x in titles if full or (x not in have and x not in ohne)]
     got = {} if full else {k: v for k, v in have.items() if k in titles}
@@ -248,10 +251,12 @@ def _pokopia_items_de(src, log, at):
                 ohne.add(title)
     if src.stopped:                     # unvollständig: Bisheriges behalten, Neues dazu
         got = dict(have, **got)
-    out = {"stand": _iso(at) if full and not src.stopped else old.get("stand"), "items": got, "ohne": sorted(ohne - set(got))}
+    fertig = full and not src.stopped
+    out = {"stand": _iso(at) if fertig else old.get("stand"), "format": POKOPIA_ITEM_FORMAT if fertig else old.get("format"),
+           "items": got, "ohne": sorted(ohne - set(got))}
     if todo:
         store.save_json("pokewiki_pokopia.json", out)
-        log(f"PokéWiki: {len(got)} Items von Pokopia auf Deutsch" + (" (unvollständig, Rest beim nächsten Abgleich)" if src.stopped else ""))
+        log(f"PokéWiki: {len(got)} Items von Pokopia auf Deutsch, {sum(len(v.get('rezepte') or []) for v in got.values())} Rezepte" + (" (unvollständig, Rest beim nächsten Abgleich)" if src.stopped else ""))
     return got
 
 
