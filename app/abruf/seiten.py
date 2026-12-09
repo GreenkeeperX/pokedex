@@ -1,4 +1,4 @@
-"""Seiten von Serebii, BisaFans und Bulbapedia (Shiny-Sperren, Trainer).
+"""Seiten von Serebii, BisaFans und Bulbapedia (Shiny-Sperren, Wünsche in Pokopia, Trainer).
 
 Teil des Pakets app.abruf; alle Namen sind auch dort erreichbar.
 """
@@ -6,7 +6,7 @@ import json
 import urllib.parse
 from datetime import timedelta
 
-from .. import bisafans, fehler, pokewiki, serebii, shiny, store
+from .. import bisafans, bulbapedia, fehler, pokewiki, serebii, shiny, store
 
 from .grundlage import REST_H, STATE, _Source, _iso, _resting, now
 
@@ -118,33 +118,54 @@ SHINY_DAYS = 30            # so oft holt der Abgleich die Liste der Shiny-Sperre
 SHINY_PAGE = "List_of_unobtainable_Shiny_Pokémon"
 
 
-def _shiny(st, log, at):
-    """0.51: Bulbapedia „List of unobtainable Shiny Pokémon“ als Wikitext: {"am", "text"} in bulbapedia_shiny.json.
-    Jünger als SHINY_DAYS: der letzte Lauf gilt."""
-    old = store.load_json("bulbapedia_shiny.json", {}) or {}
-    if old.get("text") and old.get("am", "") > _iso(now() - timedelta(days=SHINY_DAYS)):
-        return old
-    if _resting(st, "bulbapedia", at):
-        return old
-    src = _Source("bulbapedia", log)
-    STATE.update(step="Bulbapedia: Shiny-Sperren")
-    t = src.get("https://bulbapedia.bulbagarden.net/w/api.php?action=parse&page=" + urllib.parse.quote(SHINY_PAGE)
+WUENSCHE_DAYS = 7          # so oft holt der Abgleich die Wünsche der Pokémon in Pokopia neu (0.99.52)
+
+
+def _bulbapedia_text(src, page, was):
+    """Wikitext einer Bulbapedia-Seite über die API (parse), leer bei Sperre oder Fehler."""
+    t = src.get("https://bulbapedia.bulbagarden.net/w/api.php?action=parse&page=" + urllib.parse.quote(page)
                 + "&prop=wikitext&format=json&redirects=1")
-    text = ""
     try:
         w = (json.loads(t) if t else {}).get("parse", {}).get("wikitext")
-        text = w.get("*", "") if isinstance(w, dict) else (w or "")
+        return w.get("*", "") if isinstance(w, dict) else (w or "")
     except ValueError as ex:
-        fehler.melden(ex, "Shiny-Sperren", "bulbapedia")
-        text = ""
-    st["sources"]["bulbapedia"] = src.result(shiny=len(shiny.parse(text)) if text else 0)
+        fehler.melden(ex, was, "bulbapedia")
+        return ""
+
+
+def _shiny(st, log, at):
+    """0.51: Bulbapedia „List of unobtainable Shiny Pokémon“ als Wikitext: {"am", "text"} in bulbapedia_shiny.json.
+    Jünger als SHINY_DAYS: der letzte Lauf gilt. 0.99.52: dazu die Seite „Request (Pokopia)“ (Wünsche der Pokémon) als
+    {"am", "text"} in bulbapedia_wuensche.json, jünger als WUENSCHE_DAYS gilt der letzte Lauf; beides unter „wuensche“ in
+    der Antwort."""
+    old = store.load_json("bulbapedia_shiny.json", {}) or {}
+    old_w = store.load_json("bulbapedia_wuensche.json", {}) or {}
+    shiny_frisch = bool(old.get("text")) and old.get("am", "") > _iso(now() - timedelta(days=SHINY_DAYS))
+    w_frisch = bool(old_w.get("text")) and old_w.get("am", "") > _iso(now() - timedelta(days=WUENSCHE_DAYS))
+    if (shiny_frisch and w_frisch) or _resting(st, "bulbapedia", at):
+        return dict(old, wuensche=old_w)
+    src = _Source("bulbapedia", log)
+    out, out_w, zahl = old, old_w, {}
+    if not shiny_frisch:
+        STATE.update(step="Bulbapedia: Shiny-Sperren")
+        text = _bulbapedia_text(src, SHINY_PAGE, "Shiny-Sperren")
+        zahl["shiny"] = len(shiny.parse(text)) if text else 0
+        if text:
+            out = {"am": _iso(now()), "text": text}
+            store.save_json("bulbapedia_shiny.json", out)
+    if not w_frisch and not src.blocked:
+        STATE.update(step="Bulbapedia: Wünsche in Pokopia")
+        text = _bulbapedia_text(src, bulbapedia.PAGE, "Wünsche in Pokopia")
+        zahl["wuensche"] = len(bulbapedia.pokopia_wuensche(text)) if text else 0
+        log(f"Bulbapedia: {zahl['wuensche']} Wünsche in Pokopia aus {len(text)} Zeichen Wikitext"
+            + ("" if zahl["wuensche"] else ", es gilt der letzte Lauf" if old_w.get("text") else ""))
+        if text:
+            out_w = {"am": _iso(now()), "text": text}
+            store.save_json("bulbapedia_wuensche.json", out_w)
+    st["sources"]["bulbapedia"] = src.result(**zahl)
     if src.blocked:
         st["rest"]["bulbapedia"] = _iso(now() + timedelta(hours=REST_H))
-    if not text:
-        return old
-    out = {"am": _iso(now()), "text": text}
-    store.save_json("bulbapedia_shiny.json", out)
-    return out
+    return dict(out, wuensche=out_w)
 
 
 TRAINER_DAYS = 7           # so oft holt der Abgleich die Trainerseiten neu (sie ändern sich selten)

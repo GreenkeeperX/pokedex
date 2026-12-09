@@ -49,7 +49,7 @@ from .medien import (_editionscover, IMAGES, EXTRAS, ITEM_HQ, ITEM_HQ_MAX, SEREB
     POKEBIP, MAP_TILES, MAP_ZOOM, map_tiles, _tiles, _sprites)
 from .quellen import _eventraids, _livingformdex, _pokemongo, _pkhex, _spawns, _altissimo, _companion
 from .wiki import wiki_titles, _pokewiki, WIKI_TEXT_KINDS, WIKI_TEXT_FORMAT, _WIKI_SUFFIX, wiki_text_titles, _wiki_page, _wiki_texts, _pokopia_items_de, _pokopia_habitate, _pokopia_challenges
-from .seiten import (SEREBII_PAUSE, _serebii, BISA_PAUSE, _bisafans, SHINY_DAYS, SHINY_PAGE, _shiny, TRAINER_DAYS,
+from .seiten import (SEREBII_PAUSE, _serebii, BISA_PAUSE, _bisafans, SHINY_DAYS, SHINY_PAGE, WUENSCHE_DAYS, _bulbapedia_text, _shiny, TRAINER_DAYS,
     _trainer)
 from .karten import (mg_dir, _mapgenie, _pkcompletion, _save_maps, _ign, _dittobase, _rankedboost, _ironmon,
     _raidnester, _poketools, tile_convert_state, TILE_UPLOAD_MAX, tile_upload, _pokearth, _region_image, _pw_islands, _pw_island,

@@ -24,7 +24,7 @@ je Reiter zum Nachschlagen.
 | `livingdex.js` | HOME-Unteransichten, Editionsauswahl und Regionaldex-Abdeckung |
 | `items.js` | Items und Typtabelle |
 | `kampf.js` | Vergleich, Initiative-Liste, Kampf (Champions), Schadensrechner |
-| `pokopia.js` | Pokopia (Items: `items.js` mit `d.eigene`): Reiter Attacken mit den Attacken, die Ditto von Pokémon lernt (`dittoView`), Reiter Team als Dorf mit den Habitaten (`dorfView`) und den Bewohnern (`bewohnerView`) und den Challenges (`challengeView`, Marke Karte „challenge“; Umschalter `dorfSicht` im Speicher), Reiter Typen als Talente (`talentView`, aus `chartView`) |
+| `pokopia.js` | Pokopia (Items: `items.js` mit `d.eigene`): Reiter Attacken mit den Attacken, die Ditto von Pokémon lernt (`dittoView`), Reiter Team als Dorf mit den Habitaten (`dorfView`) und den Bewohnern (`bewohnerView`) und den Challenges (`challengeView`, Marke Karte „challenge“) und den Wünschen (`wunschView`, Marke Karte „wunsch“; Umschalter `dorfSicht` im Speicher), Reiter Typen als Talente (`talentView`, aus `chartView`) |
 | `einstellungen.js` | Einstellungen, Abgleich, Sicherung, Seite untersuchen, Verbindungstest |
 | `start.js` | Klicks und Start (ruft als einziger Teil `refreshMeta()` beim Laden) |
 
@@ -110,7 +110,8 @@ Farbtokens in `:root` (wie im VR-Navigator), dunkle Ansicht über `prefers-color
   Hover-Karte trägt kein `data-tip`, sonst erscheint nur der Hinweis. Mit `data-hc-kompakt` (Planer) steht der Zusatz statt
   der Typwirkung neben dem Diagramm; dasselbe gilt, wenn eine Karte sonst nicht ins Fenster passt (sonst `#hc.eng`:
   höchstens Fensterhöhe). `data-hc-shiny` und die Shiny-Ansichten der Liste zeigen das schillernde Bild.
-- Suchfelder mit eigenem × (`.sfeld` mit `.sx`), weil nicht jeder Browser eines zeigt.
+- Suchfelder mit eigenem × (`.sfeld` mit `.sx`), weil nicht jeder Browser eines zeigt. Seit 0.99.52 hüllt `suchX` (basis.js,
+  MutationObserver) jedes `input[type="search"]` ohne Hülle selbst ein; `data-ohne-x` nimmt ein Feld aus.
 - Editionen stehen als Name in ihrer Farbe (`livingDexEdName(e)`, für Spielnamen `livingDexSpielFarbig(name)`, Klasse
   `.edname`), nirgends mit Farbpunkt davor (Entscheidung 08.12.2026). Die Farbe ist mit der Textfarbe gemischt (`color-mix`,
   60 %, im immer dunklen Tooltip mit dessen Schrift), sonst wären viele Editionsfarben im dunklen Modus kaum lesbar.

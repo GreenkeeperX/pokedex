@@ -547,6 +547,27 @@ document.addEventListener("click", (e) => {
   feld.dispatchEvent(new Event("input", {bubbles: true}));
   feld.focus();
 });
+// 0.99.52: jedes Suchfeld bekommt das × zum Leeren, auch wo die Seite es nicht selbst als .sfeld schreibt (Wunsch User:
+// Items und weitere Suchfelder hatten keins). Das Feld wandert in eine .sfeld-Hülle; Breite und „grow“ gehen mit, der Fokus bleibt.
+function suchX(root) {
+  if (!root.querySelectorAll) return;
+  const felder = root.matches?.('input[type="search"]') ? [root] : root.querySelectorAll('input[type="search"]');
+  felder.forEach((i) => {
+    if (i.parentElement?.classList.contains("sfeld") || "ohneX" in i.dataset) return;
+    const fokus = document.activeElement === i, [a, b] = [i.selectionStart, i.selectionEnd];
+    const s = document.createElement("span");
+    s.className = "sfeld" + (i.classList.contains("grow") ? " grow" : "");
+    if (i.style.width) { s.style.width = i.style.width; i.style.width = "100%"; }
+    i.replaceWith(s);
+    const x = document.createElement("button");
+    Object.assign(x, {type: "button", className: "sx", textContent: "×"});
+    x.setAttribute("aria-label", "Suche leeren"); x.dataset.tip = "Suche leeren";
+    s.append(i, x);
+    if (fokus) { i.focus(); i.setSelectionRange(a, b); }
+  });
+}
+new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach(suchX))).observe(document.documentElement, {childList: true, subtree: true});
+suchX(document);
 const HCLOAD = new Set();
 function showCard(el) {
   if (!el.isConnected || !el.matches(":hover")) return;

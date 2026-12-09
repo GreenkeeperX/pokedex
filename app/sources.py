@@ -12,11 +12,17 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.51"
+VERSION = "0.99.52"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.52", "09.12.2026", [
+        "Pokopia, Reiter Team (Dorf): neue Ansicht „Wünsche“ mit den Wünschen der Pokémon je Gebiet: wer was möchte, Art des "
+        "Wunschs, Aufgabe und Rezept, zum Abhaken, mit Suche und Filtern nach Gebiet, Art und Stand. Quelle ist Bulbapedia "
+        "(englisch, Pokémon-Namen übersetzt); die Liste kommt mit dem nächsten Abgleich und wird wöchentlich aufgefrischt",
+        "Alle Suchfelder haben jetzt das × zum Leeren, auch in Items, Karten, Kampf und Team",
+        "Verbindungstest: Probe für die Bulbapedia-Seite der Wünsche (zeigt, wie viele der Leser findet)"]),
     ("0.99.51", "09.12.2026", [
         "Einstellungen: Während eines Abgleichs bleiben aufgeklappte Kästen (etwa Fehler) offen, die Seite bleibt, wo sie war, "
         "und das Protokoll springt nicht mehr nach oben; stand es unten, folgt es den neuen Zeilen",

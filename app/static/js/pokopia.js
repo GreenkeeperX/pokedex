@@ -66,7 +66,8 @@ const habWann = (m) => {
 // 0.99.45: Umschalter Habitate/Bewohner im Dorf; die Wahl bleibt gespeichert
 const dorfSicht = () => `<span class="seg">${[["habitate", "Habitate", "Alle Habitate: Aufbau und welche Pokémon sie anlocken"],
   ["bewohner", "Bewohner", "Alle Pokémon: Talente, Umgebung, Lieblingsdinge und ihre Habitate"],
-  ["challenges", "Challenges", "PokéLife-Challenges: Aufgabe, Belohnung und ab welchem Umgebungslevel, zum Abhaken"]].map(([k, n, t]) =>
+  ["challenges", "Challenges", "PokéLife-Challenges: Aufgabe, Belohnung und ab welchem Umgebungslevel, zum Abhaken"],
+  ["wuensche", "Wünsche", "Wünsche der Pokémon je Gebiet: wer was möchte, Aufgabe und Rezept, zum Abhaken (Bulbapedia, englisch)"]].map(([k, n, t]) =>
   `<button class="${store.get("dorfSicht", "habitate") === k ? "on" : ""}" data-dsicht="${k}" data-tip="${t}">${n}</button>`).join("")}</span>`;
 const dorfSichtKlick = () => main.querySelectorAll("[data-dsicht]").forEach((b) => b.addEventListener("click", () => {
   store.set("dorfSicht", b.dataset.dsicht); route(); }));
@@ -77,6 +78,7 @@ const umgChip = (u, n) => u ? `<span class="umg ${UMGEBUNG[u] || ""}" data-bumg=
 async function dorfView() {
   if (store.get("dorfSicht", "habitate") === "bewohner") return bewohnerView();
   if (store.get("dorfSicht", "habitate") === "challenges") return challengeView();
+  if (store.get("dorfSicht", "habitate") === "wuensche") return wunschView();
   const rid = RID, q = store.get("dorfQ", ""), mode = store.get("dorfMode", "alle"), dex = store.get("dorfDex", "");
   main.innerHTML = `<div class="box"><div class="bar"><b>Dorf in</b> <select class="gamesel"></select> ${dorfSicht()}
       <input id="hq" class="grow" type="search" placeholder="Suchen: Habitat, Pokémon, Aufbau, Gebiet" value="${esc(q)}">
@@ -289,7 +291,7 @@ async function challengeView() {
         `<button class="${k === store.get("chMode", "alle") ? "on" : ""}" data-chmode="${k}">${n}</button>`).join("")}</span>
       <span id="chn" class="hint"></span></div>
     <div id="chlist"><p class="hint">Lädt …</p></div>
-    <p class="hint">Quelle: <a href="https://www.pokewiki.de/Pok%C3%A9mon_Pokopia" target="_blank" rel="noopener">PokéWiki, Pokémon Pokopia</a> (Abschnitt Challenges). Die Wünsche einzelner Pokémon führt keine Quelle als Liste.</p></div>`;
+    <p class="hint">Quelle: <a href="https://www.pokewiki.de/Pok%C3%A9mon_Pokopia" target="_blank" rel="noopener">PokéWiki, Pokémon Pokopia</a> (Abschnitt Challenges). Die Wünsche der Pokémon stehen in der Ansicht „Wünsche“.</p></div>`;
   header();
   const [d, g] = await Promise.all([api("/api/pokopia/challenges?" + qs({spiel: S.game})).catch(teil("Challenges", {challenges: []})),
     api("/api/gefunden?" + qs({spiel: S.game, karte: "challenge"})).catch(teil("Erledigte Challenges", {}))]);
@@ -321,5 +323,64 @@ async function challengeView() {
     const setzen = (v) => { if (v) fertig.add(k); else fertig.delete(k); draw(); };
     setzen(an);
     api("/api/gefunden", {spiel: S.game, karte: "challenge", objekt: k, an}).catch(ungespeichert(() => setzen(!an)));
+  });
+}
+
+// 0.99.52: Wünsche der Pokémon im Dorf (Ansicht „Wünsche“, Bulbapedia „Request (Pokopia)“, Texte englisch): je Gebiet eine
+// Tabelle mit Haken „erledigt“ (gefunden, Karte „wunsch“, Objekt = schluessel), Filter nach Gebiet, Art des Wunschs und Stand.
+const WUNSCH_TYP = {"Habitat": "Habitat", "Item": "Item", "Storyline": "Geschichte", "Action": "Aktion", "Important": "Wichtig"};
+const wunschTyp = (t) => { const b = (t || "").replace(/\*+$/, ""); return (WUNSCH_TYP[b] || b) + (t || "").slice(b.length); };
+async function wunschView() {
+  const rid = RID;
+  main.innerHTML = `<div class="box"><div class="bar"><b>Dorf in</b> <select class="gamesel"></select> ${dorfSicht()}
+      <span class="sfeld grow"><input id="wq" type="search" placeholder="Suchen: Wunsch, Pokémon, Aufgabe, Rezept" value="${esc(store.get("wuQ", ""))}"><button type="button" class="sx" aria-label="Suche leeren" data-tip="Suche leeren">×</button></span>
+      <select id="wgeb" data-tip="Gebiet"></select> <select id="wtyp" data-tip="Art des Wunschs"></select>
+      <span class="seg">${[["alle", "Alle"], ["offen", "Offen"], ["erledigt", "Erledigt"]].map(([k, n]) =>
+        `<button class="${k === store.get("wuMode", "alle") ? "on" : ""}" data-wumode="${k}">${n}</button>`).join("")}</span>
+      <span id="wun" class="hint"></span></div>
+    <div id="wulist"><p class="hint">Lädt …</p></div>
+    <p class="hint">Quelle: <a href="https://bulbapedia.bulbagarden.net/wiki/Request_(Pokopia)" target="_blank" rel="noopener">Bulbapedia, Request (Pokopia)</a>. Die Texte sind englisch, weil keine deutsche Quelle die Wünsche als Liste führt; Pokémon-Namen sind übersetzt.</p></div>`;
+  header();
+  const [d, g] = await Promise.all([api("/api/pokopia/wuensche?" + qs({spiel: S.game})).catch(teil("Wünsche", {gebiete: [], wuensche: []})),
+    api("/api/gefunden?" + qs({spiel: S.game, karte: "wunsch"})).catch(teil("Erledigte Wünsche", {}))]);
+  if (rid !== RID) return;
+  const fertig = new Set(g.wunsch || []), ws = d.wuensche || [];
+  const typen = [...new Set(ws.map((w) => w.typ).filter(Boolean))];
+  const geb = store.get("wuGebiet", ""), typ = store.get("wuTyp", "");
+  $("#wgeb").innerHTML = `<option value="">Alle Gebiete</option>` + (d.gebiete || []).map((x) => `<option${x === geb ? " selected" : ""} value="${esc(x)}">${esc(x || "Ohne Gebiet")}</option>`).join("");
+  $("#wtyp").innerHTML = `<option value="">Alle Arten</option>` + typen.map((x) => `<option${x === typ ? " selected" : ""} value="${esc(x)}">${esc(wunschTyp(x))}</option>`).join("");
+  const von = (w) => w.form ? `<a href="#pokemon/${w.form}" data-hc="${w.form}">${img(w.form, "sm")}${esc(w.von)}</a>` : esc(w.von);
+  const draw = () => {
+    const ql = ($("#wq")?.value || "").trim().toLowerCase(), m = store.get("wuMode", "alle");
+    const gb = $("#wgeb").value, tp = $("#wtyp").value;
+    const zeig = ws.filter((w) => (!gb || w.gebiet === gb) && (!tp || w.typ === tp)
+      && (!ql || [w.titel, w.von, w.von_en, w.aufgabe, w.rezept, w.typ, wunschTyp(w.typ)].join(" ").toLowerCase().includes(ql))
+      && (m === "alle" || (m === "erledigt") === fertig.has(w.schluessel)));
+    $("#wun").innerHTML = `${habZahl(ws.filter((w) => fertig.has(w.schluessel)).length, ws.length, "Erledigte Wünsche")} erledigt`;
+    const zeile = (w) => { const an = fertig.has(w.schluessel);
+      return `<tr class="${an ? "fertig" : ""}"><td><span class="a req${an ? " on" : ""}" data-wu="${esc(w.schluessel)}" data-tip="${an ? "Erledigt; Klick: wieder offen" : "Als erledigt markieren"}">${an ? "✓" : "○"}</span></td>
+      <td><b>${esc(w.titel)}</b>${w.typ ? `<div class="hint">${esc(wunschTyp(w.typ))}</div>` : ""}</td><td>${von(w)}</td>
+      <td>${esc(w.aufgabe) || `<span class="hint">–</span>`}</td><td>${esc(w.rezept)}</td></tr>`; };
+    const gruppen = [...new Set(zeig.map((w) => w.gebiet))];
+    $("#wulist").innerHTML = !ws.length ? `<p class="hint">Noch keine Wünsche: Sie kommen mit dem nächsten Abgleich von Bulbapedia.</p>`
+      : !zeig.length ? `<p class="hint">Nichts gefunden.</p>`
+      : gruppen.map((x) => { const alle = ws.filter((w) => w.gebiet === x), z = zeig.filter((w) => w.gebiet === x);
+        return `<h3>${esc(x || "Ohne Gebiet")} ${habZahl(alle.filter((w) => fertig.has(w.schluessel)).length, alle.length, "Erledigt in diesem Gebiet")}</h3>
+        <table class="rows lines chtab"><thead><tr><th></th><th>Wunsch</th><th>Von</th><th>Aufgabe</th><th>Rezept</th></tr></thead>
+        <tbody>${z.map(zeile).join("")}</tbody></table>`; }).join("");
+  };
+  draw(); dorfSichtKlick();
+  $("#wq").addEventListener("input", () => { store.set("wuQ", $("#wq").value); draw(); });
+  $("#wgeb").addEventListener("change", () => { store.set("wuGebiet", $("#wgeb").value); draw(); });
+  $("#wtyp").addEventListener("change", () => { store.set("wuTyp", $("#wtyp").value); draw(); });
+  main.querySelectorAll("[data-wumode]").forEach((b) => b.addEventListener("click", () => {
+    store.set("wuMode", b.dataset.wumode); main.querySelectorAll("[data-wumode]").forEach((x) => x.classList.toggle("on", x === b)); draw(); }));
+  $("#wulist").addEventListener("click", (e) => {
+    const el = e.target.closest("[data-wu]");
+    if (!el) return;
+    const k = el.dataset.wu, an = !fertig.has(k);
+    const setzen = (v) => { if (v) fertig.add(k); else fertig.delete(k); draw(); };
+    setzen(an);
+    api("/api/gefunden", {spiel: S.game, karte: "wunsch", objekt: k, an}).catch(ungespeichert(() => setzen(!an)));
   });
 }

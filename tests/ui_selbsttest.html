@@ -142,6 +142,26 @@
         const q = doc.getElementById("hq");
         if (q) { q.value = ""; q.dispatchEvent(new Event("input", {bubbles: true})); }
       }
+      // 0.99.52: Dorf, Ansicht „Wünsche“: Tabelle je Gebiet, Haken setzt die Marke
+      const wuensche = s.ansicht === "#team" && main.querySelector('[data-dsicht="wuensche"]');
+      if (wuensche) {
+        wuensche.click();
+        await warte(20); await beruhigt(plan.grenze);
+        const t = doc.getElementById("main").textContent;
+        if (!t.includes("Cozy grass") || !t.includes("Welkwüstia") || !t.includes("Alle Gebiete")) melde(`${jetzt}: Wünsche fehlen`);
+        const haken = doc.querySelector("#main [data-wu]");
+        haken?.click();
+        await warte(20);
+        if (!doc.querySelector("#main [data-wu].on")) melde(`${jetzt}: Wunsch lässt sich nicht abhaken`);
+        doc.querySelector("#main [data-wu].on")?.click();
+        await warte(20);
+        doc.querySelector('#main [data-dsicht="habitate"]')?.click();
+        await warte(20); await beruhigt(plan.grenze);
+      }
+      // 0.99.52: jedes Suchfeld hat das × zum Leeren
+      await warte(5);
+      const ohneX = [...main.querySelectorAll('input[type="search"]')].find((i) => !i.parentElement.matches(".sfeld") || !i.nextElementSibling?.matches(".sx"));
+      if (ohneX) melde(`${jetzt}: Suchfeld ohne ×: ${ohneX.id || ohneX.placeholder}`);
       // 0.99.36: Hover in Kreuztabellen (Items, Typen …) ändert keine Zeilenhöhe
       const zelle = main.querySelector("table.cross tbody tr[data-r] td[data-c]");
       if (zelle) {

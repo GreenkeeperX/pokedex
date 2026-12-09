@@ -1,5 +1,5 @@
 """Pokopia (0.99.40): Attacken, die Ditto (die Spielfigur) von Pokémon lernt, für den Reiter Attacken; Habitate für den
-Reiter Team (0.99.43, Dorf) und seine Bewohner (0.99.45).
+Reiter Team (0.99.43, Dorf) und seine Bewohner (0.99.45), Challenges (0.99.48) und Wünsche der Pokémon (0.99.52).
 
 Teil des Pakets app.abfragen; alle Namen sind auch dort erreichbar. Die Liste ist gepflegt (extra/pokopia_ditto.json, mit
 Quellen) und wird direkt gelesen; die Marke „gelernt“ liegt wie die Haken der Aufträge in user.db (gefunden, Karte „ditto“).
@@ -152,3 +152,28 @@ def pokopia_challenges(p):
         con.close()
     return {"spiel": g["kennung"], "challenges": [{"titel": r["titel"], "aufgabe": r["aufgabe"], "belohnung": r["belohnung"],
                                                     "level": r["level"], "text": r["text"], "taeglich": bool(r["taeglich"])} for r in rows]}
+
+
+def pokopia_wuensche(p):
+    """0.99.52: Wünsche der Pokémon in Pokopia für das Dorf (Ansicht „Wünsche“, Bulbapedia, englisch): {spiel, gebiete (in
+    Seitenfolge), wuensche: [{schluessel, gebiet, typ, titel, von (deutsch, wo eine Art erkannt ist), von_en, form, aufgabe,
+    rezept}]}. Nur in Spielen mit dem Profilfeld dorf, sonst leer. Die Marke „erledigt“ liegt in user.db (gefunden, Karte
+    „wunsch“, Objekt = schluessel)."""
+    D = data()
+    g = game_of(D, p.get("spiel"))[0] if D else None
+    leer = {"spiel": g["kennung"] if g else "", "gebiete": [], "wuensche": []}
+    if not g or not profil(g)["dorf"]:
+        return leer
+    con = db.game()
+    try:
+        rows = con.execute("SELECT * FROM pokopia_wunsch ORDER BY reihe").fetchall()
+    except Exception as err:
+        fehler.melden(err)
+        return leer
+    finally:
+        con.close()
+    gebiete = list(dict.fromkeys(r["gebiet"] for r in rows))
+    return {"spiel": g["kennung"], "gebiete": gebiete,
+            "wuensche": [{"schluessel": r["schluessel"], "gebiet": r["gebiet"], "typ": r["typ"], "titel": r["titel"],
+                          "von": r["von_de"] or r["von"], "von_en": r["von"], "form": r["form"], "aufgabe": r["aufgabe"],
+                          "rezept": r["rezept"]} for r in rows]}

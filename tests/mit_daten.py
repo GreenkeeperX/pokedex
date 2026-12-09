@@ -221,6 +221,17 @@ class Welt(MitMiniDatenbank):
         for spiel in SPIELE + ("", "gibt-es-nicht"):
             self.assertEqual(abfragen.pokopia_challenges({"spiel": spiel})["challenges"], [], spiel)
 
+    def test_pokopia_wuensche(self):
+        """0.99.52: Wünsche nur in Pokopia, Gebiete deutsch, Arten übersetzt mit Form, rowspan übertragen, doppelte einmal."""
+        r = abfragen.pokopia_wuensche({"spiel": "pokopia"})
+        self.assertEqual(r["gebiete"], ["Welkwüstia", "Alle Gebiete"])
+        self.assertEqual([(w["titel"], w["typ"], w["von"], bool(w["form"]), w["rezept"]) for w in r["wuensche"]],
+                         [("Cozy grass", "Habitat", "Keimling", True, "Log ×2"), ("Warm meal", "Item", "Glutli", True, ""),
+                          ("The end", "Storyline", "Professor Tangrowth", False, "")])
+        self.assertEqual(r["wuensche"][0]["schluessel"], "Cozy grass · Keimling")
+        for spiel in SPIELE + ("", "gibt-es-nicht"):
+            self.assertEqual(abfragen.pokopia_wuensche({"spiel": spiel})["wuensche"], [], spiel)
+
     def test_pokopia_was_fehlt(self):
         """0.99.45: Was fehlt in Pokopia: Habitate als Weg, kein Ei (keine Zucht im Spielprofil)."""
         x = {m["name"]: m for m in abfragen.missing({"spiel": "pokopia"})["fehlt"]}
@@ -779,7 +790,7 @@ class ServerMitDaten(HttpMitDaten):
                 "/api/export", "/api/fehler", "/api/typen", "/api/diag", "/api/speicher", "/healthz"]
         je_spiel = ("pokemon", "attacken", "items", "typen", "fehlt", "gebiete", "favoriten", "gefangen", "schillernd", "alpha",
                     "gefunden", "shinysperre", "raids", "trainer", "auftraege", "kampftagebuch", "smogon", "mapgenie", "sammeln",
-                    "tmorte", "pokopia/ditto", "pokopia/habitate", "pokopia/bewohner", "pokopia/challenges")
+                    "tmorte", "pokopia/ditto", "pokopia/habitate", "pokopia/bewohner", "pokopia/challenges", "pokopia/wuensche")
         ids = [a[0] for a in minidb.ARTEN] + [f[0] for f in minidb.FORMEN]
         for spiel in SPIELE + OHNE_DATEN + EIGENE:
             wege += [f"/api/{w}?spiel={spiel}" for w in je_spiel]
