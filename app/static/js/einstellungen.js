@@ -235,6 +235,8 @@ async function settingsView() {
         <li>Dann die Seite öffnen (etwa eine Karte im PokéWiki, bei Serebii, GamerGuides oder Pokébip), warten, bis die Karte steht, und das Lesezeichen anklicken.</li></ul></div>`;
   $$("h2.sect", main).forEach((h) => h.remove());       // die Leiste oben ersetzt die Zwischenüberschriften
   foldBoxes(main);
+  // 0.99.64: auch zugeklappt sichtbar, dass in „Zu erledigen“ etwas offen ist (nach foldBoxes, damit Kennung und Sprungleiste bleiben)
+  if (open.length) $("#s-zu-erledigen > summary h2", main)?.insertAdjacentHTML("beforeend", ` <span class="badge bad">${open.length} offen</span>`);
   einstZurueck(zustand);
   diag(false);                                          // laufenden Test oder letztes Ergebnis zeigen
   const saveSet = async () => {
