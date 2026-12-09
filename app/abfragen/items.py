@@ -67,13 +67,13 @@ def _pokopia_items(gen):
 
 
 def _namen_rx(items, arten):
-    """0.99.65: Muster für Namen von Items und Pokémon in Fließtexten (längster zuerst, ganze Wörter)."""
+    """0.99.66: Muster für Namen von Items und Pokémon in Fließtexten (längster zuerst, ganze Wörter)."""
     namen = sorted({n for n in [*items, *arten] if len(n) >= 3}, key=len, reverse=True)
     return re.compile(r"(?<![\wÄÖÜäöüß-])(" + "|".join(map(re.escape, namen)) + r")(?![\wÄÖÜäöüß-])") if namen else None
 
 
 def namen_hervor(text, rx, arten, selbst=""):
-    """0.99.65: Namen in einem Fließtext markieren, damit die Oberfläche sie farbig zeigt: «P<Form>|Name» für Pokémon,
+    """0.99.66: Namen in einem Fließtext markieren, damit die Oberfläche sie farbig zeigt: «P<Form>|Name» für Pokémon,
     «I|Name» für Items; der eigene Name des Items bleibt schlicht. Erst als Beispiel bei den Items von Pokopia."""
     def mark(m):
         n = m.group(1)

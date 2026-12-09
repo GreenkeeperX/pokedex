@@ -2836,6 +2836,11 @@ rect 0 0 9 9 [[Außerhalb]]"""
         # 0.99.63: {{color|Farbe|Text}} ergibt den Text, nicht die Farbe
         self.assertEqual(bulbapedia.clean("Use {{color|F8970C|Leppa Berry}} to revive {{color|F8970C|3}} patches"),
                          "Use Leppa Berry to revive 3 patches")
+        # 0.99.66: Namen in Fließtexten (erfunden): Pokémon mit Form, Items, eigener Name schlicht, nur ganze Wörter
+        from app import abfragen
+        rx = abfragen._namen_rx(["Holz", "Zweig"], {"Glutli": 4})
+        self.assertEqual(abfragen.namen_hervor("Glutli mag Holz, Holzkohle und Zweig.", rx, {"Glutli": 4}, "Zweig"),
+                         "«P4|Glutli» mag «I|Holz», Holzkohle und Zweig.")
         # 0.99.65: mit hervor bleibt die Farbe des Spiels für die Oberfläche
         self.assertEqual(bulbapedia.clean("Use {{color|F8970C|Leppa Berry}} now", hervor=True), "Use «F8970C|Leppa Berry» now")
         self.assertEqual(bulbapedia.GEBIET_DE["Bleak Beach"], "Trübküstia")

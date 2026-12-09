@@ -121,9 +121,16 @@ async function itemsView() {
                    [thc("✓", "Rezept habe ich"), "44px", (x) => `<td class="c" data-s="${rzHave.has(String(x.id)) ? 1 : 0}"><span class="tmck${rzHave.has(String(x.id)) ? " on" : ""}" data-tm="${x.id}" data-ka="rezept" data-tip="${rzHave.has(String(x.id)) ? "Rezept habe ich; Klick: doch nicht" : "Rezept als vorhanden abhaken"}">✓</span></td>`],
                    [th("Zutat für", "Was sich aus diesem Item herstellen lässt", true), "", (x) => `<td class="why">${zutatFuer(x.zutat_fuer || [])}${x.rezept.hinweis ? `<div class="hint">${esc(x.rezept.hinweis)}</div>` : ""}</td>`]],
   };
-  /* 0.99.65: Namen in der Beschreibung farbig (Beispiel bei Pokopia): Pokémon mit Link und Hoverkarte, Items suchen per Klick */
+  /* 0.99.66: Namen in der Beschreibung farbig (Beispiel bei Pokopia): Pokémon mit Link und Hoverkarte, Items suchen per Klick */
   const namenText = (s) => esc(s).replace(/«P(\d+)\|([^«»]*)»/g, (_, f, n) => `<a class="nm-pkmn" href="#pokemon/${f}" data-hc="${f}">${n}</a>`)
-    .replace(/«I\|([^«»]*)»/g, (_, n) => `<span class="nm-item" data-zsuch="${n}" data-tip="Klick: dieses Item suchen">${n}</span>`).replace(/[«»]/g, "");
+    .replace(/«I\|([^«»]*)»/g, (_, n) => `<span class="nm-item" data-zsuch="${n}" data-tip-html="${esc(itemKarte(n))}">${n}</span>`).replace(/[«»]/g, "");
+  /* Hoverkarte eines Items im Fließtext: Bild, Name, Gruppe, Beschreibung, Fundorte; n kommt schon maskiert */
+  const proName = new Map(items.map((x) => [esc(x.name), x]));
+  const itemKarte = (n) => { const x = proName.get(n);
+    if (!x) return `<b>${n}</b><div class="hint">Klick: dieses Item suchen</div>`;
+    return `<div class="nm-karte">${itemImg(x)}<div><b>${esc(x.name)}</b><div class="hint">${esc([...(x.gruppen || []), x.art].filter(Boolean).join(" · "))}</div>
+      ${x.text ? `<p>${esc(x.text)}</p>` : ""}${(x.fundorte || []).length ? `<div class="hint">Fundorte: ${esc(x.fundorte.join("; "))}</div>` : ""}
+      <div class="hint">Klick: dieses Item suchen</div></div></div>`; };
   /* 0.99.63: Grundstoffe sind Zutat für Hunderte Items; dann die ersten acht und der Rest zum Aufklappen */
   const zutatFuer = (xs) => !xs.length ? `<span class="hint">–</span>` : xs.length <= 10 ? esc(xs.join(", "))
     : `<details class="zfuer"><summary>${esc(xs.slice(0, 8).join(", "))} <span class="hint">und ${xs.length - 8} weitere</span></summary>${esc(xs.slice(8).join(", "))}</details>`;
