@@ -65,7 +65,7 @@ function mgMd(text, slug) {
     .replace(/(^|[\s(\[])[*_]([^*_]+)[*_](?=[\s.,)\]]|$)/g, (_, a, t) => { const k = t.replace(/^\[|\]$/g, ""); return `${a}<i>${MGVALS[k] ? (k === t ? MGVALS[k] : `[${MGVALS[k]}]`) : t}</i>`; })
     // 0.99.67: vom Server markierte Namen (Feld th) wie in namenHtml
     .replace(/«P(\d+)\|([^«»]*)»/g, (_, f, n) => `<a class="nm-pkmn" href="#pokemon/${f}" data-hc="${f}">${n}</a>`)
-    .replace(/«I\|([^«»]*)»/g, (_, n) => `<span class="nm-item" data-tip-item="${n}">${n}</span>`).replace(/[«»]/g, "");
+    .replace(NM_ITEM, (_, n, w) => `<span class="nm-item" data-tip-item="${n}">${w || n}</span>`).replace(/[«»]/g, "");
   const out = [];
   let list = "";
   String(text).split("\n").forEach((raw) => {

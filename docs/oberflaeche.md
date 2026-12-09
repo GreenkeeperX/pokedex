@@ -59,8 +59,10 @@ Farbtokens in `:root` (wie im VR-Navigator), dunkle Ansicht über `prefers-color
   Aufträgen und Missionen (`abfragen.namen_markierer`: alle deutschen Items und Pokémon; Felder `*_hl`, `namenHtml` in
   `basis.js`, Item-Hoverkarte über `data-tip-item` mit den Items des Spiels aus `/api/items`) und in den Texten der
   Kartenpunkte (Feld `th`, nur wo sich etwas ändert; `mgMd` färbt). 0.99.68: Rezepthinweise (`hinweis_hl`), Pokopia-Habitate
-  und -Challenges sowie Dittos Attacken (`namen_markierer(con, pokopia=True)` mit den Items von Pokopia). Die Wünsche bleiben bei den Farben des
-  Spiels; ihre Texte sind englisch, deutsche Namen kommen darin nicht vor.
+  und -Challenges sowie Dittos Attacken (`namen_markierer(con, pokopia=True)` mit den Items von Pokopia). 0.99.69: Endungen (Genitiv, Plural, auch mit Umlaut über
+  `_umlautplurale`) gehören zur Marke, Items dann als «I|Grundform|Wort» (`NM_ITEM` in `basis.js`); alle Itembeschreibungen;
+  die englischen Wünsche mit `namen_markierer(con, pokopia=True, englisch=True)` (Wort englisch, Hoverkarte deutsch) neben
+  den Farben des Spiels. Schon markierte Stellen («…») bleiben unberührt.
 - Basiswerte-Summe: Rot (um 200) bis Grün (um 680). Attackenwerte (Stärke, Genauigkeit, Wertung): Rot nach Grün.
   Preise farbig (`priceColor`).
 - Hover-Karte und Hinweise: `--hcbg`/`--tipbg`, in der dunklen Ansicht etwas heller als die Karten. Auswahl (`--sel`)

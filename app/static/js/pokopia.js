@@ -352,11 +352,14 @@ async function challengeView() {
 // Tabelle mit Haken „erledigt“ (gefunden, Karte „wunsch“, Objekt = schluessel), Filter nach Gebiet, Art des Wunschs und Stand.
 const WUNSCH_TYP = {"Habitat": "Habitat", "Item": "Item", "Storyline": "Geschichte", "Action": "Aktion", "Important": "Wichtig"};
 /* 0.99.65: hervorgehobene Wörter wie im Spiel («F8970C|Wort» aus Bulbapedia) farbig; spielTextRoh für die Suche */
-const spielText = (s) => esc(s || "").replace(/«([0-9A-F]{6})\|([^«»]*)»/g, (_, f, t) => `<span class="spielfarbe" style="--sf:#${f}">${t}</span>`).replace(/[«»]/g, "");
-const spielTextRoh = (s) => (s || "").replace(/«[0-9A-F]{6}\|([^«»]*)»/g, "$1").replace(/[«»]/g, "");
+/* 0.99.69: dazu Namen von Items und Pokémon wie in namenHtml (englisch im Text, Hoverkarte deutsch) */
+const spielText = (s) => namenHtml((s || "").replace(/«([0-9A-F]{6})\|([^«»]*)»/g, "\u0001$1\u0002$2\u0003"))
+  .replace(/\u0001([0-9A-F]{6})\u0002([^\u0003]*)\u0003/g, (_, f, t) => `<span class="spielfarbe" style="--sf:#${f}">${t}</span>`);
+const spielTextRoh = namenRoh;
 const wunschTyp = (t) => { const b = (t || "").replace(/\*+$/, ""); return (WUNSCH_TYP[b] || b) + (t || "").slice(b.length); };
 async function wunschView() {
   const rid = RID;
+  nmItems();                                  // 0.99.69: Items für die Hoverkarten in Aufgabe und Rezept
   main.innerHTML = `<div class="box"><div class="bar"><b>Dorf in</b> <select class="gamesel"></select> ${dorfSicht()}
       <span class="sfeld grow"><input id="wq" type="search" placeholder="Suchen: Wunsch, Pokémon, Aufgabe, Rezept" value="${esc(store.get("wuQ", ""))}"><button type="button" class="sx" aria-label="Suche leeren" data-tip="Suche leeren">×</button></span>
       <select id="wgeb" data-tip="Gebiet"></select> <select id="wtyp" data-tip="Art des Wunschs"></select>

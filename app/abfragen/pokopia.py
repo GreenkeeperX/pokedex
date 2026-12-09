@@ -203,6 +203,7 @@ def pokopia_wuensche(p):
     con = db.game()
     try:
         rows = con.execute("SELECT * FROM pokopia_wunsch ORDER BY reihe").fetchall()
+        mark = namen_markierer(con, pokopia=True, englisch=True)   # 0.99.69: englische Namen farbig, Hoverkarte deutsch
     except Exception as err:
         fehler.melden(err)
         return leer
@@ -211,5 +212,5 @@ def pokopia_wuensche(p):
     gebiete = list(dict.fromkeys(r["gebiet"] for r in rows))
     return {"spiel": g["kennung"], "gebiete": gebiete,
             "wuensche": [{"schluessel": r["schluessel"], "gebiet": r["gebiet"], "typ": r["typ"], "titel": r["titel"],
-                          "von": r["von_de"] or r["von"], "von_en": r["von"], "form": r["form"], "aufgabe": r["aufgabe"],
-                          "rezept": r["rezept"]} for r in rows]}
+                          "von": r["von_de"] or r["von"], "von_en": r["von"], "form": r["form"], "aufgabe": mark(r["aufgabe"]),
+                          "rezept": mark(r["rezept"])} for r in rows]}

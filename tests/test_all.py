@@ -2841,7 +2841,15 @@ rect 0 0 9 9 [[Außerhalb]]"""
         rx = abfragen._namen_rx(["Holz", "Zweig"], {"Glutli": 4})
         self.assertEqual(abfragen.namen_hervor("Glutli mag Holz, Holzkohle und Zweig.", rx, {"Glutli": 4}, "Zweig"),
                          "«P4|Glutli» mag «I|Holz», Holzkohle und Zweig.")
-        self.assertEqual(abfragen.namen_hervor("Glutlis Wunsch", rx, {"Glutli": 4}), "«P4|Glutli»s Wunsch")      # Genitiv
+        # 0.99.69: Endungen gehören zur Marke; Items mit Grundform für die Hoverkarte, auch Plurale mit Umlaut
+        self.assertEqual(abfragen.namen_hervor("Glutlis Wunsch", rx, {"Glutli": 4}), "«P4|Glutlis» Wunsch")      # Genitiv
+        it = abfragen._umlautplurale({"Stein": "Stein", "Ast": "Ast", "Blatt": "Blatt"})
+        rx = abfragen._namen_rx(it, {})
+        self.assertEqual(abfragen.namen_hervor("2 Steine, 3 Äste, Blättern und Gast", rx, {}, "", it),
+                         "2 «I|Stein|Steine», 3 «I|Ast|Äste», «I|Blatt|Blättern» und Gast")
+        self.assertEqual(abfragen.namen_hervor("«F8970C|Stein» und Stein", rx, {}, "", it), "«F8970C|Stein» und «I|Stein»")
+        rx = abfragen._namen_rx({"Twig": "Zweig"}, {})                                     # englischer Text, Karte deutsch
+        self.assertEqual(abfragen.namen_hervor("Bring 2 Twigs", rx, {}, "", {"Twig": "Zweig"}), "Bring 2 «I|Zweig|Twigs»")
         # 0.99.65: mit hervor bleibt die Farbe des Spiels für die Oberfläche
         self.assertEqual(bulbapedia.clean("Use {{color|F8970C|Leppa Berry}} now", hervor=True), "Use «F8970C|Leppa Berry» now")
         self.assertEqual(bulbapedia.GEBIET_DE["Bleak Beach"], "Trübküstia")
