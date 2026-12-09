@@ -554,9 +554,10 @@ function requestsHtml(d) {
 function pokopiaHtml(d) {
   const xs = d.pokopia || [];
   if (!xs.length) return "";
-  return `<div class="box"><h2>In Pokopia</h2><table class="rows"><tbody>${xs.map((x) => `<tr><td class="hint nw">${esc(x.dex)} #${String(x.nr).padStart(3, "0")}</td>
-    <td><b>${esc(x.name)}</b></td><td>${x.spezial.map((s) => `<span class="cls">${esc(s)}</span>`).join(" ") || `<span class="hint">keine Spezialität</span>`}</td></tr>`).join("")}</tbody></table>
-    <p class="hint">Spezialitäten (im Spiel „Talente“): was das Pokémon in Pokopia für dich erledigt. Aus Serebii, Namen aus dem PokéWiki.</p></div>`;
+  return `<div class="box"><h2>In Pokopia</h2><div class="dorf-bw"><dl>${xs.map((x) => `
+    <dt>${esc(x.dex)}</dt><dd>#${String(x.nr).padStart(3, "0")} <b>${esc(x.name)}</b></dd>
+    <dt>Talente</dt><dd>${x.spezial.map((s) => `<span class="cls">${esc(s)}</span>`).join(" ") || `<span class="hint">kein Talent</span>`}</dd>`).join("")}</dl></div>
+    <p class="hint">Talente: was das Pokémon in Pokopia für dich erledigt. Aus Serebii, Namen aus dem PokéWiki.</p></div>`;
 }
 /* Getragene Items wilder Pokémon (PokéWiki), mit Bild und Anteil; „Elite“ nur bei Alpha-Pokémon */
 function heldHtml(d) {
