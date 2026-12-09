@@ -216,16 +216,17 @@ async function bewohnerView() {
       <span class="hint">${zeig.length} Pokémon mögen das.</span>` : "";
     $("#bwlist").innerHTML = !bs.length ? `<p class="hint">Noch keine Bewohner: Sie kommen mit dem nächsten Abgleich aus dem PokéWiki.</p>`
       : !zeig.length ? `<p class="hint">Nichts gefunden.</p>`
-      : `<table class="rows lines bw"><thead><tr><th class="num" data-tip="Nummer im Pokédex von Pokopia (B: Sprudelbecken, E: Event)">Nr.</th><th>Pokémon</th><th>Talente</th><th>Umgebung</th><th>Lieblingsdinge</th><th>Habitate</th></tr></thead><tbody>
+      : `<table class="rows lines bw"><thead><tr><th class="num" data-tip="Nummer im Pokédex von Pokopia (B: Sprudelbecken, E: Event)">Nr.</th><th>Pokémon</th><th>Talente</th><th>Umgebung</th><th>Lieblingsdinge</th><th>Habitate</th><th class="c" data-tip="Gefangen (Ball); Klick setzt oder nimmt die Marke">Gefangen</th></tr></thead><tbody>
         ${zeig.map((b) => {
           const w = habWann(b), geb = b.gebiete.length ? "nur " + b.gebiete.join(", ") : "", extra = [w, geb].filter(Boolean).join(" · ");
           return `<tr data-id="${b.form || ""}"><td class="num"${BW_DEX[b.dex] ? ` data-tip="Nummer im ${BW_DEX[b.dex][1]}"` : ""}>${b.nr != null ? (BW_DEX[b.dex]?.[0] || "") + String(b.nr).padStart(3, "0") : ""}</td>
-          <td class="bw-mon">${b.form ? `<a href="#pokemon/${b.form}" data-hc="${b.form}">${img(b.form, "sm")}${esc(b.name)}</a>` : esc(b.name)}${b.zusatz ? ` <span class="hint" data-tip="Variante in Pokopia">(${esc(b.zusatz)})</span>` : ""}${b.form ? acts(b.form) : ""}
+          <td class="bw-mon">${b.form ? `<a href="#pokemon/${b.form}" data-hc="${b.form}">${img(b.form, "sm")}${esc(b.name)}</a>` : esc(b.name)}${b.zusatz ? ` <span class="hint" data-tip="Variante in Pokopia">(${esc(b.zusatz)})</span>` : ""}
             ${extra ? `<div class="hint" data-tip="Erscheint nur zu diesen Zeiten, bei diesem Wetter oder in diesen Gebieten">${esc(extra)}</div>` : ""}</td>
           <td>${b.talente.map((t) => chip("data-btal", t, t === store.get("bwTal", ""), `${nTal[t] || 0} Pokémon mit diesem Talent; Klick: nur diese`)).join(" ")}</td>
           <td>${umgChip(b.umgebung, nUmg[b.umgebung])}</td>
           <td class="bw-liebs">${b.lieblinge.map((l) => chip("data-blieb", l, l === lieb, `${nLieb[l] || 0} Pokémon mögen das; Klick: alle zeigen`)).join(" ")}</td>
-          <td>${b.habitate.map((h) => h.id ? `<a class="hab-geb" data-bhab="${esc(h.name)}" data-tip="Klick: dieses Habitat im Dorf zeigen">${esc(h.name)}</a>` : esc(h.name)).join("<br>")}</td></tr>`;
+          <td>${b.habitate.map((h) => h.id ? `<a class="hab-geb" data-bhab="${esc(h.name)}" data-tip="Klick: dieses Habitat im Dorf zeigen">${esc(h.name)}</a>` : esc(h.name)).join("<br>")}</td>
+          <td class="c bw-ball">${b.form ? acts(b.form) : ""}</td></tr>`;
         }).join("")}</tbody></table>`;
   };
   segUmg(); selTal(); draw(); dorfSichtKlick();
