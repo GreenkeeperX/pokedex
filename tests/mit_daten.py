@@ -208,6 +208,12 @@ class Welt(MitMiniDatenbank):
         self.assertEqual([(a["name"], a["n"], a["item"]) for a in gras["aufbau"]], [("Alte Vase", 1, "altevase"), ("Beliebiger Tisch", 2, None)])
         # 0.99.44: Bausteine bringen Beschreibung und Fundorte des Items für den Tooltip mit
         self.assertEqual([(a["text"], a["orte"]) for a in gras["aufbau"]], [("Eine alte Vase.", "Trübküstia, Begutachten"), ("", "")])
+        # 0.99.53: „Beliebiger …“ mit Beispiel-Item (gepflegt), Talent des Bausteins, Bild des Habitats (noch keins geladen)
+        self.assertEqual([(a["beispiel"], a["talent"]) for a in gras["aufbau"]], [("", "Anzünden"), ("", "")])
+        self.assertFalse(gras["bild"])
+        with mock.patch("app.abfragen.pokopia._beispiele", return_value={"Beliebiger Tisch": "Alte Vase"}):
+            tisch = abfragen.pokopia_habitate({"spiel": "pokopia"})["habitate"][0]["aufbau"][1]
+        self.assertEqual((tisch["name"], tisch["beispiel"], tisch["item"]), ("Beliebiger Tisch", "Alte Vase", "altevase"))
         self.assertEqual([(m["name"], m["zusatz"], m["rate"], m["zeiten"]) for m in gras["pokemon"]],
                          [("Keimling", "", "Häufig", ["morgen", "mittag", "abend", "nacht"]), ("Glutli", "", "Selten", ["nacht"]),
                           ("Lohrax", "Koch", "Häufig", [])])
@@ -1179,7 +1185,7 @@ class Selbsttest(HttpMitDaten):
         schritte.append({"spiel": "pokopia", "ansicht": "#team", "sieht": ["Dorf in", "Grünes Gras", "Keimling", "Nacht", "Blubbmeeria", "0/2 gebaut", "Häufig", "Pokémon gefangen"],
                          "sieht_nicht": ["Teams in"]})
         # 0.99.47: Typen in Pokopia = Talente mit ihren Pokémon, keine Typtabelle
-        schritte.append({"spiel": "pokopia", "ansicht": "#typen", "sieht": ["Talente in", "Anzünden", "Glutli", "Lohrax", "Düngen", "+ Bauen"],
+        schritte.append({"spiel": "pokopia", "ansicht": "#typen", "sieht": ["Talente in", "Anzünden", "Glutli", "Lohrax", "Düngen", "Anzünden · Bauen"],
                          "sieht_nicht": ["Angriff ↓"]})
         return {"breite": self.BREITE, "hoehe": self.HOEHE, "grenze": self.GRENZE, "ruhe": 60, "version": sources.VERSION,
                 "schritte": schritte}

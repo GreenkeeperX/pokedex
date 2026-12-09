@@ -27,14 +27,17 @@ EXTRAS = {"shiny": (SPRITE_RAW + "shiny/", ".png"), "shinyart": (SPRITE_RAW + "o
           # Formen nur zum Ansehen (Burmy, Vivillon, Icognito …): Datei <Art>-<Form>.png, gespeichert unter der Formnummer
           "formen": (SPRITE_RAW, ".png"),
           # 0.99.41: Items von Pokopia (Serebii), gespeichert unter der Kennung bei Serebii
-          "pokopiaitem": (serebii.POKOPIA_ITEMBILD, ".png")}
-SEREBII_BILDER = ("itemhq", "pokopiaitem")      # Bilder von Serebii: eigener Faden, eine Sekunde Pause, Ruhe „itemhq“
+          "pokopiaitem": (serebii.POKOPIA_ITEMBILD, ".png"),
+          # 0.99.53: Bilder der Habitate von Pokopia (Serebii, Habitatdex), gespeichert unter der Habitat-ID („haupt-1“)
+          "pokopiahabitat": (serebii.POKOPIA_HABITATBILD, ".png")}
+SEREBII_BILDER = ("itemhq", "pokopiaitem", "pokopiahabitat")      # Bilder von Serebii: eigener Faden, eine Sekunde Pause, Ruhe „itemhq“
 # Spiele, für die Serebii eigene Item-Bilder hat: Unterordner → Spielkennungen
 ITEM_HQ = {"legends": ("legends-arceus",), "sv": ("scarlet-violet", "the-teal-mask", "the-indigo-disk", "legends-za", "mega-dimension")}
 ITEM_HQ_MAX = 1500          # so viele große Item-Bilder je Lauf (eine Sekunde Pause: knapp eine halbe Stunde beim ersten Mal)
 MEDIA_LABEL = {"sprites": "Sprites", "artwork": "Artworks", "shiny": "Schillernde Sprites", "shinyart": "Schillernde Artworks",
                "anim": "Animierte Sprites", "rufe": "Rufe", "itembild": "Item-Bilder", "itemhq": "Große Item-Bilder",
-               "formen": "Formen zum Ansehen", "pokopiaitem": "Item-Bilder Pokopia"}
+               "formen": "Formen zum Ansehen", "pokopiaitem": "Item-Bilder Pokopia",
+               "pokopiahabitat": "Habitat-Bilder Pokopia"}
 
 
 def _editionscover(log):
@@ -90,6 +93,13 @@ def media_ids(kind):
             try:
                 return {r[0]: r[0] for r in con.execute("SELECT id FROM pokopia_item ORDER BY nr")}
             except Exception as e:      # Datenbank vor 0.99.41
+                fehler.melden(e)
+                return {}
+        if kind == "pokopiahabitat":
+            try:
+                return {r[0]: serebii.HABITAT_PRAEFIX.get(r[1], "") + str(r[2])
+                        for r in con.execute("SELECT id, dex, nr FROM pokopia_habitat ORDER BY reihe") if r[1] in serebii.HABITAT_PRAEFIX}
+            except Exception as e:      # Datenbank vor 0.99.43
                 fehler.melden(e)
                 return {}
         if kind == "formen":

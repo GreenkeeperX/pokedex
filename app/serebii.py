@@ -97,6 +97,9 @@ def spezial_de(k):
 # (Attacken-Seite), Schlagwörter eigene Übersetzung; Unbekanntes bleibt englisch.
 POKOPIA_ITEMS = BASE + "pokemonpokopia/items.shtml"
 POKOPIA_ITEMBILD = BASE + "pokemonpokopia/items/"
+# 0.99.53: Bilder der Habitate (Habitatdex): <Nr>.png, Becken b<Nr>.png, Events e<Nr>.png; Nummern wie im PokéWiki (209/36/12)
+POKOPIA_HABITATBILD = BASE + "pokemonpokopia/habitatdex/"
+HABITAT_PRAEFIX = {"haupt": "", "becken": "b", "events": "e"}
 POKOPIA_GRUPPEN = {"materials": "Materialien", "food": "Nahrung", "furniture": "Möbel", "outdoor": "Außenbereich",
                    "utilities": "Nützliches", "nature": "Natur", "buildings": "Gebäudeteile", "blocks": "Blöcke", "kits": "Bausätze",
                    "keyitems": "Wichtiges", "lostrelics(l)": "Aus großen Fundsachen", "lostrelics(s)": "Aus kleinen Fundsachen", "fossils": "Fossilien",

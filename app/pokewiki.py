@@ -262,6 +262,7 @@ def clean(v):
     v = re.sub(r"<!--.*?-->", "", v, flags=re.S)
     v = re.sub(r"<br\s*/?>", " ", v)
     v = re.sub(r"\{\{\s*Anmerkung\s*\|[^{}]*\}\}", "", v)
+    v = re.sub(r"\[\[(?:Datei|File|Bild|Image):[^\[\]]*\]\]", "", v, flags=re.I)      # 0.99.53: Bilder („Lagerfeuer 15px“)
     for _ in range(3):          # verschachtelte Vorlagen von innen nach außen: {{tt|Text|Hinweis}} → Text
         v = re.sub(r"\{\{\s*(?:tt|item|p|a|atk|fäh|sk)\s*\|([^|{}]*)[^{}]*\}\}", r"\1", v, flags=re.I)
         v = re.sub(r"\{\{[^{}]*\}\}", "", v)
@@ -617,7 +618,8 @@ POKOPIA_HABITATE = "Habitate (Pokémon Pokopia)"
 HABITAT_DEX = {"Habitatdex": "haupt", "Habitatdex (Events)": "events", "Habitatdex (Blubbmeeria)": "becken"}
 HABITAT_ZEITEN = ("morgen", "mittag", "abend", "nacht")
 HABITAT_WETTER = ("sonne", "bewölkt", "regen")
-_AUFBAU = re.compile(r"^(.*?)\s*×\s*(\d+)\s*$")
+_AUFBAU = re.compile(r"^(.*?)\s*[×x]\s*(\d+)\s*$")
+_TALENT_ICON = re.compile(r"\[\[Datei:Talent-Icon\s+(.+?)\s+POKO\.png", re.I)     # Baustein braucht ein Talent (Anzünden …)
 
 
 def pokopia_habitate(wt):
@@ -634,11 +636,13 @@ def pokopia_habitate(wt):
             continue
         aufbau = []
         for x in re.split(r"<br\s*/?>", p.get("aufbau", "")):
-            m = _AUFBAU.match(clean(x))
+            m, t = _AUFBAU.match(clean(x)), _TALENT_ICON.search(x)
             if m:
                 aufbau.append({"name": m.group(1), "n": int(m.group(2))})
             elif clean(x):
                 aufbau.append({"name": clean(x), "n": 1})
+            if t and (m or clean(x)):
+                aufbau[-1]["talent"] = t.group(1)
         pokemon = []
         for _, z in templates_all(p.get("pkmn", ""), "Pokopia Habitat/Zeile"):
             spezial = clean(z.get("pkmn_spezial", ""))

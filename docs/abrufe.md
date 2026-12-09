@@ -205,6 +205,8 @@ im Ordner des Spiels, versucht der Abgleich den anderen Ordner und dann das klei
 dazu kommen die Items, die nur PKHeX kennt. Fehlende stehen in `itemhq3_fehlen.json`. Läuft als eigene Quelle `itemhq` neben den anderen Bildern. `/itembild/<Nummer>` liefert zuerst
 das große Bild. Ebenso die Bilder der Pokopia-Items (Extra `pokopiaitem`, 0.99.41): `pokemonpokopia/items/<Kennung>.png`,
 gespeichert als `pokopiaitem/<Kennung>.png`, mit derselben Pause, Ruhe und Grenze; `/pokopiaitem/<Kennung>` liefert es.
+Seit 0.99.53 ebenso die Bilder der Habitate (Extra `pokopiahabitat`): `pokemonpokopia/habitatdex/<Nr>.png`, Becken `b<Nr>`,
+Events `e<Nr>` (Nummern wie im PokéWiki, 209/36/12 Habitate), gespeichert als `pokopiahabitat/<dex>-<Nr>.png`.
 
 Extra `formen`: Formen nur zum Ansehen (gleiche Werte, eigenes Aussehen) aus `sprites/pokemon/<Art>-<Form>.png`,
 gespeichert als `formen/<Nummer aus pokemon_forms>.png`.

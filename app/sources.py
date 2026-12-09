@@ -12,11 +12,18 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.52"
+VERSION = "0.99.53"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.53", "09.12.2026", [
+        "Pokopia, Dorf: jedes Habitat zeigt sein Bild aus dem Spiel (Serebii, kommt mit dem nächsten Abgleich), die Pokémon "
+        "als Karten wie im Pokémon-Reiter und die Bausteine als große Kacheln mit Bild",
+        "Bausteine wie „Lagerfeuer“ oder Lampen hatten kein Bild, weil ein Talent-Symbol im Namen landete („Lagerfeuer 15px“); "
+        "jetzt stimmt der Name, und der Baustein nennt das Talent (Anzünden, Elektrisieren)",
+        "„Beliebiger Tisch“ und ähnliche Bausteine zeigen ein Beispiel-Item mit Bild, die einfachste Form der Gruppe",
+        "Bilder der Pokémon bei Bewohnern, Wünschen und Dittos Attacken größer"]),
     ("0.99.52", "09.12.2026", [
         "Pokopia, Reiter Team (Dorf): neue Ansicht „Wünsche“ mit den Wünschen der Pokémon je Gebiet: wer was möchte, Art des "
         "Wunschs, Aufgabe und Rezept, zum Abhaken, mit Suche und Filtern nach Gebiet, Art und Stand. Quelle ist Bulbapedia "

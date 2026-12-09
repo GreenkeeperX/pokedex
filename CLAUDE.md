@@ -70,7 +70,8 @@ Feste Regeln (wie im VR-Navigator und im eShopKompass):
 - `app/static/`: Oberfläche (`index.html`, `style.css`, `js/*.js` in Teilen nach Reitern, Reihenfolge in `index.html`);
   siehe `docs/oberflaeche.md`
 - `extra/`: gepflegte Ergänzungen als JSON (`spielwissen.json`: Spielwissen für die Detailseite, `shiny_quoten.json`: Quoten
-  der Shiny-Jagd, `pokopia_ditto.json`: Dittos Attacken in Pokopia; diese drei liest der Server direkt)
+  der Shiny-Jagd, `pokopia_ditto.json`: Dittos Attacken in Pokopia, `pokopia_beispiele.json`: Beispiel-Items für „Beliebige …“ in den
+  Habitaten; diese vier liest der Server direkt)
 - `app/pokemongo.py`: Pokémon GO: veröffentlichte Arten, Formen mit GO-Werten, Attacken und WP (PvPoke), was gerade in Raids,
   Eiern, Forschung und Events steckt (ScrapedDuck), ohne Netz
 - `app/mapgenie.py`: Karten von Map Genie lesen, eigene Punkte ausrichten und mit ihnen zu einer Datenbank zusammenführen

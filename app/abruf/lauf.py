@@ -212,8 +212,11 @@ def _media_itemhq(st, log, settings, at):
     if db.has_data() and settings["sprites"] and not _resting(st, "itemhq", at) and not _resting(st, "extras", at):
         res = _images("itemhq", log)
         if not res["blocked"]:
-            pk = _images("pokopiaitem", log)
-            res = dict(pk, **{k: res[k] + pk[k] for k in ("requests", "errors", "neu", "fehlen", "offen")})
+            for kind in ("pokopiaitem", "pokopiahabitat"):        # 0.99.53: dazu die Bilder der Habitate
+                if res["blocked"]:
+                    break
+                pk = _images(kind, log)
+                res = dict(pk, **{k: res[k] + pk[k] for k in ("requests", "errors", "neu", "fehlen", "offen")})
         st["sources"]["itemhq"] = res
         if res["blocked"]:
             st["rest"]["itemhq"] = _iso(now() + timedelta(hours=REST_H))
