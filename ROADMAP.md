@@ -30,7 +30,7 @@ Soul-Link (0.73.0, 0.74.0) sind erledigt.
    (Talente; deutsche Namen seit 0.99.45). Offen: ob Shinys über Events kommen, welche Gerichte welche Attacke Dittos verstärken.
    Englisch ist sonst noch: in den Rezepten von Legenden: Arceus Personen und Orte ohne belegten deutschen Namen (Anvin, Mai,
    Melli, Taeko, Tuli, Craftworks, Läden; das PokéWiki hat für sie keine Seite), Texte der Kartenpunkte (Map Genie u. a.),
-   Trainer und Orte der Crypto-Pokémon (PKHeX), Eventnamen in GO (ScrapedDuck); das PokéWiki hätte zum Teil deutsche Seiten.
+   Trainer und Orte der Crypto-Pokémon (PKHeX), Eventnamen in GO (ScrapedDuck; Aufgaben und Event-Arten seit 0.99.61 deutsch); das PokéWiki hätte zum Teil deutsche Seiten.
 3. **Funktionen**, in dieser Reihenfolge:
    1. Export aus PKHeX übernehmen (Entscheidung 19.11.2026, statt eines eigenen Spielstandlesers): den „Box Data Report“
       als CSV einlesen und daraus Gefangenes markieren, mit Vorschau und Bestätigung. Wartet auf einen Beispielexport:

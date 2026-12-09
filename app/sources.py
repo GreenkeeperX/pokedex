@@ -12,11 +12,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.60"
+VERSION = "0.99.61"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.61", "09.12.2026", [
+        "Pokémon GO, Reiter Aktuell: die Aufgaben der Feldforschung („Fange 10 Pokémon vom Typ Flug“, „Mach 3 großartige "
+        "Würfe hintereinander“) und die Art der Events (Raid-Stunde, Rampenlicht-Stunde, Dyna-Kämpfe …) stehen auf Deutsch. "
+        "Die Namen der Events bleiben englisch wie bei Leek Duck"]),
     ("0.99.60", "09.12.2026", [
         "Pokopia: die Vorschaukarte beim Überfahren eines Pokémon zeigt statt Basiswerten und Typwirkung, was im Dorf zählt: "
         "Talente, Umgebung, Lieblingsdinge und bis zu vier Habitate mit Bild, Häufigkeit, Zeit und Wetter",

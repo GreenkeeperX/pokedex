@@ -257,6 +257,64 @@ def gruppe_de(name):
     return {"Mega Raids": "Mega-Raids", "Shadow Raids": "Crypto-Raids", "Elite Raids": "Elite-Raids"}.get(name, name or "")
 
 
+# 0.99.61: Feldforschung und Event-Arten von Leek Duck auf Deutsch. Eigene Übersetzung nach den Begriffen des Spiels
+# (Wurfbewertungen Nett, Großartig, Fabelhaft; PokéStops oder Arenen; Kumpel); ein Satz ohne Muster bleibt englisch.
+TYP_EN = {"Normal": "Normal", "Fire": "Feuer", "Water": "Wasser", "Grass": "Pflanze", "Electric": "Elektro", "Ice": "Eis",
+          "Fighting": "Kampf", "Poison": "Gift", "Ground": "Boden", "Flying": "Flug", "Psychic": "Psycho", "Bug": "Käfer",
+          "Rock": "Gestein", "Ghost": "Geist", "Dragon": "Drache", "Dark": "Unlicht", "Steel": "Stahl", "Fairy": "Fee"}
+WURF = {"Nice": "nette", "Great": "großartige", "Excellent": "fabelhafte"}
+EVENT_ART = {"Community Day": "Community Day", "Event": "Event", "GO Battle League": "GO Kampfliga", "GO Pass": "GO Pass",
+             "Max Battles": "Dyna-Kämpfe", "Max Mondays": "Dyna-Montag", "Pokémon GO Tour": "Pokémon GO Tour",
+             "Pokémon Spotlight Hour": "Rampenlicht-Stunde", "Raid Battles": "Raids", "Raid Day": "Raid-Tag", "Raid Hour": "Raid-Stunde",
+             "Research": "Forschung", "Season": "Saison", "Timed Research": "Befristete Forschung", "Choose Your Path": "Wähle deinen Weg",
+             "Research Breakthrough": "Forschungsdurchbruch", "Special Research": "Spezialforschung", "Go Rocket Takeover": "Team GO Rocket"}
+
+
+def aufgabe_de(text):
+    """Aufgabe der Feldforschung auf Deutsch (Muster für die häufigen Aufgaben), sonst wie bei Leek Duck."""
+    t = " ".join((text or "").split())
+    m = re.fullmatch(r"Catch (a|an|\d+) (?:(\w+)-(?:type)? ?(?:or (\w+)-type )?)?Pokémon( with Weather Boost)?", t)
+    if m and all(x is None or x in TYP_EN for x in (m.group(2), m.group(3))):
+        typ = "/".join(TYP_EN[x] for x in (m.group(2), m.group(3)) if x)
+        was = (f"Pokémon vom Typ {typ}" if typ else "Pokémon") + (" mit Wetterboost" if m.group(4) else "")
+        return f"Fange {'ein' if m.group(1) in ('a', 'an') else m.group(1)} {was}"
+    m = re.fullmatch(r"Catch (\d+) different species of Pokémon", t)
+    if m:
+        return f"Fange {m.group(1)} verschiedene Pokémon-Arten"
+    m = re.fullmatch(r"Make (a|an|\d+) (Nice |Great |Excellent )?(Curveball )?Throws?( in a row)?", t)
+    if m:
+        wurf = WURF.get((m.group(2) or "").strip(), "")
+        kurve = "Curveball-" if m.group(3) else ""
+        n = "einen" if m.group(1) in ("a", "an") else m.group(1)
+        art = f"{wurf} {kurve}Würfe".strip() if n != "einen" else f"{wurf + 'n' if wurf else ''} {kurve}Wurf".strip()
+        return f"Mach {n} {art}" + (" hintereinander" if m.group(4) else "")
+    m = re.fullmatch(r"Spin (\d+) PokéStops or Gyms", t)
+    if m:
+        return f"Drehe an {m.group(1)} PokéStops oder Arenen"
+    m = re.fullmatch(r"Hatch (an|\d+) Eggs?", t)
+    if m:
+        return "Brüte ein Ei aus" if m.group(1) == "an" else f"Brüte {m.group(1)} Eier aus"
+    m = re.fullmatch(r"Power up Pokémon (\d+) times", t)
+    if m:
+        return f"Power-up bei Pokémon {m.group(1)}-mal"
+    m = re.fullmatch(r"Win (a|\d+) raids?", t)
+    if m:
+        return "Gewinne einen Raid" if m.group(1) == "a" else f"Gewinne {m.group(1)} Raids"
+    m = re.fullmatch(r"Earn (\d+) Candies walking with your buddy", t)
+    if m:
+        return f"Verdiene {m.group(1)} Bonbons beim Laufen mit deinem Kumpel"
+    m = re.fullmatch(r"Explore (\d+) km", t)
+    if m:
+        return f"Lege {m.group(1)} km zurück"
+    m = re.fullmatch(r"Send (\d+) Gifts and add a sticker to each", t)
+    if m:
+        return f"Verschicke {m.group(1)} Geschenke mit je einem Sticker"
+    return {"Evolve a Pokémon": "Entwickle ein Pokémon", "Trade a Pokémon": "Tausche ein Pokémon",
+            "Defeat a Team GO Rocket Grunt": "Besiege einen Rüpel von Team GO Rocket",
+            "Take a snapshot of a wild Pokémon": "Mach einen Schnappschuss von einem wilden Pokémon",
+            "Win a three-star raid or higher": "Gewinne einen Raid ab drei Sternen"}.get(t, t)
+
+
 def _form_zu(D, art, zusatz):
     """Form zu Art und Formzusatz von Leek Duck (alola → raichu-alola); ohne Treffer die Grundform."""
     std = next((f for f in D.forms.values() if f["art"] == art and f["standard"]), None)
@@ -323,7 +381,8 @@ def go_aktuell(p, jetzt=None):
         f = _form_zu(D, e["art"], e.get("form"))
         if not f:
             continue
-        liste = gruppen.setdefault(e["teil"], {}).setdefault(gruppe_de(e.get("gruppe")), [])
+        gruppe = aufgabe_de(e.get("gruppe")) if e["teil"] == "research" else gruppe_de(e.get("gruppe"))
+        liste = gruppen.setdefault(e["teil"], {}).setdefault(gruppe, [])
         if any(x["id"] == f["id"] and x["wp"] == e.get("wp") for x in liste):
             continue                    # dieselbe Form zweimal (Kostüme heißen bei Leek Duck gleich)
         liste.append({"id": f["id"], "art": e["art"], "name": f["name"], "typen": f["typen"], "shiny": e.get("shiny"), "wp": e.get("wp")})
@@ -338,7 +397,7 @@ def go_aktuell(p, jetzt=None):
             bis = bis.replace(tzinfo=timezone.utc)
         if bis and bis < jetzt:
             continue
-        events.append(ev)
+        events.append(dict(ev, art=EVENT_ART.get(ev.get("art"), ev.get("art") or "")))
     events.sort(key=lambda ev: (ev.get("ab") or "9999", ev["name"]))
     return {"stand": roh["stand"], "quelle": pokemongo.AKTUELL_PROJEKT,
             "teile": [{"teil": t, "name": n, "gruppen": [{"name": k, "pokemon": v} for k, v in gruppen.get(t, {}).items()]}
