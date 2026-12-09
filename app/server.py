@@ -879,8 +879,8 @@ class Handler(BaseHTTPRequestHandler):
                     self._file(f, "max-age=604800")
                 else:
                     self._send(404, {"error": "nicht geladen"})
-            elif m := re.fullmatch(r"/pokopiaitem/([a-z0-9_-]{1,80})", path):       # 0.99.41: Items von Pokopia (Serebii)
-                f = os.path.join(db.data_dir(), "pokopiaitem", m.group(1) + ".png")
+            elif m := re.fullmatch(r"/(pokopiaitem|pokopiahabitat)/([a-z0-9_-]{1,80})", path):       # 0.99.41: Items, 0.99.53: Habitate von Pokopia (Serebii)
+                f = os.path.join(db.data_dir(), m.group(1), m.group(2) + ".png")
                 if os.path.isfile(f):
                     self._file(f, "max-age=604800")
                 else:

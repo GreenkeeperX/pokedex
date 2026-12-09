@@ -2720,7 +2720,7 @@ rect 0 0 9 9 [[Außerhalb]]"""
         self.assertIsNone(pokewiki.pokopia_item("{{Item Infobox\n|Name_de=Apfelkuchen\n}}"))        # ohne englischen Namen
         # 0.99.43: Habitate (erfunden): Abschnitt je Dex, Aufbau mit Anzahl, Zeilen mit Zeit, Wetter, Gebiet, Sonderform
         hab = ("== Liste ==\n=== Habitatdex ===\n{{Pokopia Habitat\n|nr=001|name=Grünes Gras\n|beschreibung=Vier [[Gras]]büschel.\n"
-               "|aufbau=Grünes Grasbüschel × 4<br/>Beliebiger Tisch\n|pkmn=\n"
+               "|aufbau=Grünes Grasbüschel × 4<br/>Beliebiger Tisch<br>Lagerfeuer [[Datei:Talent-Icon Anzünden POKO.png|15px]] × 2<br>Vogelhaus x1\n|pkmn=\n"
                "{{Pokopia Habitat/Zeile|pkmn=001|rate=Häufig|morgen=1|mittag=1|abend=1|nacht=1|sonne=1|gebiet=[[Welkwüstia]], [[Online-Insel]]}}\n"
                "{{Pokopia Habitat/Zeile|pkmn_spezial=[[Pikachu (Blass)]]|rate=Selten|nacht=1|regen=1}}\n"
                "{{Pokopia Habitat/Zeile|rate=Selten}}\n}}\n"
@@ -2728,7 +2728,9 @@ rect 0 0 9 9 [[Außerhalb]]"""
                "=== Sonstiges ===\n{{Pokopia Habitat\n|nr=003|name=Fehlt\n|pkmn=\n}}")
         hs = pokewiki.pokopia_habitate(hab)
         self.assertEqual([(h["dex"], h["nr"], h["name"]) for h in hs], [("haupt", 1, "Grünes Gras"), ("becken", 2, "Meeresgras")])
-        self.assertEqual((hs[0]["text"], hs[0]["aufbau"]), ("Vier Grasbüschel.", [{"name": "Grünes Grasbüschel", "n": 4}, {"name": "Beliebiger Tisch", "n": 1}]))
+        self.assertEqual((hs[0]["text"], hs[0]["aufbau"]), ("Vier Grasbüschel.", [{"name": "Grünes Grasbüschel", "n": 4}, {"name": "Beliebiger Tisch", "n": 1},
+                                                                   {"name": "Lagerfeuer", "n": 2, "talent": "Anzünden"}, {"name": "Vogelhaus", "n": 1}]))
+        self.assertEqual(pokewiki.clean("Lampe [[Datei:X.png|15px]] [[Link|Text]]"), "Lampe Text")     # 0.99.53: Bilder fallen weg
         self.assertEqual(hs[0]["pokemon"], [
             {"national": 1, "spezial": "", "rate": "Häufig", "zeiten": ["morgen", "mittag", "abend", "nacht"], "wetter": ["sonne"],
              "gebiete": ["Welkwüstia", "Online-Insel"]},

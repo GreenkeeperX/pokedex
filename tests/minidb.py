@@ -233,7 +233,7 @@ POKOPIA_ITEMS = [{"id": "zweig", "name": "Twig", "gruppe": "materials", "gruppen
 # Habitate (wie von pokewiki.pokopia_habitate gelesen): Keimling überall, Glutli nur nachts; Lohrax als Sonderform über den
 # Namen; Nummer 999 gibt es nicht. Ein Habitat im Becken ohne Pokémon.
 POKOPIA_HABITATE = [
-    {"dex": "haupt", "nr": 1, "name": "Grünes Gras", "text": "Vier Grasbüschel.", "aufbau": [{"name": "Alte Vase", "n": 1}, {"name": "Beliebiger Tisch", "n": 2}],
+    {"dex": "haupt", "nr": 1, "name": "Grünes Gras", "text": "Vier Grasbüschel.", "aufbau": [{"name": "Alte Vase", "n": 1, "talent": "Anzünden"}, {"name": "Beliebiger Tisch", "n": 2}],
      "pokemon": [{"national": 1, "spezial": "", "rate": "Häufig", "zeiten": ["morgen", "mittag", "abend", "nacht"], "wetter": ["sonne"], "gebiete": ["Welkwüstia"]},
                  {"national": 4, "spezial": "", "rate": "Selten", "zeiten": ["nacht"], "wetter": ["sonne", "bewölkt", "regen"], "gebiete": []},
                  {"national": None, "spezial": "Lohrax (Koch)", "rate": "Häufig", "zeiten": [], "wetter": [], "gebiete": []},

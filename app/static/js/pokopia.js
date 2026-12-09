@@ -22,13 +22,14 @@ async function dittoView() {
     const xs = xs0.filter((x) => (m === "alle" || (m === "gelernt") === gelernt.has(x.id))
       && (!ql || [x.name, x.von, x.gebiet, x.freischaltung, x.wirkung].join(" ").toLowerCase().includes(ql)));
     $("#dn").textContent = `${xs0.filter((x) => gelernt.has(x.id)).length} von ${xs0.length} gelernt`;
+    // 0.99.53: Karten statt Tabelle: das Pokémon groß links, rechts Attacke, Gebiet, Weg, Wirkung und Größe
     $("#dlist").innerHTML = !xs0.length ? `<p class="hint">Keine Liste für dieses Spiel.</p>`
-      : `<div class="scroll sticky"><table class="rows sort vlines dittoliste"><thead><tr>${thc("Nr.", "Reihenfolge im Spiel (nach BisaFans)")}${th("Attacke")}${th("von")}${th("Gebiet")}${th("So lernst du sie", "", true)}${th("Wirkung", "", true)}${th("Größe", "Wirkbereich; „nach Ausdauer“: so lange die Ausdauer reicht")}${th("", "", true)}</tr></thead>
-        <tbody>${xs.map((x) => `<tr><td class="c num" data-s="${xs0.indexOf(x) + 1}">${xs0.indexOf(x) + 1}</td>
-          <td data-s="${esc(x.name)}"><b>${esc(x.name)}</b>${x.verstaerkbar ? ` <span class="cls" data-tip="Ein gekochtes Gericht verstärkt die Attacke">Gericht</span>` : ""}${x.seit ? ` <span class="cls" data-tip="${esc(x.seit)}">Update</span>` : ""}</td>
-          <td class="nw" data-s="${esc(x.von)}">${von(x)}</td><td data-s="${esc(x.gebiet)}">${esc(x.gebiet)}</td>
-          <td class="why">${esc(x.freischaltung)}</td><td class="why">${esc(x.wirkung)}</td><td data-s="${esc(x.groesse)}">${esc(x.groesse)}</td><td class="c">${haken(x)}</td></tr>`).join("")
-          || `<tr><td colspan="8" class="hint">Nichts gefunden.</td></tr>`}</tbody></table></div>`;
+      : `<div class="dittogrid">${xs.map((x) => `<section class="hab ditto${gelernt.has(x.id) ? " on" : ""}">
+          <div class="dt-mon">${x.form ? `<a href="#pokemon/${x.form}" data-hc="${x.form}">${img(x.form)}</a>` : `<span class="spr"></span>`}<span>${x.form ? `<a href="#pokemon/${x.form}" data-hc="${x.form}">${esc(x.von)}</a>` : esc(x.von)}</span></div>
+          <div class="dt-info"><header><span class="hint" data-tip="Reihenfolge im Spiel (nach BisaFans)">${xs0.indexOf(x) + 1}</span> <b>${esc(x.name)}</b>${x.verstaerkbar ? ` <span class="cls" data-tip="Ein gekochtes Gericht verstärkt die Attacke">Gericht</span>` : ""}${x.seit ? ` <span class="cls" data-tip="${esc(x.seit)}">Update</span>` : ""}${haken(x)}</header>
+            <dl><dt>Wirkung</dt><dd>${esc(x.wirkung)}</dd><dt>So lernst du sie</dt><dd>${esc(x.freischaltung)}</dd>
+            <dt>Gebiet</dt><dd>${esc(x.gebiet)}</dd>${x.groesse ? `<dt data-tip="Wirkbereich; „nach Ausdauer“: so lange die Ausdauer reicht">Größe</dt><dd>${esc(x.groesse)}</dd>` : ""}</dl></div></section>`).join("")
+          || `<p class="hint">Nichts gefunden.</p>`}</div>`;
   };
   $("#dsrc").innerHTML = (d.quellen || []).length ? `Quellen: ${d.quellen.map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>`).join(", ")}. Texte eigene Kurzfassung.` : "";
   draw();
@@ -87,26 +88,39 @@ async function dorfView() {
         `<button class="${k === mode ? "on" : ""}" data-hmode="${k}"${k === "fehlt" ? ` data-tip="Habitate mit Pokémon, die du noch nicht gefangen hast (Ball im Pokémon-Reiter)"` : ""}>${n}</button>`).join("")}</span>
       <span id="hn" class="hint"></span></div>
     <div id="hlist"><p class="hint">Lädt …</p></div>
-    <p class="hint">Quelle: <a href="https://www.pokewiki.de/Habitate_(Pok%C3%A9mon_Pokopia)" target="_blank" rel="noopener">PokéWiki, Habitate</a> (Aufbau, Pokémon, Tageszeit, Wetter; gebietsexklusive Pokémon sind dort teils unvollständig). Bilder der Items lädt der Abgleich.</p></div>`;
+    <p class="hint">Quelle: <a href="https://www.pokewiki.de/Habitate_(Pok%C3%A9mon_Pokopia)" target="_blank" rel="noopener">PokéWiki, Habitate</a> (Aufbau, Pokémon, Tageszeit, Wetter; gebietsexklusive Pokémon sind dort teils unvollständig). Bilder der Habitate und Items lädt der Abgleich von <a href="https://www.serebii.net/pokemonpokopia/habitats.shtml" target="_blank" rel="noopener">Serebii</a>; „Beliebige …“ zeigt ein Beispiel.</p></div>`;
   header();
-  const [d, g] = await Promise.all([api("/api/pokopia/habitate?" + qs({spiel: S.game})).catch(teil("Habitate", {dexe: [], habitate: []})),
-    api("/api/gefunden?" + qs({spiel: S.game, karte: "habitat"})).catch(teil("Gebaute Habitate", {}))]);
+  // 0.99.53: die Pokémon als Karten wie im Pokémon-Reiter (Zeilen der Liste ohne Filter)
+  const [d, g, liste] = await Promise.all([api("/api/pokopia/habitate?" + qs({spiel: S.game})).catch(teil("Habitate", {dexe: [], habitate: []})),
+    api("/api/gefunden?" + qs({spiel: S.game, karte: "habitat"})).catch(teil("Gebaute Habitate", {})),
+    api("/api/pokemon?" + qs({spiel: S.game, limit: 2000})).catch(teil("Pokémon der Habitate", {rows: []}))]);
   if (rid !== RID) return;
+  (liste.rows || []).forEach((r) => { ROWS[r.id] = Object.assign(ROWS[r.id] || {}, r); });
   const gebaut = new Set(g.habitat || []), hs0 = d.habitate || [];
   const dexName = Object.fromEntries((d.dexe || []).map((x) => [x.id, x.name]));
   $("#hdex").innerHTML = [{id: "", name: "Alle"}, ...(d.dexe || [])].map((x) => `<button class="${x.id === dex ? "on" : ""}" data-hdex="${x.id}">${esc(x.name)}</button>`).join("");
   const fehlt = (h) => h.pokemon.some((m) => m.form && !isCaught(m.form));
   const mon = (m) => {
     const w = habWann(m), r = HAB_RATE[m.rate] || ["", m.rate];
-    const gebiete = m.gebiete.map((x) => `<a class="hab-geb" data-hgeb="${esc(x)}" data-tip="Nur in diesem Gebiet; Klick: alle Habitate mit ${esc(x)}">${esc(x)}</a>`).join(", ");
+    const gebiete = m.gebiete.map((x) => `<span class="hab-geb" data-hgeb="${esc(x)}" data-tip="Nur in diesem Gebiet; Klick: alle Habitate mit ${esc(x)}">${esc(x)}</span>`).join(", ");
+    const r0 = m.form && ROWS[m.form];
+    if (r0?.name) {
+      const zusatz = `<span class="s"><span class="cls rate-${r[0]}" data-tip="${esc(r[1])}">${esc(m.rate)}</span>${m.zusatz ? ` <span class="hint" data-tip="Sonderform in Pokopia">(${esc(m.zusatz)})</span>` : ""}</span>`
+        + (w || gebiete ? `<span class="s">${w ? `<span data-tip="Erscheint nur zu diesen Zeiten und bei diesem Wetter">${esc(w)}</span>` : ""}${w && gebiete ? " · " : ""}${gebiete ? "nur " + gebiete : ""}</span>` : "");
+      return `<li class="habkarte" data-id="${m.form}">${monCard(r0, false, zusatz)}</li>`;
+    }
     return `<li data-id="${m.form || ""}">${m.form ? `<a href="#pokemon/${m.form}" data-hc="${m.form}">${img(m.form, "sm")}${esc(m.name)}</a>` : esc(m.name)}${m.zusatz ? ` <span class="hint" data-tip="Sonderform in Pokopia">(${esc(m.zusatz)})</span>` : ""}
       <span class="cls rate-${r[0]}" data-tip="${esc(r[1])}">${esc(m.rate)}</span>${m.form ? acts(m.form) : ""}
       ${w || gebiete ? `<div class="hint">${w ? `<span data-tip="Erscheint nur zu diesen Zeiten und bei diesem Wetter">${esc(w)}</span>` : ""}${w && gebiete ? " · " : ""}${gebiete ? "nur " + gebiete : ""}</div>` : ""}</li>`;
   };
+  // 0.99.53: Bausteine als Kacheln mit Bild; „Beliebige …“ zeigt ein Beispiel-Item (extra/pokopia_beispiele.json), ein
+  // Baustein mit Talent-Symbol im PokéWiki (Lagerfeuer, Lampen) nennt das Talent, das ihn anzündet oder einschaltet
+  const TALENT_ZEICHEN = {"Anzünden": "🔥", "Elektrisieren": "⚡"};
   const baustein = (a) => {
-    const tip = a.item ? `<b>${esc(a.name)}</b>${a.text ? `<br>${esc(a.text)}` : ""}${a.orte ? `<br><span class="hint">Fundorte: ${esc(a.orte)}</span>` : ""}<br><span class="hint">Klick: im Reiter Items</span>`
-      : "Beliebiges Teil dieser Art (Gruppe, kein bestimmtes Item)";
-    return `<li${a.item ? ` class="hab-item" data-hitem="${esc(a.name)}"` : ""} data-tip-html="${esc(tip)}">${a.bild ? `<img class="ibild" src="pokopiaitem/${esc(a.item)}" alt="" loading="lazy">` : a.item ? `<span class="ibild none"></span>` : ""}${a.n > 1 ? `<b>${a.n}×</b> ` : ""}${esc(a.name)}</li>`;
+    const name = a.beispiel || a.name, talent = a.talent ? `<br><span class="hint">Braucht ein Pokémon mit dem Talent ${esc(a.talent)}</span>` : "";
+    const tip = a.item ? `<b>${esc(a.name)}</b>${a.beispiel ? `<br><span class="hint">Zum Beispiel ${esc(a.beispiel)} (Bild)</span>` : ""}${a.text ? `<br>${esc(a.text)}` : ""}${a.orte ? `<br><span class="hint">Fundorte: ${esc(a.orte)}</span>` : ""}${talent}<br><span class="hint">Klick: ${esc(name)} im Reiter Items</span>`
+      : `<b>${esc(a.name)}</b><br>${/^Beliebig/.test(a.name) ? "Beliebiges Teil dieser Art (Gruppe, kein bestimmtes Item)" : "Kein Item: Gelände oder Aufbau im Spiel"}${talent}`;
+    return `<li class="${a.item ? "hab-item" : ""}${a.beispiel ? " bsp" : ""}"${a.item ? ` data-hitem="${esc(name)}"` : ""} data-tip-html="${esc(tip)}">${a.bild ? `<img class="ibild" src="pokopiaitem/${esc(a.item)}" alt="" loading="lazy">` : `<span class="ibild none">${a.item ? "" : "?"}</span>`}<span>${a.n > 1 ? `<b>${a.n}×</b> ` : ""}${esc(a.name)}</span>${a.talent ? `<span class="hab-talent">${TALENT_ZEICHEN[a.talent] || ""}${esc(a.talent)}</span>` : ""}</li>`;
   };
   const draw = () => {
     const ql = ($("#hq")?.value || "").trim().toLowerCase(), m = store.get("dorfMode", "alle"), dx = store.get("dorfDex", "");
@@ -119,7 +133,8 @@ async function dorfView() {
     $("#hn").innerHTML = `${habZahl(alle.filter((h) => gebaut.has(h.id)).length, alle.length, "Gebaute Habitate")} gebaut · `
       + `${habZahl(mons.filter((x) => isCaught(x)).length, mons.length, "Gefangene Pokémon aus diesen Habitaten")} Pokémon gefangen` + (hs.length < alle.length ? ` · ${hs.length} gezeigt` : "");
     $("#hlist").innerHTML = !hs0.length ? `<p class="hint">Noch keine Habitate: Sie kommen mit dem nächsten Abgleich aus dem PokéWiki.</p>`
-      : `<div class="habgrid">${hs.map((h) => `<section class="hab${gebaut.has(h.id) ? " on" : ""}">
+      : `<div class="habgrid">${hs.map((h) => `<section class="hab${gebaut.has(h.id) ? " on" : ""}${h.bild ? " mitbild" : ""}">
+          ${h.bild ? `<img class="hab-bild" src="pokopiahabitat/${esc(h.id)}" alt="${esc(h.name)}" loading="lazy">` : ""}
           <header><span class="hint" data-tip="Nummer im ${esc(dexName[h.dex] || "")}">${esc(dexName[h.dex] || "")} ${String(h.nr).padStart(3, "0")}</span> <b>${esc(h.name)}</b>
             ${h.pokemon.length ? habZahl(h.pokemon.filter((x) => x.form && isCaught(x.form)).length, h.pokemon.filter((x) => x.form).length, "Pokémon dieses Habitats gefangen") : ""}
             <span class="a req${gebaut.has(h.id) ? " on" : ""}" data-hb="${esc(h.id)}" data-tip="${gebaut.has(h.id) ? "Gebaut; Klick: noch nicht gebaut" : "Als gebaut markieren"}">${gebaut.has(h.id) ? "✓" : "○"}</span></header>
@@ -180,7 +195,7 @@ async function bewohnerView() {
   const bs = d.bewohner || [], nUmg = Object.fromEntries((d.umgebungen || []).map((x) => [x.name, x.n]));
   const nLieb = Object.fromEntries((d.lieblinge || []).map((x) => [x.name, x.n])), nTal = Object.fromEntries((d.talente || []).map((x) => [x.name, x.n]));
   const segUmg = () => { $("#bwumg").innerHTML = [{name: "", n: bs.length}, ...(d.umgebungen || [])].map((x) =>
-    `<button class="${x.name === store.get("bwUmg", "") ? "on" : ""}" data-bumg="${esc(x.name)}" data-tip="${x.name ? `Umgebung ${esc(x.name)}` : "Jede Umgebung"} (${x.n} Pokémon)">${x.name ? `<span class="umg-punkt ${UMGEBUNG[x.name] || ""}"></span>${esc(x.name)}` : "Alle"}</button>`).join(""); };
+    `<button class="${x.name === store.get("bwUmg", "") ? "on" : ""}${x.name ? ` umgb ${UMGEBUNG[x.name] || ""}` : ""}" data-bumg="${esc(x.name)}" data-tip="${x.name ? `Umgebung ${esc(x.name)}` : "Jede Umgebung"} (${x.n} Pokémon)">${x.name ? esc(x.name) : "Alle"}</button>`).join(""); };
   const selTal = () => { $("#bwtal").innerHTML = `<option value="">Talent: alle</option>` + (d.talente || []).slice().sort((a, b) => a.name.localeCompare(b.name, "de")).map((x) =>
     `<option value="${esc(x.name)}"${x.name === store.get("bwTal", "") ? " selected" : ""}>${esc(x.name)} (${x.n})</option>`).join(""); };
   const chip = (attr, wert, an, tip) => `<span class="cls bw-chip${an ? " on" : ""}" ${attr}="${esc(wert)}" data-tip="${esc(tip)}">${esc(wert)}</span>`;
@@ -239,6 +254,7 @@ async function talentView() {
   header();
   const d = await api("/api/pokemon?" + qs({spiel: S.game, limit: 2000})).catch(teil("Pokémon", {rows: []}));
   if (rid !== RID) return;
+  (d.rows || []).forEach((r) => { ROWS[r.id] = Object.assign(ROWS[r.id] || {}, r); });     // 0.99.53: Karten wie im Pokémon-Reiter
   const ids = Object.fromEntries((S.meta?.spezial || []).map((x) => [x.name, x.id]));
   const je = new Map();
   for (const r of d.rows || []) for (const t of r.spezial || []) {
@@ -254,14 +270,15 @@ async function talentView() {
       return {t, alle, mons};
     }).filter((x) => x.mons.length);
     const formen = [...new Set((d.rows || []).filter((r) => r.spezial?.length).map((r) => r.id))];
-    $("#tn").innerHTML = `${talente.length} Talente · ${habZahl(formen.filter((x) => isCaught(x)).length, formen.length, "Gefangene Pokémon mit Talent")} gefangen`;
+    const nGef = formen.filter((x) => isCaught(x)).length;
+    $("#tn").innerHTML = `${talente.length} Talente · ${habZahl(nGef, formen.length, "Gefangene Pokémon mit Talent")} gefangen`
+      + (offen && !nGef ? ` · <span data-tip="Erst mit gefangenen Pokémon (Ball im Pokémon-Reiter oder hier auf der Karte) blendet „Mit ungefangenen“ etwas aus">noch keins gefangen, daher dieselbe Liste</span>` : "");
     $("#tlist").innerHTML = !talente.length ? `<p class="hint">Noch keine Talente: Sie kommen mit dem nächsten Abgleich (Serebii).</p>`
       : !zeig.length ? `<p class="hint">Nichts gefunden.</p>`
-      : `<div class="habgrid">${zeig.map(({t, alle, mons}) => `<section class="hab">
+      : `<div class="talliste">${zeig.map(({t, alle, mons}) => `<section class="hab">
           <header><b>${esc(t)}</b> ${habZahl(alle.filter((r) => isCaught(r.id)).length, alle.length, `Pokémon mit ${t}, die du hast`)}
             ${ids[t] ? `<a class="hab-geb" href="#pokemon" data-ttal="${esc(ids[t])}" data-tip="Alle Pokémon mit diesem Talent in der Liste zeigen">in der Liste</a>` : ""}</header>
-          <ul class="hab-mon">${mons.map((r) => `<li data-id="${r.id}"><a href="#pokemon/${r.id}" data-hc="${r.id}">${img(r.id, "sm")}${esc(r.name)}</a>${acts(r.id)}
-            ${r.spezial.length > 1 ? `<span class="hint" data-tip="Weitere Talente dieses Pokémon">+ ${esc(r.spezial.filter((x) => x !== t).join(", "))}</span>` : ""}</li>`).join("")}</ul></section>`).join("")}</div>`;
+          <ul class="hab-mon">${mons.map((r) => `<li class="habkarte" data-id="${r.id}">${monCard(r)}</li>`).join("")}</ul></section>`).join("")}</div>`;
   };
   draw();
   document.removeEventListener("marken", dorfMarken);

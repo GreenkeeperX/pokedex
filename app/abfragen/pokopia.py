@@ -13,6 +13,8 @@ from .basis import data, game_of, profil
 
 DITTO_DATEI = os.path.join(os.path.dirname(__file__), "..", "..", "extra", "pokopia_ditto.json")
 _DITTO_CACHE = {}
+BEISPIEL_DATEI = os.path.join(os.path.dirname(__file__), "..", "..", "extra", "pokopia_beispiele.json")
+_BEISPIEL_CACHE = {}
 DITTO_FELDER = ("id", "name", "von", "kennung", "gebiet", "freischaltung", "wirkung", "groesse", "verstaerkbar")
 
 
@@ -27,6 +29,19 @@ def _ditto_liste():
         fehler.melden(err)
         return {}
     return _DITTO_CACHE.get("d") or {}
+
+
+def _beispiele():
+    """0.99.53: Beispiel-Items für Bausteine ohne bestimmtes Item (extra/pokopia_beispiele.json): {Baustein: Item}."""
+    try:
+        mt = os.path.getmtime(BEISPIEL_DATEI)
+        if _BEISPIEL_CACHE.get("mt") != mt:
+            with open(BEISPIEL_DATEI, encoding="utf-8") as fh:
+                _BEISPIEL_CACHE.update(mt=mt, d=json.load(fh).get("beispiele") or {})
+    except (OSError, ValueError) as err:
+        fehler.melden(err)
+        return {}
+    return _BEISPIEL_CACHE.get("d") or {}
 
 
 def ditto_attacken(p):
@@ -71,6 +86,9 @@ def pokopia_habitate(p):
         con.close()
     folder = os.path.join(db.data_dir(), "pokopiaitem")
     have = {os.path.splitext(x)[0] for x in os.listdir(folder)} if os.path.isdir(folder) else set()
+    hfolder = os.path.join(db.data_dir(), "pokopiahabitat")
+    hbild = {os.path.splitext(x)[0] for x in os.listdir(hfolder)} if os.path.isdir(hfolder) else set()
+    beispiele = _beispiele()
     je = {}
     for z in zeilen:
         f = D.forms.get(z["form"])
@@ -81,11 +99,16 @@ def pokopia_habitate(p):
     for h in habs:
         aufbau = []
         for a in json.loads(h["aufbau"] or "[]"):
-            it = items.get(a.get("name")) or {}
-            aufbau.append({"name": a.get("name", ""), "n": a.get("n", 1), "item": it.get("id"), "bild": it.get("id") in have,
-                           "text": it.get("text", ""), "orte": it.get("orte", "")})
+            name = a.get("name", "")
+            it = items.get(name) or {}
+            beispiel = "" if it else beispiele.get(name, "")
+            if beispiel:
+                it = items.get(beispiel) or {}
+            aufbau.append({"name": name, "n": a.get("n", 1), "item": it.get("id"), "bild": it.get("id") in have,
+                           "text": it.get("text", ""), "orte": it.get("orte", ""), "beispiel": beispiel if it else "",
+                           "talent": a.get("talent", "")})
         out.append({"id": h["id"], "dex": h["dex"], "nr": h["nr"], "name": h["name"], "text": h["text"], "aufbau": aufbau,
-                    "pokemon": je.get(h["id"], [])})
+                    "bild": h["id"] in hbild, "pokemon": je.get(h["id"], [])})
     dexe = [{"id": k, "name": n} for k, n in HABITAT_DEXE if any(h["dex"] == k for h in out)]
     return {"spiel": g["kennung"], "dexe": dexe, "habitate": out}
 
