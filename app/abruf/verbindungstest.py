@@ -485,7 +485,6 @@ def diagnose(proben=None, stand=None):
     probe("Bulbapedia, Suche cooldown Z-A", "https://bulbapedia.bulbagarden.net/w/api.php?" + urllib.parse.urlencode(
         {"action": "query", "list": "search", "srsearch": "cooldown Legends Z-A move", "srlimit": "15", "format": "json"}), wiki_hits, keep=True)
     probe("Serebii, Legenden: Z-A Übersicht", "https://www.serebii.net/legendsz-a/", img_info, keep=True, headers=html)
-    probe("Serebii, Attackdex Z-A", "https://www.serebii.net/attackdex-za/", img_info, keep=True, headers=html)
     # Leser seit 0.30.0: die ganzen Seiten, damit sich der Leser an der echten Seite prüfen lässt
     probe("Serebii, Z-A Attacken (Leser)", serebii.ZA_ATTACKS,
           lambda t: f"{len(serebii.za_cooldowns(t))} Abklingzeiten gelesen, z. B. " + ", ".join(
@@ -557,7 +556,6 @@ def diagnose(proben=None, stand=None):
     probe("Bulbapedia-Archiv, Kartenbilder Hoenn", "https://archives.bulbagarden.net/w/api.php?" + urllib.parse.urlencode(
         {"action": "query", "list": "search", "srsearch": "Hoenn Route 101 RSE", "srnamespace": "6", "srlimit": "15", "format": "json"}), wiki_hits, keep=True)
     probe("Serebii, PokéEarth Route 29 (Johto)", "https://www.serebii.net/pokearth/johto/route29.shtml", img_info, keep=True, headers=html)
-    probe("Altissimo, Orte Rot/Blau/Gelb", "https://altissimo1.github.io/Main-Series/RBY/locations.html", img_info, keep=True, headers=html)
 
     section("Karten für Schwert/Schild, Strahlender Diamant/Leuchtende Perle und Let’s Go")
     # Map Genie hat sie nicht; IGN (Galar, Let’s Go) steht unter „Weitere Kartenquellen“, IGN-Pfade für DLCs und BDSP gibt es
@@ -592,7 +590,6 @@ def diagnose(proben=None, stand=None):
                       ("RankedBoost, Rubin/Saphir", "https://rankedboost.com/pokemon/location/ruby-sapphire/"),
                       ("Poké Atlas, Naturzone", "https://pokeatlas.com/maps/wild-area/"),
                       ("FrontierNav, Sonne/Mond", "https://frontiernav.net/wiki/pokemon-sun-moon/visualisations/maps"),
-                      ("SimplyBLG, Johto", "https://simplyblgdev.github.io/Pokemon/Johto"),
                       ("HGSS Ironmon Map", "https://kelseyyoung.github.io/HGSSIronmonMap/"),
                       ("PokéMaps, Hoenn RSE", "https://pokemaps.net/maps/rse/hoenn"),
                       ("PokéTools, Smaragd", "https://www.poketools.com/emerald/map"),
@@ -712,7 +709,7 @@ def diagnose(proben=None, stand=None):
           rb_json, keep=1_500_000)
     probe("RankedBoost, Kartencode (mega-map-loader)", "https://img.rankedboost.com/wp-content/plugins/template-framework/assets/js/rb-mega-map-loader.js",
           lambda t: "Muster: " + ", ".join(tile_patterns(t)[:5]) + f"; {t.count('tile')}× tile", keep=400_000)
-    for g in ("heartgold-soulsilver", "firered-leafgreen", "sword-shield", "brilliant-diamond-shining-pearl", "scarlet-violet"):
+    for g in ("heartgold-soulsilver", "firered-leafgreen", "sword-shield", "scarlet-violet"):
         probe(f"RankedBoost, Karte {g}", f"https://rankedboost.com/pokemon/location/{g}/",
               lambda t: "große Karte: " + (", ".join(sorted(set(re.findall(r'data-mega-src="([^"]+)"', t)))[:3]) or "keine"), headers=html)
 
@@ -729,7 +726,10 @@ def diagnose(proben=None, stand=None):
         r = None
     for u in sorted(set(chunk_re.findall(r["text"])))[:30] if r else ():
         probe(f"PokéTools, Skript {u.rsplit('/', 1)[-1]}", "https://www.poketools.com" + u, tile_spots)
-    for g in ("firered", "ruby", "crystal", "platinum", "heartgold"):
+    # 0.99.57: Rubin, Kristall, Platin und HeartGold gibt es bei PokéTools nicht (404); ebenso fielen Proben ohne Seite weg:
+    # Serebii Attackdex Z-A, Altissimo Orte RBY, SimplyBLG Johto, RankedBoost BDSP, Gamer Guides Indigoblaue Scheibe,
+    # Pokémon Database Regionskarten (alles Recherche vom 11./12.11., kein Abgleich liest sie)
+    for g in ("firered",):
         probe(f"PokéTools, Karte {g}", f"https://www.poketools.com/{g}/map",
               lambda t: f"{t.count('kind')}× kind, Titel {(re.findall(r'<title>(.*?)</title>', t) or ['–'])[0][:80]}", headers=html)
 
@@ -744,8 +744,7 @@ def diagnose(proben=None, stand=None):
     # Gamer Guides: Kartendaten als GeoJSON; die Kartenseiten nennen Bild bzw. Kacheln (Muster und Größe stehen im HTML)
     for n, name in ((49, "BDSP Untergrund"), (238, "Indigoblaue Scheibe")):
         probe(f"Gamer Guides, Punkte {name}", f"https://www.gamerguides.com/map/{n}/geojson", geojson, keep=True)
-    for path, name in (("pokemon-brilliant-diamond-and-shining-pearl/maps/grand-underground", "BDSP Untergrund"),
-                       ("pokemon-scarlet-and-violet/maps/the-indigo-disk", "Indigoblaue Scheibe")):
+    for path, name in (("pokemon-brilliant-diamond-and-shining-pearl/maps/grand-underground", "BDSP Untergrund"),):
         probe(f"Gamer Guides, Kartenseite {name}", f"https://www.gamerguides.com/{path}",
               lambda t: f"Muster: {', '.join(tile_patterns(t)[:5]) or '–'}; {t.count('max_zoom')}× max_zoom", keep=True, headers=html)
     # Spiele ohne Karte (X/Y, Sonne/Mond, USUM): Regionskarten mit Bildkarte im PokéWiki (deutsche Ortsnamen),
@@ -765,9 +764,6 @@ def diagnose(proben=None, stand=None):
     probe("Bulbapedia-Archiv, Kategorie Spielkarten", "https://archives.bulbagarden.net/w/api.php?action=query&list=categorymembers"
           "&cmtitle=Category:Game_maps&cmlimit=500&cmtype=file&format=json",
           lambda t: f"{len(json.loads(t)['query']['categorymembers'])} Dateien", keep=True)
-    map_rx = re.compile(r'href="(/map/[^"]+)"')
-    probe("Pokémon Database, Regionskarten", "https://pokemondb.net/map",
-          lambda t: f"{t.count('<area')} Flächen, {len(set(map_rx.findall(t)))} Kartenseiten", keep=True, headers=html)
     probe("Pokédens, Raid-Nester Schwert/Schild (Inhalt je Nest)", "https://pokedens.github.io/data.json",
           lambda t: (lambda d: f"{type(d).__name__} mit {len(d)} Einträgen; Schlüssel: {', '.join(list(d)[:8]) if isinstance(d, dict) else ', '.join(list(d[0])[:8]) if d and isinstance(d[0], dict) else '–'}")(json.loads(t)), keep=True)
 
