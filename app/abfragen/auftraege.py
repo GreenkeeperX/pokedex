@@ -8,6 +8,7 @@ import re
 from .. import db, fehler
 
 from .basis import LA, data, profil_von
+from .items import namen_markierer
 
 
 def research_done(spiel=LA):
@@ -163,7 +164,9 @@ def request_list(p):
     if D and pr["blaubeer"]:
         con = db.game()
         try:
-            return {"spiel": pr["auftraege"], "rows": [], "missionen": [], "blaubeer": _blaubeer(con),
+            mark = namen_markierer(con)
+            bb = [dict(x, text_hl=mark(x["text"])) for x in _blaubeer(con)]      # 0.99.67: Namen farbig
+            return {"spiel": pr["auftraege"], "rows": [], "missionen": [], "blaubeer": bb,
                     "quelle": "Blaubeer-Missionen aus dem PokéWiki"}
         finally:
             con.close()
@@ -174,6 +177,12 @@ def request_list(p):
     con = db.game()
     try:
         out = {"spiel": spiel, "rows": _requests(con, D, spiel=spiel), "missionen": _missions(con, spiel)}
+        mark = namen_markierer(con)              # 0.99.67: Namen in Aufgabe und Missionstext farbig (Felder *_hl)
+        for x in out["rows"]:
+            x["aufgabe_hl"] = mark(x["aufgabe"])
+            x["belohnung_hl"] = mark(x["belohnung"])
+        for x in out["missionen"]:
+            x["text_hl"] = mark(x["text"])
     finally:
         con.close()
     out.update(QUEST_INFO.get(spiel, {}))

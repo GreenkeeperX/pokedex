@@ -503,10 +503,35 @@ function cellTip(a, v) {
     <div class="tg"><span class="f ${fcls(f)} big">×${fl(f)}</span><b>${word}</b></div>
     <div class="muted">Umgekehrt: ${esc(tname(v))} gegen ${esc(tname(a))} <span class="f ${fcls(back)}">×${fl(back)}</span></div>`;
 }
+/* 0.99.67: Namen im Fließtext (vom Server markiert: «P<Form>|Name», «I|Name»): Pokémon als Link mit Hoverkarte, Items mit
+   eigener Hoverkarte (Bild, Tasche, Beschreibung aus /api/items, einmal je Spiel geladen); Klick auf ein Item sucht es im
+   Items-Reiter. Farben --nm-pkmn, --nm-item (docs/oberflaeche.md) */
+let NMITEMS = null;
+function nmItems() {
+  if (NMITEMS?.spiel === S.game) return NMITEMS.map;
+  const spiel = S.game;
+  NMITEMS = {spiel, map: null};
+  api("/api/items?" + qs({spiel})).then((d) => { if (NMITEMS.spiel === spiel) NMITEMS.map = new Map((d.items || []).map((x) => [x.name, x])); })
+    .catch(teil("Items für die Hoverkarten im Text"));
+  return null;
+}
+const namenHtml = (s) => esc(s || "").replace(/«P(\d+)\|([^«»]*)»/g, (_, f, n) => `<a class="nm-pkmn" href="#pokemon/${f}" data-hc="${f}">${n}</a>`)
+  .replace(/«I\|([^«»]*)»/g, (_, n) => `<span class="nm-item" data-tip-item="${n}">${n}</span>`).replace(/[«»]/g, "");
+function itemTipHtml(n) {
+  const x = nmItems()?.get(n);
+  if (!x) return `<b>${esc(n)}</b><div class="hint">Item · Klick: im Items-Reiter suchen</div>`;
+  return `<div class="nm-karte">${itemImg(x)}<div><b>${esc(x.name)}</b><div class="hint">${esc([...(x.gruppen || [x.tasche]), x.art].filter(Boolean).join(" · "))}</div>
+    ${x.text ? `<p>${esc(x.text)}</p>` : ""}${(x.fundorte || []).length ? `<div class="hint">Fundorte: ${esc(x.fundorte.join("; "))}</div>` : ""}
+    <div class="hint">Klick: im Items-Reiter suchen</div></div></div>`;
+}
+document.addEventListener("click", (e) => {
+  const it = e.target.closest(".nm-item[data-tip-item]");
+  if (it) { store.set("itemSuche", it.dataset.tipItem); location.hash = "#items"; }
+});
 let tipTimer, cardTimer;
 document.addEventListener("mouseover", (e) => {
   if (e.pointerType === "touch") return;
-  const t = e.target.closest("[data-tip],[data-tip-type],[data-tip-cell],[data-tip-stats],[data-tip-calc],[data-tip-speed],[data-tip-html]");
+  const t = e.target.closest("[data-tip],[data-tip-type],[data-tip-cell],[data-tip-stats],[data-tip-calc],[data-tip-speed],[data-tip-html],[data-tip-item]");
   if (t) {
     clearTimeout(tipTimer);
     const mausX = e.clientX;
@@ -516,7 +541,8 @@ document.addEventListener("mouseover", (e) => {
       else if (t.dataset.tipStats) tip.innerHTML = radarTipHtml(t.dataset.tipStats.split(",").map(Number));
       else if (t.dataset.tipCalc) tip.innerHTML = TIPM.get(+t.dataset.tipCalc) || "";
       else if (t.dataset.tipSpeed) tip.innerHTML = speedListTip(...t.dataset.tipSpeed.split(":").map(Number));
-      else if (t.dataset.tipHtml) tip.innerHTML = t.dataset.tipHtml;   // nur selbst gebautes, schon maskiertes HTML
+      else if (t.dataset.tipHtml) tip.innerHTML = t.dataset.tipHtml;
+      else if (t.dataset.tipItem) tip.innerHTML = itemTipHtml(t.dataset.tipItem);   // nur selbst gebautes, schon maskiertes HTML
       else tip.textContent = t.dataset.tip;
       tip.classList.toggle("rich", !t.dataset.tip);
       tip.hidden = !t.isConnected || !tip.textContent.trim();
@@ -533,7 +559,7 @@ document.addEventListener("mouseover", (e) => {
 // Klick vor dem Erscheinen: keine Karte mehr (sonst blieb sie auf der nächsten Seite oben links stehen)
 document.addEventListener("pointerdown", () => { clearTimeout(cardTimer); clearTimeout(tipTimer); card.hidden = true; tip.hidden = true; }, true);
 document.addEventListener("mouseout", (e) => {
-  const t = e.target.closest("[data-tip],[data-tip-type],[data-tip-cell],[data-tip-stats],[data-tip-calc],[data-tip-speed],[data-tip-html]");
+  const t = e.target.closest("[data-tip],[data-tip-type],[data-tip-cell],[data-tip-stats],[data-tip-calc],[data-tip-speed],[data-tip-html],[data-tip-item]");
   if (t && !t.contains(e.relatedTarget)) { clearTimeout(tipTimer); tip.hidden = true; }
   const c = e.target.closest(".mon,[data-hc]");
   if (c && !c.contains(e.relatedTarget)) { clearTimeout(cardTimer); card.hidden = true; }
