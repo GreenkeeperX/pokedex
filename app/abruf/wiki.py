@@ -116,10 +116,11 @@ _WIKI_SUFFIX = {"attacken": " (Attacke)", "faehigkeiten": " (Fähigkeit)"}
 
 
 def wiki_text_titles(con):
-    """Deutsche Namen aller Arten, Attacken und Fähigkeiten: {Art der Seite: [Titel]}."""
+    """Deutsche Namen aller Arten, Attacken und Fähigkeiten: {Art der Seite: [Titel]}. Bei den Arten auch die Seiten der
+    Sonderbewohner von Pokopia (pokewiki.SONDERBEWOHNER, 0.99.58)."""
     def names(sql):
         return sorted({r[0] for r in con.execute(sql) if r[0]})
-    return {"pokemon": names("SELECT name FROM pokemon_species_names WHERE local_language_id = 6"),
+    return {"pokemon": sorted(set(names("SELECT name FROM pokemon_species_names WHERE local_language_id = 6")) | set(pokewiki.SONDERBEWOHNER)),
             "attacken": names("SELECT name FROM attacke"),
             "faehigkeiten": names("SELECT name FROM ability_names WHERE local_language_id = 6 AND ability_id < 10000")}
 

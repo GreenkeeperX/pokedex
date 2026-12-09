@@ -250,6 +250,7 @@ ATK_KEYS = {
     "swsh": ("sword-shield",), "sdlp": ("brilliant-diamond-shining-pearl",),
     "swshsdlp": ("sword-shield", "brilliant-diamond-shining-pearl"), "pla": ("legends-arceus",), "gen8": _G8,
     "kapu": ("scarlet-violet",), "plza": ("legends-za",), "gen9": _G9,
+    "go": ("pokemon-go",),          # 0.99.58: Pokémon GO ist seit 0.98.0 ein Spiel im Pokédex (Reiter Attacken)
 }
 # Kürzel aus Spin-offs (Mystery Dungeon, Stadium, UNITE …): gehören zu keinem Hauptspiel und fallen still weg
 ATK_SPINOFF = {"stadium", "stadium2", "pmd", "pmd2", "pmd3", "pmd4", "zd", "himmel", "rumble", "conquest", "spru", "psmd",
@@ -679,6 +680,28 @@ def pokopia_habitate(wt):
         out.append({"dex": dex, "nr": nr, "name": clean(p["name"]), "text": clean(p.get("beschreibung", "")), "aufbau": aufbau,
                     "pokemon": pokemon})
     return out
+
+
+# 0.99.58: Bewohner von Pokopia mit eigener Seite statt einer Art (Person Infobox im PokéWiki, Spiele Pokopia): Titel →
+# (Art, Zusatz). Laut ihren Seiten: Schlappchu ist ein blasses Pikachu, Chefkoch Schlaraffel ein Schlaraffel, Bauleiter
+# Granforgita ein Granforgita. Der Abgleich holt diese Seiten mit den Pokémon-Seiten
+SONDERBEWOHNER = {"Schlappchu": ("Pikachu", "Schlappchu"), "Chefkoch Schlaraffel": ("Schlaraffel", "Chefkoch"),
+                  "Bauleiter Granforgita": ("Granforgita", "Bauleiter")}
+
+
+def pokopia_art(namen, name):
+    """Art und Zusatz zu einem Namen aus Pokopia: (Art oder None, Zusatz). namen: {deutscher Artname: Art}. Erkennt den
+    Artnamen (Groß- und Kleinschreibung egal: das PokéWiki schreibt „EF-eM“, die PokéAPI „eF-eM“), „Art (Zusatz)“ und die
+    SONDERBEWOHNER."""
+    name = (name or "").strip()
+    klein = {k.casefold(): v for k, v in namen.items()}
+    if name in SONDERBEWOHNER:
+        art, zusatz = SONDERBEWOHNER[name]
+        return namen.get(art), zusatz
+    m = re.match(r"^(.*?)\s*\((.*)\)\s*$", name)
+    if m:
+        return klein.get(m.group(1).casefold()), m.group(2)
+    return klein.get(name.casefold()), ""
 
 
 POKOPIA_ZEITEN = {"Morgen": "morgen", "Mittag": "mittag", "Abend": "abend", "Nacht": "nacht"}
