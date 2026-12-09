@@ -1187,6 +1187,9 @@ class Selbsttest(HttpMitDaten):
         # 0.99.47: Typen in Pokopia = Talente mit ihren Pokémon, keine Typtabelle
         schritte.append({"spiel": "pokopia", "ansicht": "#typen", "sieht": ["Talente in", "Anzünden", "Glutli", "Lohrax", "Düngen", "Anzünden · Bauen"],
                          "sieht_nicht": ["Angriff ↓"]})
+        # 0.99.53: Detailseite in Pokopia: Habitate und Bewohner statt „Fundorte“
+        schritte.append({"spiel": "pokopia", "ansicht": "#pokemon/4", "sieht": ["Im Dorf von", "Grünes Gras", "Etwas Süßes", "Lieblingsdinge"],
+                         "sieht_nicht": ["keine Fundorte"]})
         return {"breite": self.BREITE, "hoehe": self.HOEHE, "grenze": self.GRENZE, "ruhe": 60, "version": sources.VERSION,
                 "schritte": schritte}
 
