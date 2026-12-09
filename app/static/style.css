@@ -389,6 +389,8 @@ tr.off td{opacity:.55}
 .hab-talent{font-size:11px;font-weight:600;color:var(--muted);white-space:nowrap}
 /* 0.99.63: Bild nicht mehr randlos über die ganze Spalte (erschlug bei zwei Spalten), sondern kleiner mit Rand und runden Ecken */
 .hab.mitbild{padding-top:10px}
+.nm-item{color:color-mix(in srgb,#F8970C 80%,var(--ink));font-weight:600;cursor:pointer}   /* 0.99.65: Namen im Fließtext */
+.nm-pkmn{color:color-mix(in srgb,#5aa2f0 85%,var(--ink));font-weight:600;text-decoration:none}.nm-pkmn:hover,.nm-item:hover{text-decoration:underline}
 .spielfarbe{color:color-mix(in srgb,var(--sf) 80%,var(--ink));font-weight:600}   /* 0.99.65: Hervorhebung wie im Spiel */
 .zfuer summary{cursor:pointer;list-style:none;font-weight:400}.zfuer summary::-webkit-details-marker{display:none}.zfuer[open] summary .hint{display:none}
 .hab-bild{display:block;width:62%;max-width:300px;margin:0 auto 8px;aspect-ratio:16/9;object-fit:cover;background:var(--bg);
