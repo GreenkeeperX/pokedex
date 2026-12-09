@@ -1244,3 +1244,12 @@ table.chtab .spr{width:56px;height:56px;vertical-align:middle;margin-right:4px} 
 .dorf-hab:hover{border-color:var(--accent)}
 .dorf-hab img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
 .dh-t{display:flex;flex-direction:column;gap:2px;padding:6px 9px}
+/* 0.99.60: Hover-Karte in Pokopia: Dorf statt Kampfwerte */
+.hc-dorfbox{margin-top:8px;font-size:12.5px;min-width:300px;max-width:380px}
+.hc-dorf{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:0 0 6px}.hc-dorf dt{color:var(--muted)}.hc-dorf dd{margin:0}
+.hc-dorf .cls{display:inline-block;margin:0 2px 2px 0}
+.hc-et{color:var(--muted);margin:8px 0 4px}
+.hc-habs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.hc-hab{display:flex;flex-direction:column;gap:3px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--card)}
+.hc-hab img,.hc-hab-leer{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:var(--chip)}
+.hc-hab>span{padding:0 6px 5px;line-height:1.35}
