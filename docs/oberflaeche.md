@@ -52,6 +52,10 @@ Farbtokens in `:root` (wie im VR-Navigator), dunkle Ansicht über `prefers-color
 - Typen: feste Farbe je Typ (`.t1` bis `.t18`), Schrift weiß.
 - Typwirkung: rot = schwach (dunkel bei ×4), grün = resistent (dunkel bei ×¼), dunkel = immun.
 - Hinweise: blau = Info, gelb = Achtung, rot = Problem, grün = in Ordnung.
+- Namen im Fließtext (0.99.66, erst bei den Beschreibungen der Pokopia-Items): Items Orange wie im Spiel (`--nm-item`, mit
+  Hoverkarte), Pokémon Blauviolett (`--nm-pkmn`, Link mit Hoverkarte), vorgesehen Talente Pinkviolett (`--nm-talent`).
+  Die Töne liegen zwischen den Hinweisfarben, damit ein Name nie wie ein Zustand aussieht; Kontrast mindestens 5:1.
+  Der Server markiert (`abfragen.namen_hervor`: «P<Form>|Name», «I|Name»), die Oberfläche färbt.
 - Basiswerte-Summe: Rot (um 200) bis Grün (um 680). Attackenwerte (Stärke, Genauigkeit, Wertung): Rot nach Grün.
   Preise farbig (`priceColor`).
 - Hover-Karte und Hinweise: `--hcbg`/`--tipbg`, in der dunklen Ansicht etwas heller als die Karten. Auswahl (`--sel`)

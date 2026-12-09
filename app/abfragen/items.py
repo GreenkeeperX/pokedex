@@ -4,6 +4,7 @@ Teil des Pakets app.abfragen; alle Namen sind auch dort erreichbar.
 """
 import json
 import os
+import re
 
 from .. import db, fehler, importer, serebii
 
@@ -32,14 +33,18 @@ def _pokopia_items(gen):
     con = db.game()
     try:
         rows = con.execute("SELECT * FROM pokopia_item ORDER BY nr").fetchall()
+        arten = {n: f for n, f in con.execute(
+            "SELECT s.name, f.id FROM pokemon_species_names s JOIN form f ON f.art = s.pokemon_species_id AND f.standard = 1 "
+            "WHERE s.local_language_id = ?", (importer.DE,))}
     except Exception as err:
         fehler.melden(err)
-        rows = []
+        rows, arten = [], {}
     finally:
         con.close()
     folder = os.path.join(db.data_dir(), "pokopiaitem")
     have = {os.path.splitext(x)[0] for x in os.listdir(folder)} if os.path.isdir(folder) else set()
     rez = pokopia_rezepte({r["name_de"]: r["id"] for r in rows if "name_de" in r.keys() and r["name_de"]}, have)
+    rx = _namen_rx([r["name_de"] for r in rows if "name_de" in r.keys() and r["name_de"]], arten)
     out = []
     for r in rows:
         gruppen = [serebii.POKOPIA_GRUPPEN.get(k, k) for k in json.loads(r["gruppen"] or "[]")]
@@ -50,6 +55,8 @@ def _pokopia_items(gen):
                     "gruppen": gruppen, "text": text_de or r["text"], "englisch": not text_de, "name_englisch": not de, "preis": None, "art": r["schlagwort"], "wirkung": "", "wert": None,
                     "unfertig": False, "bild": r["id"] in have, "bild_url": f"pokopiaitem/{r['id']}",
                     "fundorte": [orte_de] if orte_de else json.loads(r["herkunft"] or "[]"), "orte_englisch": not orte_de})
+        if text_de and rx:
+            out[-1]["text_hl"] = namen_hervor(text_de, rx, arten, de)
         if de and de in rez["je"]:
             out[-1]["rezept"] = rez["je"][de]
         if de and de in rez["fuer"]:
@@ -57,6 +64,23 @@ def _pokopia_items(gen):
     order = list(serebii.POKOPIA_GRUPPEN.values())
     return {"gen": gen, "items": out, "taschen": [t for t in order if any(t in x["gruppen"] for x in out)], "hinweis": "",
             "rezepte": sum(1 for x in out if "rezept" in x), "eigene": True}
+
+
+def _namen_rx(items, arten):
+    """0.99.66: Muster für Namen von Items und Pokémon in Fließtexten (längster zuerst, ganze Wörter)."""
+    namen = sorted({n for n in [*items, *arten] if len(n) >= 3}, key=len, reverse=True)
+    return re.compile(r"(?<![\wÄÖÜäöüß-])(" + "|".join(map(re.escape, namen)) + r")(?![\wÄÖÜäöüß-])") if namen else None
+
+
+def namen_hervor(text, rx, arten, selbst=""):
+    """0.99.66: Namen in einem Fließtext markieren, damit die Oberfläche sie farbig zeigt: «P<Form>|Name» für Pokémon,
+    «I|Name» für Items; der eigene Name des Items bleibt schlicht. Erst als Beispiel bei den Items von Pokopia."""
+    def mark(m):
+        n = m.group(1)
+        if n == selbst:
+            return n
+        return f"«P{arten[n]}|{n}»" if n in arten else f"«I|{n}»"
+    return rx.sub(mark, text.replace("«", "").replace("»", ""))
 
 
 def pokopia_rezepte(ids, have):

@@ -389,6 +389,14 @@ tr.off td{opacity:.55}
 .hab-talent{font-size:11px;font-weight:600;color:var(--muted);white-space:nowrap}
 /* 0.99.63: Bild nicht mehr randlos über die ganze Spalte (erschlug bei zwei Spalten), sondern kleiner mit Rand und runden Ecken */
 .hab.mitbild{padding-top:10px}
+/* 0.99.66: Namen im Fließtext, eigene Farben neben den Zustandsfarben (grün, rot, gelb, blau): Items Orange wie im Spiel,
+   Pokémon Blauviolett; Talente (Pinkviolett) sind vorgesehen. Kontrast je Ansicht mindestens 5:1 */
+:root{--nm-item:#a85a00;--nm-pkmn:#4651c4;--nm-talent:#9a2f8a}
+[data-theme="dark"]{--nm-item:#f5a03a;--nm-pkmn:#9aa8ff;--nm-talent:#e58fd6}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--nm-item:#f5a03a;--nm-pkmn:#9aa8ff;--nm-talent:#e58fd6}}
+.nm-item{color:var(--nm-item);font-weight:600;cursor:pointer}
+.nm-pkmn{color:var(--nm-pkmn);font-weight:600;text-decoration:none}
+.nm-karte{display:flex;gap:10px;align-items:flex-start;max-width:340px}.nm-karte .ibild{width:56px;height:56px;flex:none}.nm-karte p{margin:4px 0}.nm-pkmn:hover,.nm-item:hover{text-decoration:underline}
 .spielfarbe{color:color-mix(in srgb,var(--sf) 80%,var(--ink));font-weight:600}   /* 0.99.65: Hervorhebung wie im Spiel */
 .zfuer summary{cursor:pointer;list-style:none;font-weight:400}.zfuer summary::-webkit-details-marker{display:none}.zfuer[open] summary .hint{display:none}
 .hab-bild{display:block;width:62%;max-width:300px;margin:0 auto 8px;aspect-ratio:16/9;object-fit:cover;background:var(--bg);
