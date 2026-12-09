@@ -83,7 +83,7 @@ async function itemsView() {
     return `<td class="c ifx${v ? " on" : ""}" data-s="${n}">${v ? esc(v) : ""}</td>`; };
   const ballCell = (x) => { const b = ballOf(x); return `<td class="c num" data-s="${b ? (b[0] || 999) : -1}">${b ? (b[0] ? `<b style="color:${ramp((b[0] - 0.8) / 3)}">×${String(b[0]).replace(".", ",")}</b>` : `<b style="color:${ramp(1)}">immer</b>`) : "–"}</td>`; };
   const name = (x) => `<td><span class="iname">${itemImg(x)}<b>${esc(x.name)}</b></span></td>`;
-  const text = (x) => x.text ? `<td class="why"${x.englisch ? ` lang="en"` : ""}>${esc(x.text)}</td>`
+  const text = (x) => x.text ? `<td class="why"${x.englisch ? ` lang="en"` : ""}>${x.text_hl ? namenText(x.text_hl) : esc(x.text)}</td>`
     : x.fundorte ? `<td class="why"><span class="hint">Zu finden:</span> ${esc(x.fundorte.join("; "))}</td>`
     : x.rezept ? `<td class="why">${x.rezept.hinweis_hl ? namenText(x.rezept.hinweis_hl) : esc(x.rezept.hinweis)}</td>` : `<td class="why hint">–</td>`;
   // Zutaten untereinander, mit Bild (fehlt es, bleibt nur der Name)
@@ -106,7 +106,7 @@ async function itemsView() {
                 [thc("Stärke"), "6%", (x) => num(x.attacke?.staerke)], [thc("Gen."), "6%", (x) => num(x.attacke?.genauigkeit)], [thc("AP"), "5%", (x) => num(x.attacke?.ap)],
                 [th("Wo", "Kartenpunkte, die diese Maschine nennen (Klick: auf der Karte zeigen)"), "12%", (x) => { const ws = (tmOrte || {})[tmKey(x)] || [];
                   return `<td class="why">${tmOrte === null ? `<span class="hint">…</span>` : ws.length ? ws.map((w) => w.id ? `<a href="#karte/mg/${esc(w.karte)}/${esc(w.id)}">${esc(w.name || w.titel)}</a>` : esc(w.name)).join(", ") : `<span class="hint">–</span>`}</td>`; }],
-                [th("Wirkung", "", true), "", (x) => `<td class="why">${x.attacke?.kurz ? kurzHtml(x.attacke.kurz) : esc(x.text)}</td>`]],
+                [th("Wirkung", "", true), "", (x) => `<td class="why">${x.attacke?.kurz ? kurzHtml(x.attacke.kurz) : x.text_hl ? namenText(x.text_hl) : esc(x.text)}</td>`]],
     [HERSTELLEN]: [[th("Name"), "22%", name], [th("Zutaten"), "30%", recipe], [th("Wo", "Wo das Rezept zu haben ist"), "16%", where],
                    [thc("✓", "Rezept habe ich"), "44px", (x) => `<td class="c" data-s="${rzHave.has(String(x.id)) ? 1 : 0}"><span class="tmck${rzHave.has(String(x.id)) ? " on" : ""}" data-tm="${x.id}" data-ka="rezept" data-tip="${rzHave.has(String(x.id)) ? "Rezept habe ich; Klick: doch nicht" : "Rezept als vorhanden abhaken"}">✓</span></td>`],
                    [th("Rezept bekommen", "", true), "", (x) => `<td class="why">${x.rezept?.hinweis && x.rezept.hinweis !== "N/A" ? (x.rezept.hinweis_hl ? namenText(x.rezept.hinweis_hl) : esc(x.rezept.hinweis)) : "–"}</td>`]],
@@ -123,13 +123,13 @@ async function itemsView() {
   };
   /* 0.99.66: Namen in der Beschreibung farbig (Beispiel bei Pokopia): Pokémon mit Link und Hoverkarte, Items suchen per Klick */
   const namenText = (s) => esc(s).replace(/«P(\d+)\|([^«»]*)»/g, (_, f, n) => `<a class="nm-pkmn" href="#pokemon/${f}" data-hc="${f}">${n}</a>`)
-    .replace(/«I\|([^«»]*)»/g, (_, n) => `<span class="nm-item" data-zsuch="${n}" data-tip-html="${esc(itemKarte(n))}">${n}</span>`).replace(/[«»]/g, "");
+    .replace(NM_ITEM, (_, n, w) => `<span class="nm-item" data-zsuch="${n}" data-tip-html="${esc(itemKarte(n))}">${w || n}</span>`).replace(/[«»]/g, "");
   /* Hoverkarte eines Items im Fließtext: Bild, Name, Gruppe, Beschreibung, Fundorte; n kommt schon maskiert */
   const proName = new Map(items.map((x) => [esc(x.name), x]));
   const itemKarte = (n) => { const x = proName.get(n);
     if (!x) return `<b>${n}</b><div class="hint">Klick: dieses Item suchen</div>`;
     return `<div class="nm-karte">${itemImg(x)}<div><b>${esc(x.name)}</b><div class="hint">${esc([...(x.gruppen || []), x.art].filter(Boolean).join(" · "))}</div>
-      ${x.text ? `<p>${esc(x.text)}</p>` : ""}${(x.fundorte || []).length ? `<div class="hint">Fundorte: ${esc(x.fundorte.join("; "))}</div>` : ""}
+      ${x.text ? `<p>${x.text_hl ? namenHtml(x.text_hl) : esc(x.text)}</p>` : ""}${(x.fundorte || []).length ? `<div class="hint">Fundorte: ${esc(x.fundorte.join("; "))}</div>` : ""}
       <div class="hint">Klick: dieses Item suchen</div></div></div>`; };
   /* 0.99.63: Grundstoffe sind Zutat für Hunderte Items; dann die ersten acht und der Rest zum Aufklappen */
   const zutatFuer = (xs) => !xs.length ? `<span class="hint">–</span>` : xs.length <= 10 ? esc(xs.join(", "))

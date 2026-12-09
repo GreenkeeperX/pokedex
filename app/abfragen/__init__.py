@@ -42,7 +42,7 @@ from .basis import (LA, WIKI, _lock, _cache, _stamp, _names, Data, data, ladezei
     pruefung)
 from .auftraege import (research_done, _research, research_open, _requests, _missions, ZA, _auftragsspiel, _blaubeer,
     QUEST_INFO, quest_kind, QUEST_CATS, _QNR, quest_nr, quest_points, request_list, _wiki_title)
-from .items import type_chart, ITEMS_GENAU, _pokopia_items, pokopia_rezepte, item_list, _namen_rx, namen_hervor, namen_markierer
+from .items import type_chart, ITEMS_GENAU, _pokopia_items, pokopia_rezepte, item_list, _namen_rx, _umlautplurale, namen_hervor, namen_markierer
 from .liste import SORTS, duel, strong_against, own_marks, candidates, rows_of, search, _int, _ints
 from .karten import (_range, ZEIT_DE, WETTER_DE, _pct, _cond_text, _ALPHA, shiny_locks, alpha_possible, spawn_summary,
     map_data, _OVERLAY, mg_overlay, _MERGED, MERGED_MAX, mg_names, names_rx, _pic_names, PIC_VALS, point_pics,

@@ -515,13 +515,17 @@ function nmItems() {
     .catch(teil("Items für die Hoverkarten im Text"));
   return null;
 }
+/* «I|Name» oder (0.99.69, mit Endung) «I|Grundform|Wort im Text»: die Hoverkarte sucht die Grundform */
+const NM_ITEM = /«I\|([^«»|]*)(?:\|([^«»]*))?»/g;
 const namenHtml = (s) => esc(s || "").replace(/«P(\d+)\|([^«»]*)»/g, (_, f, n) => `<a class="nm-pkmn" href="#pokemon/${f}" data-hc="${f}">${n}</a>`)
-  .replace(/«I\|([^«»]*)»/g, (_, n) => `<span class="nm-item" data-tip-item="${n}">${n}</span>`).replace(/[«»]/g, "");
+  .replace(NM_ITEM, (_, n, w) => `<span class="nm-item" data-tip-item="${n}">${w || n}</span>`).replace(/[«»]/g, "");
+/* Text ohne Marken (für Suche und Tooltips) */
+const namenRoh = (s) => (s || "").replace(/«P\d+\|([^«»]*)»/g, "$1").replace(NM_ITEM, (_, n, w) => w || n).replace(/«[0-9A-F]{6}\|([^«»]*)»/g, "$1").replace(/[«»]/g, "");
 function itemTipHtml(n) {
   const x = nmItems()?.get(n);
   if (!x) return `<b>${esc(n)}</b><div class="hint">Item · Klick: im Items-Reiter suchen</div>`;
   return `<div class="nm-karte">${itemImg(x)}<div><b>${esc(x.name)}</b><div class="hint">${esc([...(x.gruppen || [x.tasche]), x.art].filter(Boolean).join(" · "))}</div>
-    ${x.text ? `<p>${esc(x.text)}</p>` : ""}${(x.fundorte || []).length ? `<div class="hint">Fundorte: ${esc(x.fundorte.join("; "))}</div>` : ""}
+    ${x.text ? `<p>${x.text_hl ? namenHtml(x.text_hl) : esc(x.text)}</p>` : ""}${(x.fundorte || []).length ? `<div class="hint">Fundorte: ${esc(x.fundorte.join("; "))}</div>` : ""}
     <div class="hint">Klick: im Items-Reiter suchen</div></div></div>`;
 }
 document.addEventListener("click", (e) => {

@@ -44,7 +44,8 @@ def _pokopia_items(gen):
     folder = os.path.join(db.data_dir(), "pokopiaitem")
     have = {os.path.splitext(x)[0] for x in os.listdir(folder)} if os.path.isdir(folder) else set()
     rez = pokopia_rezepte({r["name_de"]: r["id"] for r in rows if "name_de" in r.keys() and r["name_de"]}, have)
-    rx = _namen_rx([r["name_de"] for r in rows if "name_de" in r.keys() and r["name_de"]], arten)
+    rx_items = _umlautplurale({r["name_de"]: r["name_de"] for r in rows if "name_de" in r.keys() and r["name_de"]})
+    rx = _namen_rx(rx_items, arten)
     out = []
     for r in rows:
         gruppen = [serebii.POKOPIA_GRUPPEN.get(k, k) for k in json.loads(r["gruppen"] or "[]")]
@@ -56,7 +57,7 @@ def _pokopia_items(gen):
                     "unfertig": False, "bild": r["id"] in have, "bild_url": f"pokopiaitem/{r['id']}",
                     "fundorte": [orte_de] if orte_de else json.loads(r["herkunft"] or "[]"), "orte_englisch": not orte_de})
         if text_de and rx:
-            out[-1]["text_hl"] = namen_hervor(text_de, rx, arten, de)
+            out[-1]["text_hl"] = namen_hervor(text_de, rx, arten, de, rx_items)
         if de and de in rez["je"]:
             out[-1]["rezept"] = rez["je"][de]
         if de and de in rez["fuer"]:
@@ -69,35 +70,65 @@ def _pokopia_items(gen):
 def _namen_rx(items, arten):
     """0.99.66: Muster für Namen von Items und Pokémon in Fließtexten (längster zuerst, ganze Wörter)."""
     namen = sorted({n for n in [*items, *arten] if len(n) >= 3}, key=len, reverse=True)
-    # 0.99.68: auch im Genitiv („Bisasams Wunsch“); das s bleibt außerhalb der Marke
-    return re.compile(r"(?<![\wÄÖÜäöüß-])(" + "|".join(map(re.escape, namen)) + r")(s?)(?![\wÄÖÜäöüß-])") if namen else None
+    # 0.99.69: mit Endung für Genitiv und Plural („Nockchans Wunsch“, „2 Steine“, „Beeren“); die Endung gehört zur Marke
+    return re.compile(r"(?<![\wÄÖÜäöüß-])(" + "|".join(map(re.escape, namen)) + r")(en|es|s|e|n)?(?![\wÄÖÜäöüß-])") if namen else None
 
 
-def namen_hervor(text, rx, arten, selbst=""):
+def _umlautplurale(items):
+    """0.99.69: Plurale mit Umlaut (Blatt → Blätter, Ast → Äste, Holz → Hölzer) als weitere Namen auf die Grundform;
+    der Umlaut kommt in die letzte Silbe des letzten Worts. Formen, die es im Text nicht gibt, stören nicht."""
+    out, rx = dict(items), re.compile(r"(au|Au|a|A|o|O|u|U)([^aeiouäöü]*)$")
+    for n, basis in items.items():
+        m = rx.search(n)
+        if not m or n[-1:] in "aeiou":
+            continue
+        u = n[:m.start()] + {"au": "äu", "Au": "Äu", "a": "ä", "A": "Ä", "o": "ö", "O": "Ö", "u": "ü", "U": "Ü"}[m.group(1)] + m.group(2)
+        for v in (u + "e", u + "er"):
+            out.setdefault(v, basis)
+    return out
+
+
+def namen_hervor(text, rx, arten, selbst="", items=None):
     """0.99.66: Namen in einem Fließtext markieren, damit die Oberfläche sie farbig zeigt: «P<Form>|Name» für Pokémon,
-    «I|Name» für Items; der eigene Name des Items bleibt schlicht. Erst als Beispiel bei den Items von Pokopia."""
+    «I|Name» für Items; der eigene Name des Items bleibt schlicht. Erst als Beispiel bei den Items von Pokopia.
+    0.99.69: mit Endung «P<Form>|Nockchans» und «I|Stein|Steine» (Grundform für die Hoverkarte, dann das Wort im Text);
+    arten/items dürfen einen Namen auf einen anderen abbilden (englischer Text: Wort englisch, Hoverkarte deutsch).
+    Schon markierte Stellen («…», etwa Spielfarben) bleiben unberührt."""
     def mark(m):
-        n, s = m.group(1), m.group(2)
+        n, s = m.group(1), m.group(2) or ""
         if n == selbst:
             return n + s
-        return (f"«P{arten[n]}|{n}»" if n in arten else f"«I|{n}»") + s
-    return rx.sub(mark, text.replace("«", "").replace("»", ""))
+        if n in arten:
+            return f"«P{arten[n]}|{n}{s}»"
+        basis = (items or {}).get(n, n)
+        return f"«I|{n}»" if not s and basis == n else f"«I|{basis}|{n}{s}»"
+    teile = re.split(r"(«[^«»]*»)", text)
+    return "".join(t if i % 2 else rx.sub(mark, t.replace("«", "").replace("»", "")) for i, t in enumerate(teile))
 
 
-def namen_markierer(con, pokopia=False):
+def namen_markierer(con, pokopia=False, englisch=False):
     """0.99.67: Funktion Text → Text mit markierten Namen (namen_hervor) für Fließtexte: alle deutschen Itemnamen der PokéAPI
-    (0.99.68: mit pokopia die Items von Pokopia) und alle Pokémon (Standardform). Ohne Tabellen bleibt der Text, wie er ist."""
+    (0.99.68: mit pokopia die Items von Pokopia) und alle Pokémon (Standardform). Ohne Tabellen bleibt der Text, wie er ist.
+    0.99.69: englisch für englische Texte (Wünsche aus Bulbapedia): englische Namen, die Hoverkarte zeigt das deutsche Item;
+    der Markierer nimmt als zweites Argument den eigenen Namen, der schlicht bleibt."""
     try:
+        sprache = importer.EN if englisch else importer.DE
         arten = {n: f for n, f in con.execute(
             "SELECT s.name, f.id FROM pokemon_species_names s JOIN form f ON f.art = s.pokemon_species_id AND f.standard = 1 "
-            "WHERE s.local_language_id = ?", (importer.DE,))}
-        items = [n for (n,) in (con.execute("SELECT name_de FROM pokopia_item WHERE name_de != ''") if pokopia else
-                                con.execute("SELECT name FROM item_names WHERE local_language_id = ?", (importer.DE,)))]
+            "WHERE s.local_language_id = ?", (sprache,))}
+        if pokopia and englisch:
+            items = {n: de or n for n, de in con.execute("SELECT name, name_de FROM pokopia_item")}
+        elif pokopia:
+            items = {n: n for (n,) in con.execute("SELECT name_de FROM pokopia_item WHERE name_de != ''")}
+        else:
+            items = {n: n for (n,) in con.execute("SELECT name FROM item_names WHERE local_language_id = ?", (sprache,))}
+        if not englisch:
+            items = _umlautplurale(items)
     except Exception as err:
         fehler.melden(err)
-        return lambda t: t
+        return lambda t, selbst="": t
     rx = _namen_rx(items, arten)
-    return (lambda t: namen_hervor(t, rx, arten) if t else t) if rx else (lambda t: t)
+    return (lambda t, selbst="": namen_hervor(t, rx, arten, selbst, items) if t else t) if rx else (lambda t, selbst="": t)
 
 
 def pokopia_rezepte(ids, have):
@@ -146,6 +177,7 @@ def item_list(p):
         except Exception as err:
             fehler.melden(err)
             rows = []
+        mark = namen_markierer(con)              # 0.99.69: Namen in Beschreibungen und Rezepthinweisen farbig
         recs, mats = {}, {}
         if g:
             try:
@@ -160,7 +192,6 @@ def item_list(p):
                 fehler.melden(err)
                 recs, mats = {}, {}
             if recs:                             # 0.99.68: Namen in den Rezepthinweisen farbig
-                mark = namen_markierer(con)
                 for e in recs.values():
                     e["hinweis_hl"] = mark(e["hinweis"])
         tms = {}
@@ -195,6 +226,9 @@ def item_list(p):
              "preis": r["preis"], "art": r["art"] if "art" in keys else "", "wirkung": r["wirkung"] if "wirkung" in keys else "",
              "wert": r["wert"] if "wert" in keys else None, "unfertig": bool(r["unfertig"]) if "unfertig" in keys else "[VAR" in (r["text"] or ""),
              "bild": str(r["id"]) in have}
+        hl = mark(r["text"], r["name"])
+        if hl != r["text"] and r["sprache"] != "en":
+            e["text_hl"] = hl
         if r["id"] in tms:
             e["attacke"] = tms[r["id"]]
         if r["id"] in recs:
