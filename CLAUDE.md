@@ -35,6 +35,23 @@ Feste Regeln (wie im VR-Navigator und im eShopKompass):
 - ändert sich eine Antwort des Servers mit Absicht, `python3 -m tests.vertrag` ausführen; liest eine Abfrage eine neue
   Tabelle der PokéAPI, gehört sie in `importer.NEEDED` (Test).
 
+## Wegweiser
+
+Mit der passenden Zeile beginnen. Ein Symbol oder `/api/…` gezielt mit `rg -n` suchen und bei Bedarf
+vom Endpunkt in `app/server.py` zur Abfrage folgen. Testklassen stehen unter `tests.test_all`.
+
+| Aufgabe | Einstieg | Gezielte Tests |
+|---|---|---|
+| Pokémon-Liste, Detailseite und Ruf | `app/static/js/liste.js`, `app/static/js/detail.js`, `app/abfragen/liste.py`, `app/abfragen/detailseite.py` | `Welt`, `Selbsttest` |
+| HOME-Boxen und Living-Dex-Planer | `app/abfragen/home.py`, `app/abfragen/livingdex.py`, `app/static/js/livingdex*.js` | `HomeBoxen`, `LivingDexRegeln`, `Selbsttest` |
+| Fundorte, Karten und Fortschritt | `app/static/js/karte.js`, `app/abfragen/karten.py`, `app/abfragen/fortschritt.py` | `Welt`, `Fortschritt` |
+| Kampf, Team und Regeln je Spiel | `app/schaden.py`, `app/team.py`, `app/spiele.py`; für die Oberfläche `app/static/js/kampf.js` und `app/static/js/team.js` | `Rechnen`, `Team`, `Spiele` |
+| Abgleich, Quellen und Datenbankbau | `app/abruf/lauf.py`, `app/importer.py`; die zuständige Quelle steht in `docs/abrufe.md` | `Leser`, `Abgleich`, `MiniBau` |
+| API, Speicherung und Navigation | `app/server.py`, `app/db.py`, `app/static/js/kopf.js`, `app/static/js/start.js` | `ServerMitDaten`, `Vertrag`, `Selbsttest` |
+
+Beispiel für einen gezielten Lauf: `python3 -m unittest tests.test_all.LivingDexRegeln`.
+Welche Prüfungen einen Browser oder Spieldaten brauchen, steht in [Tests](docs/tests.md).
+
 ## Aufbau
 
 - `app/sources.py`: Netzabruf (`request`, `fetch`, nur öffentliche Ziele), `VERSION`
