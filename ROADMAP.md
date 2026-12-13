@@ -38,6 +38,9 @@ Soul-Link (0.73.0, 0.74.0) sind erledigt.
 
 ## Living-Dex-Planer im HOME-Reiter
 
+Arten je Generation lassen sich für eine einzelne Edition unabhängig von der Planerauswahl prüfen.
+Fehlende Regionaldex- und DLC-Daten bleiben in der Auswertung sichtbar.
+
 Der Planer vergleicht Regionaldexe und belegte Erhaltswege nach Einzeleditionen. Dateninventar, Quellen und offene
 Kompatibilitätsfragen stehen in [Living-Dex-Planer](docs/livingdex.md).
 Für eine vollständige Artenmatrix fehlen unter anderem verbleibende Sonderbedingungen bei

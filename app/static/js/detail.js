@@ -240,6 +240,8 @@ async function elTeam() {
     <p class="hint">${need ? `Dem ganzen Team fehlen: <b>${items(r.bonbons)}</b>.` : "Ziele setzt du auf der Detailseite jedes Mitglieds; dann steht hier, was dem Team fehlt."} Werte mit Level und Wesen des Platzes (sonst Level 50).</p>`;
 }
 // Sprite-Umschalter (Artwork, schillernd, animiert) und Ruf, nur für schon geladene Extras
+let rufAudio;
+
 function extrasHtml(d) {
   const x = d.extras || {}, b = [];
   if (x.shiny || x.shinyart || x.anim) {
@@ -247,7 +249,9 @@ function extrasHtml(d) {
     if (x.shiny || x.shinyart) b.push(`<button class="small" data-pic="${x.shinyart ? "shinyart" : "shiny"}" data-tip="Schillernde Form${x.shinyart ? "" : " (Sprite; das Artwork lädt der nächste Abgleich)"}">Schillernd</button>`);
     if (x.anim) b.push(`<button class="small" data-pic="anim" data-tip="Animiertes Sprite">Animiert</button>`);
   }
-  if (x.rufe) b.push(`<button class="small" data-ruf="${d.id}" data-tip="Ruf abspielen">▶ Ruf</button>`);
+  if (x.rufe) b.push(`<span class="rufsteuerung"><button class="small" data-ruf="${d.id}" data-tip="Ruf abspielen">▶ Ruf</button>
+    <input type="range" min="0" max="100" step="1" value="${esc(store.get("rufLautstaerke", 100))}"
+      data-ruflautstaerke aria-label="Lautstärke des Pokémon-Rufs" title="Ruflautstärke"></span>`);
   return b.length ? `<div class="picbar">${b.join("")}</div>` : "";
 }
 function wireExtras(d) {
@@ -258,7 +262,23 @@ function wireExtras(d) {
     pic.classList.toggle("px", b.dataset.pic === "shiny" || b.dataset.pic === "anim");
   }));
   const rb = $("[data-ruf]");
-  if (rb) rb.addEventListener("click", () => { new Audio(`rufe/${d.id}`).play().catch(() => { rb.textContent = "Ruf fehlt"; }); });
+  if (!rb) return;
+  const regler = rb.nextElementSibling;
+  regler.addEventListener("input", () => {
+    store.set("rufLautstaerke", regler.valueAsNumber);
+    if (rufAudio) rufAudio.volume = regler.valueAsNumber / 100;
+  });
+  const quelle = `rufe/${d.id}`;
+  rb.addEventListener("click", () => {
+    if (rufAudio?.getAttribute("src") !== quelle) {
+      rufAudio?.pause();
+      rufAudio = new Audio(quelle);
+    }
+    rufAudio.currentTime = 0;
+    rufAudio.volume = regler.valueAsNumber / 100;
+    rb.textContent = "▶ Ruf";
+    rufAudio.play().catch((e) => { if (e.name !== "AbortError") rb.textContent = "Ruf fehlt"; });
+  });
 }
 /* Formen nur zum Ansehen (Burmy, Vivillon, Icognito …): gleiche Werte, eigenes Aussehen; Bilder lädt der Abgleich */
 function optikHtml(d) {
