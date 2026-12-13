@@ -6,6 +6,12 @@ dem Vorbild von VR-Navigator und eShopKompass.
 
 ## Was es kann
 
+Neben **▶ Ruf** auf der Pokémon-Detailseite regelt ein kleiner Schieber die Ruflautstärke.
+Die Einstellung gilt für alle Pokémon in diesem Browser.
+Unter **HOME → Living-Dex-Planer → Arten nach Generation je Edition** zeigt je ein Balken die
+Arten im Regionaldex oder die selbst erhältlichen Arten einer einzelnen Edition, bei Bedarf mit DLC.
+Im Vergleich **Die größten Gruppen** blendet ein zweiter Klick auf die Säule die Liste aus.
+
 - **Pokémon**: alle Arten mit Regional- und anderen Formen, die eigene Werte haben (Typ, Basiswerte oder
   Fähigkeiten). Filter nach Spiel (Regional-Dex, etwa Hisui für Legenden: Arceus), Typen als Bubbles (und/oder,
   ausschließen) oder „stark gegen Typ“, bis oder nur Generation, Endstufe, Legendäre, Basiswerten, nur Favoriten,

@@ -673,7 +673,7 @@ function livingDexUpset(editionen, gruppen, mengen = null) {
       ${g.editionen.length === editionen.length ? "" : `<div class="ld-tipliste1">${g.editionen.map((i) => livingDexEdName(editionen[i])).join("<br>")}</div>
       <div class="muted">in keiner der übrigen ${ohne.length}</div>`}<div class="muted">Klick: Arten zeigen</div>`;
     const punkte = editionen.map((e, i) => `<i${g.editionen.includes(i) ? ' class="an"' : ""}></i>`).join("");
-    return `<button type="button" class="ld-upspalte" data-gruppe="${k}" data-tip-html="${esc(tipHtml)}" aria-label="${esc(tip)}"
+    return `<button type="button" class="ld-upspalte" aria-pressed="false" data-gruppe="${k}" data-tip-html="${esc(tipHtml)}" aria-label="${esc(tip)}"
       style="--hoehe:${(g.arten.length / hoechst * 100).toFixed(1)}%;--von:${Math.min(...g.editionen)};--bis:${Math.max(...g.editionen)}">
       <span class="wert">${g.arten.length}</span><span class="balken"></span><span class="punkte">${punkte}</span></button>`;
   }).join("");
@@ -814,6 +814,16 @@ async function livingDexView() {
             <select id="ld-ziel"><option value="besitz">Living Dex (jede Art besitzen)</option><option value="dex">Pokédex (jede Art registrieren)</option></select></label><div></div></details>
       </section>
     </div>
+        <details class="sub haupt" id="ld-editionsgenerationen"><summary>Arten nach Generation je Edition</summary>
+          <div class="bar">
+            <label>Edition <select id="ld-einzeledition"><option value="">Edition wählen …</option>
+              ${d.editionen.map((e) => `<option value="${esc(e.id)}">${esc(e.name)}</option>`).join("")}</select></label>
+            <label>Erfasst <select id="ld-einzelmodus"><option value="dex">Im Regionaldex</option>
+              <option value="erhalt">Selbst erhältlich</option></select></label>
+            <label id="ld-einzeldlc-label" hidden><input type="checkbox" id="ld-einzeldlc"> DLC einbeziehen</label>
+          </div>
+          <div id="ld-einzelzahlen" role="status"></div>
+        </details>
         <details class="sub haupt" id="ld-ueber">
           <summary data-tip="Zeigt, wie viele Arten in genau einer und wie viele in mehreren Editionen erhältlich sind (ohne Events und Tausch).">Überschneidungen zwischen Editionen</summary>
           <label data-tip="In deiner Auswahl gelten die gewählten DLCs. Die Gesamtansicht berücksichtigt alle DLCs.">Umfang <select id="ld-ueberwahl">
@@ -877,6 +887,10 @@ async function livingDexView() {
   const nachGen = $("#ld-generationen", plan), tbody = $("tbody", liste);
   const filter = $("#ld-filter", liste), sort = $("#ld-sort", liste), modus = $("#ld-modus", plan);
   const vergleichsfach = $("#ld-ueber", plan), vergleichswahl = $("#ld-ueberwahl", plan);
+  const editionsfach = $("#ld-editionsgenerationen", plan), einzelwahl = $("#ld-einzeledition", plan);
+  const einzelmodus = $("#ld-einzelmodus", plan), einzeldlc = $("#ld-einzeldlc", plan);
+  const passend = d.editionen.filter((e) => e.spiel === S.game);
+  einzelwahl.value = passend.length === 1 ? passend[0].id : "";
   const schwestern = $("#ld-schwestern", plan), istErhalt = () => modus.value === "erhalt";
   const [zurueck, weiter] = $$("[data-ld-seite]", liste);
   modus.value = store.get("livingDexAnsicht", "erhalt") === "dex" ? "dex" : "erhalt";
@@ -908,11 +922,38 @@ async function livingDexView() {
     }
   }
   for (const fach of [lagerfach, sammlungsfach]) fach.addEventListener("toggle", zusatzZeichnen);
+  function editionsgenerationenZeichnen() {
+    if (!editionsfach.open) return;
+    const e = d.editionen.find((x) => x.id === einzelwahl.value);
+    const ziel = $("#ld-einzelzahlen", plan);
+    $("#ld-einzeldlc-label", plan).hidden = !e?.dlc;
+    if (!e) {
+      ziel.innerHTML = '<p class="hint">Wähle die Edition, die du prüfen möchtest.</p>';
+      return;
+    }
+    const dlc = e.dlc && einzeldlc.checked ? new Set([e.id]) : new Set();
+    const {treffer, luecken} = livingDexAbdeckung([e], new Set([e.id]), dlc, einzelmodus.value === "erhalt");
+    const zeilen = [...zusammen].reverse().map(([gen, ids]) => [gen, ids, ids.filter((id) => treffer.has(id)).length]);
+    ziel.innerHTML = `<p><b>${format.format(treffer.size)} Arten insgesamt</b></p>
+      ${luecken.length ? `<p class="hint">Daten fehlen ganz oder teilweise für ${esc(luecken.join(", "))}.</p>` : ""}
+      ${zeilen.filter(([gen, , n]) => n || gen <= e.gen).map(([gen, ids, n]) =>
+        `<div class="ld-gen"><span>Generation ${gen}</span>${pbar(n, ids.length)}<span>${n} / ${ids.length}</span></div>`).join("")}`;
+  }
+  editionsfach.addEventListener("toggle", editionsgenerationenZeichnen);
+  editionsfach.addEventListener("change", (ev) => {
+    if (ev.target === einzelwahl) einzeldlc.checked = false;
+    editionsgenerationenZeichnen();
+  });
+
   function ueberschneidungZeichnen() {
-    if (!vergleichsfach.open) return;
+    const ziel = $("div", vergleichsfach);
+    ueberAuswahl = null;
+    if (!vergleichsfach.open) {
+      ziel.replaceChildren();
+      return;
+    }
     const alle = vergleichswahl.value === "alle";
     const editionen = alle ? d.editionen : d.editionen.filter((e) => wahl.has(e.id));
-    const ziel = $("div", vergleichsfach);
     if (!editionen.length) {
       ziel.innerHTML = '<p class="hint">Wähle mindestens eine Edition aus oder vergleiche alle Editionen.</p>';
       return;
@@ -946,9 +987,23 @@ async function livingDexView() {
     bilderZeigen();
   }
   let ueberAuswahl = null;
+  function ueberAuswahlLoeschen() {
+    const gewaehlt = $(".gewaehlt", vergleichsfach);
+    gewaehlt?.classList.remove("gewaehlt");
+    if (gewaehlt?.matches("[data-gruppe]")) gewaehlt.setAttribute("aria-pressed", "false");
+    $(".ld-ueberauswahl", vergleichsfach)?.replaceChildren();
+  }
+  vergleichsfach.addEventListener("toggle", (ev) => {
+    const fach = ev.target;
+    if (!fach.open && fach.matches(".ld-ueberteil") && $(".gewaehlt", fach)) ueberAuswahlLoeschen();
+  }, true);
   vergleichsfach.addEventListener("click", (ev) => {
     const zelle = ev.target.closest("[data-paar]"), spalte = ev.target.closest("[data-gruppe]");
-    if (!ueberAuswahl || (!zelle && !spalte)) return;
+    const gewaehlt = zelle || spalte;
+    if (!ueberAuswahl || !gewaehlt) return;
+    const abwaehlen = gewaehlt.classList.contains("gewaehlt");
+    ueberAuswahlLoeschen();
+    if (abwaehlen) return;
     const {editionen, mengen, gruppen} = ueberAuswahl;
     let titel, arten;
     if (zelle) {
@@ -960,8 +1015,8 @@ async function livingDexView() {
       arten = g.arten;
       titel = `Nur in ${g.editionen.map((i) => editionen[i].name).join(", ")}: ${arten.length} Arten`;
     }
-    for (const el of $$(".gewaehlt", vergleichsfach)) el.classList.remove("gewaehlt");
-    (zelle || spalte).classList.add("gewaehlt");
+    gewaehlt.classList.add("gewaehlt");
+    spalte?.setAttribute("aria-pressed", "true");
     $(".ld-ueberauswahl", vergleichsfach).innerHTML = `<p><strong>${esc(titel)}</strong></p>${livingDexBildgruppe(arten)}`;
     bilderZeigen();
   });
@@ -1391,7 +1446,7 @@ async function livingDexView() {
 
   plan.addEventListener("change", (ev) => {
     const feld = ev.target;
-    if (feld.id === "ld-suche") return;
+    if (feld.id === "ld-suche" || feld.closest("#ld-editionsgenerationen")) return;
     if (feld === vergleichswahl || feld.closest("#ld-persoenlich, #ld-lager, #ld-sicherung, #ld-bedarf")) return;
     if (feld.matches("#ld-altbestand, #ld-tausch, #ld-sonder, #ld-events, #ld-go, #ld-durchgaenge, #ld-tauschware")) {
       store.set(`livingDexOption-${feld.id.slice(3)}`, feld.checked);

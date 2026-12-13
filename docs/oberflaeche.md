@@ -79,8 +79,8 @@ Farbtokens in `:root` (wie im VR-Navigator), dunkle Ansicht über `prefers-color
 
 - Maßstab ist ein Bildschirm mit 1366 × 768 Bildpunkten. Bis 600 px Breite einspaltig (Telefon). Keine Seite scrollt
   waagerecht, breite Tabellen scrollen in ihrem Kasten.
-- Fester Tabellenkopf: `.scroll.sticky` (Attacken, Items) mit `top: var(--stick)`; auf schmalen Bildschirmen scrollt die
-  Tabelle seitlich ohne festen Kopf.
+- Fester Tabellenkopf: Tabellen mit `thead` halten den Kopf beim senkrechten Scrollen im Scrollkasten fest.
+  Auf breiten Bildschirmen bindet `.scroll.sticky` passende Tabellen unter der Kopfleiste an die Seite.
 - Zentrierte Spalten mit `thc(…)` im Kopf und `td.c` in den Zellen: Zahlen, Typ und Klasse mittig, Text links.
 - Klapp-Pfeile: ein CSS-Dreieck für jedes `details>summary` und `[data-fold]` (gleiche Größe und Farbe, dreht beim
   Öffnen), keine eigenen Pfeile je Kasten. Klapp-Titel einheitlich `--ink-hi`.

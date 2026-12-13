@@ -352,6 +352,34 @@
         q("#ld-ueberwahl").value = "alle";
         q("#ld-ueberwahl").dispatchEvent(new win.Event("change", {bubbles:true}));
         prüfe(q("#ld-ueber .ld-ueberbalken i.mehrfach"), "Alle Editionen zeigen keine Mehrfachbelege");
+        q("#ld-ueberwahl").value = "auswahl";
+        q("#ld-ueberwahl").dispatchEvent(new win.Event("change", {bubbles:true}));
+        const editionsauswahl = [...main.querySelectorAll('[data-wahl][aria-pressed="true"]')].map(e => e.dataset.wahl).join();
+        const schonY = q('[data-wahl="y"]').getAttribute("aria-pressed") === "true";
+        if (!schonY) wahl("y");
+        const saeule = q("#ld-ueber .ld-upspalte");
+        prüfe(saeule, "Größte Gruppen fehlen");
+        saeule?.click();
+        prüfe(q(".ld-ueberauswahl .ld-bildgruppe") && saeule?.getAttribute("aria-pressed") === "true", "Säule öffnet ihre Pokémon nicht");
+        saeule?.click();
+        prüfe(!q(".ld-ueberauswahl .ld-bildgruppe") && saeule?.getAttribute("aria-pressed") === "false", "Säule lässt sich nicht abwählen");
+        saeule?.click();
+        saeule?.closest("details").querySelector("summary").click();
+        await warte(50);
+        prüfe(!q(".ld-ueberauswahl .ld-bildgruppe"), "Zuklappen der Gruppen behält die Pokémon-Liste");
+        if (!schonY) wahl("y");
+        q("#ld-editionsgenerationen").open = true;
+        const einzelwahl = q("#ld-einzeledition");
+        einzelwahl.value = "sword";
+        einzelwahl.dispatchEvent(new win.Event("change", {bubbles:true}));
+        q("#ld-einzelmodus").value = "erhalt";
+        q("#ld-einzelmodus").dispatchEvent(new win.Event("change", {bubbles:true}));
+        q("#ld-einzeldlc").click();
+        prüfe(q("#ld-einzelzahlen").textContent.includes(`${erhalt_dlc} Arten insgesamt`) && q("#ld-einzelzahlen .ld-gen"),
+          "Die Einzelansicht zählt die Arten mit DLC nicht nach Generation");
+        prüfe([...main.querySelectorAll('[data-wahl][aria-pressed="true"]')].map(e => e.dataset.wahl).join() === editionsauswahl,
+          "Die Einzelansicht verändert die Planerauswahl");
+        q("#ld-editionsgenerationen").open = false;
         q("#ld-ueber").open = false;
         q("#ld-generationen").open = false;
         const generationen = [...main.querySelectorAll("#ld-generationen .ld-gen:not(.ld-gesamt)")].map(el => Number(el.firstElementChild.textContent.split(" ").pop()));
@@ -513,6 +541,36 @@
       }
       out.schritte.push({spiel: s.spiel, ansicht: s.ansicht, ms: Date.now() - t0, zeichen: text.length, ok: out.probleme.length === vorher});
     }
+    const probe = doc.createElement("div");
+    const audio = win.Audio;
+    let gespielt;
+    win.Audio = class {
+      constructor(src) { this.src = src; }
+      getAttribute() { return this.src; }
+      play() { gespielt = this.volume; return Promise.resolve(); }
+    };
+    const pokemon = {id: 1, extras: {rufe: true}};
+    probe.innerHTML = win.extrasHtml(pokemon);
+    doc.getElementById("main").prepend(probe);
+    win.wireExtras(pokemon);
+    const regler = probe.querySelector("[data-ruflautstaerke]");
+    regler.value = 25;
+    regler.dispatchEvent(new win.Event("input"));
+    probe.querySelector("[data-ruf]").click();
+    if (gespielt !== 0.25 || !win.extrasHtml(pokemon).includes('value="25"')) melde("Ruflautstärke wird nicht angewendet oder gespeichert");
+    win.Audio = audio;
+    probe.remove();
+    const scrolltabelle = doc.createElement("div");
+    scrolltabelle.className = "scroll";
+    scrolltabelle.innerHTML = "<table class='rows'><thead><tr><th>Pokémon</th><th>Art</th></tr></thead><tbody>" +
+      "<tr><td>Test-Pokémon</td><td>1</td></tr>".repeat(90) + "</tbody></table>";
+    doc.getElementById("main").prepend(scrolltabelle);
+    scrolltabelle.scrollTop = 300;
+    if (scrolltabelle.scrollTop < 300 ||
+        Math.abs(scrolltabelle.getBoundingClientRect().top - scrolltabelle.querySelector("thead").getBoundingClientRect().top) > 1) {
+      melde("Der Tabellenkopf bleibt im Scrollkasten nicht stehen");
+    }
+    scrolltabelle.remove();
   } catch (e) {
     melde(`Selbsttest abgebrochen: ${e && e.message || e}`);
   }

@@ -431,10 +431,12 @@ table.chtab .a.req.on{color:var(--go)}
 tr.off td:has(> .a.req.on){opacity:1}   /* 0.99.38: erledigt grau, das grüne Häkchen bleibt kräftig (Wunsch User) */
 .why{color:var(--muted);font-size:12.5px}
 .scroll{overflow-x:auto}
+.scroll:has(>table>thead){max-height:68dvh}
+.scroll > table > thead{position:sticky;top:0;z-index:2;background:var(--card);box-shadow:0 1px var(--line)}
 /* Fester Tabellenkopf (wie im VR-Navigator): bleibt unter der Kopfzeile stehen. Auf breiten Bildschirmen braucht es dafür
    kein seitliches Scrollen (clip statt auto), schmale scrollen weiter seitlich ohne festen Kopf */
-@media (min-width:1040px){.scroll.sticky{overflow-x:clip}
-  .sticky thead th{position:sticky;top:var(--stick,0px);z-index:3;background:var(--card);box-shadow:0 1px 0 var(--line);transition:top .8s cubic-bezier(.4,0,.2,1)}}
+@media (min-width:1040px){.scroll.sticky{overflow-x:clip;max-height:none}
+  .scroll.sticky > table > thead{top:var(--stick,0px);z-index:3;transition:top .8s cubic-bezier(.4,0,.2,1)}}
 .optik{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
 .optik figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;font-size:12.5px}
 .optik .spr{width:72px;height:72px}
@@ -808,6 +810,9 @@ a.bm:active{cursor:grabbing}
 /* Detailseite: Sprite-Umschalter, Mehr Details */
 .head .pic { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .picbar { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; }
+.rufsteuerung{display:inline-flex;align-items:center;gap:4px}
+.rufsteuerung input{width:3.75rem;margin:0;accent-color:var(--muted)}
+#ld-einzeldlc-label[hidden]{display:none}
 img.spr.px { image-rendering: pixelated; object-fit: contain; }
 details.mehr { margin: 10px 0; }
 details.mehr summary { cursor: pointer; font-weight: 600; }

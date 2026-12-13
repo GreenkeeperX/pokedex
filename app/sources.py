@@ -12,11 +12,16 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.70"
+VERSION = "0.99.71"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.71", "13.12.2026", [
+        "Neben dem Pokémon-Ruf steht ein Lautstärkeregler. Der Browser merkt sich die Einstellung.",
+        "Im Living-Dex-Planer lassen sich die größten Gruppen wieder abwählen. Die Arten nach Generation können zusätzlich für eine einzelne Edition angezeigt werden.",
+        "Tabellenköpfe bleiben auch im Scrollkasten auf kleinen Bildschirmen sichtbar.",
+    ]),
     ("0.99.70", "09.12.2026", [
         "Pokopia, Dorf › Bewohner: der Ball (gefangen) steht in einer eigenen Spalte „Gefangen“ ganz rechts, mittig zur Zeile; "
         "Talente und Lieblingsdinge dort so groß wie im Dorf-Kasten"]),
