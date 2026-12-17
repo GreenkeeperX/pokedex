@@ -245,8 +245,8 @@ button.tb.out{opacity:1;border-color:var(--brand);box-shadow:0 0 0 1px var(--car
 #tip .f.big{font-size:15px;padding:1px 8px}
 #tip .arrow{color:#a6b3b1;margin:0 4px}
 /* Hover-Karte: eigener, getönter Hintergrund und kräftiger Rahmen, damit sie sich von den Karten darunter abhebt */
-#hc{position:absolute;z-index:25;width:520px;max-width:calc(100vw - 16px);background:var(--hcbg);border:1px solid var(--accent);border-radius:12px;padding:10px 12px;pointer-events:none;
-  box-shadow:0 14px 36px rgba(0,0,0,.55),0 0 0 3px color-mix(in srgb,var(--accent) 12%,transparent)}
+#hc{position:absolute;z-index:25;width:520px;max-width:calc(100vw - 16px);background:var(--hcbg);border:1px solid color-mix(in srgb,var(--ink) 22%,var(--line));border-radius:12px;padding:10px 12px;pointer-events:none;
+  box-shadow:0 14px 36px rgba(0,0,0,.55)}       /* 0.99.72: dezenter grauer Rahmen wie im eShopKompass (Entscheidung 17.12.2026) */
 #hc .radar .rg{fill:var(--card)}
 .hc-head{display:flex;gap:10px;align-items:center}
 .hc-head b{font-size:17px;color:var(--ink-hi)}
