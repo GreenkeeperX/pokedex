@@ -12,11 +12,14 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.71"
+VERSION = "0.99.72"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.72", "17.12.2026", [
+        "Die Hoverkarten haben einen dezenten grauen Rahmen statt des dunklen, wie im eShopKompass.",
+    ]),
     ("0.99.71", "13.12.2026", [
         "Neben dem Pokémon-Ruf steht ein Lautstärkeregler. Der Browser merkt sich die Einstellung.",
         "Im Living-Dex-Planer lassen sich die größten Gruppen wieder abwählen. Die Arten nach Generation können zusätzlich für eine einzelne Edition angezeigt werden.",
