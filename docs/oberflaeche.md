@@ -52,6 +52,9 @@ Regeln für die Dateien:
 Farbtokens in `:root` (wie im VR-Navigator), dunkle Ansicht über `prefers-color-scheme` oder den Knopf oben rechts.
 
 - Akzent: Nintendo-Rot (`--brand`).
+- Knöpfe: Hell gefüllt (`button.primary`) ist nur der eine Knopf, für den ein Kasten, Formular oder Dialog da ist: „Aktualisieren“, „Speichern“,
+  „Gast-Modus einschalten“, „Verstanden“. Höchstens einer je Kasten. Was dort nur selten gebraucht wird, etwa „Weiteres Gerät freischalten“, bleibt
+  umrandet (Entscheidung 22.12.2026).
 - Typen: feste Farbe je Typ (`.t1` bis `.t18`), Schrift weiß.
 - Typwirkung: rot = schwach (dunkel bei ×4), grün = resistent (dunkel bei ×¼), dunkel = immun.
 - Hinweise: blau = Info, gelb = Achtung, rot = Problem, grün = in Ordnung.
