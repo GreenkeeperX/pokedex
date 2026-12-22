@@ -5,6 +5,7 @@ Wo was läuft, steht in docs/tests.md: in der CI alles außer der Klasse MitDate
 import contextlib
 import gzip
 import http.client
+import io
 import json
 import os
 import re
@@ -5413,6 +5414,31 @@ class Gast(HttpMitDaten):
         code, _, body = self.post("/api/leistung", {"spiel": "emerald"}, Cookie=admin)
         r = json.loads(body)
         self.assertEqual((code, r["ok"], {a["status"] for a in r["abrufe"]}), (200, True, {200}))
+
+    def test_beschaedigte_liste_sperrt(self):
+        """Baustein Stand 3: Eine kaputte zugang.json darf den Gast-Modus nicht still ausschalten, auch nicht bei voller Platte."""
+        admin = self.einschalten()
+        datei = os.path.join(self.dir, zugang.DATEI)
+        for inhalt, voll in (('{"an": tr', False), ("{}", False), ("[]", False), ('{"an": tr', True)):
+            with open(datei, "w", encoding="utf-8") as f:
+                f.write(inhalt)
+            with mock.patch.object(store, "save_json", side_effect=OSError("voll")) if voll else contextlib.nullcontext(), \
+                    contextlib.redirect_stderr(io.StringIO()):
+                for _ in range(2):                      # die zweite Anfrage findet die kaputte Datei nicht mehr vor
+                    for cookie in ("", admin):
+                        w = zugang.wer(cookie)
+                        self.assertEqual((w.an, w.admin), (True, False), inhalt)
+        with contextlib.redirect_stderr(io.StringIO()):
+            admin = self.einschalten()                  # der Startcode öffnet wieder
+        self.assertTrue(zugang.wer(admin).admin)
+
+    def test_volle_platte_sperrt_das_geraet_nicht_aus(self):
+        admin = self.einschalten()
+        d = store.load_json(zugang.DATEI, {})
+        d["geraete"][0]["zuletzt"] = "2026-01-01T00:00:00+00:00"
+        store.save_json(zugang.DATEI, d)
+        with mock.patch.object(store, "save_json", side_effect=OSError("voll")), contextlib.redirect_stderr(io.StringIO()):
+            self.assertTrue(zugang.wer(admin).admin)
 
     def test_hoechstens_so_viele_geraete(self):
         admin = self.einschalten()

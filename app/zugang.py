@@ -1,4 +1,4 @@
-"""Baustein „Zugang“, Stand 2 (22.12.2026): Gast-Modus. Wer im Heimnetz darf ändern, wer nur ansehen?
+"""Baustein „Zugang“, Stand 3 (22.12.2026): Gast-Modus. Wer im Heimnetz darf ändern, wer nur ansehen?
 
 Dieselbe Datei liegt im Pokédex, im eShopKompass und im VR-Navigator (Gegenstück: static/js/zugang.js). Wer sie ändert,
 erhöht den Stand und zieht die anderen nach. Sie braucht nur `store.load_json`/`store.save_json` und `einrichten`.
@@ -12,11 +12,15 @@ erhöht den Stand und zieht die anderen nach. Sie braucht nur `store.load_json`/
   Stand 2 als Link oder QR-Code geöffnet. Der Code steht im Link hinter #: Den Teil schickt der Browser nie an einen Server.
 - Der Browser bekommt eine zufällige Kennung als Cookie (HttpOnly, SameSite=Strict); hier steht nur ihre Prüfsumme. Jeder
   Besuch verlängert um ein Jahr. Codes stehen nur im Speicher. Falsche Codes: nach VERSUCHE Fehlern ruht die Adresse.
+- Ist die Liste der Geräte beschädigt (seit Stand 3): im Zweifel gesperrt. Der Gast-Modus ist dann an, ohne ein Gerät; hinein
+  geht es wieder mit dem Startcode.
 """
 import hashlib
 import hmac
+import os
 import re
 import secrets
+import sys
 import threading
 import time
 from collections import namedtuple
@@ -60,8 +64,24 @@ def _summe(kennung):
     return hashlib.sha256(kennung.encode("utf-8")).hexdigest()
 
 
+def _spur():
+    """Gab es die Liste der Geräte schon? Eine beschädigte legt store daneben ab (….kaputt-…)."""
+    try:
+        return any(n.startswith(DATEI) and not n.endswith(".tmp") for n in os.listdir(store.DATA_DIR))
+    except FileNotFoundError:
+        return False
+
+
 def _lesen():
-    d = store.load_json(DATEI, {})
+    with _lock:                                         # sonst sähe ein zweiter Leser kurz gar keine Datei, also „aus“
+        d = store.load_json(DATEI, {})
+        if not isinstance(d.get("an"), bool) and _spur():
+            d = {"an": True, "geraete": []}
+            try:
+                store.save_json(DATEI, d)
+                print("Gast-Modus: Liste der Geräte beschädigt, deshalb gesperrt; wieder hinein geht es mit dem Startcode", file=sys.stderr, flush=True)
+            except OSError:                             # Platte voll: gesperrt bleibt es trotzdem, _spur findet die alte Datei
+                pass
     return {"an": bool(d.get("an")), "geraete": [g for g in d.get("geraete") or [] if isinstance(g, dict) and g.get("summe")]}
 
 
@@ -126,7 +146,10 @@ def wer(cookie_kopf):
             if not g:                                   # gerade eben entfernt
                 return Wer(d["an"], not d["an"], "", None)
             g["zuletzt"] = heute
-            store.save_json(DATEI, d)
+            try:
+                store.save_json(DATEI, d)
+            except OSError as e:                        # Platte voll: das Gerät bleibt freigeschaltet, nur der Tag fehlt
+                print(f"Gast-Modus: letzter Besuch nicht gespeichert ({e})", file=sys.stderr, flush=True)
         kopf = _setzen(kennung)
     return Wer(d["an"], True, g["id"], kopf)
 

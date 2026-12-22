@@ -233,7 +233,8 @@ Unter „Stände für Gäste“ im Kasten „Gast-Modus“ siehst du alle und ka
 „Behalten“ macht daraus ein Konto mit Namen: Es verfällt nicht, zählt nicht zur Obergrenze und gilt auf bis zu 10 Browsern. Ein
 neues legt „Konto anlegen“ an. Der angezeigte QR-Code oder Link gilt einmal und einen Tag lang, höchstens bis zum nächsten Neustart.
 
-Sind alle Geräte verloren, den Container neu starten; im Protokoll steht ein neuer Startcode. Der Schutz gilt gegen
+Sind alle Geräte verloren, den Container neu starten; im Protokoll steht ein neuer Startcode. Dasselbe hilft, wenn
+die Liste der Geräte beschädigt ist: Dann bleibt das Tool gesperrt. Der Schutz gilt gegen
 Versehen und Neugier im eigenen Netz: Ohne HTTPS geht die Kennung eines Geräts unverschlüsselt durchs Netz.
 
 ### Datenordner (`/data`)
