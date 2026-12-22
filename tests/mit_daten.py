@@ -19,7 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from unittest import mock
 
-from app import abfragen, db, fehler, importer, server, sources, spiele
+from app import abfragen, db, fehler, importer, server, sources, spiele, zugang
 from tests import minidb, vertrag
 from tests.basis import HttpMitDaten, MitMiniDatenbank, app_quellen, im_paket, oberflaeche_js
 
@@ -1210,7 +1210,23 @@ class Selbsttest(HttpMitDaten):
         return {"breite": self.BREITE, "hoehe": self.HOEHE, "grenze": self.GRENZE, "ruhe": 60, "version": sources.VERSION,
                 "schritte": schritte}
 
+    def test_als_gast(self):
+        """0.99.73: Dieselben Ansichten als Gast: keine ruft einen gesperrten Weg (sonst stünde ein Hinweis über der Ansicht),
+        die Einstellungen zeigen nur die kleine Seite."""
+        zugang.anfrage({"aktion": "einschalten", "code": zugang.startcode()}, zugang.wer(""), "test")
+        plan = self.plan()
+        plan["schritte"] = [s for s in plan["schritte"] if s["spiel"] in ("emerald", "legends-arceus", "pokopia")
+                            and not s["ansicht"].startswith("#home/planer")
+                            and (s["spiel"], s["ansicht"]) != ("pokopia", "#team")]        # dort hakt der Selbsttest etwas ab
+        for s in plan["schritte"]:
+            if s["ansicht"] == "#einstellungen":
+                s.update(sieht=["Gerät freischalten", "Was ist neu?", "PokéAPI"], sieht_nicht=["Zeitplan", "Sicherung", "Protokoll"])
+        self.lauf(plan)
+
     def test_oberflaeche_im_browser(self):
+        self.lauf(self.plan())
+
+    def lauf(self, plan):
         exe = browser()
         if not exe:
             grund = "kein Chromium oder Chrome gefunden (POKEDEX_BROWSER=/pfad setzt einen)"
@@ -1218,7 +1234,7 @@ class Selbsttest(HttpMitDaten):
                 self.fail(grund)
             self.skipTest(grund)
         h = _SelbsttestHandler
-        h.plan, h.ergebnis = self.plan(), {}
+        h.plan, h.ergebnis = plan, {}
         h.fertig.clear()
         profil = tempfile.mkdtemp(prefix="pokedex-selbsttest-")
         cmd = [exe, "--headless", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--no-first-run", "--disable-extensions",
@@ -1242,7 +1258,7 @@ class Selbsttest(HttpMitDaten):
         self.assertEqual(len(r["schritte"]), len(h.plan["schritte"]))
         self.assertTrue(all(s["ok"] for s in r["schritte"]))
         # Der Inhalt folgt den Kopfzeilen sofort: Bis 0.58.1 kam er bei fast jeder zweiten Antwort rund 40 ms später (Nagle)
-        self.assertGreater(len(r["rumpf"]), 100)
+        self.assertGreater(len(r["rumpf"]), min(100, 2 * len(r["schritte"])))
         spaet = [ms for ms in r["rumpf"] if ms > 30]
         self.assertLess(len(spaet), len(r["rumpf"]) / 10, f"Inhalt später als 30 ms nach den Kopfzeilen: {len(spaet)} von {len(r['rumpf'])}")
         self.ohne_fehler()

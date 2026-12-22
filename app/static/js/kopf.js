@@ -68,7 +68,7 @@ async function syncPoll() {
   header();
   try {
     const m = await api("/api/meta");
-    S.meta = m;
+    S.meta = m; Zugang.setze(m.zugang);
     S.types = Object.fromEntries((m.typen || []).map((t) => [t.id, t.name]));
     header();
   } catch (x) { hinweis(`Grunddaten nach dem Abgleich nicht geladen (${x.message}). Die Seite neu laden holt sie.`); }
@@ -376,14 +376,15 @@ function noData() {
   main.innerHTML = `<div class="box"><h2>Noch keine Spieldaten</h2>
     <p>${a.running ? "Der erste Abgleich läuft gerade (PokéAPI und Showdown, einige Minuten). Die Seite lädt neu, sobald er fertig ist."
       : "Der Abgleich holt die Daten von der PokéAPI und von Pokémon Showdown."}</p>
-    <button class="primary" data-act="sync"${a.running ? " disabled" : ""}>Abgleich starten</button>
-    <a class="btn" href="#einstellungen">Protokoll ansehen</a></div>`;
+    ${Zugang.gast() ? "" : `<button class="primary" data-act="sync"${a.running ? " disabled" : ""}>Abgleich starten</button>
+    <a class="btn" href="#einstellungen">Protokoll ansehen</a>`}</div>`;
   // 0.58.0: kein eigener Zeitgeber mehr; die Kopfzeile fragt den schlanken Stand ab (syncPoll) und lädt neu, sobald Daten da sind
 }
 let LOADED_VER = null;     // Version, mit der diese Seite geladen wurde
 async function refreshMeta() {
   S.favGame = null; S.caughtGame = null;
   S.meta = await api("/api/meta");
+  Zugang.setze(S.meta.zugang);
   // 0.48.6: Server inzwischen auf neuer Version (Update im Hintergrund): Seite neu laden, sonst bleiben altes CSS und JS
   if (LOADED_VER && S.meta.version && S.meta.version !== LOADED_VER) { location.reload(); return; }
   LOADED_VER = LOADED_VER || S.meta.version;

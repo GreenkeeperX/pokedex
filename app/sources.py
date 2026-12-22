@@ -12,11 +12,17 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.72"
+VERSION = "0.99.73"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.73", "22.12.2026", [
+        "Gast-Modus (Einstellungen, Kasten „Gast-Modus“): Eingeschaltet ändern nur noch freigeschaltete Geräte etwas. Alle "
+        "anderen sehen, suchen, filtern und rechnen wie bisher, aber speichern nichts und sehen nur kleine Einstellungen. "
+        "Vorerst aus: Bis zum Einschalten bleibt alles, wie es war.",
+        "Eingeschaltet wird mit dem Startcode aus dem Protokoll des Containers, weitere Geräte mit einem Kurzcode von "
+        "einem freigeschalteten Gerät. Ein Passwort gibt es nicht."]),
     ("0.99.72", "17.12.2026", [
         "Die Hoverkarten haben einen dezenten grauen Rahmen statt des dunklen, wie im eShopKompass.",
     ]),

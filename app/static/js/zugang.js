@@ -1,0 +1,87 @@
+/* Baustein „Zugang“, Stand 1 (22.12.2026): Gast-Modus in der Oberfläche. Dieselbe Datei liegt im Pokédex, im eShopKompass und
+   im VR-Navigator (Gegenstück: app/zugang.py, dort stehen die Regeln). Sie braucht vom Tool nur api(Weg, Rumpf) und die
+   Klassen .note, .hint, .bar, .rows; alles Eigene heißt .zg-… */
+"use strict";
+/* Zugang.setze(z)     der Stand aus der ersten Antwort des Servers ({an, admin}): Marke „Gast“ in der Kopfzeile, Klasse
+                       „gast“ am <html>, damit das Tool Knöpfe ausblenden kann
+   Zugang.gast()       darf dieser Browser nur ansehen?
+   Zugang.abgelehnt(t) kurze Meldung, wenn der Server eine Änderung abgelehnt hat
+   Zugang.kasten(el)   Inhalt des Kastens „Gast-Modus“ (Einschalten, Geräte, Kurzcode) oder „Gerät freischalten“ */
+const Zugang = (() => {
+  const WEG = "/api/zugang";
+  let stand = {an: false, admin: true}, wartet = 0;
+  const h = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const gast = () => stand.an && !stand.admin;
+  const tag = (iso) => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleDateString("de-DE", {day: "2-digit", month: "2-digit", year: "numeric"}); };
+  // Vorschlag für den Namen, änderbar: Browser und System, damit die Liste der Geräte lesbar bleibt
+  const vorschlag = () => {
+    const u = navigator.userAgent, nimm = (xs) => (xs.find(([m]) => u.includes(m)) || ["", ""])[1];
+    const b = nimm([["Firefox", "Firefox"], ["Edg", "Edge"], ["OPR", "Opera"], ["Chrome", "Chrome"], ["Safari", "Safari"]]) || "Browser";
+    const s = nimm([["Android", "Android"], ["iPhone", "iPhone"], ["iPad", "iPad"], ["Windows", "Windows"], ["Mac OS", "macOS"], ["Linux", "Linux"]]);
+    return s ? `${b} auf ${s}` : b;
+  };
+  function setze(z) {
+    stand = z || {an: false, admin: true};
+    document.documentElement.classList.toggle("gast", gast());
+    let m = document.getElementById("zg-marke");
+    if (!gast()) { m?.remove(); return; }
+    if (m) return;
+    m = document.createElement("a");
+    m.id = "zg-marke"; m.className = "zg-marke"; m.href = "#einstellungen"; m.textContent = "Gast";
+    m.title = "Du kannst alles ansehen, suchen und filtern, aber nichts ändern. Klick: Gerät freischalten";
+    document.querySelector("button.ver")?.after(m);
+  }
+  function abgelehnt(text) {
+    let el = document.getElementById("zg-meldung");
+    if (!el) { el = document.createElement("div"); el.id = "zg-meldung"; el.className = "zg-meldung"; el.setAttribute("role", "status"); document.body.append(el); }
+    el.textContent = text || "Als Gast kannst du alles ansehen, aber nichts ändern.";
+    el.hidden = false;
+    clearTimeout(wartet);
+    wartet = setTimeout(() => { el.hidden = true; }, 6000);
+  }
+  const formular = (knopf) => `<form class="zg-form"><label>Code <input name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="XXXX-XXXX" required></label>
+    <label>Name des Geräts <input name="name" maxlength="40" value="${h(vorschlag())}"></label><button class="primary" type="submit">${knopf}</button></form>`;
+  const geraete = (d) => `<div class="scroll"><table class="rows"><tr><th>Gerät</th><th>Seit</th><th>Zuletzt</th><th></th></tr>${d.geraete.map((g) => `<tr>
+    <td>${h(g.name)}${g.id === d.geraet ? ` <span class="hint">dieses Gerät</span>` : ""}</td><td>${tag(g.seit)}</td><td>${tag(g.zuletzt)}</td>
+    <td><button type="button" class="small" data-zg="entfernen" data-id="${h(g.id)}" data-sicher="${g.id === d.geraet ? "wirklich? Danach bist du hier Gast" : "wirklich entfernen?"}">entfernen</button></td></tr>`).join("")}</table></div>`;
+  function inhalt(d) {
+    if (d.an && !d.admin) return `<p>Als Gast kannst du alles ansehen, suchen, filtern und rechnen. Ändern können nur freigeschaltete Geräte.</p>
+      <p class="hint">Den Code zeigt ein schon freigeschaltetes Gerät in seinen Einstellungen, Kasten „Gast-Modus“. Er gilt zehn Minuten.</p>${formular("Gerät freischalten")}`;
+    if (!d.an) return `<p>Der Gast-Modus ist <b>aus</b>: Jedes Gerät im Heimnetz darf alles ändern. Eingeschaltet können andere Geräte nur noch ansehen, suchen, filtern und rechnen.</p>
+      ${d.geraet ? `<div class="bar"><button type="button" class="primary" data-zg="einschalten">Gast-Modus einschalten</button></div>${geraete(d)}`
+        : `<p class="hint">Der Startcode steht im Protokoll des Containers, in der Zeile „Gast-Modus: Startcode …“. Er gilt einmal und bei jedem Start neu. Dieser Browser ist danach das erste freigeschaltete Gerät.</p>${formular("Gast-Modus einschalten")}`}`;
+    return `<p>Der Gast-Modus ist <b>an</b>: Ändern können nur diese Geräte, alle anderen sehen nur.</p>${geraete(d)}
+      <div class="bar"><button type="button" class="primary" data-zg="code">Weiteres Gerät freischalten</button><button type="button" data-zg="ausschalten" data-sicher="wirklich? Dann darf jedes Gerät alles ändern">Gast-Modus ausschalten</button></div>
+      <div class="zg-code" aria-live="polite"></div>
+      <p class="hint">Freigeschaltet ist der Browser, nicht das Netz. Jeder Besuch verlängert um ein Jahr. Sind alle Geräte verloren: Container neu starten, im Protokoll steht ein neuer Startcode.</p>`;
+  }
+  async function kasten(el) {
+    if (!el) return;
+    let d;
+    try { d = await api(WEG); } catch (e) { el.innerHTML = `<p class="hint">Nicht lesbar (${h(e.message)}).</p>`; return; }
+    const zeichne = () => { el.innerHTML = `<div class="zg">${inhalt(d)}<div class="zg-fehler" role="alert"></div></div>`; };
+    const sende = async (rumpf) => {
+      const f = el.querySelector(".zg-fehler");
+      f.innerHTML = "";
+      try { return await api(WEG, rumpf); } catch (e) { f.innerHTML = `<div class="note stop">${h(e.message)}</div>`; return null; }
+    };
+    // Wer darf was, hat sich geändert: alles neu laden, auch was der Server Gästen nicht geschickt hat
+    const fertig = (neu) => { if (neu.an !== stand.an || neu.admin !== stand.admin) location.reload(); else { d = neu; zeichne(); } };
+    zeichne();
+    el.onsubmit = async (e) => {
+      e.preventDefault();
+      const f = e.target, neu = await sende({aktion: d.an ? "freischalten" : "einschalten", code: f.elements.code.value, name: f.elements.name.value});
+      if (neu) fertig(neu);
+    };
+    el.onclick = async (e) => {
+      const b = e.target.closest("[data-zg]");
+      if (!b) return;
+      if (b.dataset.sicher && !b.dataset.gefragt) { b.dataset.gefragt = "1"; b.textContent = b.dataset.sicher; return; }     // zweiter Klick bestätigt
+      const neu = await sende({aktion: b.dataset.zg, id: b.dataset.id});
+      if (!neu) return;
+      if (b.dataset.zg === "code") el.querySelector(".zg-code").innerHTML = `<b>${h(neu.code)}</b> <span class="hint">Am neuen Gerät: auf „Gast“ in der Kopfzeile klicken und diesen Code eingeben. Er gilt einmal, ${neu.minuten} Minuten lang.</span>`;
+      else fertig(neu);
+    };
+  }
+  return {setze, gast, abgelehnt, kasten};
+})();

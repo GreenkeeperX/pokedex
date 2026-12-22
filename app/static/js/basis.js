@@ -63,7 +63,8 @@ async function api(path, body, merken = false) {
   const d = await r.json().catch(() => null);
   if (tag && d !== null) API_MERK.set(path, {tag, d});
   // status am Fehler: 404 heißt „gibt es hier nicht“; eine Antwort 200, die sich nicht lesen lässt, ist ein Fehler und kein leeres Ergebnis
-  if (!r.ok || d === null) throw Object.assign(new Error(d?.error || (r.ok ? "Antwort nicht lesbar" : `HTTP ${r.status}`)), {status: r.status});
+  if (d?.gast) Zugang.abgelehnt(d.error);        // 0.99.73: als Gast abgelehnt; die Meldung steht schon da, wer den Fehler fängt, nimmt nur zurück
+  if (!r.ok || d === null) throw Object.assign(new Error(d?.error || (r.ok ? "Antwort nicht lesbar" : `HTTP ${r.status}`)), {status: r.status, gast: !!d?.gast});
   const f = r.headers.get("X-Pokedex-Fehler");
   if (f) {                   // der Server hat geantwortet, konnte aber einen Teil nicht lesen (app/fehler.py): [[Stelle, Art], …]
     let xs = [];
@@ -80,7 +81,7 @@ function drawNotes() {
   const el = $("#hinweise");
   if (!el) return;
   const rows = [...NOTES].map(([t, n]) => `<p>${esc(t)}${n > 1 ? ` <span class="hint">(${n}-mal)</span>` : ""}</p>`);
-  if (TEILE.size) rows.unshift(`<p>Ein Teil dieser Ansicht fehlt: Der Server konnte ihn nicht lesen (${esc([...TEILE].join("; "))}). Einzelheiten unter <a href="#einstellungen">Einstellungen</a>, Fehler.</p>`);
+  if (TEILE.size) rows.unshift(`<p>Ein Teil dieser Ansicht fehlt: Der Server konnte ihn nicht lesen (${esc([...TEILE].join("; "))}). ${Zugang.gast() ? "" : `Einzelheiten unter <a href="#einstellungen">Einstellungen</a>, Fehler.`}</p>`);
   el.innerHTML = rows.length ? `<div class="note warn hw"><div>${rows.join("")}</div><button data-act="hwzu" title="Hinweis ausblenden">×</button></div>` : "";
 }
 /* Laufende Events (seit 0.90.0) auf allen Seiten: nur für Editionen, die im Living-Dex-Planer gewählt sind, nur solange sie laufen, je Event wegklickbar. Ein neues Event (andere
@@ -113,7 +114,7 @@ function hinweis(text) { NOTES.set(text, (NOTES.get(text) || 0) + 1); drawNotes(
 // für .catch beim Laden: den Teil nennen, der fehlt, und mit dem Ersatzwert weiterzeichnen (404: gibt es hier nicht, kein Fehler)
 const teil = (was, ersatz) => (e) => { if (e.status !== 404) hinweis(`${was}: nicht geladen (${e.message}).`); return ersatz; };
 // für .catch beim Speichern: sagen, dass es nicht gespeichert ist, und die Anzeige zurücknehmen
-const ungespeichert = (zurueck) => (e) => { hinweis(`Nicht gespeichert (${e.message}). Die Änderung ist zurückgenommen.`); if (zurueck) zurueck(); };
+const ungespeichert = (zurueck) => (e) => { if (!e.gast) hinweis(`Nicht gespeichert (${e.message}). Die Änderung ist zurückgenommen.`); if (zurueck) zurueck(); };
 const qs = (o) => new URLSearchParams(Object.entries(o).filter(([, v]) => v !== "" && v !== null && v !== undefined && v !== false)).toString();
 const weights = () => S.weights || PRESETS[S.preset] || PRESETS.ausgewogen;
 const gameName = (k = S.game) => (S.meta?.spiele || []).find((g) => g.kennung === k)?.name || "alle Spiele";
