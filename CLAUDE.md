@@ -59,7 +59,7 @@ Welche Prüfungen einen Browser oder Spieldaten brauchen, steht in [Tests](docs/
 - `app/sources.py`: Netzabruf (`request`, `fetch`, nur öffentliche Ziele), `VERSION`
 - `app/store.py`: kleine JSON-Dateien im Datenordner (`settings.json`, `sync.json`, `ruhe.json`, `fehler.json`, `bedarf.json`, `waechter.json`, `zugang.json`, `gaeste.json`)
 - `app/fehler.py`: Fehlerregister (`melden` für Ausnahmen, `notiere` für Ereignisse; eine fehlende Tabelle ist kein Fehler)
-- `app/zugang.py` und `app/static/js/zugang.js`: Gast-Modus, gemeinsamer Baustein von Pokédex, eShopKompass und VR-Navigator (Stand
+- `app/zugang.py`, `app/anmelden.html` (gemeinsame Geräteliste, Test `GemeinsameGeraete`) und `app/static/js/zugang.js`: Gast-Modus, gemeinsamer Baustein von Pokédex, eShopKompass und VR-Navigator (Stand
   im Kopf beider Dateien; wer sie ändert, erhöht ihn und zieht die anderen nach). Welcher Weg für Gäste offen ist, steht in
   `app/server.py` (`GAST_FREI`, `EIGEN_POST`, `ADMIN_POST` …); jeder neue Weg gehört in genau eine Klasse (Test `Gast`)
 - `app/static/js/qr.js`: QR-Codes ohne Bibliothek, gemeinsam wie `zugang.js`; geprüft gegen `tests/qr_referenz.json`

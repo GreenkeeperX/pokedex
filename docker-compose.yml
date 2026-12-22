@@ -19,8 +19,12 @@ services:
     #   ALLOWED_HOSTS: "pokedex.beispiel.de"
     volumes:
       - pokedex-daten:/data
+      # Gast-Modus, eine Geräteliste für alle Tools (siehe README, vorher Volume „geraete“ anlegen):
+      # - geraete:/geraete
     labels:
       - "com.centurylinklabs.watchtower.enable=true"
 
 volumes:
   pokedex-daten:
+  # geraete:
+  #   external: true

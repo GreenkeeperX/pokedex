@@ -1062,6 +1062,8 @@ class Handler(BaseHTTPRequestHandler):
             elif m := re.fullmatch(r"/api/karte/([a-z]{4,30})", path):
                 d = abfragen.map_data(m.group(1), q)
                 self._send(200 if d else 404, d or {"error": "keine Karte"})
+            elif path == "/anmelden":
+                self._send(200, zugang.SEITE, "text/html; charset=utf-8")
             elif path == "/healthz":
                 self._send(200, {"ok": True, "version": sources.VERSION})
             elif path == "/api/meta":
@@ -1171,7 +1173,7 @@ class Handler(BaseHTTPRequestHandler):
             self._fail(path, e)
 
     def _zugang(self, w, body):
-        antwort, self._cookie = zugang.anfrage(body, w, self.client_address[0])
+        antwort, self._cookie = zugang.anfrage(body, w, self.client_address[0], self.headers.get("Host") or "")
         return antwort
 
     def _stand(self, w, body):

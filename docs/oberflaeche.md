@@ -457,6 +457,9 @@ Leitsatz: lieber melden als raten. Ein Fehler darf nicht aussehen wie „keine D
 - Links mit Code (0.99.75): `#freischalten=…` schaltet ein Gerät frei, `#konto=…` öffnet ein Konto. `Zugang.ausLink` liest den
   Code beim Laden der Datei und nimmt ihn aus der Adresszeile; beide fragen nach, bevor sie etwas tun. `Zugang.teilen` zeigt
   Code, QR-Code und Link; unter `localhost` nur den Code, denn der Link führte am anderen Gerät ins Leere.
+- Gemeinsame Geräteliste (0.99.80, Baustein Stand 4): Der Kasten nennt die Tools, für die sie gilt, und führt zur Seite `/anmelden`
+  (`app/anmelden.html`, eigenes kleines Aussehen, in allen Tools gleich): Übersicht der Adressen, „Überall anmelden“, Rückfrage bei
+  einer neuen Adresse. Gäste sehen unter „Gerät freischalten“ den Knopf „In einem anderen Tool schon freigeschaltet“.
 - „Stände für Gäste“ (`Bereich.verwaltung`): je Stand ein Block `.b-st` mit einer Zeile Angaben und den Knöpfen darunter, damit
   auch in der halben Breite und am Handy alle zu sehen sind. Darunter eingeklappt „Sicherungen der Konten“ (0.99.77): je Konto eine
   Auswahl der Sicherungen und „zurückholen“, gelöschte Konten mit dem Zusatz „gelöscht“.

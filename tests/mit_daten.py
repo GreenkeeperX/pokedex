@@ -907,7 +907,8 @@ class Vertrag(HttpMitDaten):
     # Aufräumen der Abfragen. Ein Eintrag, der nicht mehr stimmt, lässt den Test scheitern.
     UNGELESEN = {"max_gen", "kampfform", "formname", "abgedeckt", "ev_summe"}
     # Wege des Servers ohne Aufruf in der Oberfläche, mit Grund
-    OHNE_AUFRUFER = {"/healthz": "Lebenszeichen für Docker (HEALTHCHECK) und den Menschen"}
+    OHNE_AUFRUFER = {"/healthz": "Lebenszeichen für Docker (HEALTHCHECK) und den Menschen",
+                     "/anmelden": "Seite für die gemeinsame Geräteliste (app/anmelden.html), ein Link in zugang.js"}
 
     def js(self):
         return oberflaeche_js()
