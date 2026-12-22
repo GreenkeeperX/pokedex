@@ -65,6 +65,7 @@ Welche Prüfungen einen Browser oder Spieldaten brauchen, steht in [Tests](docs/
 - `app/static/js/qr.js`: QR-Codes ohne Bibliothek, gemeinsam wie `zugang.js`; geprüft gegen `tests/qr_referenz.json`
 - `app/bereich.py`: eigene Stände der Gäste und Konten (nur Pokédex; anfangen, umschalten, Verfall, Obergrenze, Einladungen, Verwaltung). `db.user()` gibt den Stand, den
   der Server für die Anfrage gewählt hat (`db.waehle`); was für alle gilt, liest `db.user(gemeinsam=True)`
+- `app/kontensicherung.py`: tägliche Sicherungen der Konten in `sicherung/konten/` und ihr Weg zurück (gerufen von `app/bereich.py`)
 - `app/statuskarte.py`: Statuskarte der Einstellungen (Gesamtstatus und Gründe, ohne Netz); Regeln in `docs/abrufe.md`
 - `app/jagd.py`: Shiny-Jagd (Quoten aus `extra/shiny_quoten.json`, Wahrscheinlichkeit, Zähler in user.db); Formel in `docs/formeln.md`
 - `app/nuzlocke.py`: Nuzlocke-Läufe (Regeln, erste Begegnung je Gebiet, Levelgrenze; Läufe in user.db); Regeln in `docs/formeln.md`

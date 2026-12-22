@@ -227,11 +227,13 @@ Ein Gast kann einen eigenen Pokédex führen: Ändert er etwas, fragt die Seite,
 gehört zu diesem Browser, und eine Zeile unter der Kopfzeile schaltet zwischen dem eigenen und deinem Stand um. Als Datei
 lässt er sich herunterladen und auf einem anderen Gerät einlesen. Nach 30 Tagen ohne Besuch löscht ihn der Server, mit höchstens
 drei Einträgen schon nach einem Tag. Es gibt höchstens 10 solche Stände (einstellbar, 0 = keine) zu je 1 MB; wird es mehr,
-fällt der am längsten unbenutzte weg. In deinen Sicherungen stehen sie nicht.
+fällt der am längsten unbenutzte weg. Gesichert werden sie nicht.
 
 Unter „Stände für Gäste“ im Kasten „Gast-Modus“ siehst du alle und kannst sie behalten, koppeln, herunterladen und löschen.
 „Behalten“ macht daraus ein Konto mit Namen: Es verfällt nicht, zählt nicht zur Obergrenze und gilt auf bis zu 10 Browsern. Ein
 neues legt „Konto anlegen“ an. Der angezeigte QR-Code oder Link gilt einmal und einen Tag lang, höchstens bis zum nächsten Neustart.
+Konten sichert der Server täglich und hebt die Sicherungen 14 Tage auf. „Sicherungen der Konten“ holt einen früheren Stand zurück,
+auch den eines gelöschten Kontos.
 
 Sind alle Geräte verloren, den Container neu starten; im Protokoll steht ein neuer Startcode. Dasselbe hilft, wenn
 die Liste der Geräte beschädigt ist: Dann bleibt das Tool gesperrt. Der Schutz gilt gegen
@@ -247,6 +249,7 @@ Versehen und Neugier im eigenen Netz: Ohne HTTPS geht die Kennung eines Geräts 
 - `fehler.json`: was beim Abgleich oder beim Anzeigen gescheitert ist (höchstens 100 Einträge mit Anzahl und Zeitpunkt);
   zu sehen unter Einstellungen, Fehler
 - `zugang.json`: ob der Gast-Modus an ist, und die freigeschalteten Geräte (Name, Tage, Prüfsumme der Kennung)
+- `sicherung/konten/`: tägliche Sicherungen der Konten (14 Tage), mit ihren Namen in `namen.json`
 - `gaeste/`, `gaeste.json`: eigene Stände der Gäste (je Stand eine Datei wie `user.db`) und Konten, mit Namen, letztem Besuch und den Prüfsummen ihrer Browser
 - `bedarf.json`: das Spiel, dessen Karten zuletzt geöffnet wurden; dessen Karten bereitet der Server nach dem Start vor
 

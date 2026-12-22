@@ -12,8 +12,8 @@
   verfällt nicht, zählt nicht zur Obergrenze und gilt auf bis zu GERAETE_MAX Browsern. Ein weiterer kommt mit einem Code
   dazu (EINLADUNG_S lang gültig, einmal; als Link oder QR-Code), vom Admin oder von einem Gerät des Kontos selbst.
 - Jeder Browser merkt sich für sich, ob er den eigenen oder den fremden Stand ansieht.
-- Stände von Gästen und Konten stehen in keiner Sicherung des Admins; mitnehmen kann sie jeder selbst (Export, Einlesen), und der
-  Admin kann jeden herunterladen.
+- Konten sichert der Server täglich (seit 0.99.77, app/kontensicherung.py), der Admin holt sie zurück. Stände von Gästen ohne
+  Konto stehen in keiner Sicherung; mitnehmen kann seinen Stand jeder selbst (Export, Einlesen), und der Admin kann jeden herunterladen.
 """
 import hashlib
 import hmac
@@ -26,7 +26,7 @@ import time
 from collections import namedtuple
 from datetime import date, datetime, timedelta, timezone
 
-from . import db, fehler, store, zugang
+from . import db, fehler, kontensicherung, store, zugang
 
 # {"staende": [{"id", "name" (nur Konten), "seit", "zuletzt", "geraete": [{"summe", "sicht", "zuletzt"}]}]}; Tage als JJJJ-MM-TT
 DATEI = "gaeste.json"
@@ -130,9 +130,11 @@ def aufraeumen():
 
 
 def taeglich():
-    """aufraeumen, aber höchstens einmal am Tag (der Zeitplan fragt jede Minute)."""
+    """Konten sichern und aufraeumen, aber höchstens einmal am Tag (der Zeitplan fragt jede Minute)."""
     stand = {"tag": _heute(), "dir": store.DATA_DIR}
     if _geraeumt != stand:
+        with _lock:
+            kontensicherung.taeglich({x["id"]: (x["name"], _pfad(x["id"])) for x in _lesen() if x.get("name")}, stand["tag"])
         aufraeumen()
         _geraeumt.update(stand)
 
@@ -220,7 +222,9 @@ def uebersicht():
         n = eintraege(x["id"])
         zeilen.append({"id": x["id"], "name": x.get("name") or "", "seit": x["seit"], "zuletzt": x["zuletzt"], "bis": _bis(x, n), "eintraege": n,
                        "bytes": os.path.getsize(_pfad(x["id"])), "geraete": len(x["geraete"])})
-    return {"hoechstens": hoechstens(), "grenze": GRENZE, "tage": TAGE, "staende": zeilen}
+    gibt = {x["id"] for x in xs}
+    return {"hoechstens": hoechstens(), "grenze": GRENZE, "tage": TAGE, "staende": zeilen,
+            "sicherungen": [dict(s, geloescht=s["id"] not in gibt) for s in kontensicherung.uebersicht()]}
 
 
 def pfad(sid):
@@ -283,9 +287,24 @@ def _einloesen(code, b, adresse):
     return neu, kopf
 
 
+def _zurueckholen(xs, x, sid, kopie):
+    """Ein Konto auf den Inhalt einer Sicherung setzen; ein gelöschtes entsteht neu, seine Geräte brauchen dann eine Einladung.
+    Was jetzt darin steht, wird vorher selbst gesichert."""
+    s = next((s for s in kontensicherung.uebersicht() if s["id"] == sid), None)
+    if not s:
+        raise ValueError("Diese Sicherung gibt es nicht mehr.")
+    if x and os.path.isfile(_pfad(sid)):
+        kontensicherung.sofort(sid, x["name"], _pfad(sid), _jetzt())
+    if not x and any(y.get("name", "").casefold() == s["name"].casefold() for y in xs):
+        raise ValueError(f"Ein Konto „{s['name']}“ gibt es schon. Benenne es zuerst um.")
+    kontensicherung.zurueckholen(sid, kopie, _pfad(sid))
+    if not x:
+        _schreiben(xs + [{"id": sid, "name": s["name"], "seit": _heute(), "zuletzt": _heute(), "geraete": []}])
+
+
 def verwalten(body):
     """POST /api/bereich an einem freigeschalteten Gerät: die Liste wie uebersicht, bei einer Einladung dazu code und stunden.
-    aktion: anlegen (name), behalten (id, name; auch umbenennen), code (id), loeschen (id)."""
+    aktion: anlegen (name), behalten (id, name; auch umbenennen), code (id), loeschen (id), zurueckholen (id, kopie)."""
     was, name = body.get("aktion"), " ".join(str(body.get("name") or "").split())[:40]
     with _lock:
         xs = _lesen()
@@ -295,8 +314,13 @@ def verwalten(body):
                 raise ValueError("Ein Konto braucht einen Namen.")
             if any(y.get("name", "").casefold() == name.casefold() for y in xs if y is not x):
                 raise ValueError(f"Ein Konto „{name}“ gibt es schon.")
-        elif was not in ("code", "loeschen"):
+        elif was not in ("code", "loeschen", "zurueckholen"):
             raise ValueError("Unbekannte Aktion.")
+        neu = was == "anlegen" or was == "zurueckholen" and not x       # ohne Geräte: gleich eine Einladung dazu
+        if was == "zurueckholen":
+            sid = str(body.get("id") or "")
+            _zurueckholen(xs, x, sid, str(body.get("kopie") or ""))
+            return {**uebersicht(), **(_einladen(sid) if neu else {})}
         if was == "anlegen":
             x = _anlegen(name)
             _schreiben(xs + [x])
@@ -306,9 +330,11 @@ def verwalten(body):
             x["name"] = name
             _schreiben(xs)
         elif was == "loeschen":
+            if x.get("name"):
+                kontensicherung.sofort(x["id"], x["name"], _pfad(x["id"]), _jetzt())
             _schreiben([y for y in xs if y is not x])
             _loeschen(x["id"])
-        return {**uebersicht(), **(_einladen(x["id"]) if was in ("anlegen", "code") else {})}
+        return {**uebersicht(), **(_einladen(x["id"]) if neu or was == "code" else {})}
 
 
 def anfrage(body, b, adresse=""):

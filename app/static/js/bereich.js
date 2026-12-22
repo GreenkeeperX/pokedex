@@ -71,7 +71,7 @@ const Bereich = (() => {
       : `<b>Du siehst einen fremden Stand</b> <span class="hint">nur zum Ansehen</span> ${stand.eigen ? knopf("eigen", "zu meinem Pokédex") : stand.moeglich ? knopf("anfangen", "Eigenen anfangen") : ""}`}</div>`;
   }
   const regeln = (b) => b.name ? `<p class="hint">Das Konto liegt auf dem Server und verfällt nicht. „Abmelden“ löst nur diesen Browser davon, der Pokédex bleibt.
-    Wer diesen Pokédex betreibt, kann ihn ansehen und löschen.</p>` : `<p class="hint">Dein Pokédex liegt auf dem Server und gehört zu diesem Browser. Ohne Besuch löscht ihn der Server nach ${b.tage || 30} Tagen,
+    Der Server sichert es täglich und hebt die Sicherungen 14 Tage auf. Wer diesen Pokédex betreibt, kann ihn ansehen und löschen.</p>` : `<p class="hint">Dein Pokédex liegt auf dem Server und gehört zu diesem Browser. Ohne Besuch löscht ihn der Server nach ${b.tage || 30} Tagen,
     mit höchstens ${b.wenig || 3} Einträgen schon nach einem Tag. Auf ein anderes Gerät nimmst du ihn als Datei mit: hier herunterladen, dort einlesen.
     Wer diesen Pokédex betreibt, kann ihn ansehen und löschen.</p>`;
   const KONTO = `<details class="sub"><summary>Ich habe einen Code für ein Konto</summary><form class="zg-form"><label>Code <input name="code" autocomplete="off" autocapitalize="characters"
@@ -117,10 +117,17 @@ const Bereich = (() => {
       x.name && `Konto, ${x.geraete === 1 ? "1 Gerät" : `${x.geraete} Geräte`}`, eintr(x.eintraege), kb(x.bytes), `zuletzt da ${tag(x.zuletzt)}`, x.bis && `bleibt bis ${tag(x.bis)}`].filter(Boolean).join(" · ")}</span></div>
       <div class="bar"><button type="button" class="small" data-tun="behalten">${x.name ? "umbenennen" : "behalten"}</button><button type="button" class="small" data-tun="code">Gerät koppeln</button>${
       EXPORT("btn small", x.id)}<button type="button" class="small" data-tun="loeschen">löschen</button></div></div>`;
+    // Sicherungen der Konten (app/kontensicherung.py), auch die gelöschter Konten
+    const kopien = (s) => `<div class="b-st" data-id="${s.id}"><div><b>${esc(s.name)}</b>${s.geloescht ? ` <span class="hint">gelöscht</span>` : ""}</div>
+      <div class="bar"><select aria-label="Sicherung von ${esc(s.name)}">${s.kopien.map((k) => `<option value="${k.kopie}">${esc(deTime(k.zeit))}${k.kopie.length > 8 ? " (vor Änderung)" : ""}</option>`).join("")}</select>
+      <button type="button" class="small" data-tun="zurueckholen">zurückholen</button></div></div>`;
+    const offen = $("details.b-sich", el)?.open;
     el.innerHTML = `<h3>Stände für Gäste</h3><div class="bar"><label>höchstens <input type="number" min="0" max="${u.grenze}" value="${u.hoechstens}" style="width:64px"></label>
         <button type="button" data-tun="anlegen">Konto anlegen</button></div>
       ${u.staende.length ? u.staende.map(zeile).join("") : `<p class="hint">Noch hat niemand einen eigenen Pokédex angefangen.</p>`}
       <div class="b-code" aria-live="polite"></div>
+      ${u.sicherungen.length ? `<details class="sub b-sich"${offen ? " open" : ""}><summary>Sicherungen der Konten</summary>${u.sicherungen.map(kopien).join("")}
+        <p class="hint">Täglich eine je Konto, dazu eine vor dem Löschen und vor dem Zurückholen. Die Sicherungen eines gelöschten Kontos bleiben 14 Tage.</p></details>` : ""}
       <p class="hint">Im Gast-Modus kann sich jeder Gast einen eigenen Pokédex anlegen; deinen ändert er nie. Nach ${u.tage} Tagen ohne Besuch löscht der Server ihn,
         und ist kein Platz mehr, fällt der am längsten unbenutzte weg. 0 schaltet eigene Stände ab.
         Ein Konto hat einen Namen, verfällt nicht, zählt nicht mit und gilt auf mehreren Geräten. „Behalten“ macht aus dem Stand eines Gastes ein Konto.</p>`;
@@ -132,14 +139,22 @@ const Bereich = (() => {
     el.onclick = async (e) => {
       const was = e.target.closest("[data-tun]")?.dataset.tun;
       if (!was) return;
-      const id = e.target.closest(".b-st")?.dataset.id, x = u.staende.find((s) => s.id === id), wer = x && (x.name || `Gast ${id.slice(0, 4)}`);
-      let name;
+      const zeile = e.target.closest(".b-st"), id = zeile?.dataset.id, x = u.staende.find((s) => s.id === id), wer = x && (x.name || `Gast ${id.slice(0, 4)}`);
+      let name, kopie;
+      if (was === "zurueckholen") {
+        const s = u.sicherungen.find((s) => s.id === id), feld = $("select", zeile);
+        kopie = feld.value;
+        if (!await ask(`„${s.name}“ zurückholen?`, `Stand der Sicherung vom ${feld.selectedOptions[0].textContent}. ${s.geloescht ? "Das Konto entsteht neu; seine Geräte brauchen eine neue Einladung."
+          : "Das ersetzt, was jetzt in diesem Konto steht. Der jetzige Stand wird vorher gesichert."}`, "Zurückholen", !s.geloescht)) return;
+        name = s.name;
+      }
       if (was === "anlegen" || was === "behalten") {
         name = await askText(was === "anlegen" ? "Konto anlegen" : x.name ? "Konto umbenennen" : `„${wer}“ behalten`, "Name des Kontos", x?.name || "", was === "anlegen" ? "Anlegen" : "Speichern");
         if (!name) return;
       }
-      if (was === "loeschen" && !await ask(`„${wer}“ löschen?`, `Alles in diesem Pokédex geht verloren (${eintr(x.eintraege)}). Deiner bleibt, wie er ist.`, "Löschen", true)) return;
-      const neu = await sende({aktion: was, id, name});
+      if (was === "loeschen" && !await ask(`„${wer}“ löschen?`, `${x.name ? `${eintr(x.eintraege)}. 14 Tage lang lässt sich das Konto unter „Sicherungen der Konten“ zurückholen.`
+        : `Alles in diesem Pokédex geht verloren (${eintr(x.eintraege)}).`} Deiner bleibt, wie er ist.`, "Löschen", true)) return;
+      const neu = await sende({aktion: was, id, name, kopie});
       if (!neu) return;
       await verwaltung(el, neu);
       if (neu.code) $(".b-code", el).innerHTML = `<p><b>Einladung für „${esc(name || wer)}“</b></p>${teilen(neu, "Am anderen Gerät")}${S.meta?.zugang?.an ? "" : `<p class="hint">Einladungen wirken erst, wenn der Gast-Modus eingeschaltet ist.</p>`}`;
