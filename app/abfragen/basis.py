@@ -320,7 +320,7 @@ def pruefung():
         rows = [dict(r) for r in con.execute("SELECT * FROM pruefung ORDER BY art, name")]
     finally:
         con.close()
-    u = db.user()
+    u = db.user(gemeinsam=True)
     try:
         dec = {r["schluessel"]: r["wert"] for r in u.execute("SELECT schluessel, wert FROM entscheidung WHERE art = 'pruefung'")}
     finally:

@@ -22,7 +22,7 @@ from pathlib import Path
 from unittest import mock
 
 from app import abfragen, abruf, attacken, aufgaben, db, fehler, importer, server, showdown, sources, spiele, statuskarte, store, team, typen, wiederherstellung
-from app import altissimo, jagd, leistung, livingformdex, pokemongo, waechter, zugang
+from app import altissimo, bereich, jagd, leistung, livingformdex, pokemongo, waechter, zugang
 from app.typen import BODEN, DRACHE, EIS, ELEKTRO, FEE, FEUER, FLUG, GEIST, KAMPF, NORMAL, PFLANZE, PSYCHO, STAHL, UNLICHT, WASSER
 from tests.basis import HttpMitDaten, HttpTest, TempData, app_quellen, im_paket, oberflaeche_js
 from tests import minidb
@@ -5266,8 +5266,10 @@ class Gast(HttpMitDaten):
             src = f.read()
         lesen = set(re.findall(r'path == "(/api/[^"]+)"', src))
         self.assertGreater(len(lesen), 50)
-        self.assertEqual(lesen, server.GAST_FREI | server.ADMIN_LESEN)
-        self.assertEqual(server.GAST_FREI & server.ADMIN_LESEN, set())
+        klassen = [server.GAST_FREI, server.EIGEN_LESEN, server.ADMIN_LESEN]
+        self.assertEqual(set().union(*klassen), lesen)
+        self.assertEqual(sum(map(len, klassen)), len(lesen))
+        self.assertLessEqual(server.IMMER_EIGEN, server.EIGEN_LESEN | server.EIGEN_POST)
         muster = re.findall(r're\.fullmatch\(r"(/api/[^"]+)", path\)', src)
         self.assertEqual(len(muster), 3)                       # karte, pokemon, pokemon/attacken: in GAST_FREI_MUSTER
         klassen = [server.GAST_FREI_POST, server.EIGEN_POST, server.ADMIN_POST]
@@ -5287,9 +5289,11 @@ class Gast(HttpMitDaten):
             code, _, body = self.get(weg)
             self.assertEqual((code, set(json.loads(body))), (403, {"error", "gast"}), weg)
             self.assertEqual(self._request("HEAD", weg, None, {})[0], 403, weg)
+        for weg in sorted(server.EIGEN_LESEN):
+            self.assertEqual(json.loads(self.get(weg)[2])["gast"], "eigen", weg)       # ohne eigenen Stand gibt es nichts herunterzuladen
         for weg in sorted(server.GAST_FREI):
             self.assertNotEqual(self.get(weg + "?spiel=emerald")[0], 403, weg)
-        for weg in sorted(server.GAST_FREI_POST - {"/api/zugang"}):
+        for weg in sorted(server.GAST_FREI_POST - {"/api/zugang", "/api/bereich"}):
             self.assertNotEqual(self.post(weg, {"spiel": "emerald", "ids": [1]})[0], 403, weg)
         self.assertEqual(self.get("/api/pokemon/1/attacken?spiel=emerald")[0], 200)
         self.assertEqual(self.get("/healthz")[0], 200)
@@ -5416,6 +5420,244 @@ class Gast(HttpMitDaten):
             code = self.aktion(cookie=admin, aktion="code")[0]["code"]
             self.assertIn("Höchstens", self.aktion(400, aktion="freischalten", code=code)[0]["error"])
         self.assertTrue(self.aktion(aktion="freischalten", code=code)[0]["admin"])       # der Code ist nicht verbraucht
+
+
+class Bereiche(HttpMitDaten):
+    """0.99.74: eigene Stände für Gäste (app/bereich.py): anfangen, trennen, umschalten, verfallen, mitnehmen."""
+
+    def setUp(self):
+        super().setUp()
+        zugang._kurz.clear()
+        zugang._falsch.clear()
+        self.json("/api/gefangen", {"spiel": "emerald", "id": [1, 6]})
+        self.json("/api/teams", {"name": "Fremdes Team", "spiel": "emerald", "mitglieder": [1]})
+        _, kopf, _ = self.post("/api/zugang", {"aktion": "einschalten", "code": zugang.startcode()})
+        self.admin = kopf["Set-Cookie"].split(";")[0]
+
+    def als(self, cookie, weg, rumpf=None, status=200):
+        k = {"Cookie": cookie} if cookie else {}
+        code, kopf, body = self.get(weg, **k) if rumpf is None else self.post(weg, rumpf, **k)
+        self.assertEqual(code, status, body)
+        self.kopf = kopf
+        return json.loads(body)
+
+    def anfangen(self):
+        d = self.als("", "/api/bereich", {"aktion": "anfangen"})
+        self.assertEqual((d["eigen"], d["sicht"], d["eintraege"]), (True, "eigen", 0))
+        return self.kopf["Set-Cookie"].split(";")[0]
+
+    def gefangen(self, cookie):
+        return self.als(cookie, "/api/gefangen?spiel=emerald")
+
+    def spaeter(self, tage):
+        t = time.time() + tage * 86400
+        return mock.patch.object(bereich, "_jetzt", lambda: t)
+
+    def dateien(self):
+        p = os.path.join(self.dir, "gaeste")
+        return sorted(os.listdir(p)) if os.path.isdir(p) else []
+
+    def test_erst_ansehen_dann_leer_anfangen(self):
+        self.assertEqual(self.gefangen(""), [1, 6])
+        d = self.als("", "/api/gefangen", {"spiel": "emerald", "id": 4}, 403)
+        self.assertEqual((d["gast"], d["bereich"]), ("eigen", {"moeglich": True, "eigen": False, "sicht": "fremd"}))
+        self.assertEqual(self.dateien(), [])                          # wer nur schaut oder abbricht, hinterlässt nichts
+        gast = self.anfangen()
+        for teil in ("HttpOnly", "SameSite=Strict", "Path=/", f"Max-Age={30 * 86400}"):
+            self.assertIn(teil, self.kopf["Set-Cookie"])
+        with open(os.path.join(self.dir, bereich.DATEI), encoding="utf-8") as f:
+            self.assertNotIn(gast.split("=")[1], f.read())            # nur die Prüfsumme
+        self.assertEqual((self.gefangen(gast), self.als(gast, "/api/teams")), ([], []))
+        self.als(gast, "/api/gefangen", {"spiel": "emerald", "id": 4})
+        self.assertEqual((self.gefangen(gast), self.gefangen(self.admin), self.gefangen("")), ([4], [1, 6], [1, 6]))
+        # umschalten: der fremde Stand nur zum Ansehen, der eigene bleibt
+        self.assertEqual(self.als(gast, "/api/bereich", {"aktion": "zeigen", "sicht": "fremd"})["sicht"], "fremd")
+        self.assertEqual(self.gefangen(gast), [1, 6])
+        self.assertTrue(self.als(gast, "/api/gefangen", {"spiel": "emerald", "id": 25}, 403)["bereich"]["eigen"])
+        self.assertEqual([x["form"] for x in self.als(gast, "/api/export")["gefangen"]], [4])      # herunterladen meint immer den eigenen
+        self.als(gast, "/api/bereich", {"aktion": "zeigen", "sicht": "eigen"})
+        self.assertEqual(self.gefangen(gast), [4])
+        self.als(gast, "/api/bereich", {"aktion": "zeigen", "sicht": "alles"}, 400)
+        self.als("", "/api/bereich", {"aktion": "loeschen"}, 400)
+        self.als(self.admin, "/api/bereich", {"aktion": "anfangen"}, 400)
+        # löschen: Datei und Cookie weg, danach wieder der fremde Stand
+        self.als(gast, "/api/bereich", {"aktion": "loeschen"})
+        self.assertIn("Max-Age=0", self.kopf["Set-Cookie"])
+        self.assertEqual((self.dateien(), self.gefangen(gast)), ([], [1, 6]))
+
+    def test_alle_schreibenden_wege_treffen_nur_den_eigenen(self):
+        """Jeder Weg der Klasse „eigen“ läuft im Stand des Gastes; user.db bleibt Byte für Byte gleich."""
+        gast = self.anfangen()
+        with open(db.user_path(), "rb") as f:
+            vorher = f.read()
+        rumpf = {"/api/teams": {"name": "Meins", "spiel": "emerald", "mitglieder": [4]}, "/api/teams/loeschen": {"id": 1},
+                 "/api/gefunden": {"spiel": "emerald", "karte": "tm", "objekt": "5"},
+                 "/api/kampftagebuch": {"spiel": "emerald", "ergebnis": "sieg", "team": [4], "gegner": [1]}, "/api/kampftagebuch/loeschen": {"id": 1},
+                 "/api/nuzlocke": {"spiel": "emerald", "name": "Lauf"}, "/api/nuzlocke/begegnung": {"lauf": 1, "ort": "Route 1", "form": 4},
+                 "/api/nuzlocke/loeschen": {"id": 1}, "/api/jagd/zaehlen": {"id": 1, "plus": 1}, "/api/jagd/loeschen": {"id": 1},
+                 "/api/uebertragen": {"von": "emerald", "nach": "home", "ids": [4]},
+                 "/api/restore": {"app": "pokedex", "teams": []}}
+        for weg in sorted(server.EIGEN_POST):
+            code, _, body = self.post(weg, rumpf.get(weg, {"spiel": "emerald", "id": 4, "form": 4}), Cookie=gast)
+            self.assertIn(code, (200, 400), (weg, body))
+        with open(db.user_path(), "rb") as f:
+            self.assertEqual(f.read(), vorher)
+        self.assertFalse(os.path.isdir(os.path.join(self.dir, "sicherung")))
+        # und Verwaltung bleibt gesperrt
+        for weg in sorted(server.ADMIN_POST):
+            self.assertEqual(self.als(gast, weg, {"art": "pruefung"}, 403)["gast"], "admin", weg)
+        for weg in sorted(server.ADMIN_LESEN):
+            self.als(gast, weg, status=403)
+
+    def test_zwei_gaeste_und_der_admin_gleichzeitig(self):
+        """Drei Browser fragen und schreiben zugleich über offene Verbindungen: Nie sieht einer den Stand eines anderen."""
+        eigene = {self.anfangen(): 4, self.anfangen(): 7, self.admin: 1}
+        self.assertEqual(len(self.dateien()), 2)
+        for c, i in eigene.items():
+            self.als(c, "/api/favoriten", {"spiel": "emerald", "id": i})
+        falsch = []
+
+        def laufen(cookie, i):
+            c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=30)
+            try:
+                for n in range(25):
+                    for weg, rumpf in (("/api/gefangen", {"spiel": f"spiel-{i}", "id": 1000 * i + n}), (f"/api/gefangen?spiel=spiel-{i}", None),
+                                       ("/api/export", None), ("/api/livingdex/sammlung", None)):
+                        c.request("POST" if rumpf else "GET", weg, json.dumps(rumpf) if rumpf else None,
+                                  {"Cookie": cookie, "Content-Type": "application/json"})
+                        r = c.getresponse()
+                        d = json.loads(r.read())
+                        if r.status != 200:
+                            falsch.append((i, weg, r.status, d))
+                        elif weg == "/api/export":
+                            spiele_ = {x["spiel"] for x in d["gefangen"]} - {"emerald"}
+                            if spiele_ != {f"spiel-{i}"} or [x["form"] for x in d["favoriten"]] != [i]:
+                                falsch.append((i, weg, spiele_))
+                        elif rumpf is None and "sammlung" in weg and {x["spiel"] for x in d} - {"emerald", f"spiel-{i}"}:
+                            falsch.append((i, weg, d))
+                        elif rumpf is None and "gefangen" in weg and len(d) != n + 1:
+                            falsch.append((i, weg, d))
+            except Exception as e:
+                falsch.append((i, repr(e)))
+            finally:
+                c.close()
+        faeden = [threading.Thread(target=laufen, args=x) for x in eigene.items()]
+        for f in faeden:
+            f.start()
+        for f in faeden:
+            f.join()
+        self.assertEqual(falsch, [])
+
+    def test_offene_verbindung_wechselt_den_stand(self):
+        """Hinter einem Zwischenserver können Anfragen verschiedener Browser über dieselbe Verbindung kommen."""
+        gast = self.anfangen()
+        self.als(gast, "/api/gefangen", {"spiel": "emerald", "id": 4})
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=20)
+        self.addCleanup(c.close)
+        for cookie, soll in ((gast, [4]), (self.admin, [1, 6]), (gast, [4]), ("", [1, 6])):
+            c.request("GET", "/api/gefangen?spiel=emerald", headers={"Cookie": cookie})
+            self.assertEqual(json.loads(c.getresponse().read()), soll)
+
+    def test_verfall(self):
+        voll, leer = self.anfangen(), self.anfangen()
+        self.als(voll, "/api/gefangen", {"spiel": "emerald", "id": [1, 4, 6, 7]})
+        self.als(leer, "/api/gefangen", {"spiel": "emerald", "id": [1, 4, 6]})        # bis drei Einträge: einen Tag
+        for cookie, tage in ((voll, 30), (leer, 1)):
+            d = self.als(cookie, "/api/bereich")
+            self.assertEqual(datetime.fromisoformat(d["bis"]) - datetime.fromisoformat(d["seit"]), timedelta(days=tage))
+        with self.spaeter(1):
+            self.assertEqual(bereich.aufraeumen(), 0)
+        with self.spaeter(2):
+            self.assertEqual(bereich.aufraeumen(), 1)
+            self.assertEqual(self.gefangen(leer), [1, 6])                            # wieder der fremde Stand
+        with self.spaeter(20):                                                       # ein Besuch verlängert, Datei und Cookie
+            self.assertEqual(self.gefangen(voll), [1, 4, 6, 7])
+            self.assertIn(voll, self.kopf["Set-Cookie"])
+            self.gefangen(voll)
+            self.assertNotIn("Set-Cookie", self.kopf)
+        with self.spaeter(50):
+            self.assertEqual(bereich.aufraeumen(), 0)
+        with self.spaeter(51):
+            bereich.taeglich()
+        self.assertEqual(self.dateien(), [])
+        self.assertEqual(self.gefangen(self.admin), [1, 6])
+
+    def test_obergrenze(self):
+        self.als(self.admin, "/api/einstellungen", {"gaststaende": 2})
+        a, b = self.anfangen(), self.anfangen()
+        for x in (a, b):
+            self.als(x, "/api/gefangen", {"spiel": "emerald", "id": [1, 4, 6, 7]})
+        self.assertIn("belegt", self.als("", "/api/bereich", {"aktion": "anfangen"}, 400)["error"])       # heute benutzte fallen nie weg
+        with self.spaeter(3):
+            self.gefangen(a)
+            c = self.anfangen()
+            self.assertEqual([self.gefangen(x) for x in (a, b, c)], [[1, 4, 6, 7], [1, 6], []])           # b war am längsten unbenutzt
+        self.assertEqual(len(self.dateien()), 2)
+        # 0: keine neuen, vorhandene ruhen; wieder an, sind sie noch da
+        self.als(self.admin, "/api/einstellungen", {"gaststaende": 0})
+        self.assertEqual(self.als(a, "/api/meta")["bereich"], {"moeglich": False, "eigen": False, "sicht": "fremd"})
+        self.assertIn("ausgeschaltet", self.als("", "/api/bereich", {"aktion": "anfangen"}, 400)["error"])
+        self.als(self.admin, "/api/einstellungen", {"gaststaende": 10})
+        self.assertEqual(self.gefangen(a), [1, 4, 6, 7])
+        self.assertEqual(self.als(self.admin, "/api/bereich"), {"hoechstens": 10, "grenze": 100, "anzahl": 2, "tage": 30})
+        self.als(self.admin, "/api/einstellungen", {"gaststaende": "viele"}, 400)
+
+    def test_mitnehmen_und_grenze(self):
+        """Herunterladen und auf einem anderen Gerät einlesen; Entscheidungen und Sicherungen des Admins bleiben unberührt."""
+        gast = self.anfangen()
+        self.als(gast, "/api/teams", {"name": "Meins", "spiel": "emerald", "mitglieder": [4]})
+        datei = self.als(gast, "/api/export")
+        zweites = self.anfangen()
+        r = self.als(zweites, "/api/restore", dict(datei, entscheidungen=[{"art": "pruefung", "schluessel": "x", "wert": "egal"}]))
+        self.assertEqual((r["teams"], r["entscheidungen"]), (1, 0))
+        self.assertEqual([t["name"] for t in self.als(zweites, "/api/teams")], ["Meins"])
+        self.assertEqual([t["name"] for t in self.als(self.admin, "/api/teams")], ["Fremdes Team"])
+        self.assertFalse(os.path.isdir(os.path.join(self.dir, "sicherung")))
+        # höchstens 1 MB: zu viel lehnt der Server ab, der alte Inhalt bleibt
+        viele = [{"spiel": "emerald", "karte": "k", "objekt": f"{i}-" + "x" * 60} for i in range(12000)]
+        self.assertIn("voll", self.als(zweites, "/api/restore", dict(datei, gefunden=viele), 400)["error"])
+        self.assertEqual([t["name"] for t in self.als(zweites, "/api/teams")], ["Meins"])
+        self.assertLessEqual(max(os.path.getsize(os.path.join(self.dir, "gaeste", f)) for f in self.dateien()), 1024 * 1024)
+        with contextlib.suppress(OSError):                             # zu groß: 400, oder die Verbindung ist schon zu
+            self.assertEqual(self.post("/api/restore", {"app": "pokedex", "teams": [], "x": "y" * 2_100_000}, Cookie=zweites)[0], 400)
+        self.assertEqual([t["name"] for t in self.als(zweites, "/api/teams")], ["Meins"])
+
+    def test_entscheidungen_gelten_fuer_alle(self):
+        gast = self.anfangen()
+        key = abfragen.pruefung()[0]["key"]
+        self.als(self.admin, "/api/entscheidung", {"art": "pruefung", "schluessel": key, "wert": "egal"})
+        db.waehle(bereich._pfad(self.dateien()[0][:-3]))
+        self.addCleanup(db.waehle, None)
+        self.assertTrue(db.im_bereich())
+        self.assertEqual(next(r["entscheidung"] for r in abfragen.pruefung() if r["key"] == key), "egal")
+        self.als(gast, "/api/pruefung", status=403)
+
+    def test_nach_einem_update(self):
+        """Der Start zieht auch die Stände der Gäste nach, räumt Reste weg und scheitert nicht an einer kaputten Datei."""
+        gast, kaputt = self.anfangen(), self.anfangen()
+        self.als(gast, "/api/gefangen", {"spiel": "emerald", "id": [1, 4, 6, 7]})
+        ids = [x["id"] for x in bereich._lesen()]
+        con = sqlite3.connect(bereich._pfad(ids[0]))
+        con.execute("DROP TABLE nuzlocke")
+        con.commit()
+        con.close()
+        with open(bereich._pfad(ids[1]), "wb") as f:
+            f.write(b"kein SQLite" * 100)
+        open(bereich._pfad("00000000"), "w").close()                  # Rest ohne Eintrag
+        bereich.nachziehen()
+        self.assertEqual(self.dateien(), sorted(f"{i}.db" for i in ids))
+        self.als(gast, "/api/nuzlocke", {"spiel": "emerald", "name": "Lauf"})
+        self.assertEqual(self.gefangen(gast), [1, 4, 6, 7])
+        self.assertTrue(kaputt)
+        with self.spaeter(5):                                          # nicht lesbar ist nicht „fast leer“: volle Frist
+            self.assertEqual(bereich.aufraeumen(), 0)
+        fehler.leeren()
+
+    def test_ausgeschaltet_gilt_nur_user_db(self):
+        gast = self.anfangen()
+        self.als(self.admin, "/api/zugang", {"aktion": "ausschalten"})
+        self.assertEqual(self.gefangen(gast), [1, 6])
+        self.assertIsNone(self.als(gast, "/api/meta")["bereich"])
 
 
 class Fortschritt(HttpMitDaten):

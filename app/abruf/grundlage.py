@@ -13,7 +13,7 @@ import time
 import urllib.parse
 from datetime import datetime, timedelta, timezone
 
-from .. import db, fehler, importer, sources, store
+from .. import bereich, db, fehler, importer, sources, store
 
 
 PAUSE = 0.5                 # Sekunden zwischen zwei Abrufen am selben Server
@@ -32,7 +32,8 @@ SPRITE_RAW = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/p
 POKEWIKI_API = "https://www.pokewiki.de/api.php"
 EXTRA_DIR = os.path.join(os.path.dirname(__file__), "..", "..", "extra")
 
-SETTINGS = {"auto": True, "tage": 7, "sprites": True, "uhr": "02:30"}    # uhr: feste Uhrzeit des Abgleichs (UTC)
+# uhr: feste Uhrzeit des Abgleichs (UTC); gaststaende: so viele eigene Stände dürfen Gäste zusammen haben (app/bereich.py), 0: keine
+SETTINGS = {"auto": True, "tage": 7, "sprites": True, "uhr": "02:30", "gaststaende": bereich.VORGABE}
 UHR = re.compile(r"([01]\d|2[0-3]):([0-5]\d)")
 RESUME_MAX = 2              # so oft wird ein vom Neustart unterbrochener Lauf gleich fortgesetzt, danach wie ein Fehlschlag
 REST_FILE = "ruhe.json"     # Ruhezeiten je Quelle {Schlüssel: bis (ISO)}; sofort gespeichert, übersteht den Neustart
@@ -189,6 +190,11 @@ def save_settings(body):
         if not UHR.fullmatch(str(body["uhr"])):
             raise ValueError("Uhrzeit: HH:MM von 00:00 bis 23:59")
         s["uhr"] = str(body["uhr"])
+    if "gaststaende" in body:
+        try:
+            s["gaststaende"] = min(bereich.GRENZE, max(0, int(body["gaststaende"])))
+        except (TypeError, ValueError):
+            raise ValueError(f"Stände für Gäste: eine Zahl von 0 bis {bereich.GRENZE}")
     store.save_json("settings.json", s)
     return s
 

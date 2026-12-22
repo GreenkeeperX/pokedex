@@ -36,13 +36,10 @@ Soul-Link (0.73.0, 0.74.0) sind erledigt.
       als CSV einlesen und daraus Gefangenes markieren, mit Vorschau und Bestätigung. Wartet auf einen Beispielexport:
       Welche Spalten der Bericht hat und ob Arten als Name oder Nummer stehen, ist öffentlich nicht beschrieben.
 
-4. **Gast-Modus, Rest** (Entscheidungen 22.12.2026). Der Schutz steht seit 0.99.73 (`app/zugang.py`). Es fehlen:
-   1. Eigene Stände für Gäste: Die erste Änderung eines Gastes fragt „Möchtest du einen eigenen Pokédex anfangen?“; der
-      eigene beginnt leer, der fremde bleibt zum Ansehen umschaltbar. Höchstens 10 Stände (einstellbar, 0 = aus), Verfall
-      nach 30 Tagen ohne Besuch, leere nach einem Tag, je höchstens 1 MB. Export und Einlesen des eigenen Stands.
-      `entscheidung` kommt immer aus der `user.db` des Admins; Einlesen darf dessen Sicherungen nicht verdrängen.
-   2. Verwaltung aller Stände in den Einstellungen (Größe, letzter Besuch, behalten, koppeln, herunterladen, löschen),
-      dauerhafte Konten nur auf Einladung, QR-Code zum Freischalten.
+4. **Gast-Modus, Rest** (Entscheidungen 22.12.2026). Der Schutz steht seit 0.99.73 (`app/zugang.py`),
+   eigene Stände für Gäste seit 0.99.74 (`app/bereich.py`). Es fehlen die Verwaltung aller Stände in den Einstellungen
+   (Größe, letzter Besuch, behalten, koppeln, herunterladen, löschen), dauerhafte Konten nur auf Einladung und der
+   QR-Code zum Freischalten.
 
 ## Living-Dex-Planer im HOME-Reiter
 

@@ -63,7 +63,10 @@ async function api(path, body, merken = false) {
   const d = await r.json().catch(() => null);
   if (tag && d !== null) API_MERK.set(path, {tag, d});
   // status am Fehler: 404 heißt „gibt es hier nicht“; eine Antwort 200, die sich nicht lesen lässt, ist ein Fehler und kein leeres Ergebnis
-  if (d?.gast) Zugang.abgelehnt(d.error);        // 0.99.73: als Gast abgelehnt; die Meldung steht schon da, wer den Fehler fängt, nimmt nur zurück
+  // 0.99.73: als Gast abgelehnt; die Meldung steht schon da, wer den Fehler fängt, nimmt nur zurück. 0.99.74: am Spielstand fragt
+  // die Seite erst, ob der Gast einen eigenen anfangen will; dann lädt sie neu, und diese Anfrage bleibt offen
+  if (d?.bereich && r.status === 403 && await Bereich.frage(path, body, d)) return new Promise(() => {});
+  if (d?.gast && !d.bereich) Zugang.abgelehnt(d.error);
   if (!r.ok || d === null) throw Object.assign(new Error(d?.error || (r.ok ? "Antwort nicht lesbar" : `HTTP ${r.status}`)), {status: r.status, gast: !!d?.gast});
   const f = r.headers.get("X-Pokedex-Fehler");
   if (f) {                   // der Server hat geantwortet, konnte aber einen Teil nicht lesen (app/fehler.py): [[Stelle, Art], …]
@@ -757,13 +760,13 @@ const kurzHtml = (s) => STATUSW.reduce((h, [re, c]) => h.replace(re, `<span clas
 const ARTCLS = {"frei": "fa-frei", "Raum-Zeit-Verzerrung": "fa-rzv", "Baum oder Erzbrocken": "fa-baum", "Massenauftreten": "fa-mass", "Massives Massenauftreten": "fa-mmass"};
 const artCell = (m) => `<span class="fa ${ARTCLS[m] || "fa-fest"}">${esc(m)}</span>`;
 /* Eigene Rückfrage statt confirm() und prompt(): ein kleiner Dialog im Stil der Seite, Enter bestätigt, Esc bricht ab */
-function dialogBox(title, text, okLabel, danger, input) {
+function dialogBox(title, text, okLabel, danger, input, noLabel = "Abbrechen") {
   return new Promise((resolve) => {
     const dlg = document.createElement("dialog");
     dlg.className = "ask";
     dlg.innerHTML = `<form method="dialog"><h3>${esc(title)}</h3>${text ? `<p>${esc(text)}</p>` : ""}
       ${input ? `<input name="v" type="text" value="${esc(input.value || "")}" aria-label="${esc(input.label)}" placeholder="${esc(input.label)}">` : ""}
-      <div class="bar"><span class="grow"></span><button value="no" type="submit">Abbrechen</button><button value="ok" type="submit" class="${danger ? "danger" : "primary"}">${esc(okLabel)}</button></div></form>`;
+      <div class="bar"><span class="grow"></span><button value="no" type="submit">${esc(noLabel)}</button><button value="ok" type="submit" class="${danger ? "danger" : "primary"}">${esc(okLabel)}</button></div></form>`;
     document.body.append(dlg);
     const inp = $("input", dlg);
     dlg.addEventListener("close", () => {
@@ -777,6 +780,6 @@ function dialogBox(title, text, okLabel, danger, input) {
     if (inp) inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); dlg.close("ok"); } });
   });
 }
-const ask = (title, text, okLabel = "OK", danger = false) => dialogBox(title, text, okLabel, danger, null);
+const ask = (title, text, okLabel = "OK", danger = false, noLabel) => dialogBox(title, text, okLabel, danger, null, noLabel);
 const askText = (title, label, value, okLabel = "OK") => dialogBox(title, "", okLabel, false, {label, value});
 

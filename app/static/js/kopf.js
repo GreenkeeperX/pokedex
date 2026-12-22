@@ -68,7 +68,7 @@ async function syncPoll() {
   header();
   try {
     const m = await api("/api/meta");
-    S.meta = m; Zugang.setze(m.zugang);
+    S.meta = m; Zugang.setze(m.zugang); Bereich.setze(m.bereich);
     S.types = Object.fromEntries((m.typen || []).map((t) => [t.id, t.name]));
     header();
   } catch (x) { hinweis(`Grunddaten nach dem Abgleich nicht geladen (${x.message}). Die Seite neu laden holt sie.`); }
@@ -384,7 +384,7 @@ let LOADED_VER = null;     // Version, mit der diese Seite geladen wurde
 async function refreshMeta() {
   S.favGame = null; S.caughtGame = null;
   S.meta = await api("/api/meta");
-  Zugang.setze(S.meta.zugang);
+  Zugang.setze(S.meta.zugang); Bereich.setze(S.meta.bereich);
   // 0.48.6: Server inzwischen auf neuer Version (Update im Hintergrund): Seite neu laden, sonst bleiben altes CSS und JS
   if (LOADED_VER && S.meta.version && S.meta.version !== LOADED_VER) { location.reload(); return; }
   LOADED_VER = LOADED_VER || S.meta.version;

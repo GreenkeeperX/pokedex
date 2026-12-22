@@ -12,11 +12,17 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.73"
+VERSION = "0.99.74"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.74", "22.12.2026", [
+        "Gast-Modus: Gäste können einen eigenen Pokédex führen. Zuerst sehen sie deinen; wollen sie etwas ändern, fragt die Seite, "
+        "ob sie einen eigenen anfangen. Er beginnt leer, eine Zeile oben schaltet zwischen beiden um. An deinem Stand ändert sich nichts.",
+        "Jeder Gast kann seinen Pokédex als Datei herunterladen und auf einem anderen Gerät einlesen. Nach 30 Tagen ohne Besuch "
+        "löscht ihn der Server, fast leere schon nach einem Tag.",
+        "Wie viele Stände es höchstens gibt (Vorgabe 10, 0 = keine), steht in den Einstellungen im Kasten „Gast-Modus“."]),
     ("0.99.73", "22.12.2026", [
         "Gast-Modus (Einstellungen, Kasten „Gast-Modus“): Eingeschaltet ändern nur noch freigeschaltete Geräte etwas. Alle "
         "anderen sehen, suchen, filtern und rechnen wie bisher, aber speichern nichts und sehen nur kleine Einstellungen. "

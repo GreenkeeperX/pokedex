@@ -43,6 +43,9 @@ button.ver.frisch{color:var(--brand);border-color:var(--brand);font-weight:600}
 .zg-form input[name=code]{width:130px;text-transform:uppercase;letter-spacing:.06em}
 .zg-form input[name=name]{width:190px}
 .zg-code b{display:inline-block;font:600 24px/1.3 ui-monospace,monospace;letter-spacing:.08em;margin-right:10px}
+/* wessen Stand ein Gast sieht (js/bereich.js): eine Zeile unter der Kopfzeile, der fremde gelb, der eigene grün */
+.stz{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;margin:0 0 10px;padding:5px 12px;font-size:14px;border-radius:8px;border-left:3px solid var(--warn);background:var(--warn-bg)}
+.stz.eigen{border-left-color:var(--go);background:var(--go-bg)}
 .note.neu{background:var(--card);border:1px solid var(--brand);margin:10px 0}
 .note.neu ul{margin:6px 0 8px;padding-left:20px}
 /* Versionen: Kopf mit Schließen-Knopf bleibt oben stehen, nur der Inhalt scrollt; Klick daneben schließt */
@@ -898,6 +901,7 @@ dialog.ask h3{margin:0 0 8px;color:var(--ink-hi)}
 dialog.ask p{margin:0 0 12px;color:var(--ink)}
 dialog.ask input{width:100%;margin:0 0 12px}
 dialog.ask .bar{margin:0}
+dialog.ask .grow{min-width:0}
 .cslots button{display:inline-flex;align-items:center;gap:4px;padding:2px 8px 2px 2px}
 .cslots img,.cslots .spr{width:28px;height:28px}
 button.dangerline{border-color:color-mix(in srgb,var(--stop) 55%,var(--line))}

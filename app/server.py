@@ -7,6 +7,7 @@ import ipaddress
 import json
 import os
 import re
+import sqlite3
 import sys
 import threading
 import time
@@ -14,7 +15,7 @@ import urllib.parse
 import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import abfragen, abruf, altissimo, aufgaben, db, fehler, jagd, leistung, livingformdex, nuzlocke, sources, spiele, statuskarte, store, waechter, wiederherstellung, zugang
+from . import abfragen, abruf, altissimo, aufgaben, bereich, db, fehler, jagd, leistung, livingformdex, nuzlocke, sources, spiele, statuskarte, store, waechter, wiederherstellung, zugang
 
 STATIC = os.path.join(os.path.dirname(__file__), "static")
 LOCAL_SUFFIXES = (".home.arpa", ".local", ".lan", ".internal", ".localhost")
@@ -305,7 +306,8 @@ def export():
 def restore(body):
     """Sicherung einlesen: ersetzt Teams, Favoriten, Gefangene und Entscheidungen durch den Inhalt der Datei, dazu
     Gefundenes, Kampftagebuch, Shiny-Jagden und Nuzlocke-Läufe, wenn die Datei sie enthält (ältere Sicherungen lassen sie stehen).
-    Vorher legt db.backup() eine Kopie von user.db an."""
+    Vorher legt db.backup() eine Kopie von user.db an. Liest ein Gast in seinen eigenen Stand ein (db.im_bereich), entfällt die
+    Kopie, sonst verdrängte sie die des Admins; Entscheidungen gelten für alle und bleiben dabei weg."""
     if body.get("app") != "pokedex" or not isinstance(body.get("teams"), list):
         raise ValueError("Keine Sicherung des Pokédex (es fehlen app und teams)")
     rows = {"team": [], "favorit": [], "gefangen": [], "schillernd": [], "alpha": [], "gefunden": [], "entscheidung": [], "kampf": [], "jagd": [],
@@ -342,7 +344,10 @@ def restore(body):
                                  str(r["gefunden"])[:40] if r.get("gefunden") else None, str(r.get("notiz") or "")[:300]))
         except (TypeError, ValueError, KeyError, AttributeError):
             raise ValueError("jagden: Einträge mit spiel, form und zaehler erwartet")
-    db.backup(force=True)
+    if db.im_bereich():
+        rows["entscheidung"] = []
+    else:
+        db.backup(force=True)
     con = db.user()
     try:
         neu = {"kampf": "kampftagebuch", "gefunden": "gefunden", "jagd": "jagden", "nuzlocke": "nuzlocke"}     # später dazugekommen: ältere Sicherungen lassen sie stehen
@@ -488,14 +493,16 @@ def decide(body):
     return {"ok": True}
 
 
-def meta(w=zugang.Wer(False, True, "", None)):
+def meta(w=zugang.Wer(False, True, "", None), b=None):
     """Grunddaten für die Oberfläche, einmal beim Laden und nach einem Abgleich. Seit 0.58.0 ohne die Versionsgeschichte
     (vorher „neu“: rund 50 KB bei jeder Abfrage); die holt die Oberfläche bei Bedarf über /api/neuigkeiten.
-    w: wer fragt (zugang.wer). Gäste bekommen von den Einstellungen nur den Abstand der Abgleiche (Kopfzeile: Stand veraltet)."""
+    w: wer fragt (zugang.wer). Gäste bekommen von den Einstellungen nur den Abstand der Abgleiche (Kopfzeile: Stand veraltet),
+    dazu ihren eigenen Stand (b, bereich.finde)."""
     einst = abruf.load_settings()
     return {"app": "pokedex", "version": sources.VERSION, "has_data": db.has_data(), **abfragen.meta(),
             "spiele": abfragen.games(), "einstellungen": einst if w.admin else {"tage": einst["tage"]}, "abgleich": abruf.brief(),
-            "aktionen": abfragen.laufende_aktionen(), "zugang": zugang.kurz(w)}
+            "aktionen": abfragen.laufende_aktionen(), "zugang": zugang.kurz(w),
+            "bereich": None if w.admin else bereich.sicht(b)}
 
 
 def stand():
@@ -740,30 +747,37 @@ FEHLER_KOPF = "X-Pokedex-Fehler"
 # Gast-Modus (app/zugang.py, 0.99.73): Was darf ein Gast? Drei Klassen, jeder Weg unter /api/ steht in genau einer (Test
 # Gast). Was hier fehlt, ist für Gäste gesperrt; ohne Gast-Modus gilt keine dieser Listen.
 # - frei: lesen und rechnen, ohne etwas zu speichern,
-# - eigen: ändert den Spielstand (Teams, Marken, Jagden …),
+# - eigen: ändert oder sichert den Spielstand (Teams, Marken, Jagden …); ein Gast nur seinen eigenen (app/bereich.py, 0.99.74),
 # - admin: Einstellungen, Abgleich, Sicherung, Protokolle, Entscheidungen.
 zugang.einrichten("Pokédex", "pokedex_geraet")
 GAST_FREI = frozenset("/api/" + w for w in (
-    "zugang meta stand neuigkeiten pokemon attacken items typen teams favoriten gefangen schillernd alpha gefunden shinysperre "
+    "zugang bereich meta stand neuigkeiten pokemon attacken items typen teams favoriten gefangen schillernd alpha gefunden shinysperre "
     "smogon mapgenie fortschritt eikette home livingdex livingdex/sammlung tausch jagd nuzlocke fehlt gebiete sammeln tmorte raids "
     "go/team go/attacken go/aktuell pokopia/ditto pokopia/habitate pokopia/bewohner pokopia/challenges pokopia/wuensche trainer "
     "auftraege kampftagebuch").split())
 GAST_FREI_MUSTER = re.compile(r"/api/(karte/[a-z]{4,30}|pokemon/\d{1,6}(/attacken)?)")
 ADMIN_LESEN = frozenset("/api/" + w for w in (
-    "export spieldaten aufgabe status statuskarte diag diag/proben fehler pruefung speicher kacheln/umwandeln").split())
+    "spieldaten aufgabe status statuskarte diag diag/proben fehler pruefung speicher kacheln/umwandeln").split())
+EIGEN_LESEN = frozenset({"/api/export"})
 GAST_FREI_POST = frozenset("/api/" + w for w in (
-    "zugang team/bewerten team/vorschlag team/optimieren team/gegner team/gefangen team/import team/doppel team/export "
+    "zugang bereich team/bewerten team/vorschlag team/optimieren team/gegner team/gefangen team/import team/doppel team/export "
     "schaden schaden/uebersicht effort effort/team werte").split())
 EIGEN_POST = frozenset("/api/" + w for w in (
     "teams teams/loeschen favoriten gefangen schillernd alpha gefunden kampftagebuch kampftagebuch/loeschen jagd jagd/zaehlen "
-    "jagd/loeschen nuzlocke nuzlocke/begegnung nuzlocke/loeschen uebertragen").split())
+    "jagd/loeschen nuzlocke nuzlocke/begegnung nuzlocke/loeschen uebertragen restore").split())
 ADMIN_POST = frozenset("/api/" + w for w in (
-    "restore entscheidung antwort einstellungen abgleich diag fehler/leeren waechter/erledigt wiederherstellung leistung "
+    "entscheidung antwort einstellungen abgleich diag fehler/leeren waechter/erledigt wiederherstellung leistung "
     "kacheln/umwandeln").split())
+# Sicherung herunterladen und einlesen meint immer den eigenen Stand, auch während der Gast den fremden ansieht
+IMMER_EIGEN = frozenset(("/api/export", "/api/restore"))
+GAST_RUMPF_MAX = 2_000_000           # Einlesen eines Gastes: ein voller Stand (1 MB) als JSON
 
 
-def gast_darf(schreiben, path):
-    """Darf ein Gast diesen Weg? Außerhalb von /api/ liegen nur die Oberfläche, Bilder und das Lebenszeichen."""
+def gast_darf(schreiben, path, b=None):
+    """Darf ein Gast diesen Weg? Außerhalb von /api/ liegen nur die Oberfläche, Bilder und das Lebenszeichen. b: sein eigener
+    Stand (bereich.finde); in den darf er schreiben, während er ihn ansieht."""
+    if path in (EIGEN_POST if schreiben else EIGEN_LESEN):
+        return bool(b) and (b.sicht == bereich.EIGEN or path in IMMER_EIGEN)
     if schreiben:
         return path in GAST_FREI_POST
     return not path.startswith("/api/") or path in GAST_FREI or bool(GAST_FREI_MUSTER.fullmatch(path))
@@ -777,6 +791,7 @@ class Handler(BaseHTTPRequestHandler):
     # Browser das erste bestätigt hatte (Nagle trifft auf verzögerte Bestätigung): jede Antwort kam rund 40 ms später an.
     disable_nagle_algorithm = True
     _cookie = None                   # Set-Cookie für die laufende Antwort (Gast-Modus)
+    _bereich = None                  # der eigene Stand des Gastes, der gerade fragt (bereich.finde)
 
     def log_message(self, fmt, *args):
         pass
@@ -858,22 +873,31 @@ class Handler(BaseHTTPRequestHandler):
 
     def _wer(self, path):
         """Wer fragt (zugang.wer)? None: als Gast abgelehnt, die Antwort 403 ist schon hinaus. Bilder und die Dateien der
-        Oberfläche stehen jedem offen, dafür liest der Server nichts nach."""
-        self._cookie = None              # die Verbindung bleibt offen: nichts von der vorigen Anfrage
+        Oberfläche stehen jedem offen, dafür liest der Server nichts nach. Wählt auch, welchen Stand db.user() meint."""
+        self._cookie = self._bereich = None     # die Verbindung bleibt offen: nichts von der vorigen Anfrage
+        db.waehle(None)
         if not path.startswith("/api/"):
             return zugang.Wer(False, False, "", None)
         w = zugang.wer(self.headers.get("Cookie"))
         self._cookie = w.kopf
         schreiben = self.command == "POST"
-        if w.admin or gast_darf(schreiben, path):
+        if w.admin:
+            return w
+        b, self._cookie = bereich.finde(self.headers.get("Cookie"))
+        self._bereich = b
+        if gast_darf(schreiben, path, b):
+            if b and (b.sicht == bereich.EIGEN or path in IMMER_EIGEN):
+                db.waehle(b.pfad)
             return w
         n = int(self.headers.get("Content-Length") or 0)
         if schreiben and 0 < n <= 200_000:
             self.rfile.read(n)           # sonst bräche die Verbindung ab, bevor der Browser die Antwort liest
         self.close_connection = schreiben
-        eigen = path in EIGEN_POST
-        self._send(403, {"error": "Du siehst einen fremden Stand. Als Gast kannst du ihn nicht ändern." if eigen else "Das geht nur an einem freigeschalteten Gerät.",
-                         "gast": "eigen" if eigen else "admin"})
+        if path in (EIGEN_POST if schreiben else EIGEN_LESEN):      # die Oberfläche fragt dann nach einem eigenen Stand (js/bereich.js)
+            self._send(403, {"error": "Du siehst einen fremden Stand. Als Gast kannst du ihn nicht ändern.", "gast": "eigen",
+                             "bereich": bereich.sicht(b)})
+        else:
+            self._send(403, {"error": "Das geht nur an einem freigeschalteten Gerät.", "gast": "admin"})
         return None
 
     def _file(self, path, cache="no-cache"):
@@ -1041,9 +1065,11 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/healthz":
                 self._send(200, {"ok": True, "version": sources.VERSION})
             elif path == "/api/meta":
-                self._send(200, meta(w))
+                self._send(200, meta(w, self._bereich))
             elif path == "/api/zugang":
                 self._send(200, zugang.sicht(w))
+            elif path == "/api/bereich":
+                self._send(200, bereich.uebersicht() if w.admin else bereich.sicht(self._bereich))
             elif path == "/api/stand":
                 self._send(200, stand())
             elif path == "/api/neuigkeiten":
@@ -1142,8 +1168,16 @@ class Handler(BaseHTTPRequestHandler):
         antwort, self._cookie = zugang.anfrage(body, w, self.client_address[0])
         return antwort
 
+    def _stand(self, w, body):
+        if w.admin:
+            raise ValueError("Eigene Stände sind für Gäste. An diesem Gerät änderst du den Stand des Pokédex selbst.")
+        antwort, kopf = bereich.anfrage(body, self._bereich)
+        self._cookie = kopf or self._cookie
+        return antwort
+
     POST = {
-        "/api/zugang": _zugang,                 # der einzige Weg, der die Anfrage selbst braucht (Adresse, Cookie)
+        "/api/zugang": _zugang,
+        "/api/bereich": _stand,
         "/api/team/bewerten": abfragen.team_view,
         "/api/team/vorschlag": abfragen.team_suggest,
         "/api/team/optimieren": abfragen.team_optimize,
@@ -1189,6 +1223,8 @@ class Handler(BaseHTTPRequestHandler):
     BODY_MAX = {"/api/restore": 8_000_000, "/api/kacheln/umwandeln": 6_000_000}
     # Wege, die den Port dieses Servers brauchen (der Leistungstest fragt sich selbst über 127.0.0.1); nie aus der Anfrage
     MIT_PORT = {"/api/leistung"}
+    # Wege, die die Anfrage selbst brauchen (Adresse, Cookie, wer fragt)
+    MIT_ANFRAGE = {"/api/zugang", "/api/bereich"}
 
     def do_POST(self):
         path = urllib.parse.urlsplit(self.path).path
@@ -1204,14 +1240,18 @@ class Handler(BaseHTTPRequestHandler):
                 self.close_connection = True      # Rumpf ungelesen: die Verbindung nicht weiter nutzen
                 self._send(404, {"error": "nicht gefunden"})
                 return
-            body = self._body(self.BODY_MAX.get(path, 200_000))
-            if path == "/api/zugang":
+            body = self._body(min(self.BODY_MAX.get(path, 200_000), 8_000_000 if w.admin else GAST_RUMPF_MAX))
+            if path in self.MIT_ANFRAGE:
                 self._send(200, fn(self, w, body))
                 return
             self._send(200, fn(self.server.server_address[1], body) if path in self.MIT_PORT else fn(body))
         except ValueError as e:
             self.close_connection = True
             self._send(400, {"error": str(e)})
+        except sqlite3.OperationalError as e:
+            if not (db.im_bereich() and "full" in str(e)):
+                return self._fail(path, e)
+            self._send(400, {"error": "Dein Stand ist voll (höchstens 1 MB). Diese Änderung ist nicht gespeichert."})
         except Exception as e:
             self._fail(path, e)
 
@@ -1230,6 +1270,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     db.migrate()
+    bereich.nachziehen()
     port = int(os.environ.get("PORT", "8789"))
     srv = ThreadingHTTPServer(("0.0.0.0", port), Handler)
     # Spieldaten gleich in den Speicher laden, damit die erste Anfrage nach einem Update nicht wartet

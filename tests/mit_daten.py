@@ -1220,7 +1220,8 @@ class Selbsttest(HttpMitDaten):
                             and (s["spiel"], s["ansicht"]) != ("pokopia", "#team")]        # dort hakt der Selbsttest etwas ab
         for s in plan["schritte"]:
             if s["ansicht"] == "#einstellungen":
-                s.update(sieht=["Gerät freischalten", "Was ist neu?", "PokéAPI"], sieht_nicht=["Zeitplan", "Sicherung", "Protokoll"])
+                s.update(sieht=["Dein Pokédex", "Eigenen anfangen", "Gerät freischalten", "Was ist neu?", "PokéAPI"], sieht_nicht=["Zeitplan", "Sicherung", "Protokoll"])
+        plan["eigener_stand"] = True          # zuletzt fängt der Gast einen eigenen Pokédex an und schaltet um (0.99.74)
         self.lauf(plan)
 
     def test_oberflaeche_im_browser(self):

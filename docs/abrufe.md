@@ -23,7 +23,8 @@ Fehlschlag). Was schon geholt war, bleibt: CSV-Texte im Zwischenspeicher, Bilder
 
 ## Ablauf eines Laufs
 
-1. Sicherung von user.db (einmal am Tag, 14 bleiben).
+1. Sicherung von user.db (einmal am Tag, 14 bleiben). Unabhängig vom Lauf löscht der Zeitplan einmal am Tag verfallene
+   Stände von Gästen (`bereich.taeglich`); die stehen in keiner Sicherung.
 2. **PokéAPI**: Dateiliste und letzter Commit von `data/v2/csv` über die GitHub-API. Ohne Antwort (etwa
    Ratenlimit) die feste Liste `importer.NEEDED`.
 3. **Showdown**: `data/pokedex.ts` und `data/moves.ts`, dazu die Random-Battle-Sets je Generation
