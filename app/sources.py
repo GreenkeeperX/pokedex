@@ -12,11 +12,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.76"
+VERSION = "0.99.77"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.77", "22.12.2026", [
+        "Konten im Gast-Modus werden jetzt täglich gesichert, die letzten 14 Tage bleiben. In den Einstellungen unter „Sicherungen der "
+        "Konten“ holst du einen früheren Stand zurück, auch den eines gelöschten Kontos.",
+        "Der monatliche Wiederherstellungstest prüft auch die Sicherungen der Konten."]),
     ("0.99.76", "22.12.2026", [
         "Gast-Modus: Ist die Liste der freigeschalteten Geräte beschädigt, bleibt das Tool jetzt gesperrt. Vorher durfte dann jeder "
         "wieder ändern. Hinein geht es mit dem Startcode."]),

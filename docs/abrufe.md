@@ -414,6 +414,8 @@ und der letzte Test fehlt oder 30 Tage alt ist (`faellig`, `ABSTAND`), nach eine
 3. `db.migrate` an der Kopie: Sie lädt wie `user.db` nach einem Update (fehlende Tabellen und Spalten der jetzigen
    Version kommen dazu, nur in der Kopie).
 4. Lesen wie die Anwendung: jede Tabelle zählen, die JSON-Spalten von `team` und `kampf` zerlegen.
+5. Dasselbe mit der jüngsten Sicherung jedes Kontos (`sicherung/konten/`, `app/kontensicherung.py`). Scheitert eine, nennt das
+   Ergebnis das Konto.
 
 `user.db`, die Sicherungen und der übrige Datenordner bleiben unberührt (Test: Inhalt und Zeit jeder Datei gleich).
 Geschrieben wird nur `wiederherstellung.json`: Zeit, Ergebnis (`ok`), ein Satz (bei Erfolg die gezählten Einträge, sonst

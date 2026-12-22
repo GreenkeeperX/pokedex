@@ -23,7 +23,7 @@ from pathlib import Path
 from unittest import mock
 
 from app import abfragen, abruf, attacken, aufgaben, db, fehler, importer, server, showdown, sources, spiele, statuskarte, store, team, typen, wiederherstellung
-from app import altissimo, bereich, jagd, leistung, livingformdex, pokemongo, waechter, zugang
+from app import altissimo, bereich, jagd, kontensicherung, leistung, livingformdex, pokemongo, waechter, zugang
 from app.typen import BODEN, DRACHE, EIS, ELEKTRO, FEE, FEUER, FLUG, GEIST, KAMPF, NORMAL, PFLANZE, PSYCHO, STAHL, UNLICHT, WASSER
 from tests.basis import HttpMitDaten, HttpTest, TempData, app_quellen, im_paket, oberflaeche_js
 from tests import minidb
@@ -5761,6 +5761,100 @@ class Bereiche(HttpMitDaten):
         for _ in range(12):                                                               # der am längsten unbenutzte Browser fällt weg
             self.einloesen(self.als(self.admin, "/api/bereich", {"aktion": "code", "id": sid})["code"])
         self.assertEqual(self.als(self.admin, "/api/bereich")["staende"][0]["geraete"], bereich.GERAETE_MAX)
+
+    def konto(self, name="Beispiel", ids=(4,)):
+        """Ein Konto mit einem Gerät und Einträgen: (Kennung, Cookie)"""
+        d = self.als(self.admin, "/api/bereich", {"aktion": "anlegen", "name": name})
+        cookie = self.einloesen(d["code"])
+        self.als(cookie, "/api/gefangen", {"spiel": "emerald", "id": list(ids)})
+        return next(x["id"] for x in d["staende"] if x["name"] == name), cookie
+
+    def kopien(self, sid):
+        d = self.als(self.admin, "/api/bereich")["sicherungen"]
+        return next(([k["kopie"] for k in x["kopien"]] for x in d if x["id"] == sid), [])
+
+    def test_konto_sichern_und_zurueckholen(self):
+        sid, geraet = self.konto()
+        gast = self.anfangen()
+        bereich.taeglich()
+        self.assertEqual([(x["name"], x["geloescht"], len(x["kopien"])) for x in self.als(self.admin, "/api/bereich")["sicherungen"]],
+                         [("Beispiel", False, 1)])                                       # der Stand des Gastes ist nicht dabei
+        self.als(geraet, "/api/gefangen", {"spiel": "emerald", "id": [7]})
+        kopie = self.kopien(sid)[0]
+        rumpf = {"aktion": "zurueckholen", "id": sid, "kopie": kopie}
+        for cookie in ("", gast, geraet):                                               # nur der Admin
+            self.als(cookie, "/api/bereich", rumpf, 400)
+        self.assertEqual(self.gefangen(geraet), [4, 7])
+        self.assertNotIn("code", self.als(self.admin, "/api/bereich", rumpf))
+        self.assertEqual(self.gefangen(geraet), [4])                                    # das Gerät bleibt gekoppelt
+        vorher = next(k for k in self.kopien(sid) if len(k) > 8)                         # der ersetzte Stand ist selbst gesichert
+        self.als(self.admin, "/api/bereich", dict(rumpf, kopie=vorher))
+        self.assertEqual((self.gefangen(geraet), self.gefangen(self.admin)), ([4, 7], [1, 6]))
+        for falsch in ({"kopie": "20200101"}, {"kopie": "../../user"}, {"id": "00000000"}, {"id": None}):
+            self.als(self.admin, "/api/bereich", dict(rumpf, **falsch), 400)
+
+    def test_geloeschtes_konto_zurueckholen(self):
+        """Auch ohne tägliche Sicherung: Vor dem Löschen entsteht eine. Nach 14 Tagen ist sie weg."""
+        sid, geraet = self.konto()
+        self.als(self.admin, "/api/bereich", {"aktion": "loeschen", "id": sid})
+        self.assertEqual((self.dateien(), self.gefangen(geraet)), ([], [1, 6]))
+        s = self.als(self.admin, "/api/bereich")["sicherungen"][0]
+        self.assertEqual((s["name"], s["geloescht"]), ("Beispiel", True))
+        rumpf = {"aktion": "zurueckholen", "id": sid, "kopie": s["kopien"][0]["kopie"]}
+        doppelt = self.als(self.admin, "/api/bereich", {"aktion": "anlegen", "name": "beispiel"})["staende"][0]["id"]
+        self.assertIn("gibt es schon", self.als(self.admin, "/api/bereich", rumpf, 400)["error"])
+        self.als(self.admin, "/api/bereich", {"aktion": "behalten", "id": doppelt, "name": "Anderes"})
+        neu = self.einloesen(self.als(self.admin, "/api/bereich", rumpf)["code"])
+        self.assertEqual((self.gefangen(neu), self.gefangen(geraet)), ([4], [1, 6]))
+        self.als(self.admin, "/api/bereich", {"aktion": "loeschen", "id": sid})
+        with self.spaeter(14):
+            bereich.taeglich()
+            self.assertTrue(self.kopien(sid))
+        with self.spaeter(15):
+            bereich.taeglich()
+        self.assertEqual(self.kopien(sid), [])
+        self.assertNotIn(sid, store.load_json(kontensicherung.NAMEN, {}))
+
+    def test_kontensicherung_bleibt_wenn_das_konto_kaputt_ist(self):
+        sid, geraet = self.konto()
+        for tag in range(20):
+            with self.spaeter(tag):
+                bereich.taeglich()
+        gut = self.kopien(sid)
+        self.assertEqual(len(gut), kontensicherung.TAGE)
+        with open(bereich._pfad(sid), "wb") as f:
+            f.write(b"kein SQLite " * 400)
+        for tag in range(20, 40):                                                       # keine neuen Kopien, die guten bleiben
+            with self.spaeter(tag):
+                bereich.taeglich()
+        self.assertEqual(self.kopien(sid), gut)
+        fehler.leeren()
+        with open(kontensicherung._pfad(sid, gut[0]), "wb") as f:
+            f.write(b"kein SQLite " * 400)
+        self.assertIn("beschädigt", self.als(self.admin, "/api/bereich", {"aktion": "zurueckholen", "id": sid, "kopie": gut[0]}, 400)["error"])
+        self.als(self.admin, "/api/bereich", {"aktion": "zurueckholen", "id": sid, "kopie": gut[1]})
+        self.assertEqual(self.gefangen(geraet), [4])
+        fehler.leeren()
+
+    def test_liste_der_staende_verloren(self):
+        """Ist gaeste.json weg, räumt der Server die Dateien ab; die Konten kommen aus den Sicherungen zurück."""
+        sid, _ = self.konto()
+        bereich.taeglich()
+        os.remove(os.path.join(self.dir, bereich.DATEI))
+        bereich.nachziehen()
+        self.assertEqual(self.dateien(), [])
+        neu = self.einloesen(self.als(self.admin, "/api/bereich", {"aktion": "zurueckholen", "id": sid, "kopie": self.kopien(sid)[0]})["code"])
+        self.assertEqual(self.gefangen(neu), [4])
+
+    def test_wiederherstellungstest_prueft_konten(self):
+        sid, _ = self.konto()
+        db.backup()
+        bereich.taeglich()
+        self.assertIn("dazu 1 Konto.", wiederherstellung.pruefen()["text"])
+        with open(kontensicherung._pfad(sid, self.kopien(sid)[0]), "wb") as f:
+            f.write(b"kein SQLite " * 400)
+        r = wiederherstellung.pruefen()
+        self.assertEqual((r["ok"], "Konto „Beispiel“" in r["text"]), (False, True))
 
     def test_einladung_laeuft_ab_und_raten_bremst(self):
         d = self.als(self.admin, "/api/bereich", {"aktion": "anlegen", "name": "Beispiel"})

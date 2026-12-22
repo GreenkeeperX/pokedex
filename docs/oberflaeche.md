@@ -452,7 +452,8 @@ Leitsatz: lieber melden als raten. Ein Fehler darf nicht aussehen wie „keine D
   Code beim Laden der Datei und nimmt ihn aus der Adresszeile; beide fragen nach, bevor sie etwas tun. `Zugang.teilen` zeigt
   Code, QR-Code und Link; unter `localhost` nur den Code, denn der Link führte am anderen Gerät ins Leere.
 - „Stände für Gäste“ (`Bereich.verwaltung`): je Stand ein Block `.b-st` mit einer Zeile Angaben und den Knöpfen darunter, damit
-  auch in der halben Breite und am Handy alle zu sehen sind.
+  auch in der halben Breite und am Handy alle zu sehen sind. Darunter eingeklappt „Sicherungen der Konten“ (0.99.77): je Konto eine
+  Auswahl der Sicherungen und „zurückholen“, gelöschte Konten mit dem Zusatz „gelöscht“.
 - Sicherung: `/api/export` lädt herunter, `/api/restore` ersetzt alle eigenen Daten (vorher `vor-einlesen-…` in
   `sicherung/`); Spieldaten als ZIP unter `/api/spieldaten`. Speicherplatz (`diskBox`): `/api/speicher` erst beim
   Aufklappen von `#diskd` (anfangs zu); Balken je Teil im Verhältnis zum Ganzen. Der Server zählt höchstens einmal
