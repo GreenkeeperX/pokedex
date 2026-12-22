@@ -18,7 +18,7 @@ from .. import bereich, db, fehler, importer, pokemongo, smogon, sources, store,
 
 from .grundlage import (BOOT_WAIT_S, CSV_RAW, EXTRA_DIR, LOG_LINES, NAMES, REST_H, SD_RAW, STATE, _Source, _hash, _iso,
     _parallel, _resting, _running, csv_list, due, load_settings, now, rests)
-from .medien import EXTRAS, SEREBII_BILDER, _editionscover, _images, _sprites, _tiles
+from .medien import EXTRAS, SEREBII_BILDER, _editionscover, _images, _sprites, _tiles, disk_usage, platz_knapp
 from .quellen import _eventraids, _livingformdex, _pokemongo, _altissimo, _companion, _pkhex, _spawns
 from .wiki import _pokewiki
 from .seiten import _bisafans, _serebii, _shiny, _trainer
@@ -63,7 +63,7 @@ def _run(by_hand, force):
     offen = bool(prev.get("laeuft"))            # der letzte Lauf endete nicht: Neustart mittendrin
     st = {"started": _iso(at), "by_hand": by_hand, "ok": False, "laeuft": True, "versuch": (prev.get("versuch") or 1) + 1 if offen else 1,
           "log": list(prev.get("log") or [])[-LOG_LINES // 2:] if offen else [], "stand": dict(prev.get("stand") or {}),
-          "stats": prev.get("stats") or {}, "built": prev.get("built") or ""}
+          "stats": prev.get("stats") or {}, "built": prev.get("built") or "", "datenordner": prev.get("datenordner")}
 
     def save():
         """Stand auf die Platte. Ein Fehler beim Schreiben (Platte voll) hält den Lauf nicht auf."""
@@ -98,10 +98,15 @@ def _run(by_hand, force):
         ok = _build(st, log, force, at)
         save()                                  # neue Datenbank und ihr Stand
         STATE["step"] = "Bilder, Karten, Living Form Dex und weitere Quellen (parallel)"
-        res = _parallel({"livingformdex": lambda: _livingformdex(st, log, at), "eventraids": lambda: _eventraids(st, log, at),
-                         "bilder": lambda: _media(st, log, settings, at), "karten": lambda: _media_tiles(st, log, settings, at),
-                         "mapgenie": lambda: _media_mg(st, log, at), "itemhq": lambda: _media_itemhq(st, log, settings, at),
-                         "smogon": lambda: _smogon(st, log, at)})
+        wege = {"livingformdex": lambda: _livingformdex(st, log, at), "eventraids": lambda: _eventraids(st, log, at),
+                "bilder": lambda: _media(st, log, settings, at), "karten": lambda: _media_tiles(st, log, settings, at),
+                "mapgenie": lambda: _media_mg(st, log, at), "itemhq": lambda: _media_itemhq(st, log, settings, at),
+                "smogon": lambda: _smogon(st, log, at)}
+        knapp = platz_knapp()
+        if knapp is not None:                   # 0.99.78: Bilder und Kacheln füllen das Laufwerk nicht bis zum Rand
+            log(f"Bilder und Karten warten: auf dem Laufwerk sind nur noch {knapp // 1024 ** 2} MB frei")
+            wege = {k: v for k, v in wege.items() if k not in ("bilder", "karten", "mapgenie", "itemhq")}
+        res = _parallel(wege)
         for k, v in res.items():
             if isinstance(v, Exception):
                 log(f"{k}: abgebrochen: {type(v).__name__}: {v}")
@@ -119,6 +124,10 @@ def _run(by_hand, force):
         st["ok"] = False
     finally:
         # auch nach einem Fehler außerhalb der Quellen: Ende, Protokoll und Ruhezeiten stehen im Stand
+        try:                                    # 0.99.78: für die eingeklappte Statuskarte einmal je Lauf zählen
+            st["datenordner"] = disk_usage(force=True)["gesamt"]
+        except Exception as e:
+            fehler.melden(e, "Speicherplatz", "abgleich")
         s = int(time.monotonic() - begun)
         with _st_lock:
             st["finished"] = _iso(now())

@@ -13,7 +13,7 @@ from . import abruf, db, fehler, importer, sources, store, waechter, wiederherst
 
 OK, EINGESCHRAENKT, FEHLER = "ok", "eingeschraenkt", "fehler"
 _RANG = {OK: 0, EINGESCHRAENKT: 1, FEHLER: 2}
-FREI_KNAPP = 2 * 1024 ** 3          # weniger frei auf dem Laufwerk des Datenordners: Einschränkung (Annahme, siehe Doku)
+FREI_KNAPP = abruf.FREI_KNAPP       # weniger frei auf dem Laufwerk des Datenordners: Einschränkung, Bilder warten
 FREI_FEHLER = 500 * 1024 ** 2       # weniger: Fehler (Kacheln und eine neue Datenbank passen dann nicht mehr sicher)
 SICHERUNG_ALT = timedelta(days=2)   # die tägliche Sicherung ist älter: Einschränkung
 FEHLER_ZEILEN = 10                  # so viele Einträge des Fehlerregisters zeigt die Karte (alle stehen unter Fehler)
@@ -55,8 +55,9 @@ def ram():
     return {"jetzt": jetzt, "spitze": max(spitze, jetzt or 0)}
 
 
-def speicher():
-    """Platz auf dem Laufwerk, Größe der beiden Datenbanken, den Datenordner nur, wenn er schon gezählt ist."""
+def speicher(gemerkt=None):
+    """Platz auf dem Laufwerk, Größe der beiden Datenbanken, den Datenordner nur, wenn er schon gezählt ist: eben erst
+    (abruf.disk_known) oder am Ende des letzten Abgleichs (gemerkt)."""
     try:
         platte = shutil.disk_usage(db.data_dir())
         frei, gesamt = platte.free, platte.total
@@ -65,7 +66,7 @@ def speicher():
         frei = gesamt = None
     gezaehlt = abruf.disk_known()
     return {"frei": frei, "platte": gesamt, "pokeapi_db": (_datei(db.pokeapi_path()) or {}).get("bytes"),
-            "user_db": (_datei(db.user_path()) or {}).get("bytes"), "datenordner": gezaehlt["gesamt"] if gezaehlt else None,
+            "user_db": (_datei(db.user_path()) or {}).get("bytes"), "datenordner": gezaehlt["gesamt"] if gezaehlt else gemerkt,
             "ram": ram()}
 
 
@@ -80,7 +81,7 @@ def karte(at=None):
     quellen = [{"quelle": k, "zeit": r.get("at"), "ok": bool(r.get("ok")), "meldung": r.get("msg") or "",
                 "fehler": r.get("errors") or 0} for k, r in sorted((st.get("sources") or {}).items()) if isinstance(r, dict)]
     sich = sicherung()
-    platz = speicher()
+    platz = speicher(st.get("datenordner"))
     liste = fehler.liste()      # zuletzt: was eben beim Lesen scheiterte, steht schon darin
     test = wiederherstellung.letzter()
     leistung = [r for r in store.load_json(LEISTUNG, []) if isinstance(r, dict)]
@@ -111,7 +112,7 @@ def karte(at=None):
     if platz["frei"] is not None and platz["frei"] < FREI_FEHLER:
         grund(FEHLER, "Auf dem Laufwerk des Datenordners ist fast kein Platz mehr frei.")
     elif platz["frei"] is not None and platz["frei"] < FREI_KNAPP:
-        grund(EINGESCHRAENKT, "Auf dem Laufwerk des Datenordners wird der Platz knapp.")
+        grund(EINGESCHRAENKT, "Auf dem Laufwerk des Datenordners wird der Platz knapp; neue Bilder und Karten warten.")
     if os.path.isfile(db.user_path()):
         letzte = sich["letzte"]
         if not letzte:

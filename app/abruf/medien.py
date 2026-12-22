@@ -171,6 +171,19 @@ def _du(path):
     return total, n
 
 
+FREI_KNAPP = 2 * 1024 ** 3          # weniger frei: keine neuen Bilder und Karten, Hinweis über den Ansichten (Annahme, 0.99.78)
+
+
+def platz_knapp():
+    """Freier Platz in Bytes, wenn er unter FREI_KNAPP liegt, sonst None."""
+    import shutil
+    try:
+        frei = shutil.disk_usage(db.data_dir()).free
+    except OSError:
+        return None                 # nicht lesbar: das meldet die Statuskarte
+    return frei if frei < FREI_KNAPP else None
+
+
 def disk_known():
     """Die letzte Zählung des Datenordners, solange sie gilt (DISK_CACHE_S, derselbe Ordner), sonst None. Zählt nicht selbst."""
     if _disk["data"] and _disk["dir"] == db.data_dir() and time.monotonic() - _disk["at"] < DISK_CACHE_S:

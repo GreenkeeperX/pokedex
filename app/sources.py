@@ -12,11 +12,17 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.77"
+VERSION = "0.99.78"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.78", "22.12.2026", [
+        "Einstellungen neu geordnet, in allen drei Tools gleich: Status, Zu erledigen, Abgleich, Sicherung, Gast-Modus. Alles steht "
+        "untereinander, und jede Karte sagt auch zugeklappt das Wichtigste.",
+        "Der Status nennt zugeklappt den Grund und den Speicherplatz (belegt und frei). Quellen, Ruhezeiten und Fehler stehen nur noch beim "
+        "Abgleich, Quellen mit Problem zuerst; „Zu erledigen“ erscheint nur, wenn etwas offen ist.",
+        "Wird der Speicherplatz knapp (unter 2 GB frei), steht das über allen Ansichten. Neue Bilder und Karten warten dann."]),
     ("0.99.77", "22.12.2026", [
         "Konten im Gast-Modus werden jetzt täglich gesichert, die letzten 14 Tage bleiben. In den Einstellungen unter „Sicherungen der "
         "Konten“ holst du einen früheren Stand zurück, auch den eines gelöschten Kontos.",

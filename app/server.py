@@ -501,7 +501,7 @@ def meta(w=zugang.Wer(False, True, "", None), b=None):
     einst = abruf.load_settings()
     return {"app": "pokedex", "version": sources.VERSION, "has_data": db.has_data(), **abfragen.meta(),
             "spiele": abfragen.games(), "einstellungen": einst if w.admin else {"tage": einst["tage"]}, "abgleich": abruf.brief(),
-            "aktionen": abfragen.laufende_aktionen(), "zugang": zugang.kurz(w),
+            "aktionen": abfragen.laufende_aktionen(), "zugang": zugang.kurz(w), "platz_knapp": abruf.platz_knapp() if w.admin else None,
             "bereich": None if w.admin else bereich.sicht(b)}
 
 

@@ -11,7 +11,8 @@ document.addEventListener("click", async (e) => {
     if (act === "thm") themeMenu($("#thmMenu").hidden);
     else if (act === "thmset") setTheme(b.dataset.v);
     else if (act === "neu") versionsDialog();
-    else if (act === "hwzu") clearNotes();
+    else if (act === "hwzu") { S.platzWeg = true; clearNotes(); }
+    else if (act === "platz") { if (location.hash === "#einstellungen") einstZeige("diskd"); else { S.zeige = "diskd"; location.hash = "#einstellungen"; } }
     else if (act === "aktionzu") aktionWeg(b.dataset.aktion);
     else if (act === "neuok") { try { localStorage.setItem("px.version", S.meta.version); } catch (x) { /* egal */ } version(); }
     else if (act === "dock" && MAPFOLD && S.dock) { MAPFOLD = false; $("#dock")?.classList.remove("fold"); }   // auf der Karte: nur für diesen Besuch aufklappen
