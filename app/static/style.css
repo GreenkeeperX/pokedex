@@ -47,6 +47,11 @@ button.ver.frisch{color:var(--brand);border-color:var(--brand);font-weight:600}
 .zg-teilen > div{flex:1 1 200px;min-width:0}
 .zg-gross{display:block;font:600 24px/1.4 ui-monospace,monospace;letter-spacing:.08em}
 .zg-link{font-size:13px;overflow-wrap:anywhere}
+.zg-hilfe{margin:10px 0 0}
+.zg-hilfe>summary{cursor:pointer}
+.zg-hilfe dl{margin:6px 0 0;font-size:14px}
+.zg-hilfe dt{font-weight:600;margin-top:8px}
+.zg-hilfe dd{margin:0;color:var(--muted)}
 .zg-dialog{background:var(--card);color:var(--ink);border:1px solid var(--tipline);border-radius:12px;padding:16px 18px;max-width:min(460px,92vw);box-shadow:0 16px 40px rgba(0,0,0,.5)}
 .zg-dialog::backdrop{background:rgba(0,0,0,.45)}
 .zg-dialog h3{margin:0 0 8px}

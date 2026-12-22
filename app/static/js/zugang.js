@@ -1,4 +1,4 @@
-/* Baustein „Zugang“, Stand 4 (22.12.2026): Gast-Modus in der Oberfläche. Dieselbe Datei liegt im Pokédex, im eShopKompass und
+/* Baustein „Zugang“, Stand 5 (22.12.2026): Gast-Modus in der Oberfläche. Dieselbe Datei liegt im Pokédex, im eShopKompass und
    im VR-Navigator (Gegenstücke: app/zugang.py, dort stehen die Regeln, und app/anmelden.html). Sie braucht vom Tool nur api(Weg, Rumpf), js/qr.js und
    die Klassen .note, .hint, .bar, .rows; alles Eigene heißt .zg-… */
 "use strict";
@@ -86,21 +86,33 @@ const Zugang = (() => {
   const geraete = (d) => `<div class="scroll"><table class="rows"><tr><th>Gerät</th><th>Seit</th><th>Zuletzt</th><th></th></tr>${d.geraete.map((g) => `<tr>
     <td>${h(g.name)}${g.id === d.geraet ? ` <span class="hint">dieses Gerät</span>` : ""}</td><td>${tag(g.seit)}</td><td>${tag(g.zuletzt)}</td>
     <td><button type="button" class="small" data-zg="entfernen" data-id="${h(g.id)}" data-sicher="${g.id === d.geraet ? "wirklich? Danach bist du hier Gast" : "wirklich entfernen?"}">entfernen</button></td></tr>`).join("")}</table></div>`;
+  // Gemeinsame Geräteliste: An und Aus je Tool, von jedem Tool aus
+  const schalter = (tools, hier) => `<div class="scroll"><table class="rows"><tr><th>Tool</th><th>Gast-Modus</th><th></th></tr>${tools.map((t) => `<tr>
+    <td>${h(t.app)}${t.app === hier ? ` <span class="hint">dieses Tool</span>` : ""}</td><td>${t.an ? "<b>an</b>" : "aus"}</td>
+    <td><button type="button" class="small" data-zg="${t.an ? "ausschalten" : "einschalten"}" data-app="${h(t.app)}"${t.an ? ` data-sicher="wirklich? Dann darf dort jedes Gerät alles ändern"` : ""}>${t.an ? "ausschalten" : "einschalten"}</button></td></tr>`).join("")}</table></div>`;
+  // Zum Nachschlagen, wenn die Einrichtung lange her ist
+  const hilfe = (gemeinsam) => `<details class="zg-hilfe"><summary>Wie ging das noch mal?</summary><dl>
+    <dt>Neues Gerät</dt><dd>„Weiteres Gerät freischalten“ anklicken und am neuen Gerät den QR-Code öffnen oder den Code eingeben.${gemeinsam ? " In den übrigen Tools meldet es sich danach von selbst an." : ""}</dd>
+    ${gemeinsam ? `<dt>Irgendwo steht doch „Gast“</dt><dd>Das passiert, wenn du ein Tool zum ersten Mal unter einer anderen Adresse öffnest, etwa über die IP statt über den Namen. Klicke dort auf „Gast“, dann auf „In einem anderen Tool schon freigeschaltet“, und bestätige. Ein Code ist nicht nötig, und die Adresse ist danach für alle Geräte bekannt.</dd>
+    <dt>Neues Tool</dt><dd>In seinem Stack das Volume der Geräteliste unter <code>/geraete</code> einhängen, wie bei den anderen Tools. Es einmal öffnen, dann weiter wie bei „Gast“.</dd>` : ""}
+    <dt>Gerät verkauft oder verloren</dt><dd>In der Liste „entfernen“ anklicken${gemeinsam ? ", das gilt in allen Tools" : ""}.</dd>
+    <dt>Kein Gerät mehr freigeschaltet</dt><dd>Den Container neu starten. In seinem Protokoll steht ein neuer Startcode, den gibst du nach einem Klick auf „Gast“ ein.</dd></dl></details>`;
   function inhalt(d) {
-    const ueberall = "gemeinsam" in d, tools = [...new Set((d.adressen || []).map((a) => a.app))], fehlt = (d.adressen || []).some((a) => !a.da);
-    const alle = !d.gemeinsam ? "" : `<p class="hint">Gemeinsame Geräteliste: An, aus und die Geräte gelten in allen Tools${tools.length > 1 ? ` (${h(tools.join(", "))})` : ""}.
-      ${fehlt ? "" : `<a href="/anmelden">Wo ist dieses Gerät angemeldet?</a>`}</p>${fehlt ? `<div class="bar"><a class="btn" href="/anmelden#start">Dieses Gerät überall anmelden</a></div>` : ""}`;
+    const ueberall = "gemeinsam" in d, tools = d.tools || [], fehlt = (d.adressen || []).some((a) => !a.da);
+    const alle = !d.gemeinsam ? "" : `<p class="hint">Die Geräte gelten in allen Tools. ${fehlt ? "" : `<a href="/anmelden">Wo ist dieses Gerät angemeldet?</a>`}</p>
+      ${fehlt ? `<div class="bar"><a class="btn" href="/anmelden#start">Dieses Gerät überall anmelden</a></div>` : ""}${schalter(tools, d.app)}`;
     const warnung = d.fehler ? `<div class="note stop">${h(d.fehler)}</div>` : "";
     if (d.an && !d.admin) return `<p>Als Gast kannst du alles ansehen, suchen, filtern und rechnen. Ändern können nur freigeschaltete Geräte.</p>
       <p class="hint">Den Code zeigt ein schon freigeschaltetes Gerät in seinen Einstellungen, Kasten „Gast-Modus“. Er gilt zehn Minuten. Den QR-Code daneben öffnet die Kamera direkt.</p>${formular("Gerät freischalten")}${
       ueberall ? `<div class="bar"><a class="btn" href="/anmelden#fragen">In einem anderen Tool schon freigeschaltet</a></div>` : ""}`;
     if (!d.an) return `${warnung}<p>Der Gast-Modus ist <b>aus</b>: Jedes Gerät im Heimnetz darf alles ändern. Eingeschaltet können andere Geräte nur noch ansehen, suchen, filtern und rechnen.</p>
-      ${d.geraet ? `<div class="bar"><button type="button" class="primary" data-zg="einschalten">Gast-Modus einschalten</button></div>${geraete(d)}${alle}`
-        : `<p class="hint">Der Startcode steht im Protokoll des Containers, in der Zeile „Gast-Modus: Startcode …“. Er gilt einmal und bei jedem Start neu. Dieser Browser ist danach das erste freigeschaltete Gerät.</p>${formular("Gast-Modus einschalten")}`}`;
+      ${d.geraet ? `${d.gemeinsam ? "" : `<div class="bar"><button type="button" class="primary" data-zg="einschalten">Gast-Modus einschalten</button></div>`}${geraete(d)}${alle}${
+        tools.some((t) => t.an) ? `<p class="hint">Ein weiteres Gerät schaltest du in einem Tool frei, in dem der Gast-Modus an ist.</p>` : ""}${hilfe(d.gemeinsam)}`
+        : `<p class="hint">Der Startcode steht im Protokoll des Containers, in der Zeile „Gast-Modus: Startcode …“. Er gilt einmal und bei jedem Start neu. Dieser Browser ist danach das erste freigeschaltete Gerät.</p>${formular("Gast-Modus einschalten")}${ueberall ? `<div class="bar"><a class="btn" href="/anmelden#fragen">In einem anderen Tool schon freigeschaltet</a></div>` : ""}`}`;
     return `${warnung}<p>Der Gast-Modus ist <b>an</b>: Ändern können nur diese Geräte, alle anderen sehen nur.</p>${geraete(d)}${alle}
-      <div class="bar"><button type="button" class="primary" data-zg="code">Weiteres Gerät freischalten</button><button type="button" data-zg="ausschalten" data-sicher="wirklich? Dann darf jedes Gerät${ueberall ? " in allen Tools" : ""} alles ändern">Gast-Modus ausschalten</button></div>
+      <div class="bar"><button type="button" class="primary" data-zg="code">Weiteres Gerät freischalten</button>${d.gemeinsam ? "" : `<button type="button" data-zg="ausschalten" data-sicher="wirklich? Dann darf jedes Gerät alles ändern">Gast-Modus ausschalten</button>`}</div>
       <div class="zg-code" aria-live="polite"></div>
-      <p class="hint">Freigeschaltet ist der Browser, nicht das Netz. Jeder Besuch verlängert um ein Jahr. Sind alle Geräte verloren: Container neu starten, im Protokoll steht ein neuer Startcode.</p>`;
+      <p class="hint">Freigeschaltet ist der Browser, nicht das Netz. Jeder Besuch verlängert um ein Jahr.</p>${hilfe(d.gemeinsam)}`;
   }
   async function kasten(el) {
     if (!el) return;
@@ -124,7 +136,7 @@ const Zugang = (() => {
       const b = e.target.closest("[data-zg]");
       if (!b) return;
       if (b.dataset.sicher && !b.dataset.gefragt) { b.dataset.gefragt = "1"; b.textContent = b.dataset.sicher; return; }     // zweiter Klick bestätigt
-      const neu = await sende({aktion: b.dataset.zg, id: b.dataset.id});
+      const neu = await sende({aktion: b.dataset.zg, id: b.dataset.id, app: b.dataset.app});
       if (!neu) return;
       if (b.dataset.zg === "code") el.querySelector(".zg-code").innerHTML = `${teilen(neu.code, "freischalten")}<p class="hint">Am neuen Gerät: QR-Code mit der Kamera öffnen, oder auf „Gast“ in der Kopfzeile klicken und den Code eingeben. Er gilt einmal, ${neu.minuten} Minuten lang.</p>`;
       else fertig(neu);
