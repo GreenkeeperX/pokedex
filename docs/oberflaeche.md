@@ -429,13 +429,17 @@ Leitsatz: lieber melden als raten. Ein Fehler darf nicht aussehen wie „keine D
   Status, Zu erledigen und Abgleich, „alle aufklappen“, „alle zuklappen“). Grau im Kopf (`.kinfo`) steht das Wichtigste, auch zugeklappt.
   Von Haus aus zu sind Status, Gast-Modus und Seite untersuchen (`EINST_ZU`); gemerkt wird nur die Abweichung (`einstKlappen`).
   Sprünge gehen über `einstZeige(id)`: öffnet jede Klappe darum und rechnet die Höhe der Leiste ein. Zeiten mit `deTime` (deutsch, Zeit des Browsers), Protokollzeilen mit `logLocal`.
+- Zustand als Marke `.badge` (ok grün, warn, bad rot, still grau) hinter der Überschrift, in allen drei Tools gleich:
+  Status („alles in Ordnung“, „n Hinweise“, „n Probleme“), Zu erledigen („n offen“), Abgleich („alles ok“, „n Quellen
+  mit Problem“, „mit Fehlern“ …, dahinter „Stand … · nächster …“), Gast-Modus („an“). Speicherplatz überall „… belegt,
+  … frei“, eine Nachkommastelle, „von …“ nur in der Klappe Speicherplatz. Kartenüberschrift 17 px, Klappteil 15 px,
+  Angaben daneben 13 px. Tabellen sind so breit wie ihr Inhalt. (0.99.84, `marke`)
 - Status (`statusBox`, `/api/statuskarte`): ganz oben, anfangs zu.
-  Eingeklappt der Gesamtstatus als `.badge` (`STATUS_DE`: „Alles in Ordnung“, „Einschränkungen“, „Fehler
-  vorhanden“), die Gründe und der Speicherplatz (`platzText`: belegt laut letzter Zählung und frei). Aufgeklappt die Gründe als Hinweise, eine Tabelle `.kv` (Abgleich, nächster Lauf,
-  Version, Sicherung, Wiederherstellungstest mit „jetzt prüfen“ (`wtest`, `/api/wiederherstellung`, danach neu
-  gezeichnet), Leistungstest mit „messen“ (`leistung`, `/api/leistung` mit dem gewählten Spiel, während eines
-  Abgleichs gesperrt), Datenbanken, Arbeitsspeicher), darunter der Speicherplatz (`#diskd`, Teile erst beim Aufklappen) und das jüngste Ergebnis des Leistungstests als
-  `details.sub#leistungd` (Wege mit erster und wiederholter Zeit und Größe, Rechenzeit, Speicher, Laden, Speichern).
+  Eingeklappt der Gesamtstatus als `.badge`, die Gründe und der Speicherplatz (`platzText`: belegt laut letzter Zählung und frei). Aufgeklappt die Gründe als Hinweise, eine Tabelle `.kv` (Version, letzter und
+  nächster Abgleich, letzte Sicherung, Wiederherstellungstest mit „jetzt prüfen“ (`wtest`, `/api/wiederherstellung`, danach neu
+  gezeichnet), Datenbanken, Arbeitsspeicher), darunter der Speicherplatz (`#diskd`, Teile erst beim Aufklappen) und der Leistungstest
+  `details.sub#leistungd` mit „Leistung messen“ (`leistung`, `/api/leistung` mit dem gewählten Spiel, während eines Abgleichs gesperrt) und
+  dem jüngsten Ergebnis (Wege mit erster und wiederholter Zeit und Größe, Rechenzeit, Speicher, Laden, Speichern).
   Quellen, Ruhezeiten und Fehler stehen nur beim Abgleich, Namen der Quellen deutsch aus `QUELLEN_DE`. Was welche Stufe ergibt, rechnet der Server
   (`docs/abrufe.md`, „Statuskarte“).
 - Zu erledigen: nur, wenn etwas offen ist: „Anpassung nötig“ (Hinweise des Wächters) und „Abweichungen der Quellen“, beide zu. Schon

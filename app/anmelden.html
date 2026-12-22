@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Baustein „Zugang“, Stand 7: ein Gerät in allen Tools mit gemeinsamer Geräteliste anmelden (app/zugang.py). Liegt im Pokédex, im
+<!-- Baustein „Zugang“, Stand 8: ein Gerät in allen Tools mit gemeinsamer Geräteliste anmelden (app/zugang.py). Liegt im Pokédex, im
      eShopKompass und im VR-Navigator gleich. Hinter # steht, was zu tun ist:
      start      an einem freigeschalteten Gerät: gleich überall anmelden, wo es noch fehlt
      karte=…    ein Schritt der Reihe: hier anmelden und weiter zur nächsten Adresse
@@ -24,6 +24,9 @@ const ORT = location.origin, I = document.getElementById("i");
 const [was, wert] = (location.hash.slice(1) + "=").split("=");
 history.replaceState(null, "", location.pathname);                     // Karten und Anfragen nicht in der Adresszeile lassen
 const h = s => String(s ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+// Die Tools heißen wie in ihrer eigenen Kopfzeile; ebenso in app/static/js/zugang.js
+const MARKEN = {"Pokédex": ["Poké", "dex", "#e60012", "#ff2d3f"], "eShop-Kompass": ["eShop", "Kompass", "#e60012", "#ff3d48"], "VR-Navigator": ["VR", "-Navigator", "#1c7c8c", "#4fc3d4"]};
+const toolname = t => { const m = MARKEN[t]; return m ? `<b><span style="color:light-dark(${m[2]},${m[3]})">${m[0]}</span>${m[1]}</b>` : `<b>${h(t)}</b>`; };
 const ohne = u => h(u.replace(/^https?:\/\//, ""));
 async function zugang(rumpf){
   const r = await fetch("/api/zugang", rumpf ? {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({adresse: ORT, ...rumpf})} : {});
@@ -52,7 +55,7 @@ async function uebersicht(gleich){
   if(gleich && ziele.length) return los(await zugang({aktion: "reihe", ziele}));
   const stand = a => a.da ? `<span class="ok">angemeldet</span>` : ziele.some(z => new URL(z).hostname === new URL(a.url).hostname) ? "fehlt noch" : "gerade nicht erreichbar";
   I.innerHTML = `<p>${offen.length ? "Dieser Browser ist noch nicht überall angemeldet." : "Dieser Browser ist überall angemeldet."}</p>${[...new Set(hier.adressen.map(a => a.app))].map(t =>
-    `<section><b>${h(t)}</b><ul>${hier.adressen.filter(a => a.app === t).map(a => `<li><span>${ohne(a.url)}</span><span>${stand(a)}</span></li>`).join("")}</ul></section>`).join("")}
+    `<section>${toolname(t)}<ul>${hier.adressen.filter(a => a.app === t).map(a => `<li><span>${ohne(a.url)}</span><span>${stand(a)}</span></li>`).join("")}</ul></section>`).join("")}
     <p class="mut">Fehlt ein Tool oder eine Adresse? Öffne sie einmal in diesem Browser. Ist er dort noch Gast, klicke auf „Gast“ und dann auf „In einem anderen Tool schon freigeschaltet“.</p>
     <div class="bar">${ziele.length ? `<button class="erste">Überall anmelden</button>` : ""}${zurueck({...d, erste: !ziele.length})}</div>`;
   knoepfe(async () => los(await zugang({aktion: "reihe", ziele})));
@@ -66,7 +69,7 @@ async function schritt(){
 async function fragen(){
   const d = await zugang({aktion: "bitte"}), wach = await Promise.all(d.ueber.map(a => da(a.url))), ueber = d.ueber.filter((a, i) => wach[i]);
   I.innerHTML = ueber.length ? `<p>In welchem Tool ist dieser Browser schon freigeschaltet? Dort bestätigst du, danach geht es hier weiter.</p>
-      <div class="bar">${ueber.map(a => `<button data-u="${h(a.url)}">${h(a.app)} <span class="mut">${ohne(a.url)}</span></button>`).join("")}</div>`
+      <div class="bar">${ueber.map(a => `<button data-u="${h(a.url)}">${toolname(a.app)} <span class="mut">${ohne(a.url)}</span></button>`).join("")}</div>`
     : `<p>Gerade ist kein anderes Tool erreichbar, das dieses Gerät kennen könnte. Lass dir an einem freigeschalteten Gerät einen Code zeigen und gib ihn in den Einstellungen ein.</p><div class="bar">${zurueck({})}</div>`;
   knoepfe(async b => location.replace(`${b.dataset.u}/anmelden#bitte=${d.bitte}`));
 }
@@ -74,7 +77,7 @@ async function bitte(){
   const d = await zugang();
   if(!d.gemeinsam) throw new Error(`Im ${d.app} ist dieser Browser auch nicht freigeschaltet. Lass dir an einem freigeschalteten Gerät einen Code zeigen und gib ihn in den Einstellungen ein.`);
   const x = await zugang({aktion: "wer_bittet", bitte: wert});
-  I.innerHTML = `<p>Diesen Browser auch hier freischalten?</p><section><b>${h(x.app)}</b><ul><li>${ohne(x.url)}</li></ul></section>
+  I.innerHTML = `<p>Diesen Browser auch hier freischalten?</p><section>${toolname(x.app)}<ul><li>${ohne(x.url)}</li></ul></section>
     <p class="mut">Nur bestätigen, wenn du das gerade selbst angefangen hast.</p><div class="bar"><button class="erste">Freischalten</button>${zurueck(d)}</div>`;
   knoepfe(async () => los(await zugang({aktion: "reihe", bitte: wert})));
 }
