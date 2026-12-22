@@ -767,8 +767,8 @@ function dialogBox(title, text, okLabel, danger, input, noLabel = "Abbrechen") {
     const dlg = document.createElement("dialog");
     dlg.className = "ask";
     dlg.innerHTML = `<form method="dialog"><h3>${esc(title)}</h3>${text ? `<p>${esc(text)}</p>` : ""}
-      ${input ? `<input name="v" type="text" value="${esc(input.value || "")}" aria-label="${esc(input.label)}" placeholder="${esc(input.label)}">` : ""}
-      <div class="bar"><span class="grow"></span><button value="no" type="submit">${esc(noLabel)}</button><button value="ok" type="submit" class="${danger ? "danger" : "primary"}">${esc(okLabel)}</button></div></form>`;
+      ${input ? `<input name="v" type="text" value="${esc(input.value || "")}" aria-label="${esc(input.label)}" placeholder="${esc(input.label)}"${input.max ? ` maxlength="${input.max}"` : ""} required>` : ""}
+      <div class="bar"><span class="grow"></span><button value="no" type="submit" formnovalidate>${esc(noLabel)}</button><button value="ok" type="submit" class="${danger ? "danger" : "primary"}">${esc(okLabel)}</button></div></form>`;
     document.body.append(dlg);
     const inp = $("input", dlg);
     dlg.addEventListener("close", () => {
@@ -779,7 +779,7 @@ function dialogBox(title, text, okLabel, danger, input, noLabel = "Abbrechen") {
     dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close("no"); });
     dlg.showModal();
     if (inp) { inp.focus(); inp.select(); } else $("button[value=ok]", dlg).focus();
-    if (inp) inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); dlg.close("ok"); } });
+    if (inp) inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); if (inp.value.trim()) dlg.close("ok"); } });
   });
 }
 const ask = (title, text, okLabel = "OK", danger = false, noLabel) => dialogBox(title, text, okLabel, danger, null, noLabel);

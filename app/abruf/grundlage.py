@@ -32,7 +32,7 @@ SPRITE_RAW = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/p
 POKEWIKI_API = "https://www.pokewiki.de/api.php"
 EXTRA_DIR = os.path.join(os.path.dirname(__file__), "..", "..", "extra")
 
-# uhr: feste Uhrzeit des Abgleichs (UTC); gaststaende: so viele eigene Stände dürfen Gäste zusammen haben (app/bereich.py), 0: keine
+# uhr: feste Uhrzeit des Abgleichs (UTC); gaststaende: so viele Konten gibt es höchstens (app/bereich.py), 0: keine für Gäste
 SETTINGS = {"auto": True, "tage": 7, "sprites": True, "uhr": "02:30", "gaststaende": bereich.VORGABE}
 UHR = re.compile(r"([01]\d|2[0-3]):([0-5]\d)")
 RESUME_MAX = 2              # so oft wird ein vom Neustart unterbrochener Lauf gleich fortgesetzt, danach wie ein Fehlschlag
@@ -194,7 +194,7 @@ def save_settings(body):
         try:
             s["gaststaende"] = min(bereich.GRENZE, max(0, int(body["gaststaende"])))
         except (TypeError, ValueError):
-            raise ValueError(f"Stände für Gäste: eine Zahl von 0 bis {bereich.GRENZE}")
+            raise ValueError(f"Konten: eine Zahl von 0 bis {bereich.GRENZE}")
     store.save_json("settings.json", s)
     return s
 

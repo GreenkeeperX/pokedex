@@ -5460,7 +5460,8 @@ class Gast(HttpMitDaten):
 
 
 class Bereiche(HttpMitDaten):
-    """0.99.74: eigene Stände für Gäste (app/bereich.py): anfangen, trennen, umschalten, verfallen, mitnehmen."""
+    """0.99.74: Konten der Gäste (app/bereich.py): anfangen, trennen, umschalten, verfallen, mitnehmen."""
+    zahl = 0
 
     def setUp(self):
         super().setUp()
@@ -5478,8 +5479,9 @@ class Bereiche(HttpMitDaten):
         self.kopf = kopf
         return json.loads(body)
 
-    def anfangen(self):
-        d = self.als("", "/api/bereich", {"aktion": "anfangen"})
+    def anfangen(self, name=""):
+        self.zahl += 1
+        d = self.als("", "/api/bereich", {"aktion": "anfangen", "name": name or f"Gast {self.zahl}"})
         self.assertEqual((d["eigen"], d["sicht"], d["eintraege"]), (True, "eigen", 0))
         return self.kopf["Set-Cookie"].split(";")[0]
 
@@ -5497,10 +5499,10 @@ class Bereiche(HttpMitDaten):
     def test_erst_ansehen_dann_leer_anfangen(self):
         self.assertEqual(self.gefangen(""), [1, 6])
         d = self.als("", "/api/gefangen", {"spiel": "emerald", "id": 4}, 403)
-        self.assertEqual((d["gast"], d["bereich"]), ("eigen", {"moeglich": True, "eigen": False, "sicht": "fremd"}))
+        self.assertEqual((d["gast"], d["bereich"]), ("eigen", {"moeglich": True, "voll": False, "eigen": False, "sicht": "fremd"}))
         self.assertEqual(self.dateien(), [])                          # wer nur schaut oder abbricht, hinterlässt nichts
         gast = self.anfangen()
-        for teil in ("HttpOnly", "SameSite=Strict", "Path=/", f"Max-Age={30 * 86400}"):
+        for teil in ("HttpOnly", "SameSite=Strict", "Path=/", f"Max-Age={365 * 86400}"):
             self.assertIn(teil, self.kopf["Set-Cookie"])
         with open(os.path.join(self.dir, bereich.DATEI), encoding="utf-8") as f:
             self.assertNotIn(gast.split("=")[1], f.read())            # nur die Prüfsumme
@@ -5599,9 +5601,9 @@ class Bereiche(HttpMitDaten):
         voll, leer = self.anfangen(), self.anfangen()
         self.als(voll, "/api/gefangen", {"spiel": "emerald", "id": [1, 4, 6, 7]})
         self.als(leer, "/api/gefangen", {"spiel": "emerald", "id": [1, 4, 6]})        # bis drei Einträge: einen Tag
-        for cookie, tage in ((voll, 30), (leer, 1)):
-            d = self.als(cookie, "/api/bereich")
-            self.assertEqual(datetime.fromisoformat(d["bis"]) - datetime.fromisoformat(d["seit"]), timedelta(days=tage))
+        d = self.als(leer, "/api/bereich")
+        self.assertEqual(datetime.fromisoformat(d["bis"]) - datetime.fromisoformat(d["seit"]), timedelta(days=1))
+        self.assertEqual(self.als(voll, "/api/bereich")["bis"], "")
         with self.spaeter(1):
             self.assertEqual(bereich.aufraeumen(), 0)
         with self.spaeter(2):
@@ -5612,33 +5614,67 @@ class Bereiche(HttpMitDaten):
             self.assertIn(voll, self.kopf["Set-Cookie"])
             self.gefangen(voll)
             self.assertNotIn("Set-Cookie", self.kopf)
-        with self.spaeter(50):
-            self.assertEqual(bereich.aufraeumen(), 0)
-        with self.spaeter(51):
+        with self.spaeter(400):                                                      # mehr als drei Einträge: bleibt auch ohne Besuch
             bereich.taeglich()
-        self.assertEqual(self.dateien(), [])
+        self.assertEqual(len(self.dateien()), 1)
         self.assertEqual(self.gefangen(self.admin), [1, 6])
 
     def test_obergrenze(self):
+        """Sind alle Plätze belegt, kommt kein Konto dazu, und kein vorhandenes weicht, auch nach langer Zeit nicht."""
         self.als(self.admin, "/api/einstellungen", {"gaststaende": 2})
-        a, b = self.anfangen(), self.anfangen()
+        a, b = self.anfangen("A"), self.anfangen("B")
+        neu = {"aktion": "anfangen", "name": "C"}
         for x in (a, b):
             self.als(x, "/api/gefangen", {"spiel": "emerald", "id": [1, 4, 6, 7]})
-        self.assertIn("belegt", self.als("", "/api/bereich", {"aktion": "anfangen"}, 400)["error"])       # heute benutzte fallen nie weg
-        with self.spaeter(3):
-            self.gefangen(a)
-            c = self.anfangen()
-            self.assertEqual([self.gefangen(x) for x in (a, b, c)], [[1, 4, 6, 7], [1, 6], []])           # b war am längsten unbenutzt
-        self.assertEqual(len(self.dateien()), 2)
+        for tage in (0, 3, 300):
+            with self.spaeter(tage):
+                bereich.taeglich()
+                self.assertIn("belegt", self.als("", "/api/bereich", neu, 400)["error"])
+                self.assertTrue(self.als("", "/api/meta")["bereich"]["voll"])
+        self.assertIn("belegt", self.als(self.admin, "/api/bereich", {"aktion": "anlegen", "name": "C"}, 400)["error"])
+        self.assertEqual([self.gefangen(x) for x in (a, b)], [[1, 4, 6, 7]] * 2)
+        self.assertFalse(self.als(a, "/api/meta")["bereich"]["voll"])
+        # löscht der Admin eines, ist wieder Platz; ein fast leeres gibt ihn nach einem Tag selbst frei
+        sid = next(x["id"] for x in self.als(self.admin, "/api/bereich")["staende"] if x["name"] == "B")
+        self.als(self.admin, "/api/bereich", {"aktion": "loeschen", "id": sid})
+        self.anfangen("C")
+        with self.spaeter(2):
+            self.anfangen("D")
         # 0: keine neuen, vorhandene ruhen; wieder an, sind sie noch da
         self.als(self.admin, "/api/einstellungen", {"gaststaende": 0})
-        self.assertEqual(self.als(a, "/api/meta")["bereich"], {"moeglich": False, "eigen": False, "sicht": "fremd"})
-        self.assertIn("ausgeschaltet", self.als("", "/api/bereich", {"aktion": "anfangen"}, 400)["error"])
+        self.assertEqual(self.als(a, "/api/meta")["bereich"], {"moeglich": False, "voll": False, "eigen": False, "sicht": "fremd"})
+        self.assertIn("ausgeschaltet", self.als("", "/api/bereich", neu, 400)["error"])
+        self.als(self.admin, "/api/bereich", {"aktion": "anlegen", "name": "E"})
         self.als(self.admin, "/api/einstellungen", {"gaststaende": 10})
         self.assertEqual(self.gefangen(a), [1, 4, 6, 7])
         d = self.als(self.admin, "/api/bereich")
-        self.assertEqual((d["hoechstens"], d["grenze"], d["tage"], len(d["staende"])), (10, 100, 30, 2))
+        self.assertEqual((d["hoechstens"], d["grenze"], d["wenig"], [x["name"] for x in d["staende"]]), (10, 100, 3, ["A", "D", "E"]))
         self.als(self.admin, "/api/einstellungen", {"gaststaende": "viele"}, 400)
+
+    def test_ein_eintrag_mit_viel_arbeit_verfaellt_nicht(self):
+        for weg, rumpf in (("/api/teams", {"name": "Meins", "spiel": "emerald", "mitglieder": [4]}), ("/api/nuzlocke", {"spiel": "emerald", "name": "Lauf"}),
+                           ("/api/jagd", {"spiel": "emerald", "form": 4, "methode": "zufall"})):
+            gast = self.anfangen()
+            self.als(gast, weg, rumpf)
+            d = self.als(gast, "/api/bereich")
+            self.assertEqual((d["eintraege"], d["bis"]), (1, ""), weg)
+        with self.spaeter(400):
+            self.assertEqual(bereich.aufraeumen(), 0)
+
+    def test_zurueckgenommenes_zaehlt_nicht(self):
+        gast = self.anfangen()
+        for weg, form in (("gefangen", 4), ("schillernd", 7), ("alpha", 1), ("favoriten", 4)):
+            for an in (True, False):
+                self.als(gast, f"/api/{weg}", {"spiel": "legends-arceus", "id": form, "an": an})
+        self.als(gast, "/api/gefangen", {"spiel": "legends-arceus", "id": [4, 7, 1], "an": False})
+        self.assertEqual(self.als(gast, "/api/bereich")["eintraege"], 0)
+
+    def test_name_beim_anfangen(self):
+        for name in (None, "", "   "):
+            self.assertIn("Namen", self.als("", "/api/bereich", {"aktion": "anfangen", "name": name}, 400)["error"])
+        self.anfangen("Beispiel")
+        self.assertIn("gibt es schon", self.als("", "/api/bereich", {"aktion": "anfangen", "name": " beispiel "}, 400)["error"])
+        self.assertEqual(len(self.dateien()), 1)
 
     def test_mitnehmen_und_grenze(self):
         """Herunterladen und auf einem anderen Gerät einlesen; Entscheidungen und Sicherungen des Admins bleiben unberührt."""
@@ -5697,7 +5733,7 @@ class Bereiche(HttpMitDaten):
         self.als(gast, "/api/gefangen", {"spiel": "emerald", "id": [1, 4, 6, 7]})
         d = self.als(self.admin, "/api/bereich")
         x = next(x for x in d["staende"] if x["eintraege"] == 4)
-        self.assertEqual((x["name"], x["geraete"], set(x)), ("", 1, {"id", "name", "seit", "zuletzt", "bis", "eintraege", "bytes", "geraete"}))
+        self.assertEqual((x["name"], x["gast"], x["geraete"], set(x)), ("Gast 1", True, 1, {"id", "name", "gast", "seit", "zuletzt", "bis", "eintraege", "bytes", "geraete"}))
         self.assertGreater(x["bytes"], 4096)
         self.assertNotIn(bereich._summe(gast.split("=")[1]), json.dumps(d))            # nicht einmal die Prüfsumme geht hinaus
         weg = "/api/export?stand=" + x["id"]
@@ -5706,11 +5742,12 @@ class Bereiche(HttpMitDaten):
         self.assertEqual(self.als(zweiter, weg)["gefangen"], [])                       # ein Gast bekommt immer nur seinen eigenen
         self.als("", weg, status=403)
         self.als(self.admin, "/api/export?stand=../user", status=404)
-        for rumpf in ({"aktion": "loeschen", "id": x["id"]}, {"aktion": "code", "id": x["id"]}, {"aktion": "behalten", "id": x["id"], "name": "Ich"},
+        for rumpf in ({"aktion": "loeschen", "id": x["id"]}, {"aktion": "code", "id": x["id"]}, {"aktion": "umbenennen", "id": x["id"], "name": "Ich"},
                       {"aktion": "anlegen", "name": "Ich"}):
             self.assertEqual(self.post("/api/bereich", rumpf)[0], 400)               # ohne Stand
-        self.als(zweiter, "/api/bereich", {"aktion": "behalten", "id": x["id"], "name": "Ich"}, 400)
-        self.als(zweiter, "/api/bereich", {"aktion": "code", "id": x["id"]}, 400)
+        self.als(zweiter, "/api/bereich", {"aktion": "umbenennen", "id": x["id"], "name": "Ich"}, 400)
+        anderes = self.einloesen(self.als(zweiter, "/api/bereich", {"aktion": "code", "id": x["id"]})["code"])      # lädt ins eigene ein
+        self.assertEqual(self.gefangen(anderes), [])
         self.als(zweiter, "/api/bereich", {"aktion": "loeschen", "id": x["id"]})        # löscht den eigenen, nicht den genannten
         self.assertEqual(self.gefangen(gast), [1, 4, 6, 7])
         d = self.als(self.admin, "/api/bereich", {"aktion": "loeschen", "id": x["id"]})
@@ -5722,7 +5759,7 @@ class Bereiche(HttpMitDaten):
         return self.kopf["Set-Cookie"].split(";")[0] if status == 200 else d["error"]
 
     def test_konto_auf_mehreren_geraeten(self):
-        """Ein Konto hat einen Namen, gilt auf mehreren Browsern, verfällt nicht und zählt nicht zur Obergrenze."""
+        """Ein Konto hat einen Namen, gilt auf mehreren Browsern, und eines vom Admin verfällt nicht."""
         self.als(self.admin, "/api/bereich", {"aktion": "anlegen", "name": " "}, 400)
         d = self.als(self.admin, "/api/bereich", {"aktion": "anlegen", "name": "  Beispiel  Konto "})
         self.assertEqual([(x["name"], x["bis"], x["geraete"]) for x in d["staende"]], [("Beispiel Konto", "", 0)])
@@ -5739,7 +5776,6 @@ class Bereiche(HttpMitDaten):
         self.als(handy, "/api/bereich", {"aktion": "zeigen", "sicht": "fremd"})
         self.assertEqual((self.gefangen(handy), self.gefangen(pc)), ([1, 6], [4]))
         # keine Stände für Gäste: Das Konto bleibt, auch nach langer Zeit
-        self.als(self.admin, "/api/einstellungen", {"gaststaende": 1})
         self.anfangen()
         with self.spaeter(300):
             self.assertEqual((bereich.aufraeumen(), self.gefangen(pc)), (1, [4]))
@@ -5752,26 +5788,30 @@ class Bereiche(HttpMitDaten):
         self.assertIn("Max-Age=0", self.kopf["Set-Cookie"])
         self.assertEqual((self.gefangen(handy), self.gefangen(pc)), ([1, 6], [4]))
 
-    def test_stand_eines_gastes_wird_konto(self):
-        gast = self.anfangen()
-        self.als(gast, "/api/gefangen", {"spiel": "emerald", "id": 4})
-        self.als(gast, "/api/bereich", {"aktion": "code"}, 400)                          # ohne Konto keine Einladung
-        self.als(gast, "/api/bereich", {"aktion": "abmelden"}, 400)
+    def test_gast_koppelt_meldet_ab_und_loescht(self):
+        """0.99.85: Was ein Gast anfängt, ist gleich ein Konto: weitere Geräte, abmelden, selbst löschen, gesichert."""
+        gast = self.anfangen("Beispiel")
+        self.als(gast, "/api/gefangen", {"spiel": "emerald", "id": [1, 4, 6, 7]})
+        handy = self.einloesen(self.als(gast, "/api/bereich", {"aktion": "code"})["code"])
+        self.assertEqual((self.gefangen(handy), self.als(handy, "/api/bereich")["geraete"]), ([1, 4, 6, 7], 2))
+        d = self.als(handy, "/api/bereich")
+        self.assertEqual((d["selbst"], "gast" in d), (True, False))                       # „gast“ hieße für api(): abgelehnt
         sid = self.als(self.admin, "/api/bereich")["staende"][0]["id"]
-        d = self.als(self.admin, "/api/bereich", {"aktion": "behalten", "id": sid, "name": "Beispiel"})
-        self.assertNotIn("code", d)
-        self.als(self.admin, "/api/bereich", {"aktion": "behalten", "id": sid, "name": "Umbenannt"})
-        with self.spaeter(200):
-            self.assertEqual((bereich.aufraeumen(), self.gefangen(gast)), (0, [4]))
+        self.als(self.admin, "/api/bereich", {"aktion": "umbenennen", "id": sid, "name": "Umbenannt"})
         self.assertEqual(self.als(gast, "/api/meta")["bereich"]["name"], "Umbenannt")
-        # ein Gast mit eigenem Stand nimmt die Einladung an: Der alte bleibt liegen, bis er verfällt
-        anderer = self.anfangen()
+        # ein Gast mit Konto nimmt eine Einladung an: Sein altes bleibt liegen
+        anderer = self.anfangen("Anderes")
         neu = self.einloesen(self.als(self.admin, "/api/bereich", {"aktion": "code", "id": sid})["code"], anderer)
-        self.assertEqual((self.gefangen(neu), self.gefangen(anderer)), ([4], [1, 6]))
-        self.assertEqual([(x["name"], x["geraete"]) for x in self.als(self.admin, "/api/bereich")["staende"]], [("Umbenannt", 2), ("", 0)])
+        self.assertEqual((self.gefangen(neu), self.gefangen(anderer)), ([1, 4, 6, 7], [1, 6]))
+        self.assertEqual([(x["name"], x["geraete"]) for x in self.als(self.admin, "/api/bereich")["staende"]], [("Anderes", 0), ("Umbenannt", 3)])
         for _ in range(12):                                                               # der am längsten unbenutzte Browser fällt weg
-            self.einloesen(self.als(self.admin, "/api/bereich", {"aktion": "code", "id": sid})["code"])
-        self.assertEqual(self.als(self.admin, "/api/bereich")["staende"][0]["geraete"], bereich.GERAETE_MAX)
+            handy = self.einloesen(self.als(self.admin, "/api/bereich", {"aktion": "code", "id": sid})["code"])
+        self.assertEqual(self.als(self.admin, "/api/bereich")["staende"][1]["geraete"], bereich.GERAETE_MAX)
+        # löschen gilt für alle Geräte; der Admin kann es zurückholen
+        self.als(handy, "/api/bereich", {"aktion": "loeschen"})
+        self.assertEqual(self.gefangen(gast), [1, 6])
+        neu = self.einloesen(self.als(self.admin, "/api/bereich", {"aktion": "zurueckholen", "id": sid, "kopie": self.kopien(sid)[0]})["code"])
+        self.assertEqual(self.gefangen(neu), [1, 4, 6, 7])
 
     def konto(self, name="Beispiel", ids=(4,)):
         """Ein Konto mit einem Gerät und Einträgen: (Kennung, Cookie)"""
@@ -5789,7 +5829,7 @@ class Bereiche(HttpMitDaten):
         gast = self.anfangen()
         bereich.taeglich()
         self.assertEqual([(x["name"], x["geloescht"], len(x["kopien"])) for x in self.als(self.admin, "/api/bereich")["sicherungen"]],
-                         [("Beispiel", False, 1)])                                       # der Stand des Gastes ist nicht dabei
+                         [("Beispiel", False, 1)])                                       # das leere eines Gastes ist nicht dabei
         self.als(geraet, "/api/gefangen", {"spiel": "emerald", "id": [7]})
         kopie = self.kopien(sid)[0]
         rumpf = {"aktion": "zurueckholen", "id": sid, "kopie": kopie}
@@ -5814,7 +5854,7 @@ class Bereiche(HttpMitDaten):
         rumpf = {"aktion": "zurueckholen", "id": sid, "kopie": s["kopien"][0]["kopie"]}
         doppelt = self.als(self.admin, "/api/bereich", {"aktion": "anlegen", "name": "beispiel"})["staende"][0]["id"]
         self.assertIn("gibt es schon", self.als(self.admin, "/api/bereich", rumpf, 400)["error"])
-        self.als(self.admin, "/api/bereich", {"aktion": "behalten", "id": doppelt, "name": "Anderes"})
+        self.als(self.admin, "/api/bereich", {"aktion": "umbenennen", "id": doppelt, "name": "Anderes"})
         neu = self.einloesen(self.als(self.admin, "/api/bereich", rumpf)["code"])
         self.assertEqual((self.gefangen(neu), self.gefangen(geraet)), ([4], [1, 6]))
         self.als(self.admin, "/api/bereich", {"aktion": "loeschen", "id": sid})
@@ -5887,15 +5927,20 @@ class Bereiche(HttpMitDaten):
         self.assertIn("abgelaufen", self.einloesen(code, status=400))                      # der Stand ist inzwischen gelöscht
 
     def test_datei_der_vorigen_version(self):
-        """0.99.74 merkte sich genau einen Browser je Stand; solche Dateien laden weiter."""
+        """0.99.74 merkte sich genau einen Browser je Stand, bis 0.99.84 hatten Stände von Gästen keinen Namen; solche Dateien laden weiter."""
         gast = self.anfangen()
         self.als(gast, "/api/gefangen", {"spiel": "emerald", "id": 4})
         x = store.load_json(bereich.DATEI, {})["staende"][0]
         g = x.pop("geraete")[0]
+        x.pop("name"), x.pop("gast")
         store.save_json(bereich.DATEI, {"staende": [dict(x, summe=g["summe"], sicht="fremd")]})
         self.assertEqual(self.gefangen(gast), [1, 6])
         self.als(gast, "/api/bereich", {"aktion": "zeigen", "sicht": "eigen"})
         self.assertEqual(self.gefangen(gast), [4])
+        self.als(gast, "/api/gefangen", {"spiel": "emerald", "id": [1, 6, 7]})
+        with self.spaeter(1):                                                             # der erste Besuch schreibt den Namen fest
+            self.assertEqual(self.gefangen(gast), [1, 4, 6, 7])
+        self.assertEqual([(y["name"], y["gast"]) for y in store.load_json(bereich.DATEI, {})["staende"]], [(f"Gast {x['id'][:4]}", True)])
 
     def test_ausgeschaltet_gilt_nur_user_db(self):
         gast = self.anfangen()

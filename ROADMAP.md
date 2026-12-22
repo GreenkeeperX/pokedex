@@ -296,6 +296,9 @@ anderen Repositories ändert niemand von hier aus.
 - **19.11.2026, Vorgabe beim Lesen kleiner JSON-Dateien.** `store.load_json(name, None)` legte eine gültige Datei als
   kaputt beiseite, weil die Vorgabe den Typ bestimmt. Empfehlung: in den Geschwistern nach derselben Hilfe mit `None`
   als Vorgabe suchen.
+- **22.12.2026, jeder eigene Pokédex eines Gasts ist gleich ein Konto.** Mit Namen, auf mehreren Geräten, täglich gesichert, ohne Verfall;
+  höchstens 10 zusammen. Sind alle belegt, kommt keines dazu: Verdrängte ein neues Konto ein altes, könnte jeder fremde Konten
+  hinausdrängen. Von selbst verfallen nur fast leere (bis drei Einträge, ohne Team, Shiny-Jagd oder Nuzlocke-Lauf).
 - **22.12.2026, Gast-Modus als gemeinsamer Baustein.** `app/zugang.py` und `js/zugang.js` sind in allen drei Tools gleich
   (Stand im Kopf der Datei); nur die Einordnung der Wege in frei, eigen und admin gehört dem Tool, und ein Test verlangt,
   dass jeder Weg eingeordnet ist. Seit Stand 2 dazu `js/qr.js` (QR-Codes ohne Bibliothek). Empfehlung: in beiden Geschwistern übernehmen.
