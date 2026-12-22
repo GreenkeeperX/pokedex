@@ -12,11 +12,14 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.82"
+VERSION = "0.99.83"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.83", "22.12.2026", [
+        "Öffnest du die Tools über https, meldet sich ein neues Gerät jetzt auch unter ihren IP-Adressen (http) mit an. Bisher "
+        "hieß es dort „gerade nicht erreichbar“."]),
     ("0.99.82", "22.12.2026", [
         "Im Kasten „Gast-Modus“ haben die Listen der Geräte und der Tools jetzt sichtbaren Abstand zueinander.",
         "„Weiteres Gerät freischalten“ ist dort nicht mehr hell gefüllt; so sehen nur noch Hauptknöpfe aus."]),

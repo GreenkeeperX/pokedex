@@ -1,4 +1,4 @@
-"""Baustein „Zugang“, Stand 6 (22.12.2026): Gast-Modus. Wer im Heimnetz darf ändern, wer nur ansehen?
+"""Baustein „Zugang“, Stand 7 (22.12.2026): Gast-Modus. Wer im Heimnetz darf ändern, wer nur ansehen?
 
 Dieselbe Datei liegt im Pokédex, im eShopKompass und im VR-Navigator (Gegenstücke: static/js/zugang.js und anmelden.html). Wer sie ändert,
 erhöht den Stand und zieht die anderen nach. Sie braucht nur `store.load_json`/`store.save_json` und `einrichten`.
@@ -26,6 +26,8 @@ Kopie für den Fall, dass der Ordner wegfällt. Ohne den Ordner ist alles wie in
   Karte: zufällig, KARTE_S lang gültig, je Adresse einmal, hinter # in der Adresse.
 - Als Ziel gilt nur eine Adresse, unter der ein freigeschaltetes Gerät schon war (`adressen`). Eine neue Adresse trägt sich als Bitte ein;
   ein schon freigeschalteter Browser bestätigt sie von Hand.
+- Ob unter einer Adresse gerade jemand antwortet, fragt der Browser selbst. Von einer https-Seite aus darf er http-Adressen nicht
+  fragen (IP-Adressen am Reverse-Proxy vorbei); das übernimmt dann der Dienst (Stand 7), nur für Adressen aus der Liste.
 - Karten, Bitten und Kurzcodes stehen in `karten.json`, nur als Prüfsummen. Geschrieben wird unter einer Sperre über alle Container.
 """
 try:
@@ -34,6 +36,7 @@ except ImportError:                   # Windows (nur Entwicklung): dort gibt es 
     fcntl = None
 import hashlib
 import hmac
+import http.client
 import os
 import re
 import secrets
@@ -58,6 +61,7 @@ ORDNER = "/geraete"                   # gemeinsame Geräteliste: hier eingehäng
 LISTE, KARTEN = "geraete.json", "karten.json"
 GEMEINSAM = "tools_geraet"            # Name des Cookies mit gemeinsamer Liste: unter einer IP-Adresse gilt er für alle Tools
 KARTE_S, BITTE_S = 180, 300
+WACH_S = 3                            # so lange darf eine Adresse auf sich warten lassen
 BITTEN_MAX = 20
 ADRESSE_S = 400 * 86400               # so lange nicht mehr besucht: die Adresse fällt weg
 
@@ -429,6 +433,18 @@ def _anmelden(d, body, w, url):
     return {"weiter": weiter, "fertig": not x["ziele"]}, _setzen(kennung)
 
 
+def _wach(url):
+    """Antwortet unter dieser http-Adresse ein Tool?"""
+    c = http.client.HTTPConnection(urlsplit(url).netloc, timeout=WACH_S)
+    try:
+        c.request("GET", "/healthz")
+        return c.getresponse().status == 200
+    except (OSError, http.client.HTTPException, ValueError):
+        return False
+    finally:
+        c.close()
+
+
 def _gemeinsam(was, d, body, w, host):
     """Was es nur mit gemeinsamer Geräteliste gibt; aufgerufen von der Seite /anmelden, „hier“ von zugang.js."""
     url = _adresse(body, host)
@@ -482,6 +498,11 @@ def anfrage(body, w, adresse, host=""):
     kann nur mit Code etwas erreichen. adresse: woher die Anfrage kommt, host: ihre Kopfzeile Host. Falsches: ValueError mit
     Text für die Oberfläche."""
     was = body.get("aktion")
+    if was == "wach" and _gem["ordner"]:                # ohne die Sperre: Netz kann dauern
+        url = str(body.get("ziel") or "")
+        if not w.geraet or not url.startswith("http://") or url not in [a["url"] for a in _lesen()["adressen"]]:
+            raise ValueError("Diese Adresse steht nicht in der gemeinsamen Liste.")
+        return {"da": _wach(url)}, None
     with _sperre():
         d = _lesen()
         if _gem["ordner"] and was in ("anmelden", "bitte", "hier", "wer_bittet", "reihe"):
