@@ -192,7 +192,10 @@ def finde(cookie_kopf):
         if not x:                                       # gerade eben weggefallen
             return None, None
         x["zuletzt"] = g["zuletzt"] = _heute()
-        _schreiben(xs)
+        try:
+            _schreiben(xs)
+        except OSError as e:                            # Platte voll: ansehen geht trotzdem
+            fehler.melden(e, "Besuch eines Gastes merken", "server")
     return _stand(x, g), _setzen(kennung, zugang.JAHR_S if x.get("name") else TAGE * 86400)
 
 
