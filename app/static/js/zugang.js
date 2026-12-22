@@ -1,4 +1,4 @@
-/* Baustein „Zugang“, Stand 6 (22.12.2026): Gast-Modus in der Oberfläche. Dieselbe Datei liegt im Pokédex, im eShopKompass und
+/* Baustein „Zugang“, Stand 7 (22.12.2026): Gast-Modus in der Oberfläche. Dieselbe Datei liegt im Pokédex, im eShopKompass und
    im VR-Navigator (Gegenstücke: app/zugang.py, dort stehen die Regeln, und app/anmelden.html). Sie braucht vom Tool nur api(Weg, Rumpf), js/qr.js und
    die Klassen .note, .hint, .bar, .rows; alles Eigene heißt .zg-… */
 "use strict";

@@ -261,7 +261,7 @@ volumes:
 
 Ein neues Gerät schaltest du danach in irgendeinem Tool frei; der Browser läuft einmal kurz durch die übrigen. Jeder Name und jede
 IP-Adresse zählt im Browser für sich: Öffnest du ein Tool unter einer neuen Adresse, klicke auf „Gast“ und dann auf „In einem anderen
-Tool schon freigeschaltet“. Von da an ist die Adresse bekannt. Das alles steht zum Nachschlagen auch im
+Tool schon freigeschaltet“. Von da an ist die Adresse bekannt. Tools über https und ihre IP-Adressen über http dürfen gemischt sein. Das alles steht zum Nachschlagen auch im
 Kasten „Gast-Modus“ unter „Wie ging das noch mal?“. Fällt der Ordner weg, gilt in jedem Tool die letzte Kopie der Liste weiter.
 
 Sind alle Geräte verloren, den Container neu starten; im Protokoll steht ein neuer Startcode. Dasselbe hilft, wenn

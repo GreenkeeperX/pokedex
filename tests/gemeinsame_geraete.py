@@ -1,4 +1,4 @@
-"""Gemeinsame Geräteliste (app/zugang.py, Stand 5). Dieselbe Datei liegt im Pokédex, im eShopKompass und im VR-Navigator. Zwei Tools
+"""Gemeinsame Geräteliste (app/zugang.py, Stand 7). Dieselbe Datei liegt im Pokédex, im eShopKompass und im VR-Navigator. Zwei Tools
 laufen hier nebeneinander: der Baustein, zweimal geladen, jeder mit eigenem Datenordner und einem gemeinsamen Ordner."""
 import importlib.util
 import json
@@ -196,6 +196,37 @@ class GemeinsameGeraete(unittest.TestCase):
         self.a.ruf(glas, self.A, "entfernen", id=self.a.wer(glas, self.A).geraet)
         self.b.neustart(self.ordner)
         self.assertFalse(self.admin(self.b, glas, self.B))                  # die Kopie holt Entferntes nicht zurück
+
+    def test_server_fragt_nur_bekannte_adressen(self):
+        """Von https aus fragt der Server, ob eine http-Adresse antwortet: nur für ein freigeschaltetes Gerät und nur Adressen der Liste."""
+        import threading
+        from http.server import BaseHTTPRequestHandler, HTTPServer
+
+        class Ziel(BaseHTTPRequestHandler):
+            def do_GET(self):
+                self.send_response(200 if self.path == "/healthz" else 404)
+                self.end_headers()
+
+            def log_message(self, *a):
+                pass
+
+        ziel = HTTPServer(("127.0.0.1", 0), Ziel)
+        threading.Thread(target=ziel.serve_forever, daemon=True).start()
+        glas, url = self.erstes(), f"http://127.0.0.1:{ziel.server_port}"
+        pfad = os.path.join(self.ordner, "geraete.json")
+        with self.assertRaisesRegex(ValueError, "nicht in der gemeinsamen Liste"):
+            self.a.ruf(glas, self.A, "wach", ziel=url)
+        with open(pfad, encoding="utf-8") as f:
+            d = json.load(f)
+        d["adressen"].append({"app": "Zwei", "url": url, "zuletzt": int(time.time())})
+        with open(pfad, "w", encoding="utf-8") as f:
+            json.dump(d, f)
+        self.assertEqual(self.a.ruf(glas, self.A, "wach", ziel=url), {"da": True})
+        with self.assertRaises(ValueError):
+            self.a.ruf({}, self.A, "wach", ziel=url)                         # ein Gast nicht
+        ziel.shutdown()
+        ziel.server_close()
+        self.assertEqual(self.a.ruf(glas, self.A, "wach", ziel=url), {"da": False})
 
     def test_karte_nur_kurz_einmal_und_am_richtigen_ort(self):
         glas = self.erstes()
