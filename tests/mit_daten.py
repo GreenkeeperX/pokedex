@@ -1221,6 +1221,8 @@ class Selbsttest(HttpMitDaten):
         for s in plan["schritte"]:
             if s["ansicht"] == "#einstellungen":
                 s.update(sieht=["Dein Pokédex", "Eigenen anfangen", "Gerät freischalten", "Was ist neu?", "PokéAPI"], sieht_nicht=["Zeitplan", "Sicherung", "Protokoll"])
+        with open(os.path.join(os.path.dirname(__file__), "qr_referenz.json"), encoding="utf-8") as f:
+            plan["qr"] = json.load(f)         # erzeugt mit der Python-Bibliothek qrcode; js/qr.js muss Punkt für Punkt gleich zeichnen
         plan["eigener_stand"] = True          # zuletzt fängt der Gast einen eigenen Pokédex an und schaltet um (0.99.74)
         self.lauf(plan)
 

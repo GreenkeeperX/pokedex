@@ -220,14 +220,18 @@ Protokolle und Einstellungen nicht zu sehen.
 
 1. Startcode holen: Er steht im Protokoll des Containers in der Zeile „Gast-Modus: Startcode …“ (gilt einmal, bei jedem Start neu).
 2. Einstellungen, Kasten „Gast-Modus“: Code eingeben und einschalten. Dieser Browser ist das erste freigeschaltete Gerät.
-3. Weitere Geräte: dort „Weiteres Gerät freischalten“, am neuen Gerät auf „Gast“ in der Kopfzeile klicken und den Kurzcode
-   eingeben (zehn Minuten gültig). Entfernen geht in derselben Liste.
+3. Weitere Geräte: dort „Weiteres Gerät freischalten“, am neuen Gerät den QR-Code mit der Kamera öffnen, oder auf „Gast“ in
+   der Kopfzeile klicken und den Kurzcode eingeben (zehn Minuten gültig, einmal). Entfernen geht in derselben Liste.
 
 Ein Gast kann einen eigenen Pokédex führen: Ändert er etwas, fragt die Seite, ob er einen anfangen will. Er beginnt leer,
 gehört zu diesem Browser, und eine Zeile unter der Kopfzeile schaltet zwischen dem eigenen und deinem Stand um. Als Datei
 lässt er sich herunterladen und auf einem anderen Gerät einlesen. Nach 30 Tagen ohne Besuch löscht ihn der Server, mit höchstens
 drei Einträgen schon nach einem Tag. Es gibt höchstens 10 solche Stände (einstellbar, 0 = keine) zu je 1 MB; wird es mehr,
 fällt der am längsten unbenutzte weg. In deinen Sicherungen stehen sie nicht.
+
+Unter „Stände für Gäste“ im Kasten „Gast-Modus“ siehst du alle und kannst sie behalten, koppeln, herunterladen und löschen.
+„Behalten“ macht daraus ein Konto mit Namen: Es verfällt nicht, zählt nicht zur Obergrenze und gilt auf bis zu 10 Browsern. Ein
+neues legt „Konto anlegen“ an. Der angezeigte QR-Code oder Link gilt einmal und einen Tag lang, höchstens bis zum nächsten Neustart.
 
 Sind alle Geräte verloren, den Container neu starten; im Protokoll steht ein neuer Startcode. Der Schutz gilt gegen
 Versehen und Neugier im eigenen Netz: Ohne HTTPS geht die Kennung eines Geräts unverschlüsselt durchs Netz.
@@ -242,7 +246,7 @@ Versehen und Neugier im eigenen Netz: Ohne HTTPS geht die Kennung eines Geräts 
 - `fehler.json`: was beim Abgleich oder beim Anzeigen gescheitert ist (höchstens 100 Einträge mit Anzahl und Zeitpunkt);
   zu sehen unter Einstellungen, Fehler
 - `zugang.json`: ob der Gast-Modus an ist, und die freigeschalteten Geräte (Name, Tage, Prüfsumme der Kennung)
-- `gaeste/`, `gaeste.json`: eigene Stände der Gäste (je Stand eine Datei wie `user.db`) und wann sie zuletzt besucht wurden
+- `gaeste/`, `gaeste.json`: eigene Stände der Gäste (je Stand eine Datei wie `user.db`) und Konten, mit Namen, letztem Besuch und den Prüfsummen ihrer Browser
 - `bedarf.json`: das Spiel, dessen Karten zuletzt geöffnet wurden; dessen Karten bereitet der Server nach dem Start vor
 
 ## Entwicklung

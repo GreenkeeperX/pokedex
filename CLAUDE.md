@@ -62,7 +62,8 @@ Welche Prüfungen einen Browser oder Spieldaten brauchen, steht in [Tests](docs/
 - `app/zugang.py` und `app/static/js/zugang.js`: Gast-Modus, gemeinsamer Baustein von Pokédex, eShopKompass und VR-Navigator (Stand
   im Kopf beider Dateien; wer sie ändert, erhöht ihn und zieht die anderen nach). Welcher Weg für Gäste offen ist, steht in
   `app/server.py` (`GAST_FREI`, `EIGEN_POST`, `ADMIN_POST` …); jeder neue Weg gehört in genau eine Klasse (Test `Gast`)
-- `app/bereich.py`: eigene Stände der Gäste (nur Pokédex; anfangen, umschalten, Verfall, Obergrenze). `db.user()` gibt den Stand, den
+- `app/static/js/qr.js`: QR-Codes ohne Bibliothek, gemeinsam wie `zugang.js`; geprüft gegen `tests/qr_referenz.json`
+- `app/bereich.py`: eigene Stände der Gäste und Konten (nur Pokédex; anfangen, umschalten, Verfall, Obergrenze, Einladungen, Verwaltung). `db.user()` gibt den Stand, den
   der Server für die Anfrage gewählt hat (`db.waehle`); was für alle gilt, liest `db.user(gemeinsam=True)`
 - `app/statuskarte.py`: Statuskarte der Einstellungen (Gesamtstatus und Gründe, ohne Netz); Regeln in `docs/abrufe.md`
 - `app/jagd.py`: Shiny-Jagd (Quoten aus `extra/shiny_quoten.json`, Wahrscheinlichkeit, Zähler in user.db); Formel in `docs/formeln.md`

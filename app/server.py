@@ -1136,6 +1136,12 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, battle_log(q.get("spiel")))
             elif path == "/api/export":
                 day = _now()[:10]
+                if w.admin and q.get("stand"):       # der Stand eines Gastes, aus der Verwaltung (0.99.75)
+                    p = bereich.pfad(q["stand"])
+                    if not p:
+                        self._send(404, {"error": "Diesen Stand gibt es nicht mehr."})
+                        return
+                    db.waehle(p)
                 self._send(200, export(), extra={"Content-Disposition": f'attachment; filename="pokedex-daten-{day}.json"'})
             elif path == "/api/spieldaten":
                 self._send(200, spieldaten(), "application/zip",
@@ -1170,8 +1176,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def _stand(self, w, body):
         if w.admin:
-            raise ValueError("Eigene Stände sind für Gäste. An diesem Gerät änderst du den Stand des Pokédex selbst.")
-        antwort, kopf = bereich.anfrage(body, self._bereich)
+            return bereich.verwalten(body)
+        antwort, kopf = bereich.anfrage(body, self._bereich, self.client_address[0])
         self._cookie = kopf or self._cookie
         return antwort
 

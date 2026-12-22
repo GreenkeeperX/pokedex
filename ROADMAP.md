@@ -36,11 +36,6 @@ Soul-Link (0.73.0, 0.74.0) sind erledigt.
       als CSV einlesen und daraus Gefangenes markieren, mit Vorschau und Bestätigung. Wartet auf einen Beispielexport:
       Welche Spalten der Bericht hat und ob Arten als Name oder Nummer stehen, ist öffentlich nicht beschrieben.
 
-4. **Gast-Modus, Rest** (Entscheidungen 22.12.2026). Der Schutz steht seit 0.99.73 (`app/zugang.py`),
-   eigene Stände für Gäste seit 0.99.74 (`app/bereich.py`). Es fehlen die Verwaltung aller Stände in den Einstellungen
-   (Größe, letzter Besuch, behalten, koppeln, herunterladen, löschen), dauerhafte Konten nur auf Einladung und der
-   QR-Code zum Freischalten.
-
 ## Living-Dex-Planer im HOME-Reiter
 
 Arten je Generation lassen sich für eine einzelne Edition unabhängig von der Planerauswahl prüfen.
@@ -303,4 +298,5 @@ anderen Repositories ändert niemand von hier aus.
   als Vorgabe suchen.
 - **22.12.2026, Gast-Modus als gemeinsamer Baustein.** `app/zugang.py` und `js/zugang.js` sind in allen drei Tools gleich
   (Stand im Kopf der Datei); nur die Einordnung der Wege in frei, eigen und admin gehört dem Tool, und ein Test verlangt,
-  dass jeder Weg eingeordnet ist. Empfehlung: in beiden Geschwistern übernehmen.
+  dass jeder Weg eingeordnet ist. Seit Stand 2 dazu `js/qr.js` (QR-Codes ohne Bibliothek). Empfehlung: in beiden Geschwistern übernehmen.
+  Offen, ohne Eile: eine gemeinsame Geräteliste für alle drei Tools; sie bräuchte einen gemeinsamen Ordner in jedem Stack.

@@ -1,17 +1,34 @@
-/* Baustein „Zugang“, Stand 1 (22.12.2026): Gast-Modus in der Oberfläche. Dieselbe Datei liegt im Pokédex, im eShopKompass und
-   im VR-Navigator (Gegenstück: app/zugang.py, dort stehen die Regeln). Sie braucht vom Tool nur api(Weg, Rumpf) und die
-   Klassen .note, .hint, .bar, .rows; alles Eigene heißt .zg-… */
+/* Baustein „Zugang“, Stand 2 (22.12.2026): Gast-Modus in der Oberfläche. Dieselbe Datei liegt im Pokédex, im eShopKompass und
+   im VR-Navigator (Gegenstück: app/zugang.py, dort stehen die Regeln). Sie braucht vom Tool nur api(Weg, Rumpf), js/qr.js und
+   die Klassen .note, .hint, .bar, .rows; alles Eigene heißt .zg-… */
 "use strict";
 /* Zugang.setze(z)     der Stand aus der ersten Antwort des Servers ({an, admin}): Marke „Gast“ in der Kopfzeile, Klasse
                        „gast“ am <html>, damit das Tool Knöpfe ausblenden kann
    Zugang.gast()       darf dieser Browser nur ansehen?
    Zugang.abgelehnt(t) kurze Meldung, wenn der Server eine Änderung abgelehnt hat
-   Zugang.kasten(el)   Inhalt des Kastens „Gast-Modus“ (Einschalten, Geräte, Kurzcode) oder „Gerät freischalten“ */
+   Zugang.kasten(el)   Inhalt des Kastens „Gast-Modus“ (Einschalten, Geräte, Kurzcode) oder „Gerät freischalten“
+   Zugang.ausLink(n)   der Code aus einem geöffneten Link …#n=CODE oder ""; beim Laden der Datei aufrufen, er verschwindet dabei
+                       aus der Adresszeile
+   Zugang.teilen(c, n) zeigt einen Code zum Abtippen, als QR-Code und als Link …#n=CODE */
 const Zugang = (() => {
   const WEG = "/api/zugang";
   let stand = {an: false, admin: true}, wartet = 0;
   const h = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   const gast = () => stand.an && !stand.admin;
+  function ausLink(name) {
+    const m = () => location.hash.match(new RegExp(`^#${name}=([A-Za-z0-9-]{4,12})$`));
+    // Link in einen offenen Tab eingefügt: Der Browser ändert dann nur den Teil hinter #, deshalb neu laden
+    window.addEventListener("hashchange", (e) => { if (m()) { e.stopImmediatePropagation(); location.reload(); } });
+    const code = m()?.[1] || "";
+    if (code) history.replaceState(null, "", location.pathname + location.search);
+    return code;
+  }
+  let link = ausLink("freischalten");
+  function teilen(code, name) {
+    // „localhost“ meint auf jedem Gerät sich selbst: dann nur der Code
+    const url = /^(localhost|127\.|\[::1\])/.test(location.hostname) ? "" : `${location.origin}${location.pathname}#${name}=${code}`;
+    return `<div class="zg-teilen">${url ? Qr.svg(url) : ""}<div><b class="zg-gross">${h(code)}</b>${url ? `<a class="zg-link" href="${h(url)}">${h(url)}</a>` : ""}</div></div>`;
+  }
   const tag = (iso) => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleDateString("de-DE", {day: "2-digit", month: "2-digit", year: "numeric"}); };
   // Vorschlag für den Namen, änderbar: Browser und System, damit die Liste der Geräte lesbar bleibt
   const vorschlag = () => {
@@ -23,6 +40,7 @@ const Zugang = (() => {
   function setze(z) {
     stand = z || {an: false, admin: true};
     document.documentElement.classList.toggle("gast", gast());
+    if (link) { const code = link; link = ""; geoeffnet(code); }
     let m = document.getElementById("zg-marke");
     if (!gast()) { m?.remove(); return; }
     if (m) return;
@@ -39,14 +57,32 @@ const Zugang = (() => {
     clearTimeout(wartet);
     wartet = setTimeout(() => { el.hidden = true; }, 6000);
   }
-  const formular = (knopf) => `<form class="zg-form"><label>Code <input name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="XXXX-XXXX" required></label>
+  const formular = (knopf, code = "") => `<form class="zg-form"><label>Code <input name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="XXXX-XXXX" value="${h(code)}" required></label>
     <label>Name des Geräts <input name="name" maxlength="40" value="${h(vorschlag())}"></label><button class="primary" type="submit">${knopf}</button></form>`;
+  // Der Link vom freigeschalteten Gerät ist offen: nachfragen, statt sofort freizuschalten
+  function geoeffnet(code) {
+    if (!gast()) { abgelehnt(stand.an ? "Dieses Gerät ist schon freigeschaltet." : "Der Gast-Modus ist aus, jedes Gerät darf ändern."); return; }
+    const d = document.createElement("dialog");
+    d.className = "zg-dialog";
+    d.innerHTML = `<h3>Dieses Gerät freischalten?</h3><p>Danach darf dieser Browser alles ändern.</p>${formular("Freischalten", code)}
+      <div class="zg-fehler" role="alert"></div><button type="button" data-zu>Nur ansehen</button>`;
+    d.addEventListener("close", () => d.remove());
+    d.querySelector("[data-zu]").onclick = () => d.close();
+    d.querySelector("form").onsubmit = async (e) => {
+      e.preventDefault();
+      const f = e.target.elements;
+      try { await api(WEG, {aktion: "freischalten", code: f.code.value, name: f.name.value}); location.reload(); }
+      catch (x) { d.querySelector(".zg-fehler").innerHTML = `<div class="note stop">${h(x.message)}</div>`; }
+    };
+    document.body.append(d);
+    d.showModal();
+  }
   const geraete = (d) => `<div class="scroll"><table class="rows"><tr><th>Gerät</th><th>Seit</th><th>Zuletzt</th><th></th></tr>${d.geraete.map((g) => `<tr>
     <td>${h(g.name)}${g.id === d.geraet ? ` <span class="hint">dieses Gerät</span>` : ""}</td><td>${tag(g.seit)}</td><td>${tag(g.zuletzt)}</td>
     <td><button type="button" class="small" data-zg="entfernen" data-id="${h(g.id)}" data-sicher="${g.id === d.geraet ? "wirklich? Danach bist du hier Gast" : "wirklich entfernen?"}">entfernen</button></td></tr>`).join("")}</table></div>`;
   function inhalt(d) {
     if (d.an && !d.admin) return `<p>Als Gast kannst du alles ansehen, suchen, filtern und rechnen. Ändern können nur freigeschaltete Geräte.</p>
-      <p class="hint">Den Code zeigt ein schon freigeschaltetes Gerät in seinen Einstellungen, Kasten „Gast-Modus“. Er gilt zehn Minuten.</p>${formular("Gerät freischalten")}`;
+      <p class="hint">Den Code zeigt ein schon freigeschaltetes Gerät in seinen Einstellungen, Kasten „Gast-Modus“. Er gilt zehn Minuten. Den QR-Code daneben öffnet die Kamera direkt.</p>${formular("Gerät freischalten")}`;
     if (!d.an) return `<p>Der Gast-Modus ist <b>aus</b>: Jedes Gerät im Heimnetz darf alles ändern. Eingeschaltet können andere Geräte nur noch ansehen, suchen, filtern und rechnen.</p>
       ${d.geraet ? `<div class="bar"><button type="button" class="primary" data-zg="einschalten">Gast-Modus einschalten</button></div>${geraete(d)}`
         : `<p class="hint">Der Startcode steht im Protokoll des Containers, in der Zeile „Gast-Modus: Startcode …“. Er gilt einmal und bei jedem Start neu. Dieser Browser ist danach das erste freigeschaltete Gerät.</p>${formular("Gast-Modus einschalten")}`}`;
@@ -79,9 +115,9 @@ const Zugang = (() => {
       if (b.dataset.sicher && !b.dataset.gefragt) { b.dataset.gefragt = "1"; b.textContent = b.dataset.sicher; return; }     // zweiter Klick bestätigt
       const neu = await sende({aktion: b.dataset.zg, id: b.dataset.id});
       if (!neu) return;
-      if (b.dataset.zg === "code") el.querySelector(".zg-code").innerHTML = `<b>${h(neu.code)}</b> <span class="hint">Am neuen Gerät: auf „Gast“ in der Kopfzeile klicken und diesen Code eingeben. Er gilt einmal, ${neu.minuten} Minuten lang.</span>`;
+      if (b.dataset.zg === "code") el.querySelector(".zg-code").innerHTML = `${teilen(neu.code, "freischalten")}<p class="hint">Am neuen Gerät: QR-Code mit der Kamera öffnen, oder auf „Gast“ in der Kopfzeile klicken und den Code eingeben. Er gilt einmal, ${neu.minuten} Minuten lang.</p>`;
       else fertig(neu);
     };
   }
-  return {setze, gast, abgelehnt, kasten};
+  return {setze, gast, abgelehnt, kasten, ausLink, teilen};
 })();

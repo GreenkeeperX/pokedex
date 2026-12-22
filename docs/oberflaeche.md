@@ -17,7 +17,8 @@ je Reiter zum Nachschlagen.
 |---|---|
 | `basis.js` | Grundlagen: Zustand `S`, `store`, `api`, Hinweise (`hinweis`, `teil`, `ungespeichert`), Spielprofil (`PROFIL`), Bausteine (Karten, Netzdiagramm, Typwirkung), Tooltips, Kreuz- und sortierbare Tabellen |
 | `zugang.js` | Gast-Modus (gemeinsamer Baustein mit den Geschwistern, `app/zugang.py`): Marke „Gast“, Meldung bei abgelehnten Änderungen, Kasten zum Einschalten und Freischalten |
-| `bereich.js` | eigene Stände der Gäste (`app/bereich.py`): Zeile „Dein eigener Pokédex“ oder „Du siehst einen fremden Stand“, Frage bei der ersten Änderung, Kasten „Dein Pokédex“, Obergrenze für den Admin |
+| `qr.js` | QR-Codes als SVG (`Qr.svg`), ohne Bibliothek; gemeinsamer Baustein wie `zugang.js` |
+| `bereich.js` | eigene Stände der Gäste (`app/bereich.py`): Zeile „Dein eigener Pokédex“ oder „Du siehst einen fremden Stand“, Frage bei der ersten Änderung, Kasten „Dein Pokédex“, Konten, Liste aller Stände für den Admin |
 | `kopf.js` | Kopf, Reiter, Adresse (`route`), Spielwahl (`setGame`), Favoriten und Haken, `refreshMeta`, Filter |
 | `liste.js` | Pokémon-Liste, Team-Leiste (`dock`), Speichern des Teams, Showdown-Export |
 | `detail.js` | Detailseite (Werte, Effort Levels, Fangchance, Entwicklung, Attacken, Pokémon GO), Ei-Attacken-Kette, Raids, Aufträge, Forschung, Reiter Aktuell (GO) |
@@ -447,6 +448,11 @@ Leitsatz: lieber melden als raten. Ein Fehler darf nicht aussehen wie „keine D
   ruft `Bereich.frage`: „Möchtest du einen eigenen Pokédex anfangen?“. Bei Ja legt der Server ihn an, der Klick gilt gleich
   mit, wenn er etwas hinzufügt (`uebernehmen`), und die Seite lädt neu; das Versprechen der ersten Anfrage bleibt so lange offen.
   Bei „Nur weiter ansehen“ fragt derselbe Tab nicht noch einmal, dann genügt die kurze Meldung.
+- Links mit Code (0.99.75): `#freischalten=…` schaltet ein Gerät frei, `#konto=…` öffnet ein Konto. `Zugang.ausLink` liest den
+  Code beim Laden der Datei und nimmt ihn aus der Adresszeile; beide fragen nach, bevor sie etwas tun. `Zugang.teilen` zeigt
+  Code, QR-Code und Link; unter `localhost` nur den Code, denn der Link führte am anderen Gerät ins Leere.
+- „Stände für Gäste“ (`Bereich.verwaltung`): je Stand ein Block `.b-st` mit einer Zeile Angaben und den Knöpfen darunter, damit
+  auch in der halben Breite und am Handy alle zu sehen sind.
 - Sicherung: `/api/export` lädt herunter, `/api/restore` ersetzt alle eigenen Daten (vorher `vor-einlesen-…` in
   `sicherung/`); Spieldaten als ZIP unter `/api/spieldaten`. Speicherplatz (`diskBox`): `/api/speicher` erst beim
   Aufklappen von `#diskd` (anfangs zu); Balken je Teil im Verhältnis zum Ganzen. Der Server zählt höchstens einmal

@@ -12,11 +12,18 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.74"
+VERSION = "0.99.75"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.75", "22.12.2026", [
+        "Gast-Modus: Weitere Geräte lassen sich per QR-Code oder Link freischalten. „Weiteres Gerät freischalten“ zeigt beides neben "
+        "dem Code; am Handy genügt die Kamera.",
+        "Die Einstellungen zeigen alle eigenen Pokédexe der Gäste mit Einträgen, Größe, letztem Besuch und Ablauf. Du kannst sie "
+        "behalten, an ein weiteres Gerät koppeln, herunterladen und löschen.",
+        "Neu sind Konten: ein eigener Pokédex mit Namen, der nicht verfällt und auf mehreren Geräten gilt. Du legst ihn an und "
+        "gibst den QR-Code oder Link weiter; er gilt einmal und einen Tag lang."]),
     ("0.99.74", "22.12.2026", [
         "Gast-Modus: Gäste können einen eigenen Pokédex führen. Zuerst sehen sie deinen; wollen sie etwas ändern, fragt die Seite, "
         "ob sie einen eigenen anfangen. Er beginnt leer, eine Zeile oben schaltet zwischen beiden um. An deinem Stand ändert sich nichts.",

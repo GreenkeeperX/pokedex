@@ -24,7 +24,7 @@ brauchen nur die Python-Standardbibliothek; der Selbsttest der Oberfläche zusä
 | `Fortschritt` | Fortschritt je Spiel und in HOME mit denselben Zahlen wie „Was fehlt mir noch“, Summen nach Generation, Was fehlt in HOME | ja | ja |
 | `Statuskarte`, `StatuskarteHttp` | Gesamtstatus und Gründe der Statuskarte (Stufen, Grenzen für Platz und Sicherung, nicht lesbarer Platz), `/api/statuskarte` ohne Spieldaten | ja | ja |
 | `Gast` | Gast-Modus über HTTP: aus wie vorher; jeder Weg in genau einer Klasse; ein Gast wird auf jedem gesperrten Weg abgelehnt und ändert keine Datei; Startcode, Kurzcode (einmal, Ablauf, Bremse), Geräte entfernen, Cookie | ja | ja |
-| `Bereiche` | eigene Stände der Gäste über HTTP: erst ansehen, dann leer anfangen, umschalten, löschen; zwei Gäste und der Admin schreiben und lesen gleichzeitig, keiner sieht den Stand eines anderen; `user.db` bleibt gleich; Verfall, Obergrenze, 1 MB, Mitnehmen als Datei, Start mit alten und kaputten Ständen | ja | ja |
+| `Bereiche` | eigene Stände der Gäste über HTTP: erst ansehen, dann leer anfangen, umschalten, löschen; zwei Gäste und der Admin schreiben und lesen gleichzeitig, keiner sieht den Stand eines anderen; `user.db` bleibt gleich; Verfall, Obergrenze, 1 MB, Mitnehmen als Datei, Start mit alten und kaputten Ständen; Verwaltung nur für den Admin, Konten auf mehreren Browsern, Einladungen (einmal, Ablauf, Bremse) | ja | ja |
 | `Server`, `Http` | Server-Hilfen und der Server über HTTP auf einem freien Port, ohne Spieldaten; dazu die Skripte der Oberfläche (jede Datei genau einmal in `index.html`, Kennung je Datei) | ja | ja |
 | `Heimnetz` | `sources.blocked_target`: keine Abrufe an private, lokale, reservierte Adressen, auch nicht über Weiterleitung | ja | ja |
 | `Spiele` | Spielprofile: Einträge in Ordnung, dieselben Aussagen wie die früheren Listen je Spiel, Server und Oberfläche fragen das Profil statt der Kennung | ja | ja |
@@ -35,7 +35,7 @@ brauchen nur die Python-Standardbibliothek; der Selbsttest der Oberfläche zusä
 | `ServerMitDaten` | alle Wege des Servers über HTTP mit Spieldaten, eigene Daten, Zwischenspeicher | ja | ja |
 | `Vertrag` | Form der Antworten (`tests/vertrag.json`), die Oberfläche kennt jedes Feld, jeder Weg hat einen Aufrufer | ja | ja |
 | Living-Dex-Planer (`Vertrag`, `Selbsttest`, `MitDatenbank`, PKHeX-Leser) | Lesender Katalog, Dex-Vereinigung, Solo-Erhalt und Entwicklung je Edition, getrennte PKHeX-Dateien, Exportformat und Ausfall, Crypto-Arten, reguläre Raid-Nester, Zucht mit beiden Eltern, ruhender DLC, unbekannte Daten, unveränderte Marken, 390 px, reale Stichproben zu Startern, Geschenken und Level-Entwicklungen | ja, ohne echte Stichproben | ja |
-| `Selbsttest` | die echte Oberfläche im Browser ohne Fenster: 79 Schritte, 5 Spiele mit allen Reitern, dazu die Reiter je Spielprofil in 4 weiteren, 1366 × 768; `test_als_gast` geht drei Spiele als Gast durch | ja, Pflicht | ja, wenn ein Browser da ist |
+| `Selbsttest` | die echte Oberfläche im Browser ohne Fenster: 79 Schritte, 5 Spiele mit allen Reitern, dazu die Reiter je Spielprofil in 4 weiteren, 1366 × 768; `test_als_gast` geht drei Spiele als Gast durch und vergleicht die QR-Codes mit `tests/qr_referenz.json` | ja, Pflicht | ja, wenn ein Browser da ist |
 | `MitDatenbank` (`tests/test_all.py`) | Stichproben gegen echte Spieldaten (Namen, Zahlen, Fundorte echter Pokémon) | nein | nur mit `POKEAPI_DB` |
 
 Die CI (`.github/workflows/tests.yml`) läuft bei jedem Pull Request. Sie setzt `POKEDEX_SELBSTTEST=muss`: Fehlt dort

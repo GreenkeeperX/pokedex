@@ -1,14 +1,15 @@
 /* Eigene Stände für Gäste (Gast-Modus, seit 0.99.74; Regeln in app/bereich.py). Ein Gast sieht zuerst den fremden Stand. Will er
-   etwas ändern, lehnt der Server ab, und die Seite fragt, ob er einen eigenen Pokédex anfangen will. */
+   etwas ändern, lehnt der Server ab, und die Seite fragt, ob er einen eigenen Pokédex anfangen will. Seit 0.99.75 dazu Konten
+   (Stände mit Namen auf mehreren Geräten) und die Liste aller Stände für den Admin. */
 "use strict";
 /* Bereich.setze(b)      der Stand aus den Grunddaten ({moeglich, eigen, sicht, bis, …}; null am freigeschalteten Gerät): Zeile
                          unter der Kopfzeile, die immer sagt, wessen Stand zu sehen ist
    Bereich.frage(…)      nach einer abgelehnten Änderung (api): true, wenn die Seite gleich neu lädt
    Bereich.kasten(el)    Kasten „Dein Pokédex“ in den Einstellungen eines Gastes
-   Bereich.verwaltung(el) Zeile „Stände für Gäste“ in den Einstellungen des Admins */
+   Bereich.verwaltung(el) „Stände für Gäste“ in den Einstellungen des Admins: Obergrenze, alle Stände, Konten */
 const Bereich = (() => {
   const WEG = "/api/bereich", TITEL = "Möchtest du einen eigenen Pokédex anfangen?";
-  let stand = null, offen = null, wechselt = false;
+  let stand = null, offen = null, wechselt = false, link = Zugang.ausLink("konto");
   const tag = (t) => String(t || "").split("-").reverse().join(".");
   /* Welche abgelehnte Änderung gilt nach dem Anfangen gleich mit? Nur was etwas hinzufügt und nicht an einem Eintrag des
      fremden Stands hängt (Nummern von Teams, Jagden und Läufen gibt es im eigenen nicht) */
@@ -32,12 +33,19 @@ const Bereich = (() => {
     neuLaden();
     return true;
   }
+  // Code eines Kontos, eingetippt oder aus dem geöffneten Link
+  async function einloesen(code) {
+    if (!stand) { Zugang.abgelehnt("Dieser Link ist für Gäste. An diesem Gerät änderst du den Stand des Pokédex selbst."); return; }
+    const alt = !stand.eigen ? "" : stand.name ? ` Das Konto „${stand.name}“ ist hier danach abgemeldet.`
+      : ` Dein bisheriger eigener Pokédex (${stand.eintraege === 1 ? "1 Eintrag" : `${stand.eintraege} Einträge`}) ist hier danach nicht mehr zu erreichen. Lade ihn vorher herunter, wenn du ihn behalten willst.`;
+    if (await ask("Konto auf diesem Gerät nutzen?", `Du siehst dann hier denselben Pokédex wie auf den anderen Geräten des Kontos.${alt}`, "Konto nutzen", !!alt && !stand.name)) await wechseln({aktion: "einloesen", code});
+  }
   const anfangen = (path, body) => wechseln({aktion: "anfangen"}, path, body);
   function frage(path, body, d) {
     if (wechselt) return Promise.resolve(false);
     if (offen) return offen;                                // mehrere Änderungen auf einmal: eine Frage
     const b = d.bereich;
-    if (!b.moeglich || (!b.eigen && sessionStorage.getItem("px.nurAnsehen"))) {
+    if ((!b.moeglich && !b.eigen) || (!b.eigen && sessionStorage.getItem("px.nurAnsehen"))) {
       Zugang.abgelehnt(b.moeglich ? `${d.error} „Eigenen anfangen“ steht oben auf der Seite.` : d.error);
       return Promise.resolve(false);
     }
@@ -52,28 +60,37 @@ const Bereich = (() => {
     return offen;
   }
   const knopf = (was, text, cls = "link") => `<button type="button" class="${cls}" data-bereich="${was}">${text}</button>`;
-  const EXPORT = (cls) => `<a class="${cls}" href="/api/export" download>herunterladen</a>`;
+  const EXPORT = (cls, id = "") => `<a class="${cls}" href="/api/export${id && `?stand=${id}`}" download>herunterladen</a>`;
   function setze(b) {
     stand = b || null;
+    if (link) { const code = link; link = ""; einloesen(code); }
     const el = $("#stand");
     if (!el) return;
     el.innerHTML = !stand ? "" : `<div class="stz${stand.sicht === "eigen" ? " eigen" : ""}">${stand.sicht === "eigen"
-      ? `<b>Dein eigener Pokédex</b> <span class="hint">bleibt bis ${tag(stand.bis)}, ${stand.eintraege > stand.wenig ? "jeder Besuch verlängert" : `ab ${stand.wenig + 1} Einträgen ${stand.tage} Tage`}</span> ${EXPORT("stl")} ${knopf("fremd", "fremden Stand ansehen")}`
+      ? `<b>Dein eigener Pokédex</b> <span class="hint">${stand.name ? `Konto „${esc(stand.name)}“` : `bleibt bis ${tag(stand.bis)}, ${stand.eintraege > stand.wenig ? "jeder Besuch verlängert" : `ab ${stand.wenig + 1} Einträgen ${stand.tage} Tage`}`}</span> ${EXPORT("stl")} ${knopf("fremd", "fremden Stand ansehen")}`
       : `<b>Du siehst einen fremden Stand</b> <span class="hint">nur zum Ansehen</span> ${stand.eigen ? knopf("eigen", "zu meinem Pokédex") : stand.moeglich ? knopf("anfangen", "Eigenen anfangen") : ""}`}</div>`;
   }
-  const regeln = (b) => `<p class="hint">Dein Pokédex liegt auf dem Server und gehört zu diesem Browser. Ohne Besuch löscht ihn der Server nach ${b.tage || 30} Tagen,
-    mit höchstens ${b.wenig || 3} Einträgen schon nach einem Tag. Auf ein anderes Gerät nimmst du ihn als Datei mit: hier herunterladen, dort einlesen.</p>`;
+  const regeln = (b) => b.name ? `<p class="hint">Das Konto liegt auf dem Server und verfällt nicht. „Abmelden“ löst nur diesen Browser davon, der Pokédex bleibt.
+    Wer diesen Pokédex betreibt, kann ihn ansehen und löschen.</p>` : `<p class="hint">Dein Pokédex liegt auf dem Server und gehört zu diesem Browser. Ohne Besuch löscht ihn der Server nach ${b.tage || 30} Tagen,
+    mit höchstens ${b.wenig || 3} Einträgen schon nach einem Tag. Auf ein anderes Gerät nimmst du ihn als Datei mit: hier herunterladen, dort einlesen.
+    Wer diesen Pokédex betreibt, kann ihn ansehen und löschen.</p>`;
+  const KONTO = `<details class="sub"><summary>Ich habe einen Code für ein Konto</summary><form class="zg-form"><label>Code <input name="code" autocomplete="off" autocapitalize="characters"
+    spellcheck="false" maxlength="12" placeholder="XXXX-XXXX" required></label><button class="primary" type="submit">Konto nutzen</button></form></details>`;
+  const teilen = (d, wo) => `${Zugang.teilen(d.code, "konto")}<p class="hint">${wo} den QR-Code mit der Kamera oder den Link öffnen, oder den Code in den Einstellungen unter „Dein Pokédex“ eingeben. Er gilt einmal, ${d.stunden} Stunden lang.</p>`;
   const EINLESEN = `<label class="btn filebtn">Datei einlesen <input type="file" accept="application/json,.json" hidden></label>`;
   async function kasten(el) {
     if (!el) return;
     let b;
     try { b = await api(WEG); } catch (e) { el.innerHTML = `<p class="hint">Nicht lesbar (${esc(e.message)}).</p>`; return; }
-    if (!b.moeglich) { el.innerHTML = `<p>Du siehst den Stand dieses Pokédex. Eigene Stände für Gäste sind ausgeschaltet.</p>`; return; }
-    el.innerHTML = b.eigen ? `<p>${b.eintraege} ${b.eintraege === 1 ? "Eintrag" : "Einträge"}, angefangen am ${tag(b.seit)}, bleibt ohne weiteren Besuch bis ${tag(b.bis)}.
+    el.onsubmit = (e) => { e.preventDefault(); einloesen(e.target.elements.code.value); };
+    if (!b.moeglich && !b.eigen) { el.innerHTML = `<p>Du siehst den Stand dieses Pokédex. Eigene Stände für Gäste sind ausgeschaltet.</p>${KONTO}`; return; }
+    el.innerHTML = b.eigen ? `<p>${b.name ? `Konto <b>„${esc(b.name)}“</b>: ` : ""}${b.eintraege} ${b.eintraege === 1 ? "Eintrag" : "Einträge"}, angefangen am ${tag(b.seit)}, ${b.name
+        ? `auf ${b.geraete === 1 ? "einem Gerät" : `${b.geraete} Geräten`}.` : `bleibt ohne weiteren Besuch bis ${tag(b.bis)}.`}
         ${b.sicht === "fremd" ? "Gerade siehst du den fremden Stand." : ""}</p>
-      <div class="bar">${b.sicht === "fremd" ? knopf("eigen", "Zu meinem Pokédex", "primary") : knopf("fremd", "Fremden Stand ansehen", "")}${EXPORT("btn")}${EINLESEN}${knopf("loeschen", "löschen", "")}</div>${regeln(b)}`
+      <div class="bar">${b.sicht === "fremd" ? knopf("eigen", "Zu meinem Pokédex", "primary") : knopf("fremd", "Fremden Stand ansehen", "")}${EXPORT("btn")}${EINLESEN}${b.name
+        ? knopf("code", "Weiteres Gerät", "") + knopf("abmelden", "abmelden", "") : knopf("loeschen", "löschen", "")}</div><div class="b-code" aria-live="polite"></div>${regeln(b)}${b.name ? "" : KONTO}`
       : `<p>Du siehst einen fremden Stand. Du kannst einen eigenen Pokédex anfangen; er beginnt leer, der fremde bleibt zum Ansehen.</p>
-      <div class="bar">${knopf("anfangen", "Eigenen anfangen", "primary")}${EINLESEN}</div>${regeln(b)}`;
+      <div class="bar">${knopf("anfangen", "Eigenen anfangen", "primary")}${EINLESEN}</div>${regeln(b)}${KONTO}`;
     $("input[type=file]", el).onchange = async (e) => {
       const file = e.target.files[0];
       e.target.value = "";
@@ -91,17 +108,41 @@ const Bereich = (() => {
       } catch (x) { Zugang.abgelehnt(x.message); }
     };
   }
-  async function verwaltung(el) {
+  async function verwaltung(el, u) {
     if (!el) return;
-    let u;
-    try { u = await api(WEG); } catch (e) { el.innerHTML = `<p class="hint">Stände für Gäste: nicht lesbar (${esc(e.message)}).</p>`; return; }
+    try { u = u || await api(WEG); } catch (e) { el.innerHTML = `<p class="hint">Stände für Gäste: nicht lesbar (${esc(e.message)}).</p>`; return; }
+    const kb = (n) => `${Math.max(1, Math.round(n / 1024)).toLocaleString("de-DE")} KB`;
+    const eintr = (n) => (n === null ? "nicht lesbar" : n === 1 ? "1 Eintrag" : `${n.toLocaleString("de-DE")} Einträge`);
+    const zeile = (x) => `<div class="b-st" data-id="${x.id}"><div><b>${x.name ? esc(x.name) : `Gast ${x.id.slice(0, 4)}`}</b> <span class="hint">${[
+      x.name && `Konto, ${x.geraete === 1 ? "1 Gerät" : `${x.geraete} Geräte`}`, eintr(x.eintraege), kb(x.bytes), `zuletzt da ${tag(x.zuletzt)}`, x.bis && `bleibt bis ${tag(x.bis)}`].filter(Boolean).join(" · ")}</span></div>
+      <div class="bar"><button type="button" class="small" data-tun="behalten">${x.name ? "umbenennen" : "behalten"}</button><button type="button" class="small" data-tun="code">Gerät koppeln</button>${
+      EXPORT("btn small", x.id)}<button type="button" class="small" data-tun="loeschen">löschen</button></div></div>`;
     el.innerHTML = `<h3>Stände für Gäste</h3><div class="bar"><label>höchstens <input type="number" min="0" max="${u.grenze}" value="${u.hoechstens}" style="width:64px"></label>
-        <span class="hint">${u.anzahl} angelegt</span></div>
+        <button type="button" data-tun="anlegen">Konto anlegen</button></div>
+      ${u.staende.length ? u.staende.map(zeile).join("") : `<p class="hint">Noch hat niemand einen eigenen Pokédex angefangen.</p>`}
+      <div class="b-code" aria-live="polite"></div>
       <p class="hint">Im Gast-Modus kann sich jeder Gast einen eigenen Pokédex anlegen; deinen ändert er nie. Nach ${u.tage} Tagen ohne Besuch löscht der Server ihn,
-        und ist kein Platz mehr, fällt der am längsten unbenutzte weg. 0 schaltet eigene Stände ab.</p>`;
+        und ist kein Platz mehr, fällt der am längsten unbenutzte weg. 0 schaltet eigene Stände ab.
+        Ein Konto hat einen Namen, verfällt nicht, zählt nicht mit und gilt auf mehreren Geräten. „Behalten“ macht aus dem Stand eines Gastes ein Konto.</p>`;
+    const sende = async (rumpf) => { try { return await api(WEG, rumpf); } catch (x) { Zugang.abgelehnt(x.message); return null; } };
     $("input", el).onchange = async (e) => {
       try { S.meta.einstellungen = await api("/api/einstellungen", {gaststaende: +e.target.value}); } catch (x) { hinweis(x.message); }
       verwaltung(el);
+    };
+    el.onclick = async (e) => {
+      const was = e.target.closest("[data-tun]")?.dataset.tun;
+      if (!was) return;
+      const id = e.target.closest(".b-st")?.dataset.id, x = u.staende.find((s) => s.id === id), wer = x && (x.name || `Gast ${id.slice(0, 4)}`);
+      let name;
+      if (was === "anlegen" || was === "behalten") {
+        name = await askText(was === "anlegen" ? "Konto anlegen" : x.name ? "Konto umbenennen" : `„${wer}“ behalten`, "Name des Kontos", x?.name || "", was === "anlegen" ? "Anlegen" : "Speichern");
+        if (!name) return;
+      }
+      if (was === "loeschen" && !await ask(`„${wer}“ löschen?`, `Alles in diesem Pokédex geht verloren (${eintr(x.eintraege)}). Deiner bleibt, wie er ist.`, "Löschen", true)) return;
+      const neu = await sende({aktion: was, id, name});
+      if (!neu) return;
+      await verwaltung(el, neu);
+      if (neu.code) $(".b-code", el).innerHTML = `<p><b>Einladung für „${esc(name || wer)}“</b></p>${teilen(neu, "Am anderen Gerät")}${S.meta?.zugang?.an ? "" : `<p class="hint">Einladungen wirken erst, wenn der Gast-Modus eingeschaltet ist.</p>`}`;
     };
   }
   document.addEventListener("click", async (e) => {
@@ -109,7 +150,10 @@ const Bereich = (() => {
     if (!was) return;
     if (was === "anfangen") { if (await ask(TITEL, "Er beginnt leer. Der fremde Stand bleibt zum Ansehen, oben schaltest du um.", "Eigenen anfangen")) await anfangen(); }
     else if (was === "loeschen") { if (await ask("Deinen Pokédex löschen?", "Alle deine Einträge gehen verloren. Lade ihn vorher herunter, wenn du ihn behalten willst.", "Löschen", true)) await wechseln({aktion: "loeschen"}); }
-    else await wechseln({aktion: "zeigen", sicht: was});
+    else if (was === "abmelden") { if (await ask("Dieses Gerät abmelden?", "Das Konto und seine Einträge bleiben. Zurück kommst du mit einem neuen Code von einem anderen Gerät des Kontos.", "Abmelden")) await wechseln({aktion: "abmelden"}); }
+    else if (was === "code") {
+      try { $("#bereich .b-code").innerHTML = teilen(await api(WEG, {aktion: "code"}), "Am neuen Gerät"); } catch (x) { Zugang.abgelehnt(x.message); }
+    } else await wechseln({aktion: "zeigen", sicht: was});
   });
   return {setze, frage, kasten, verwaltung};
 })();
