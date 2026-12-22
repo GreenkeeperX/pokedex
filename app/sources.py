@@ -12,11 +12,16 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.80"
+VERSION = "0.99.81"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.81", "22.12.2026", [
+        "Teilen sich die Tools eine Geräteliste, schaltest du den Gast-Modus jetzt für jedes Tool einzeln an und aus, und zwar von "
+        "jedem Tool aus. Die Geräte gelten weiter überall.",
+        "Neu im Kasten „Gast-Modus“: „Wie ging das noch mal?“ erklärt in wenigen Sätzen, was bei einem neuen Gerät, einer neuen "
+        "Adresse, einem neuen Tool oder ohne freigeschaltetes Gerät zu tun ist."]),
     ("0.99.80", "22.12.2026", [
         "Gast-Modus: Pokédex, eShopKompass und VR-Navigator können sich jetzt eine Geräteliste teilen. Ein Gerät schaltest du dann einmal "
         "frei, und es gilt in allen Tools, auch unter ihrer IP-Adresse; entfernen genauso.",

@@ -1,4 +1,4 @@
-"""Baustein „Zugang“, Stand 4 (22.12.2026): Gast-Modus. Wer im Heimnetz darf ändern, wer nur ansehen?
+"""Baustein „Zugang“, Stand 5 (22.12.2026): Gast-Modus. Wer im Heimnetz darf ändern, wer nur ansehen?
 
 Dieselbe Datei liegt im Pokédex, im eShopKompass und im VR-Navigator (Gegenstücke: static/js/zugang.js und anmelden.html). Wer sie ändert,
 erhöht den Stand und zieht die anderen nach. Sie braucht nur `store.load_json`/`store.save_json` und `einrichten`.
@@ -16,8 +16,11 @@ erhöht den Stand und zieht die anderen nach. Sie braucht nur `store.load_json`/
   geht es wieder mit dem Startcode.
 
 Gemeinsame Geräteliste (Stand 4, freiwillig): Ist in den Containern derselbe Ordner unter /geraete eingehängt, führen alle Tools
-darin eine Liste, `geraete.json`. An, Aus, Geräte und Kurzcodes gelten dann überall; die eigene zugang.json ist nur noch eine
+darin eine Liste, `geraete.json`. Geräte und Kurzcodes gelten dann überall; die eigene zugang.json ist nur noch eine
 Kopie für den Fall, dass der Ordner wegfällt. Ohne den Ordner ist alles wie in Stand 3.
+- An und Aus gelten je Tool (Stand 5, `tools`: wahr, falsch oder null = dort noch nie geschaltet). Wer noch nie geschaltet hat, geht mit
+  an, sobald der Gast-Modus irgendwo angeht: im Zweifel geschützt. Ein freigeschaltetes Gerät schaltet auch die anderen Tools. Das
+  Feld `an` sagt nur noch „irgendwo an“; danach richtet sich ein Tool mit Stand 4.
 - Ein Browser schickt einen Cookie nur an den Namen, von dem er kommt. Deshalb hat ein Gerät je Name (auch je IP-Adresse) einen
   eigenen Schlüssel (`weitere`). Die Seite /anmelden führt den Browser dafür einmal der Reihe nach durch die Tools. Mit geht eine
   Karte: zufällig, KARTE_S lang gültig, je Adresse einmal, hinter # in der Adresse.
@@ -139,16 +142,35 @@ def _lesen():
         out = {"an": bool(d.get("an")), "geraete": [g for g in d.get("geraete") or [] if isinstance(g, dict) and g.get("summe")]}
         if _gem["ordner"]:
             out["adressen"] = [a for a in d.get("adressen") or [] if isinstance(a, dict) and a.get("url")]
+            out["tools"] = {n: v for n, v in (d.get("tools") or {}).items() if v is None or isinstance(v, bool)}
             _kopie(out)
         return out
 
 
+def _an(d):
+    """Ist der Gast-Modus in diesem Tool an? Ohne eigenen Eintrag (Liste von Stand 4 geschrieben) zählt das gemeinsame Feld."""
+    return bool(d.get("tools", {}).get(_app["name"], d["an"]))
+
+
+def _schalte(d, an, app=""):
+    """An oder aus für ein Tool (Vorgabe: dieses). Wo noch nie geschaltet wurde, geht er mit an, aber nie mit aus."""
+    if not _gem["ordner"]:
+        d["an"] = an
+        return
+    tools = d["tools"]
+    for n in {a["app"] for a in d["adressen"]} | set(tools):
+        if tools.get(n) is None:
+            tools[n] = True if an or d["an"] else None
+    tools[app or _app["name"]] = an
+    d["an"] = any(tools.values())
+
+
 def _kopie(d):
     """Die eigene zugang.json folgt der gemeinsamen Liste: Fällt der Ordner weg, gelten dieselben Geräte weiter."""
-    stand = [d["an"], [[k["summe"] for k in _schluessel(g)] for g in d["geraete"]]]
+    stand = [_an(d), [[k["summe"] for k in _schluessel(g)] for g in d["geraete"]]]
     if stand != _gem["kopie"]:
         try:
-            store.save_json(DATEI, {"an": d["an"], "geraete": d["geraete"], "kopie": True})
+            store.save_json(DATEI, {"an": _an(d), "geraete": d["geraete"], "kopie": True})
             _gem["kopie"] = stand
         except OSError as e:
             print(f"Gast-Modus: Kopie der Geräteliste nicht gespeichert ({e})", file=sys.stderr, flush=True)
@@ -178,13 +200,15 @@ def verbinden():
         _gem["ordner"] = ordner
         with _sperre():
             neu = not _spur(_pfad())
-            d = {"an": False, "geraete": [], "adressen": []} if neu else _lesen()
+            d = {"an": False, "geraete": [], "adressen": [], "tools": {}} if neu else _lesen()
             if neu or not eigen.get("kopie"):           # eine Kopie bringt nichts Neues, außer der Ordner ist leer
                 da = {k["summe"] for g in d["geraete"] for k in _schluessel(g)}
                 d["geraete"] += [g for g in eigen.get("geraete") or [] if isinstance(g, dict) and g.get("summe") and g["summe"] not in da]
-                d["an"] = d["an"] or bool(eigen.get("an"))
-                _speichern(d)
-            print(f"Gast-Modus: gemeinsame Geräteliste in {ordner}, {'an' if d['an'] else 'aus'}, Geräte: {len(d['geraete'])}", flush=True)
+                if isinstance(eigen.get("an"), bool):       # hier wurde schon einmal geschaltet: Das bleibt so
+                    _schalte(d, eigen["an"])
+            d["tools"].setdefault(_app["name"], d["an"] or None)
+            _speichern(d)
+            print(f"Gast-Modus: gemeinsame Geräteliste in {ordner}, hier {'an' if _an(d) else 'aus'}, Geräte: {len(d['geraete'])}", flush=True)
 
 
 def code_neu():
@@ -247,11 +271,11 @@ def wer(cookie_kopf):
     """Wer fragt? Der erste Besuch eines Tages merkt sich die Zeit und verlängert den Cookie (kopf)."""
     kennungen = _cookies(cookie_kopf)
     if any(hmac.compare_digest(k.encode("utf-8"), _intern.encode("utf-8")) for k in kennungen):
-        return Wer(_lesen()["an"], True, "", None)
+        return Wer(_an(_lesen()), True, "", None)
     d = _lesen()
     g, k, kennung = _geraet(d, kennungen)
     if not g:
-        return Wer(d["an"], not d["an"], "", None)
+        return Wer(_an(d), not _an(d), "", None)
     kopf, heute = None, _iso(_jetzt())
     if _tag(g, k) != heute[:10]:
         try:
@@ -259,13 +283,13 @@ def wer(cookie_kopf):
                 d = _lesen()
                 g, k, kennung = _geraet(d, kennungen)
                 if not g:                               # gerade eben entfernt
-                    return Wer(d["an"], not d["an"], "", None)
+                    return Wer(_an(d), not _an(d), "", None)
                 g["zuletzt"], k["tag"] = heute, heute[:10]
                 _speichern(d)
         except OSError as e:                            # Platte voll: das Gerät bleibt freigeschaltet, nur der Tag fehlt
             print(f"Gast-Modus: letzter Besuch nicht gespeichert ({e})", file=sys.stderr, flush=True)
         kopf = _setzen(kennung)
-    return Wer(d["an"], True, g["id"], kopf, k["summe"])
+    return Wer(_an(d), True, g["id"], kopf, k["summe"])
 
 
 def kurz(w):
@@ -285,6 +309,7 @@ def sicht(w):
         if _gem["ordner"]:
             g = next((g for g in d["geraete"] if g["id"] == w.geraet), {"summe": ""})
             hosts = {k.get("host") for k in _schluessel(g)}
+            out["tools"] = [{"app": n, "an": bool(v)} for n, v in sorted(d["tools"].items(), key=lambda x: x[0].lower())]
             out["adressen"] = [{"app": a["app"], "url": a["url"], "da": _host(a["url"]) in hosts} for a in d["adressen"]]
     if _gem["fehler"] and w.admin:
         out["fehler"] = _gem["fehler"]
@@ -444,6 +469,14 @@ def _gemeinsam(was, d, body, w, host):
     raise ValueError("Unbekannte Aktion.")
 
 
+def _welches(d, body, w):
+    """Für welches Tool geschaltet wird: Ein freigeschaltetes Gerät darf ein anderes aus der gemeinsamen Liste nennen."""
+    app = body.get("app") or ""
+    if app and (not w.geraet or app not in d.get("tools", {})):
+        raise ValueError("Dieses Tool steht nicht in der gemeinsamen Liste.")
+    return app
+
+
 def anfrage(body, w, adresse, host=""):
     """Der eine schreibende Weg (POST /api/zugang): (Antwort, Set-Cookie oder None). Er prüft selbst, wer darf; ein Gast
     kann nur mit Code etwas erreichen. adresse: woher die Anfrage kommt, host: ihre Kopfzeile Host. Falsches: ValueError mit
@@ -454,7 +487,7 @@ def anfrage(body, w, adresse, host=""):
         if _gem["ordner"] and was in ("anmelden", "bitte", "hier", "wer_bittet", "reihe"):
             return _gemeinsam(was, d, body, w, host)
         if was in ("einschalten", "freischalten"):
-            if was == "freischalten" and not d["an"]:
+            if was == "freischalten" and not _an(d):
                 raise ValueError("Der Gast-Modus ist aus, jedes Gerät darf ändern.")
             geraet, kopf = w.geraet, None
             if not geraet:
@@ -462,9 +495,9 @@ def anfrage(body, w, adresse, host=""):
                     raise ValueError(f"Höchstens {GERAETE_MAX} Geräte. Bitte zuerst eines entfernen.")
                 pruefen(body.get("code"), adresse, _nehmen)
                 geraet, kopf = _neu(d, body.get("name"), _host("//" + host.lower()))
-            d["an"] = True
+            _schalte(d, True, _welches(d, body, w))
             _speichern(d)
-            return sicht(Wer(True, True, geraet, None)), kopf
+            return sicht(Wer(_an(d), True, geraet, None)), kopf
         if not w.geraet:
             raise ValueError("Das geht nur an einem freigeschalteten Gerät.")
         if was == "code":
@@ -481,12 +514,13 @@ def anfrage(body, w, adresse, host=""):
             _kurz[code] = t + KURZ_S
             return {"code": lesbar(code), "minuten": KURZ_S // 60}, None
         if was == "ausschalten":
-            d["an"] = False
-            _kurz.clear()
-            if _gem["ordner"]:
-                store.save_json(_pfad(KARTEN), {})
+            _schalte(d, False, _welches(d, body, w))
+            if not d["an"]:                             # nirgends mehr an: offene Codes und Karten verfallen
+                _kurz.clear()
+                if _gem["ordner"]:
+                    store.save_json(_pfad(KARTEN), {})
             _speichern(d)
-            return sicht(Wer(False, True, w.geraet, None)), None
+            return sicht(Wer(_an(d), True, w.geraet, None)), None
         if was == "entfernen":
             weg = str(body.get("id") or "")
             if weg not in [g["id"] for g in d["geraete"]]:
@@ -494,7 +528,7 @@ def anfrage(body, w, adresse, host=""):
             d["geraete"] = [g for g in d["geraete"] if g["id"] != weg]
             _speichern(d)
             if weg == w.geraet:
-                return sicht(Wer(d["an"], not d["an"], "", None)), _setzen("", 0)
+                return sicht(Wer(_an(d), not _an(d), "", None)), _setzen("", 0)
             return sicht(w), None
     raise ValueError("Unbekannte Aktion.")
 

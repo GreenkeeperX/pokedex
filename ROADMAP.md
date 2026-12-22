@@ -299,5 +299,5 @@ anderen Repositories ändert niemand von hier aus.
 - **22.12.2026, Gast-Modus als gemeinsamer Baustein.** `app/zugang.py` und `js/zugang.js` sind in allen drei Tools gleich
   (Stand im Kopf der Datei); nur die Einordnung der Wege in frei, eigen und admin gehört dem Tool, und ein Test verlangt,
   dass jeder Weg eingeordnet ist. Seit Stand 2 dazu `js/qr.js` (QR-Codes ohne Bibliothek). Empfehlung: in beiden Geschwistern übernehmen.
-  Seit Stand 4 dazu `app/anmelden.html` und die gemeinsame Geräteliste (freiwillig, ein Ordner in jedem Stack). Ein künftiges Tool
+  Seit Stand 4 dazu `app/anmelden.html` und die gemeinsame Geräteliste (freiwillig, ein Ordner in jedem Stack; an und aus seit Stand 5 je Tool). Ein künftiges Tool
   nimmt diese vier Dateien und `tests/gemeinsame_geraete.py`, dazu den Weg `/anmelden` und `/geraete` im Dockerfile.

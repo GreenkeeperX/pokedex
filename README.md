@@ -239,7 +239,8 @@ auch den eines gelöschten Kontos.
 #### Ein Gerät, alle Tools
 
 Freiwillig: Pokédex, eShopKompass und VR-Navigator können sich eine Geräteliste teilen (ab 0.99.80). Dann schaltest du ein Gerät einmal frei, und
-es gilt überall; entfernen, ein- und ausschalten ebenso. Wer in einem Tool ändern darf, darf es damit in allen.
+es gilt überall; entfernen ebenso. Wer in einem Tool ändern darf, darf es damit in allen. An und aus ist der Gast-Modus je Tool (ab 0.99.81),
+geschaltet von jedem Tool aus. Wo du noch nie geschaltet hast, geht er mit an, sobald er irgendwo an ist.
 
 1. Einmal ein Volume anlegen (Portainer: Volumes, Add volume), Name `geraete`.
 2. In jedem Stack zwei Stellen ergänzen, dann mit „Re-pull image“ aktualisieren:
@@ -260,7 +261,8 @@ volumes:
 
 Ein neues Gerät schaltest du danach in irgendeinem Tool frei; der Browser läuft einmal kurz durch die übrigen. Jeder Name und jede
 IP-Adresse zählt im Browser für sich: Öffnest du ein Tool unter einer neuen Adresse, klicke auf „Gast“ und dann auf „In einem anderen
-Tool schon freigeschaltet“. Von da an ist die Adresse bekannt. Fällt der Ordner weg, gilt in jedem Tool die letzte Kopie der Liste weiter.
+Tool schon freigeschaltet“. Von da an ist die Adresse bekannt. Das alles steht zum Nachschlagen auch im
+Kasten „Gast-Modus“ unter „Wie ging das noch mal?“. Fällt der Ordner weg, gilt in jedem Tool die letzte Kopie der Liste weiter.
 
 Sind alle Geräte verloren, den Container neu starten; im Protokoll steht ein neuer Startcode. Dasselbe hilft, wenn
 die Liste der Geräte beschädigt ist: Dann bleibt das Tool gesperrt. Der Schutz gilt gegen

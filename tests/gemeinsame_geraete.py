@@ -1,4 +1,4 @@
-"""Gemeinsame Geräteliste (app/zugang.py, Stand 4). Dieselbe Datei liegt im Pokédex, im eShopKompass und im VR-Navigator. Zwei Tools
+"""Gemeinsame Geräteliste (app/zugang.py, Stand 5). Dieselbe Datei liegt im Pokédex, im eShopKompass und im VR-Navigator. Zwei Tools
 laufen hier nebeneinander: der Baustein, zweimal geladen, jeder mit eigenem Datenordner und einem gemeinsamen Ordner."""
 import importlib.util
 import json
@@ -79,14 +79,69 @@ class GemeinsameGeraete(unittest.TestCase):
         self.assertEqual(self.b.ruf(glas, self.B, "anmelden", karte=r["karte"]), {"weiter": "", "fertig": True})
         return glas
 
-    def test_ein_und_ausschalten_gilt_ueberall(self):
+    def test_wo_noch_nie_geschaltet_geht_er_mit_an(self):
         self.assertTrue(self.admin(self.b, {}, self.B))
         glas = self.erstes()
         self.assertFalse(self.admin(self.b, {}, self.B))
         self.assertTrue(self.admin(self.a, glas, self.A) and self.admin(self.b, glas, self.B))
         self.assertEqual([len(t.z.sicht(t.wer(glas, u))["geraete"]) for t, u in ((self.a, self.A), (self.b, self.B))], [1, 1])
+
+    def an(self, glas):
+        return {t["app"]: t["an"] for t in self.a.ruf(glas, self.A, "hier")["tools"]}
+
+    def test_an_und_aus_je_tool(self):
+        glas = self.erstes()
+        self.assertEqual(self.an(glas), {"Eins": True, "Zwei": True})
+        code = self.a.ruf(glas, self.A, "code")["code"]
+        self.assertFalse(self.b.ruf(glas, self.B, "ausschalten")["an"])
+        self.assertTrue(self.admin(self.b, {}, self.B))                     # hier darf jetzt jeder ändern
+        self.assertFalse(self.admin(self.a, {}, self.A))                    # dort nicht
+        self.assertNotIn("geraete", self.b.z.sicht(self.b.wer({}, self.B)))
+        for aktion in ("einschalten", "ausschalten"):                       # und keiner kommt von hier aus an das andere Tool
+            with self.assertRaises(ValueError):
+                self.b.ruf({}, self.B, aktion, app="Eins")
+        self.b.neustart(self.ordner)
+        self.assertEqual(self.an(glas), {"Eins": True, "Zwei": False})      # der Neustart ändert nichts
+        handy = {}
+        self.a.ruf(handy, self.A, "freischalten", code=code, name="Handy")  # der Code galt weiter
+        # beide vom ersten Tool aus schalten
+        self.assertTrue(self.a.ruf(glas, self.A, "einschalten", app="Zwei")["an"])
+        self.assertFalse(self.admin(self.b, {}, self.B))
+        self.a.ruf(glas, self.A, "ausschalten")
+        self.assertEqual(self.an(glas), {"Eins": False, "Zwei": True})
+        self.a.ruf(glas, self.A, "ausschalten", app="Zwei")
+        self.assertTrue(self.admin(self.b, {}, self.B))
+        self.a.ruf(glas, self.A, "einschalten")                             # überall schon entschieden: nur noch hier
+        self.assertEqual(self.an(glas), {"Eins": True, "Zwei": False})
+        with self.assertRaisesRegex(ValueError, "nicht in der gemeinsamen Liste"):
+            self.a.ruf(glas, self.A, "ausschalten", app="Drei")
+
+    def test_neues_tool_und_eigene_entscheidung(self):
+        """Ein neues Tool ist geschützt, sobald es irgendwo an ist; ein früher bewusst ausgeschaltetes bleibt aus."""
+        glas = self.erstes()
+        neu, alt = Tool("Drei", "drei_geraet", self.ordner), Tool("Vier", "vier_geraet", "")
+        for t in (neu, alt):
+            self.addCleanup(shutil.rmtree, t.dir, True)
+        eigen = {}
+        alt.ruf(eigen, "http://vier.home.arpa", "einschalten", code=alt.code)
+        alt.ruf(eigen, "http://vier.home.arpa", "ausschalten")
+        alt.neustart(self.ordner)
+        self.assertEqual(self.an(glas), {"Eins": True, "Zwei": True, "Drei": True, "Vier": False})
+
+    def test_liste_von_stand_4(self):
+        """Ein Tool mit Stand 4 kennt `tools` nicht und lässt es beim Speichern weg: bis zum nächsten Start gilt `an`."""
+        glas, pfad = self.erstes(), os.path.join(self.ordner, "geraete.json")
+        with open(pfad, encoding="utf-8") as f:
+            d = json.load(f)
+        self.assertTrue(d["an"])
+        del d["tools"]
+        with open(pfad, "w", encoding="utf-8") as f:
+            json.dump(d, f)
+        self.assertFalse(self.admin(self.a, {}, self.A) or self.admin(self.b, {}, self.B))
         self.b.ruf(glas, self.B, "ausschalten")
-        self.assertTrue(self.admin(self.a, {}, self.A))
+        self.assertFalse(self.admin(self.a, {}, self.A))                    # Eins bleibt an, obwohl sein Eintrag fehlte
+        self.a.neustart(self.ordner)
+        self.assertEqual(self.an(glas), {"Eins": True, "Zwei": False})
 
     def test_neues_geraet_mit_code_aus_dem_anderen_tool(self):
         pc, handy = self.erstes(), {}
