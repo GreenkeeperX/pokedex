@@ -6442,6 +6442,7 @@ class HomeBoxen(HttpMitDaten):
 
 # Tests mit Spieldaten (Mini-Datenbank), Vertrag zwischen Server und Oberfläche, Selbsttest im Browser: eigene Datei, hier
 # geladen, damit ein Aufruf alles ausführt
+from tests.gemeinsame_geraete import GemeinsameGeraete  # noqa: E402,F401
 from tests.mit_daten import MiniBau, Selbsttest, ServerMitDaten, Vertrag, Welt  # noqa: E402,F401
 
 

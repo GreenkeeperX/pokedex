@@ -1,8 +1,8 @@
 FROM python:3.13-alpine
 
-# Unprivilegierter Benutzer; /data gehört ihm, damit ein neues Volume beschreibbar ist
+# Unprivilegierter Benutzer; /data gehört ihm, damit ein neues Volume beschreibbar ist (/geraete: nur für die gemeinsame Geräteliste)
 RUN addgroup -g 10001 app && adduser -D -H -u 10001 -G app app \
-    && mkdir /data && chown app:app /data
+    && mkdir /data /geraete && chown app:app /data /geraete
 
 WORKDIR /srv
 COPY app ./app

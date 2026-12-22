@@ -236,6 +236,32 @@ neues legt „Konto anlegen“ an. Der angezeigte QR-Code oder Link gilt einmal 
 Konten sichert der Server täglich und hebt die Sicherungen 14 Tage auf. „Sicherungen der Konten“ holt einen früheren Stand zurück,
 auch den eines gelöschten Kontos.
 
+#### Ein Gerät, alle Tools
+
+Freiwillig: Pokédex, eShopKompass und VR-Navigator können sich eine Geräteliste teilen (ab 0.99.80). Dann schaltest du ein Gerät einmal frei, und
+es gilt überall; entfernen, ein- und ausschalten ebenso. Wer in einem Tool ändern darf, darf es damit in allen.
+
+1. Einmal ein Volume anlegen (Portainer: Volumes, Add volume), Name `geraete`.
+2. In jedem Stack zwei Stellen ergänzen, dann mit „Re-pull image“ aktualisieren:
+
+```yaml
+    volumes:
+      - pokedex-daten:/data
+      - geraete:/geraete      # neu
+
+volumes:
+  pokedex-daten:
+  geraete:                    # neu
+    external: true
+```
+
+3. Jedes Tool einmal am freigeschalteten Gerät öffnen, dann in einem davon unter Einstellungen, „Gast-Modus“ auf „Dieses Gerät überall
+   anmelden“. Die bisherigen Geräte ziehen von selbst um.
+
+Ein neues Gerät schaltest du danach in irgendeinem Tool frei; der Browser läuft einmal kurz durch die übrigen. Jeder Name und jede
+IP-Adresse zählt im Browser für sich: Öffnest du ein Tool unter einer neuen Adresse, klicke auf „Gast“ und dann auf „In einem anderen
+Tool schon freigeschaltet“. Von da an ist die Adresse bekannt. Fällt der Ordner weg, gilt in jedem Tool die letzte Kopie der Liste weiter.
+
 Sind alle Geräte verloren, den Container neu starten; im Protokoll steht ein neuer Startcode. Dasselbe hilft, wenn
 die Liste der Geräte beschädigt ist: Dann bleibt das Tool gesperrt. Der Schutz gilt gegen
 Versehen und Neugier im eigenen Netz: Ohne HTTPS geht die Kennung eines Geräts unverschlüsselt durchs Netz.
@@ -249,7 +275,8 @@ Versehen und Neugier im eigenen Netz: Ohne HTTPS geht die Kennung eines Geräts 
 - `ruhe.json`: Quellen und Server, die nach einer Sperre (403, 429) ruhen, mit dem Ende der Ruhe
 - `fehler.json`: was beim Abgleich oder beim Anzeigen gescheitert ist (höchstens 100 Einträge mit Anzahl und Zeitpunkt);
   zu sehen unter Einstellungen, Fehler
-- `zugang.json`: ob der Gast-Modus an ist, und die freigeschalteten Geräte (Name, Tage, Prüfsumme der Kennung)
+- `zugang.json`: ob der Gast-Modus an ist, und die freigeschalteten Geräte (Name, Tage, Prüfsumme der Kennung); mit gemeinsamer
+  Geräteliste nur noch die Kopie davon
 - `sicherung/konten/`: tägliche Sicherungen der Konten (14 Tage), mit ihren Namen in `namen.json`
 - `gaeste/`, `gaeste.json`: eigene Stände der Gäste (je Stand eine Datei wie `user.db`) und Konten, mit Namen, letztem Besuch und den Prüfsummen ihrer Browser
 - `bedarf.json`: das Spiel, dessen Karten zuletzt geöffnet wurden; dessen Karten bereitet der Server nach dem Start vor

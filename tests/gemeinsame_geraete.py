@@ -1,0 +1,206 @@
+"""Gemeinsame Geräteliste (app/zugang.py, Stand 4). Dieselbe Datei liegt im Pokédex, im eShopKompass und im VR-Navigator. Zwei Tools
+laufen hier nebeneinander: der Baustein, zweimal geladen, jeder mit eigenem Datenordner und einem gemeinsamen Ordner."""
+import importlib.util
+import json
+import os
+import shutil
+import sys
+import tempfile
+import time
+import unittest
+from unittest import mock
+
+from app import store, zugang
+
+
+class Tool:
+    """Ein Tool mit eigenem Baustein; `ruf` fragt wie ein Browser: `glas` hält seine Cookies je Hostname."""
+
+    def __init__(self, name, cookie, ordner):
+        spec = importlib.util.spec_from_file_location(f"app.zugang_{cookie}", zugang.__file__)
+        self.z = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.z)
+        self.dir, self.name = tempfile.mkdtemp(), name
+        self.z.store = self
+        self.z.einrichten(name, cookie)
+        self.neustart(ordner)
+
+    @property
+    def DATA_DIR(self):
+        return self.dir
+
+    def load_json(self, name, default):
+        with mock.patch.object(store, "DATA_DIR", self.dir):
+            return store.load_json(name, default)
+
+    def save_json(self, name, obj):
+        with mock.patch.object(store, "DATA_DIR", self.dir):
+            store.save_json(name, obj)
+
+    def neustart(self, ordner):
+        with mock.patch.dict(os.environ, {"GERAETE_DIR": ordner or ""}), mock.patch("sys.stdout"), mock.patch("sys.stderr"):
+            self.code = self.z.start_text().split("Startcode ")[1][:9]
+
+    def wer(self, glas, url):
+        return self.z.wer("; ".join(f"{k}={v}" for k, v in glas.get(self.z._host(url), {}).items()))
+
+    def ruf(self, glas, url, aktion, **rumpf):
+        antwort, kopf = self.z.anfrage({"aktion": aktion, "adresse": url, **rumpf}, self.wer(glas, url), "test", url.split("//")[1])
+        if kopf:
+            name, _, wert = kopf.split(";")[0].partition("=")
+            glas.setdefault(self.z._host(url), {})[name] = wert
+        return antwort
+
+
+@unittest.skipUnless(zugang.fcntl, "braucht fcntl (Linux, macOS)")
+class GemeinsameGeraete(unittest.TestCase):
+    A, B = "http://eins.home.arpa", "http://zwei.home.arpa"
+    AIP, BIP = "http://192.0.2.7:8001", "http://192.0.2.7:8002"
+
+    def setUp(self):
+        self.ordner = tempfile.mkdtemp()
+        self.a, self.b = Tool("Eins", "eins_geraet", self.ordner), Tool("Zwei", "zwei_geraet", self.ordner)
+        for d in (self.ordner, self.a.dir, self.b.dir):
+            self.addCleanup(shutil.rmtree, d, True)
+
+    def admin(self, tool, glas, url):
+        return tool.wer(glas, url).admin
+
+    def erstes(self):
+        """Ein Gerät, in beiden Tools angemeldet: eingeschaltet in Eins, von dort durch die Reihe."""
+        glas = {}
+        self.a.ruf(glas, self.A, "einschalten", code=self.a.code, name="PC")
+        self.a.ruf(glas, self.A, "hier")
+        n = self.b.ruf(glas, self.B, "bitte")
+        self.assertEqual(n["ueber"], [{"app": "Eins", "url": self.A}])
+        self.assertEqual(self.a.ruf(glas, self.A, "wer_bittet", bitte=n["bitte"]), {"app": "Zwei", "url": self.B})
+        r = self.a.ruf(glas, self.A, "reihe", bitte=n["bitte"])
+        self.assertEqual(r["weiter"], self.B)
+        self.assertEqual(self.b.ruf(glas, self.B, "anmelden", karte=r["karte"]), {"weiter": "", "fertig": True})
+        return glas
+
+    def test_ein_und_ausschalten_gilt_ueberall(self):
+        self.assertTrue(self.admin(self.b, {}, self.B))
+        glas = self.erstes()
+        self.assertFalse(self.admin(self.b, {}, self.B))
+        self.assertTrue(self.admin(self.a, glas, self.A) and self.admin(self.b, glas, self.B))
+        self.assertEqual([len(t.z.sicht(t.wer(glas, u))["geraete"]) for t, u in ((self.a, self.A), (self.b, self.B))], [1, 1])
+        self.b.ruf(glas, self.B, "ausschalten")
+        self.assertTrue(self.admin(self.a, {}, self.A))
+
+    def test_neues_geraet_mit_code_aus_dem_anderen_tool(self):
+        pc, handy = self.erstes(), {}
+        code = self.a.ruf(pc, self.A, "code")["code"]
+        self.b.ruf(handy, self.B, "freischalten", code=code, name="Handy")
+        with self.assertRaisesRegex(ValueError, "stimmt nicht"):
+            self.a.ruf({}, self.A, "freischalten", code=code)               # gilt einmal, in allen Tools zusammen
+        self.assertFalse(self.admin(self.a, handy, self.A))
+        r = self.b.ruf(handy, self.B, "reihe", ziele=[self.A, "http://fremd.example"])
+        self.assertEqual(self.a.ruf(handy, self.A, "anmelden", karte=r["karte"]), {"weiter": self.B, "fertig": True})
+        self.assertTrue(self.admin(self.a, handy, self.A))
+        liste = self.a.ruf(pc, self.A, "hier")["geraete"]
+        self.assertEqual([g["name"] for g in liste], ["PC", "Handy"])
+        # einmal entfernt, überall Gast
+        self.b.ruf(pc, self.B, "entfernen", id=liste[1]["id"])
+        self.assertFalse(self.admin(self.a, handy, self.A) or self.admin(self.b, handy, self.B))
+
+    def test_ip_adresse_gilt_fuer_alle_ports(self):
+        """Unter der IP-Adresse unterscheidet der Browser die Tools nicht: eine Anmeldung genügt für alle."""
+        glas = self.erstes()
+        self.assertFalse(self.admin(self.a, glas, self.AIP))
+        n = self.a.ruf(glas, self.AIP, "bitte")["bitte"]
+        self.a.ruf(glas, self.AIP, "anmelden", karte=self.b.ruf(glas, self.B, "reihe", bitte=n)["karte"])
+        self.assertTrue(self.admin(self.a, glas, self.AIP) and self.admin(self.b, glas, self.BIP))
+        da = self.b.ruf(glas, self.BIP, "hier")["adressen"]
+        self.assertEqual([(x["url"], x["da"]) for x in da], [(self.AIP, True), (self.A, True), (self.BIP, True), (self.B, True)])
+
+    def test_bisherige_listen_ziehen_um_und_doppelte_werden_eins(self):
+        for t in (self.a, self.b):
+            t.neustart("")
+        shutil.rmtree(self.ordner)
+        os.mkdir(self.ordner)
+        glas = {}
+        self.a.ruf(glas, self.A, "einschalten", code=self.a.code, name="PC")
+        self.b.ruf(glas, self.B, "einschalten", code=self.b.code, name="Rechner")
+        self.assertNotIn("gemeinsam", self.a.z.kurz(self.a.wer(glas, self.A)))
+        for t in (self.a, self.b):
+            t.neustart(self.ordner)
+        self.assertTrue(self.admin(self.a, glas, self.A) and self.admin(self.b, glas, self.B))      # die alten Cookies gelten weiter
+        self.b.ruf(glas, self.B, "hier")
+        self.assertEqual(len(self.a.ruf(glas, self.A, "hier")["geraete"]), 2)
+        r = self.a.ruf(glas, self.A, "reihe", ziele=[self.B])
+        self.b.ruf(glas, self.B, "anmelden", karte=r["karte"])
+        self.assertEqual([g["name"] for g in self.a.ruf(glas, self.A, "hier")["geraete"]], ["PC"])
+        self.assertTrue(self.admin(self.a, glas, self.A) and self.admin(self.b, glas, self.B))
+
+    def test_ordner_faellt_weg_und_kommt_wieder(self):
+        glas = self.erstes()
+        self.b.neustart("")
+        self.assertTrue(self.admin(self.b, glas, self.B))                   # die Kopie kennt das Gerät
+        self.assertFalse(self.admin(self.b, {}, self.B))
+        self.a.ruf(glas, self.A, "entfernen", id=self.a.wer(glas, self.A).geraet)
+        self.b.neustart(self.ordner)
+        self.assertFalse(self.admin(self.b, glas, self.B))                  # die Kopie holt Entferntes nicht zurück
+
+    def test_karte_nur_kurz_einmal_und_am_richtigen_ort(self):
+        glas = self.erstes()
+        karte = self.a.ruf(glas, self.A, "reihe", ziele=[self.B])["karte"]
+        for url in (self.BIP, "http://zwei.home.arpa:81"):
+            with self.assertRaisesRegex(ValueError, "abgelaufen"):
+                self.b.ruf({}, url, "anmelden", karte=karte)
+        self.b.ruf({}, self.B, "anmelden", karte=karte)
+        with self.assertRaisesRegex(ValueError, "abgelaufen"):
+            self.b.ruf({}, self.B, "anmelden", karte=karte)
+        karte, t = self.a.ruf(glas, self.A, "reihe", ziele=[self.B])["karte"], time.time()
+        with mock.patch.object(self.b.z, "_jetzt", lambda: t + self.b.z.KARTE_S + 5), self.assertRaisesRegex(ValueError, "abgelaufen"):
+            self.b.ruf({}, self.B, "anmelden", karte=karte)
+        # auf der Platte steht keine Karte im Klartext
+        with open(os.path.join(self.ordner, "karten.json"), encoding="utf-8") as f:
+            self.assertNotIn(karte, f.read())
+
+    def test_gast_kommt_so_nicht_hinein(self):
+        pc = self.erstes()
+        for aktion, rumpf in (("hier", {}), ("reihe", {"ziele": [self.B]}), ("wer_bittet", {"bitte": self.b.ruf({}, self.B, "bitte")["bitte"]}), ("code", {})):
+            with self.assertRaisesRegex(ValueError, "freigeschalteten Gerät"):
+                self.a.ruf({}, self.A, aktion, **rumpf)
+        with self.assertRaisesRegex(ValueError, "passt nicht"):             # fremde Adresse in der Bitte
+            self.a.z.anfrage({"aktion": "bitte", "adresse": "http://fremd.example"}, self.a.wer({}, self.A), "test", "eins.home.arpa")
+        with self.assertRaisesRegex(ValueError, "localhost"):
+            self.a.ruf(pc, "http://localhost:8001", "bitte")
+        for _ in range(40):                                                 # Bitten füllen die Platte nicht
+            self.a.ruf({}, self.A, "bitte")
+        with open(os.path.join(self.ordner, "karten.json"), encoding="utf-8") as f:
+            self.assertEqual(len(json.load(f)["bitten"]), self.a.z.BITTEN_MAX)
+
+    def test_beschaedigte_liste_sperrt(self):
+        glas = self.erstes()
+        with open(os.path.join(self.ordner, "geraete.json"), "w", encoding="utf-8") as f:
+            f.write("{kaputt")
+        with mock.patch("sys.stderr"):
+            self.assertFalse(self.admin(self.a, glas, self.A) or self.admin(self.b, {}, self.B))
+        self.a.neustart(self.ordner)                                        # der Neustart zeigt einen neuen Startcode
+        self.a.ruf(glas, self.A, "freischalten", code=self.a.code, name="PC")
+        self.assertTrue(self.admin(self.a, glas, self.A))
+
+    def test_ordner_nicht_beschreibbar(self):
+        with mock.patch.object(self.a.z, "open", mock.Mock(side_effect=PermissionError(13, "Permission denied")), create=True):
+            self.a.neustart(self.ordner)
+        w = self.a.wer({}, self.A)
+        self.assertNotIn("gemeinsam", self.a.z.kurz(w))
+        self.assertIn("nicht beschreibbar", self.a.z.sicht(w)["fehler"])
+
+    def test_viele_schreiben_zugleich(self):
+        """Mehrere Dienste ändern dieselbe Liste: Die Sperre lässt keinen Eintrag verloren gehen."""
+        import subprocess
+        prog = ("import os, sys; from app import store, zugang; store.DATA_DIR = sys.argv[1]; zugang.einrichten('T' + sys.argv[2], 't' + sys.argv[2]); "
+                "code = zugang.start_text().split('Startcode ')[1][:9]; "
+                "zugang.anfrage({'aktion': 'einschalten', 'code': code, 'name': 'G' + sys.argv[2]}, zugang.wer(''), 'x', 'h' + sys.argv[2])")
+        ps = [subprocess.Popen([sys.executable, "-c", prog, os.path.join(self.a.dir, str(i)), str(i)], stdout=subprocess.DEVNULL,
+                               cwd=os.path.dirname(os.path.dirname(os.path.abspath(zugang.__file__))), env={**os.environ, "GERAETE_DIR": self.ordner}) for i in range(8)]
+        self.assertEqual([p.wait(60) for p in ps], [0] * 8)
+        with open(os.path.join(self.ordner, "geraete.json"), encoding="utf-8") as f:
+            self.assertEqual(sorted(g["name"] for g in json.load(f)["geraete"]), [f"G{i}" for i in range(8)])
+
+
+if __name__ == "__main__":
+    unittest.main()

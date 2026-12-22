@@ -1,5 +1,5 @@
-/* Baustein „Zugang“, Stand 3 (22.12.2026): Gast-Modus in der Oberfläche. Dieselbe Datei liegt im Pokédex, im eShopKompass und
-   im VR-Navigator (Gegenstück: app/zugang.py, dort stehen die Regeln). Sie braucht vom Tool nur api(Weg, Rumpf), js/qr.js und
+/* Baustein „Zugang“, Stand 4 (22.12.2026): Gast-Modus in der Oberfläche. Dieselbe Datei liegt im Pokédex, im eShopKompass und
+   im VR-Navigator (Gegenstücke: app/zugang.py, dort stehen die Regeln, und app/anmelden.html). Sie braucht vom Tool nur api(Weg, Rumpf), js/qr.js und
    die Klassen .note, .hint, .bar, .rows; alles Eigene heißt .zg-… */
 "use strict";
 /* Zugang.setze(z)     der Stand aus der ersten Antwort des Servers ({an, admin}): Marke „Gast“ in der Kopfzeile, Klasse
@@ -37,9 +37,15 @@ const Zugang = (() => {
     const s = nimm([["Android", "Android"], ["iPhone", "iPhone"], ["iPad", "iPad"], ["Windows", "Windows"], ["Mac OS", "macOS"], ["Linux", "Linux"]]);
     return s ? `${b} auf ${s}` : b;
   };
+  // je Tab einmal; ohne Speicher (privates Fenster) eben öfter
+  function gemerkt(k, v) { try { if (v) sessionStorage.setItem(k, v); return sessionStorage.getItem(k); } catch (e) { return null; } }
+  // Mit gemeinsamer Liste geht es nach dem Freischalten gleich durch die übrigen Tools (Seite /anmelden)
+  const nachher = (d) => { if (d && d.gemeinsam) location.href = "/anmelden#start"; else location.reload(); };
   function setze(z) {
     stand = z || {an: false, admin: true};
     document.documentElement.classList.toggle("gast", gast());
+    // Gemeinsame Geräteliste: Hier war dieses Gerät. Unter der Adresse melden sich später auch andere Geräte mit an
+    if (stand.gemeinsam && !gemerkt("zg.hier")) api(WEG, {aktion: "hier", adresse: location.origin}).then(() => gemerkt("zg.hier", 1), () => {});
     if (link) { const code = link; link = ""; geoeffnet(code); }
     let m = document.getElementById("zg-marke");
     if (!gast()) { m?.remove(); return; }
@@ -71,7 +77,7 @@ const Zugang = (() => {
     d.querySelector("form").onsubmit = async (e) => {
       e.preventDefault();
       const f = e.target.elements;
-      try { await api(WEG, {aktion: "freischalten", code: f.code.value, name: f.name.value}); location.reload(); }
+      try { nachher(await api(WEG, {aktion: "freischalten", code: f.code.value, name: f.name.value})); }
       catch (x) { d.querySelector(".zg-fehler").innerHTML = `<div class="note stop">${h(x.message)}</div>`; }
     };
     document.body.append(d);
@@ -81,13 +87,18 @@ const Zugang = (() => {
     <td>${h(g.name)}${g.id === d.geraet ? ` <span class="hint">dieses Gerät</span>` : ""}</td><td>${tag(g.seit)}</td><td>${tag(g.zuletzt)}</td>
     <td><button type="button" class="small" data-zg="entfernen" data-id="${h(g.id)}" data-sicher="${g.id === d.geraet ? "wirklich? Danach bist du hier Gast" : "wirklich entfernen?"}">entfernen</button></td></tr>`).join("")}</table></div>`;
   function inhalt(d) {
+    const ueberall = "gemeinsam" in d, tools = [...new Set((d.adressen || []).map((a) => a.app))], fehlt = (d.adressen || []).some((a) => !a.da);
+    const alle = !d.gemeinsam ? "" : `<p class="hint">Gemeinsame Geräteliste: An, aus und die Geräte gelten in allen Tools${tools.length > 1 ? ` (${h(tools.join(", "))})` : ""}.
+      ${fehlt ? "" : `<a href="/anmelden">Wo ist dieses Gerät angemeldet?</a>`}</p>${fehlt ? `<div class="bar"><a class="btn" href="/anmelden#start">Dieses Gerät überall anmelden</a></div>` : ""}`;
+    const warnung = d.fehler ? `<div class="note stop">${h(d.fehler)}</div>` : "";
     if (d.an && !d.admin) return `<p>Als Gast kannst du alles ansehen, suchen, filtern und rechnen. Ändern können nur freigeschaltete Geräte.</p>
-      <p class="hint">Den Code zeigt ein schon freigeschaltetes Gerät in seinen Einstellungen, Kasten „Gast-Modus“. Er gilt zehn Minuten. Den QR-Code daneben öffnet die Kamera direkt.</p>${formular("Gerät freischalten")}`;
-    if (!d.an) return `<p>Der Gast-Modus ist <b>aus</b>: Jedes Gerät im Heimnetz darf alles ändern. Eingeschaltet können andere Geräte nur noch ansehen, suchen, filtern und rechnen.</p>
-      ${d.geraet ? `<div class="bar"><button type="button" class="primary" data-zg="einschalten">Gast-Modus einschalten</button></div>${geraete(d)}`
+      <p class="hint">Den Code zeigt ein schon freigeschaltetes Gerät in seinen Einstellungen, Kasten „Gast-Modus“. Er gilt zehn Minuten. Den QR-Code daneben öffnet die Kamera direkt.</p>${formular("Gerät freischalten")}${
+      ueberall ? `<div class="bar"><a class="btn" href="/anmelden#fragen">In einem anderen Tool schon freigeschaltet</a></div>` : ""}`;
+    if (!d.an) return `${warnung}<p>Der Gast-Modus ist <b>aus</b>: Jedes Gerät im Heimnetz darf alles ändern. Eingeschaltet können andere Geräte nur noch ansehen, suchen, filtern und rechnen.</p>
+      ${d.geraet ? `<div class="bar"><button type="button" class="primary" data-zg="einschalten">Gast-Modus einschalten</button></div>${geraete(d)}${alle}`
         : `<p class="hint">Der Startcode steht im Protokoll des Containers, in der Zeile „Gast-Modus: Startcode …“. Er gilt einmal und bei jedem Start neu. Dieser Browser ist danach das erste freigeschaltete Gerät.</p>${formular("Gast-Modus einschalten")}`}`;
-    return `<p>Der Gast-Modus ist <b>an</b>: Ändern können nur diese Geräte, alle anderen sehen nur.</p>${geraete(d)}
-      <div class="bar"><button type="button" class="primary" data-zg="code">Weiteres Gerät freischalten</button><button type="button" data-zg="ausschalten" data-sicher="wirklich? Dann darf jedes Gerät alles ändern">Gast-Modus ausschalten</button></div>
+    return `${warnung}<p>Der Gast-Modus ist <b>an</b>: Ändern können nur diese Geräte, alle anderen sehen nur.</p>${geraete(d)}${alle}
+      <div class="bar"><button type="button" class="primary" data-zg="code">Weiteres Gerät freischalten</button><button type="button" data-zg="ausschalten" data-sicher="wirklich? Dann darf jedes Gerät${ueberall ? " in allen Tools" : ""} alles ändern">Gast-Modus ausschalten</button></div>
       <div class="zg-code" aria-live="polite"></div>
       <p class="hint">Freigeschaltet ist der Browser, nicht das Netz. Jeder Besuch verlängert um ein Jahr. Sind alle Geräte verloren: Container neu starten, im Protokoll steht ein neuer Startcode.</p>`;
   }
@@ -102,7 +113,7 @@ const Zugang = (() => {
       try { return await api(WEG, rumpf); } catch (e) { f.innerHTML = `<div class="note stop">${h(e.message)}</div>`; return null; }
     };
     // Wer darf was, hat sich geändert: alles neu laden, auch was der Server Gästen nicht geschickt hat
-    const fertig = (neu) => { if (neu.an !== stand.an || neu.admin !== stand.admin) location.reload(); else { d = neu; zeichne(); } };
+    const fertig = (neu) => { if (neu.gemeinsam && !stand.gemeinsam) nachher(neu); else if (neu.an !== stand.an || neu.admin !== stand.admin) location.reload(); else { d = neu; zeichne(); } };
     zeichne();
     el.onsubmit = async (e) => {
       e.preventDefault();
