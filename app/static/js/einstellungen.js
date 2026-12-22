@@ -127,7 +127,29 @@ function einstZurueck(z) {
   }
   window.scrollTo(0, z.y);
 }
+const QUELLEN_TEXT = `<p><a href="https://pokeapi.co" target="_blank" rel="noopener noreferrer">PokéAPI</a> (Grunddaten, alle Spiele, BSD-Lizenz) ·
+        <a href="https://github.com/smogon/pokemon-showdown" target="_blank" rel="noopener noreferrer">Pokémon Showdown</a> (Gegenprüfung, MIT) ·
+        <a href="https://github.com/kwsch/PKHeX" target="_blank" rel="noopener noreferrer">PKHeX</a> (Fundorte aus den Spieldaten, Item-Listen, GPL-3.0) ·
+        <a href="https://github.com/Lincoln-LM/PLA-Live-Map" target="_blank" rel="noopener noreferrer">PLA-Live-Map</a> und
+        <a href="https://github.com/Lincoln-LM/JS-Finder" target="_blank" rel="noopener noreferrer">JS-Finder</a> (Spawnpunkte, GPL-3.0) ·
+        <a href="https://github.com/Altissimo1/altissimo1.github.io" target="_blank" rel="noopener noreferrer">Altissimo</a> (Kartensymbole, Jubeldorf, Rezepte, GPL-3.0) ·
+        <a href="https://www.serebii.net" target="_blank" rel="noopener noreferrer">Serebii</a> (Kartenbilder, große Item-Bilder) ·
+        <a href="https://www.pokewiki.de" target="_blank" rel="noopener noreferrer">PokéWiki</a> (Links, Attackenwerte, getragene Items und Kartenebenen in Legenden: Arceus, CC BY-SA 3.0 DE).
+        Pokémon und alle Namen sind Marken von Nintendo, Creatures und GAME FREAK; dies ist ein privates Nachschlage-Tool.</p>`;
+/* 0.99.73: Die Einstellungen eines Gastes: was in seinem Browser bleibt, die Version, woher die Daten kommen und wie dieses
+   Gerät freigeschaltet wird. Protokolle, Abgleich, Sicherung und Entscheidungen schickt der Server Gästen nicht. */
+function gastEinstellungen() {
+  const a = S.meta?.abgleich || {}, zeit = a.finished || a.started;
+  main.innerHTML = `<div class="cols"><div class="stack">
+    <div class="box"><h2>Gerät freischalten</h2><div id="zugang"></div></div>
+    <div class="box"><h2>Ansicht</h2><div class="bar">${THEMES.map(([k, ic, l]) => `<button data-act="thmset" data-v="${k}">${ic} ${l}</button>`).join("")}</div>
+      <p class="hint">Farben, Filter, das gewählte Spiel und dein aktuelles Team merkt sich dieser Browser.</p></div></div>
+    <div class="stack"><div class="box"><h2>Version</h2><p>Pokédex ${esc(S.meta?.version || "")} <button data-act="neu">Was ist neu?</button></p></div>
+    <div class="box"><h2>Quellen</h2>${zeit ? `<p>Stand der Daten: ${esc(deTime(zeit))}</p>` : ""}${QUELLEN_TEXT}</div></div></div>`;
+  Zugang.kasten($("#zugang"));
+}
 async function settingsView() {
+  if (Zugang.gast()) return gastEinstellungen();
   const rid = RID;
   const [st, pr, fe, sk] = await Promise.all([api("/api/status"), S.meta?.has_data ? api("/api/pruefung") : [],
     api("/api/fehler").catch(teil("Fehlerliste", {fehler: [], max: 0})), api("/api/statuskarte").catch(teil("Statuskarte", null))]);
@@ -188,15 +210,7 @@ async function settingsView() {
           ${f.text ? `<tr class="ftext"><td></td><td colspan="5" class="hint">${esc(f.text)}</td></tr>` : ""}`).join("")}</table></div>`
         : `<p class="hint">Seit dem letzten Leeren ist nichts gescheitert. Fehlt nur eine Tabelle, weil die Datenbank älter ist als die Version, zählt das nicht als Fehler; der nächste Abgleich baut sie.</p>`}</details>
       <details class="sub"><summary><b>Quellen und Lizenzen</b> <span class="hint">Pokédex ${esc(S.meta?.version || "")}</span></summary>
-      <p><a href="https://pokeapi.co" target="_blank" rel="noopener noreferrer">PokéAPI</a> (Grunddaten, alle Spiele, BSD-Lizenz) ·
-        <a href="https://github.com/smogon/pokemon-showdown" target="_blank" rel="noopener noreferrer">Pokémon Showdown</a> (Gegenprüfung, MIT) ·
-        <a href="https://github.com/kwsch/PKHeX" target="_blank" rel="noopener noreferrer">PKHeX</a> (Fundorte aus den Spieldaten, Item-Listen, GPL-3.0) ·
-        <a href="https://github.com/Lincoln-LM/PLA-Live-Map" target="_blank" rel="noopener noreferrer">PLA-Live-Map</a> und
-        <a href="https://github.com/Lincoln-LM/JS-Finder" target="_blank" rel="noopener noreferrer">JS-Finder</a> (Spawnpunkte, GPL-3.0) ·
-        <a href="https://github.com/Altissimo1/altissimo1.github.io" target="_blank" rel="noopener noreferrer">Altissimo</a> (Kartensymbole, Jubeldorf, Rezepte, GPL-3.0) ·
-        <a href="https://www.serebii.net" target="_blank" rel="noopener noreferrer">Serebii</a> (Kartenbilder, große Item-Bilder) ·
-        <a href="https://www.pokewiki.de" target="_blank" rel="noopener noreferrer">PokéWiki</a> (Links, Attackenwerte, getragene Items und Kartenebenen in Legenden: Arceus, CC BY-SA 3.0 DE).
-        Pokémon und alle Namen sind Marken von Nintendo, Creatures und GAME FREAK; dies ist ein privates Nachschlage-Tool.</p></details>
+      ${QUELLEN_TEXT}</details>
     </div>
     <div class="stack"><div class="box"><h2>Zu erledigen</h2>
       ${open.length ? `<p class="hint">PokéAPI und Showdown sind sich hier nicht einig. Das gilt für kein einzelnes Spiel: verglichen wird der neueste Stand der Hauptspiele
@@ -223,7 +237,8 @@ async function settingsView() {
         Einlesen ersetzt alle eigenen Daten durch die Datei; vorher legt der Server eine Kopie an. Der Server sichert user.db außerdem täglich selbst (die letzten 14 Tage).
         Die Spieldaten sind alles, was der Abgleich gesammelt hat (Datenbank, Stand, Protokoll, „Zu erledigen“ und welche Bilder und Kacheln fehlen), zum Nachprüfen; zum Einlesen braucht es sie nicht.</p></details>
       <details class="sub" id="diskd"${store.get("diskOpen", false) ? " open" : ""}><summary><b>Speicherplatz</b> <span class="hint">Datenbanken, Bilder und Kartenkacheln auf dem Server</span></summary>
-        <div id="disk"><p class="hint">Lädt …</p></div></details></div></div></div>
+        <div id="disk"><p class="hint">Lädt …</p></div></details></div>
+    <div class="box"><h2>Gast-Modus</h2><div id="zugang"><p class="hint">Lädt …</p></div></div></div></div>
     <h2 class="sect">Deine Daten</h2>
     <div class="box"><h2>Seite untersuchen (Lesezeichen)</h2><p class="hint">Manche Seiten laden ihre Karten erst im Browser (etwa das PokéWiki),
       der Abgleich sieht dann nur eine leere Hülle. Dieses Lesezeichen liest die fertig geladene Seite in deinem Browser: welche Daten-Dateien sie nachlädt
@@ -238,6 +253,7 @@ async function settingsView() {
   // 0.99.64: auch zugeklappt sichtbar, dass in „Zu erledigen“ etwas offen ist (nach foldBoxes, damit Kennung und Sprungleiste bleiben)
   if (open.length) $("#s-zu-erledigen > summary h2", main)?.insertAdjacentHTML("beforeend", ` <span class="badge bad">${open.length} offen</span>`);
   einstZurueck(zustand);
+  Zugang.kasten($("#zugang"));
   diag(false);                                          // laufenden Test oder letztes Ergebnis zeigen
   const saveSet = async () => {
     const uhr = uhrUtc($("#uhr").value);

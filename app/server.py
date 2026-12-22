@@ -14,7 +14,7 @@ import urllib.parse
 import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import abfragen, abruf, altissimo, aufgaben, db, fehler, jagd, leistung, livingformdex, nuzlocke, sources, spiele, statuskarte, store, waechter, wiederherstellung
+from . import abfragen, abruf, altissimo, aufgaben, db, fehler, jagd, leistung, livingformdex, nuzlocke, sources, spiele, statuskarte, store, waechter, wiederherstellung, zugang
 
 STATIC = os.path.join(os.path.dirname(__file__), "static")
 LOCAL_SUFFIXES = (".home.arpa", ".local", ".lan", ".internal", ".localhost")
@@ -488,12 +488,14 @@ def decide(body):
     return {"ok": True}
 
 
-def meta():
+def meta(w=zugang.Wer(False, True, "", None)):
     """Grunddaten für die Oberfläche, einmal beim Laden und nach einem Abgleich. Seit 0.58.0 ohne die Versionsgeschichte
-    (vorher „neu“: rund 50 KB bei jeder Abfrage); die holt die Oberfläche bei Bedarf über /api/neuigkeiten."""
+    (vorher „neu“: rund 50 KB bei jeder Abfrage); die holt die Oberfläche bei Bedarf über /api/neuigkeiten.
+    w: wer fragt (zugang.wer). Gäste bekommen von den Einstellungen nur den Abstand der Abgleiche (Kopfzeile: Stand veraltet)."""
+    einst = abruf.load_settings()
     return {"app": "pokedex", "version": sources.VERSION, "has_data": db.has_data(), **abfragen.meta(),
-            "spiele": abfragen.games(), "einstellungen": abruf.load_settings(), "abgleich": abruf.brief(),
-            "aktionen": abfragen.laufende_aktionen()}
+            "spiele": abfragen.games(), "einstellungen": einst if w.admin else {"tage": einst["tage"]}, "abgleich": abruf.brief(),
+            "aktionen": abfragen.laufende_aktionen(), "zugang": zugang.kurz(w)}
 
 
 def stand():
@@ -735,6 +737,37 @@ def _no_constant(name):
 # Die Antwort kommt trotzdem (mit dem, was lesbar war); die Oberfläche zeigt in der Ansicht einen Hinweis
 FEHLER_KOPF = "X-Pokedex-Fehler"
 
+# Gast-Modus (app/zugang.py, 0.99.73): Was darf ein Gast? Drei Klassen, jeder Weg unter /api/ steht in genau einer (Test
+# Gast). Was hier fehlt, ist für Gäste gesperrt; ohne Gast-Modus gilt keine dieser Listen.
+# - frei: lesen und rechnen, ohne etwas zu speichern,
+# - eigen: ändert den Spielstand (Teams, Marken, Jagden …),
+# - admin: Einstellungen, Abgleich, Sicherung, Protokolle, Entscheidungen.
+zugang.einrichten("Pokédex", "pokedex_geraet")
+GAST_FREI = frozenset("/api/" + w for w in (
+    "zugang meta stand neuigkeiten pokemon attacken items typen teams favoriten gefangen schillernd alpha gefunden shinysperre "
+    "smogon mapgenie fortschritt eikette home livingdex livingdex/sammlung tausch jagd nuzlocke fehlt gebiete sammeln tmorte raids "
+    "go/team go/attacken go/aktuell pokopia/ditto pokopia/habitate pokopia/bewohner pokopia/challenges pokopia/wuensche trainer "
+    "auftraege kampftagebuch").split())
+GAST_FREI_MUSTER = re.compile(r"/api/(karte/[a-z]{4,30}|pokemon/\d{1,6}(/attacken)?)")
+ADMIN_LESEN = frozenset("/api/" + w for w in (
+    "export spieldaten aufgabe status statuskarte diag diag/proben fehler pruefung speicher kacheln/umwandeln").split())
+GAST_FREI_POST = frozenset("/api/" + w for w in (
+    "zugang team/bewerten team/vorschlag team/optimieren team/gegner team/gefangen team/import team/doppel team/export "
+    "schaden schaden/uebersicht effort effort/team werte").split())
+EIGEN_POST = frozenset("/api/" + w for w in (
+    "teams teams/loeschen favoriten gefangen schillernd alpha gefunden kampftagebuch kampftagebuch/loeschen jagd jagd/zaehlen "
+    "jagd/loeschen nuzlocke nuzlocke/begegnung nuzlocke/loeschen uebertragen").split())
+ADMIN_POST = frozenset("/api/" + w for w in (
+    "restore entscheidung antwort einstellungen abgleich diag fehler/leeren waechter/erledigt wiederherstellung leistung "
+    "kacheln/umwandeln").split())
+
+
+def gast_darf(schreiben, path):
+    """Darf ein Gast diesen Weg? Außerhalb von /api/ liegen nur die Oberfläche, Bilder und das Lebenszeichen."""
+    if schreiben:
+        return path in GAST_FREI_POST
+    return not path.startswith("/api/") or path in GAST_FREI or bool(GAST_FREI_MUSTER.fullmatch(path))
+
 
 class Handler(BaseHTTPRequestHandler):
     server_version = "pokedex"
@@ -743,6 +776,7 @@ class Handler(BaseHTTPRequestHandler):
     # 0.59.0: Kopfzeilen und Inhalt gehen als zwei Pakete hinaus. Ohne TCP_NODELAY hielt der Kern das zweite zurück, bis der
     # Browser das erste bestätigt hatte (Nagle trifft auf verzögerte Bestätigung): jede Antwort kam rund 40 ms später an.
     disable_nagle_algorithm = True
+    _cookie = None                   # Set-Cookie für die laufende Antwort (Gast-Modus)
 
     def log_message(self, fmt, *args):
         pass
@@ -766,6 +800,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("ETag", extra["ETag"])
             self.send_header("Cache-Control", extra.get("Cache-Control", "no-cache"))
             self.send_header("Vary", "Accept-Encoding")
+            if self._cookie:
+                self.send_header("Set-Cookie", self._cookie)
             if self.close_connection:
                 self.send_header("Connection", "close")
             self.end_headers()
@@ -795,6 +831,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Connection", "close")
         for k, v in extra.items():
             self.send_header(k, v)
+        if self._cookie:
+            self.send_header("Set-Cookie", self._cookie)
         self.end_headers()
         if self.command != "HEAD":
             self.wfile.write(body)
@@ -817,6 +855,26 @@ class Handler(BaseHTTPRequestHandler):
         self.close_connection = True
         self._send(421, {"error": "Unbekannte Adresse. Erlaubte Namen stehen in ALLOWED_HOSTS (siehe README)."})
         return True
+
+    def _wer(self, path):
+        """Wer fragt (zugang.wer)? None: als Gast abgelehnt, die Antwort 403 ist schon hinaus. Bilder und die Dateien der
+        Oberfläche stehen jedem offen, dafür liest der Server nichts nach."""
+        self._cookie = None              # die Verbindung bleibt offen: nichts von der vorigen Anfrage
+        if not path.startswith("/api/"):
+            return zugang.Wer(False, False, "", None)
+        w = zugang.wer(self.headers.get("Cookie"))
+        self._cookie = w.kopf
+        schreiben = self.command == "POST"
+        if w.admin or gast_darf(schreiben, path):
+            return w
+        n = int(self.headers.get("Content-Length") or 0)
+        if schreiben and 0 < n <= 200_000:
+            self.rfile.read(n)           # sonst bräche die Verbindung ab, bevor der Browser die Antwort liest
+        self.close_connection = schreiben
+        eigen = path in EIGEN_POST
+        self._send(403, {"error": "Du siehst einen fremden Stand. Als Gast kannst du ihn nicht ändern." if eigen else "Das geht nur an einem freigeschalteten Gerät.",
+                         "gast": "eigen" if eigen else "admin"})
+        return None
 
     def _file(self, path, cache="no-cache"):
         """Eine Datei aus dem Datenordner (Bild, Kachel, Ton). ETag aus Änderungszeit und Größe: Nach Ablauf der
@@ -848,6 +906,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         fehler.beginne()
         try:
+            w = self._wer(path)
+            if not w:
+                return
             if path in ("/", "/index.html"):
                 # 0.48.6: CSS und JS mit der Version in der Adresse, damit der Browser nach einem Update nie alte Dateien nimmt;
                 # 0.58.0: dazu die Prüfsumme des Inhalts, die Seite selbst mit ETag (304, wenn sich nichts geändert hat)
@@ -932,7 +993,7 @@ class Handler(BaseHTTPRequestHandler):
                 else:
                     self._send(200, {"karten": [{"slug": m["slug"], "titel": m["titel"], "orte": len(m["orte"])} for m in (d or {}).get("karten", [])],
                                      "kacheln": abruf.mg_status()})
-                    if d:
+                    if d and w.admin:                   # ein Gast bestimmt nicht, welches Spiel der Server vorbereitet
                         map_need(q.get("spiel"))        # der Bedarf: nach dem nächsten Start bereitet der Server diese Karten vor
                         _prewarm(d)
             elif path == "/api/fortschritt":
@@ -980,7 +1041,9 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/healthz":
                 self._send(200, {"ok": True, "version": sources.VERSION})
             elif path == "/api/meta":
-                self._send(200, meta())
+                self._send(200, meta(w))
+            elif path == "/api/zugang":
+                self._send(200, zugang.sicht(w))
             elif path == "/api/stand":
                 self._send(200, stand())
             elif path == "/api/neuigkeiten":
@@ -1075,7 +1138,12 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as e:
             self._fail(path, e)
 
+    def _zugang(self, w, body):
+        antwort, self._cookie = zugang.anfrage(body, w, self.client_address[0])
+        return antwort
+
     POST = {
+        "/api/zugang": _zugang,                 # der einzige Weg, der die Anfrage selbst braucht (Adresse, Cookie)
         "/api/team/bewerten": abfragen.team_view,
         "/api/team/vorschlag": abfragen.team_suggest,
         "/api/team/optimieren": abfragen.team_optimize,
@@ -1129,11 +1197,17 @@ class Handler(BaseHTTPRequestHandler):
         fehler.beginne()
         try:
             fn = self.POST.get(path)
+            w = self._wer(path) if fn else None
+            if fn and not w:
+                return
             if not fn:
                 self.close_connection = True      # Rumpf ungelesen: die Verbindung nicht weiter nutzen
                 self._send(404, {"error": "nicht gefunden"})
                 return
             body = self._body(self.BODY_MAX.get(path, 200_000))
+            if path == "/api/zugang":
+                self._send(200, fn(self, w, body))
+                return
             self._send(200, fn(self.server.server_address[1], body) if path in self.MIT_PORT else fn(body))
         except ValueError as e:
             self.close_connection = True
@@ -1165,6 +1239,7 @@ def main():
         threading.Thread(target=abruf.scheduler, daemon=True, name="zeitplan").start()
         abruf.start_stock()           # Kartenkacheln im Hintergrund vervollständigen
     print(f"Pokédex {sources.VERSION} läuft auf Port {port}", flush=True)
+    print(zugang.start_text(), flush=True)
     srv.serve_forever()
 
 

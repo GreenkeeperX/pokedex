@@ -212,6 +212,20 @@ des Containers.
 
 Aufruf über IP-Adresse oder Namen im eigenen Netz. Für eine Domain `ALLOWED_HOSTS` setzen (siehe Compose-Datei).
 
+### Gast-Modus
+
+Aus, bis du ihn einschaltest: Jeder im Heimnetz darf alles ändern. Eingeschaltet ändern nur freigeschaltete Geräte; alle
+anderen sind Gäste, sehen, suchen, filtern und rechnen wie bisher, speichern aber nichts und bekommen Protokolle,
+Einstellungen und Sicherung nicht zu sehen.
+
+1. Startcode holen: Er steht im Protokoll des Containers in der Zeile „Gast-Modus: Startcode …“ (gilt einmal, bei jedem Start neu).
+2. Einstellungen, Kasten „Gast-Modus“: Code eingeben und einschalten. Dieser Browser ist das erste freigeschaltete Gerät.
+3. Weitere Geräte: dort „Weiteres Gerät freischalten“, am neuen Gerät auf „Gast“ in der Kopfzeile klicken und den Kurzcode
+   eingeben (zehn Minuten gültig). Entfernen geht in derselben Liste.
+
+Sind alle Geräte verloren, den Container neu starten; im Protokoll steht ein neuer Startcode. Der Schutz gilt gegen
+Versehen und Neugier im eigenen Netz: Ohne HTTPS geht die Kennung eines Geräts unverschlüsselt durchs Netz.
+
 ### Datenordner (`/data`)
 
 - `pokeapi.db`: Spieldaten. Der Abgleich baut sie bei einem neuen Datenstand oder geänderten Importregeln neu.
@@ -221,6 +235,7 @@ Aufruf über IP-Adresse oder Namen im eigenen Netz. Für eine Domain `ALLOWED_HO
 - `ruhe.json`: Quellen und Server, die nach einer Sperre (403, 429) ruhen, mit dem Ende der Ruhe
 - `fehler.json`: was beim Abgleich oder beim Anzeigen gescheitert ist (höchstens 100 Einträge mit Anzahl und Zeitpunkt);
   zu sehen unter Einstellungen, Fehler
+- `zugang.json`: ob der Gast-Modus an ist, und die freigeschalteten Geräte (Name, Tage, Prüfsumme der Kennung)
 - `bedarf.json`: das Spiel, dessen Karten zuletzt geöffnet wurden; dessen Karten bereitet der Server nach dem Start vor
 
 ## Entwicklung

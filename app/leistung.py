@@ -26,7 +26,7 @@ import threading
 import time
 from datetime import datetime, timezone
 
-from . import abfragen, abruf, db, importer, sources, statuskarte, store
+from . import abfragen, abruf, db, importer, sources, statuskarte, store, zugang
 
 DATEI = statuskarte.LEISTUNG
 BEHALTEN = 10
@@ -63,7 +63,7 @@ def _abruf(port, weg):
     con = http.client.HTTPConnection("127.0.0.1", port, timeout=ZEITLIMIT_S)
     try:
         start = time.perf_counter()
-        con.request("GET", weg, headers={"Host": f"127.0.0.1:{port}", "Accept-Encoding": "gzip"})
+        con.request("GET", weg, headers={"Host": f"127.0.0.1:{port}", "Accept-Encoding": "gzip", **zugang.intern_kopf()})
         r = con.getresponse()
         body = r.read()
         ms = (time.perf_counter() - start) * 1000

@@ -4,6 +4,7 @@
 Wo was läuft, steht in docs/tests.md: in der CI alles außer der Klasse MitDatenbank (sie braucht eine echte Datenbank)."""
 import contextlib
 import gzip
+import http.client
 import json
 import os
 import re
@@ -21,7 +22,7 @@ from pathlib import Path
 from unittest import mock
 
 from app import abfragen, abruf, attacken, aufgaben, db, fehler, importer, server, showdown, sources, spiele, statuskarte, store, team, typen, wiederherstellung
-from app import altissimo, jagd, leistung, livingformdex, pokemongo, waechter
+from app import altissimo, jagd, leistung, livingformdex, pokemongo, waechter, zugang
 from app.typen import BODEN, DRACHE, EIS, ELEKTRO, FEE, FEUER, FLUG, GEIST, KAMPF, NORMAL, PFLANZE, PSYCHO, STAHL, UNLICHT, WASSER
 from tests.basis import HttpMitDaten, HttpTest, TempData, app_quellen, im_paket, oberflaeche_js
 from tests import minidb
@@ -5230,6 +5231,191 @@ class Leistung(HttpMitDaten):
 class LeistungOhneDaten(HttpTest):
     def test_ohne_daten(self):
         self.assertIn("Noch keine Spieldaten", self.json("/api/leistung", {}, status=400)["error"])
+
+
+class Gast(HttpMitDaten):
+    """0.99.73: Gast-Modus (app/zugang.py): Einschalten mit Startcode, Geräte, Kurzcode, und was ein Gast darf."""
+
+    def setUp(self):
+        super().setUp()
+        zugang._kurz.clear()
+        zugang._falsch.clear()
+
+    def aktion(self, status=200, cookie="", **rumpf):
+        """POST /api/zugang: (Antwort, neuer Cookie oder "")"""
+        code, kopf, body = self.post("/api/zugang", rumpf, **({"Cookie": cookie} if cookie else {}))
+        self.assertEqual(code, status, body)
+        return json.loads(body), kopf.get("Set-Cookie", "").split(";")[0]
+
+    def einschalten(self):
+        antwort, cookie = self.aktion(aktion="einschalten", code=zugang.startcode(), name="Erstes Gerät")
+        self.assertTrue(antwort["an"] and antwort["admin"] and cookie)
+        return cookie
+
+    def test_aus_ist_alles_wie_vorher(self):
+        self.assertEqual(self.json("/api/meta")["zugang"], {"an": False, "admin": True})
+        self.json("/api/gefangen", {"spiel": "emerald", "id": 1})
+        self.json("/api/einstellungen", {"tage": 9})
+        self.assertEqual(self.json("/api/meta")["einstellungen"]["tage"], 9)
+        self.assertEqual(self.get("/api/export")[0], 200)
+        self.assertFalse(os.path.exists(os.path.join(self.dir, zugang.DATEI)))
+
+    def test_jeder_weg_hat_genau_eine_klasse(self):
+        """Ein neuer Weg muss eingeordnet werden; ohne Eintrag wäre er für Gäste gesperrt, aber niemand hätte es entschieden."""
+        with open(server.__file__, encoding="utf-8") as f:
+            src = f.read()
+        lesen = set(re.findall(r'path == "(/api/[^"]+)"', src))
+        self.assertGreater(len(lesen), 50)
+        self.assertEqual(lesen, server.GAST_FREI | server.ADMIN_LESEN)
+        self.assertEqual(server.GAST_FREI & server.ADMIN_LESEN, set())
+        muster = re.findall(r're\.fullmatch\(r"(/api/[^"]+)", path\)', src)
+        self.assertEqual(len(muster), 3)                       # karte, pokemon, pokemon/attacken: in GAST_FREI_MUSTER
+        klassen = [server.GAST_FREI_POST, server.EIGEN_POST, server.ADMIN_POST]
+        self.assertEqual(set().union(*klassen), set(server.Handler.POST))
+        self.assertEqual(sum(map(len, klassen)), len(server.Handler.POST))
+
+    def test_gast_sieht_und_aendert_nichts(self):
+        self.json("/api/gefangen", {"spiel": "emerald", "id": 1})
+        admin = self.einschalten()
+        with open(os.path.join(self.dir, "user.db"), "rb") as f:
+            vorher = f.read()
+        dateien = sorted(os.listdir(self.dir))
+        for weg in sorted(server.EIGEN_POST | server.ADMIN_POST):
+            code, _, body = self.post(weg, {"spiel": "emerald", "id": 6, "tage": 3})
+            self.assertEqual((code, json.loads(body)["gast"]), (403, "eigen" if weg in server.EIGEN_POST else "admin"), weg)
+        for weg in sorted(server.ADMIN_LESEN):
+            code, _, body = self.get(weg)
+            self.assertEqual((code, set(json.loads(body))), (403, {"error", "gast"}), weg)
+            self.assertEqual(self._request("HEAD", weg, None, {})[0], 403, weg)
+        for weg in sorted(server.GAST_FREI):
+            self.assertNotEqual(self.get(weg + "?spiel=emerald")[0], 403, weg)
+        for weg in sorted(server.GAST_FREI_POST - {"/api/zugang"}):
+            self.assertNotEqual(self.post(weg, {"spiel": "emerald", "ids": [1]})[0], 403, weg)
+        self.assertEqual(self.get("/api/pokemon/1/attacken?spiel=emerald")[0], 200)
+        self.assertEqual(self.get("/healthz")[0], 200)
+        self.assertEqual(self.get("/")[0], 200)
+        # der Gast sieht den Stand, aber keine Einstellungen und keine Geräte
+        self.assertEqual(self.json("/api/gefangen?spiel=emerald"), [1])
+        m = self.json("/api/meta")
+        self.assertEqual((m["zugang"], set(m["einstellungen"])), ({"an": True, "admin": False}, {"tage"}))
+        self.assertEqual(self.json("/api/zugang"), {"an": True, "admin": False, "app": "Pokédex", "geraet": ""})
+        with open(os.path.join(self.dir, "user.db"), "rb") as f:
+            self.assertEqual(f.read(), vorher)
+        self.assertEqual(sorted(os.listdir(self.dir)), dateien)     # auch keine Datei angelegt
+        # das freigeschaltete Gerät darf weiter alles
+        self.assertEqual(self.post("/api/gefangen", {"spiel": "emerald", "id": 6}, Cookie=admin)[0], 200)
+        self.assertEqual(self.get("/api/export", Cookie=admin)[0], 200)
+        self.assertEqual(set(json.loads(self.get("/api/meta", Cookie=admin)[2])["einstellungen"]), set(abruf.load_settings()))
+
+    def test_abgelehntes_laesst_die_verbindung_heil(self):
+        """Der Rumpf eines abgelehnten Speicherns ist gelesen: der Browser bekommt die Antwort, keinen Abbruch."""
+        self.einschalten()
+        code, _, body = self.post("/api/teams", {"name": "x" * 150_000})
+        self.assertEqual((code, json.loads(body)["gast"]), (403, "eigen"))
+
+    def test_zweites_geraet_mit_kurzcode(self):
+        admin = self.einschalten()
+        kurz = self.aktion(cookie=admin, aktion="code")[0]
+        self.assertEqual(kurz["minuten"], 10)
+        self.aktion(400, aktion="code")                        # ein Gast bekommt keinen Code
+        antwort, zweites = self.aktion(aktion="freischalten", code=kurz["code"].lower().replace("-", " "), name="  Zweites   Gerät ")
+        self.assertEqual([g["name"] for g in antwort["geraete"]], ["Erstes Gerät", "Zweites Gerät"])
+        self.assertEqual(self.get("/api/status", Cookie=zweites)[0], 200)
+        self.assertIn("stimmt nicht", self.aktion(400, aktion="freischalten", code=kurz["code"])[0]["error"])      # gilt einmal
+        # entfernen: sofort wieder Gast
+        self.aktion(cookie=admin, aktion="entfernen", id=antwort["geraet"])
+        self.assertEqual(self.get("/api/status", Cookie=zweites)[0], 403)
+        self.assertEqual(self.get("/api/status", Cookie=admin)[0], 200)
+        # sich selbst entfernen löscht auch den Cookie
+        ich = json.loads(self.get("/api/zugang", Cookie=admin)[2])["geraet"]
+        antwort, leer = self.aktion(cookie=admin, aktion="entfernen", id=ich)
+        self.assertEqual((antwort["admin"], leer), (False, "pokedex_geraet="))
+        # alle Geräte verloren: ein neuer Startcode (Neustart) hilft
+        self.assertTrue(self.aktion(aktion="freischalten", code=zugang.startcode())[0]["admin"])
+
+    def test_codes_laufen_ab_und_falsche_bremsen(self):
+        admin = self.einschalten()
+        t = time.time()
+        code = self.aktion(cookie=admin, aktion="code")[0]["code"]
+        with mock.patch.object(zugang, "_jetzt", lambda: t + zugang.KURZ_S + 60):
+            self.assertIn("abgelaufen", self.aktion(400, aktion="freischalten", code=code)[0]["error"])
+        zugang._falsch.clear()
+        self.assertIn("eingeben", self.aktion(400, aktion="freischalten", code=" - ")[0]["error"])
+        for _ in range(zugang.VERSUCHE):
+            self.aktion(400, aktion="freischalten", code="FALSCH22")
+        code = self.aktion(cookie=admin, aktion="code")[0]["code"]
+        self.assertIn("Zu viele", self.aktion(400, aktion="freischalten", code=code)[0]["error"])      # auch der richtige wartet
+        self.assertEqual(self.get("/api/status", Cookie=admin)[0], 200)
+        with mock.patch.object(zugang, "_jetzt", lambda: time.time() + zugang.SPERRE_S + 5):
+            neu = self.aktion(cookie=admin, aktion="code")[0]["code"]
+            self.assertTrue(self.aktion(aktion="freischalten", code=neu)[0]["admin"])
+
+    def test_startcode_gilt_einmal_und_nur_der_letzte(self):
+        self.assertIn("stimmt nicht", self.aktion(400, aktion="einschalten", code="")[0]["error"].replace("Bitte den Code eingeben.", "stimmt nicht"))
+        alt = zugang.startcode()
+        text = zugang.start_text()
+        neu = re.search(r"Startcode ([A-Z2-9]{4}-[A-Z2-9]{4}) ", text).group(1)
+        self.aktion(400, aktion="einschalten", code=alt)
+        self.assertFalse(self.json("/api/zugang")["an"])
+        self.aktion(aktion="einschalten", code=neu)
+        self.aktion(400, aktion="freischalten", code=neu)
+
+    def test_ausschalten_nur_am_freigeschalteten_geraet(self):
+        admin = self.einschalten()
+        self.aktion(400, aktion="ausschalten")
+        self.assertEqual(self.get("/api/status")[0], 403)
+        self.aktion(cookie=admin, aktion="ausschalten")
+        self.assertEqual(self.get("/api/status")[0], 200)
+        # ausgeschaltet: ein fremder Browser schaltet nichts um, sieht keine Geräte und entfernt keins
+        self.aktion(400, aktion="einschalten", code="FALSCH22")
+        self.assertNotIn("geraete", self.json("/api/zugang"))
+        ich = json.loads(self.get("/api/zugang", Cookie=admin)[2])["geraet"]
+        self.aktion(400, aktion="entfernen", id=ich)
+        self.aktion(400, aktion="freischalten", code=zugang.startcode())
+        self.assertTrue(self.aktion(cookie=admin, aktion="einschalten")[0]["an"])      # das bekannte Gerät ohne Code
+        self.assertEqual(self.get("/api/status")[0], 403)
+
+    def test_cookie_und_datei(self):
+        code, kopf, _ = self.post("/api/zugang", {"aktion": "einschalten", "code": zugang.startcode()})
+        setzen = kopf["Set-Cookie"]
+        for teil in ("pokedex_geraet=", "HttpOnly", "SameSite=Strict", "Path=/", f"Max-Age={365 * 86400}"):
+            self.assertIn(teil, setzen)
+        cookie = setzen.split(";")[0]
+        with open(os.path.join(self.dir, zugang.DATEI), encoding="utf-8") as f:
+            text = f.read()
+        self.assertNotIn(cookie.split("=")[1], text)           # nur die Prüfsumme
+        self.assertNotIn("Set-Cookie", self.get("/api/meta", Cookie=cookie)[1])
+        # am nächsten Tag verlängert der erste Besuch, danach keiner mehr; eine offene Verbindung nimmt den Cookie nicht mit
+        morgen = time.time() + 86400
+        with mock.patch.object(zugang, "_jetzt", lambda: morgen):
+            self.assertIn(cookie, self.get("/api/meta", Cookie=cookie)[1]["Set-Cookie"])
+            self.assertNotIn("Set-Cookie", self.get("/api/meta", Cookie=cookie)[1])
+        self.assertNotIn(b"zugang", self.get("/api/export", Cookie=cookie)[2])
+
+    def test_offene_verbindung_traegt_keinen_fremden_cookie(self):
+        cookie = self.einschalten()
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=20)
+        self.addCleanup(c.close)
+        with mock.patch.object(zugang, "_jetzt", lambda: time.time() + 86400):
+            for kopf, erwartet in (({"Cookie": cookie}, True), ({}, False)):
+                for weg in ("/api/meta", "/style.css") if erwartet else ("/api/meta",):
+                    c.request("GET", weg, headers=kopf)
+                    r = c.getresponse()
+                    r.read()
+                    self.assertEqual(bool(r.getheader("Set-Cookie")), erwartet and weg == "/api/meta", weg)
+
+    def test_leistungstest_misst_auch_mit_gast_modus(self):
+        admin = self.einschalten()
+        code, _, body = self.post("/api/leistung", {"spiel": "emerald"}, Cookie=admin)
+        r = json.loads(body)
+        self.assertEqual((code, r["ok"], {a["status"] for a in r["abrufe"]}), (200, True, {200}))
+
+    def test_hoechstens_so_viele_geraete(self):
+        admin = self.einschalten()
+        with mock.patch.object(zugang, "GERAETE_MAX", 1):
+            code = self.aktion(cookie=admin, aktion="code")[0]["code"]
+            self.assertIn("Höchstens", self.aktion(400, aktion="freischalten", code=code)[0]["error"])
+        self.assertTrue(self.aktion(aktion="freischalten", code=code)[0]["admin"])       # der Code ist nicht verbraucht
 
 
 class Fortschritt(HttpMitDaten):

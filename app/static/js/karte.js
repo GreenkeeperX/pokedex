@@ -431,7 +431,7 @@ async function mgView(slug, want) {
       : `${v.da} von ${v.alle} Kacheln bis Stufe ${v.bis} liegen auf dem Server; der Rest kommt im Hintergrund`;
   }).catch(teil("Vorrat an Kacheln"));
   $("#mgwarn").dataset.slug = slug;
-  if (d.quelle === "ironmon") mgConvert(d, slug, rid);
+  if (d.quelle === "ironmon" && !Zugang.gast()) mgConvert(d, slug, rid);
   // fehlen Kacheln, sagt die Karte warum (Map Genie ruht nach 403/429 einen Tag; ein Neustart des Dienstes hebt das auf)
   let troubleT = 0;
   const tileTrouble = () => {

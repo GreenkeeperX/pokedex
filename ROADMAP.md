@@ -36,6 +36,14 @@ Soul-Link (0.73.0, 0.74.0) sind erledigt.
       als CSV einlesen und daraus Gefangenes markieren, mit Vorschau und Bestätigung. Wartet auf einen Beispielexport:
       Welche Spalten der Bericht hat und ob Arten als Name oder Nummer stehen, ist öffentlich nicht beschrieben.
 
+4. **Gast-Modus, Rest** (Entscheidungen 22.12.2026). Der Schutz steht seit 0.99.73 (`app/zugang.py`). Es fehlen:
+   1. Eigene Stände für Gäste: Die erste Änderung eines Gastes fragt „Möchtest du einen eigenen Pokédex anfangen?“; der
+      eigene beginnt leer, der fremde bleibt zum Ansehen umschaltbar. Höchstens 10 Stände (einstellbar, 0 = aus), Verfall
+      nach 30 Tagen ohne Besuch, leere nach einem Tag, je höchstens 1 MB. Export und Einlesen des eigenen Stands.
+      `entscheidung` kommt immer aus der `user.db` des Admins; Einlesen darf dessen Sicherungen nicht verdrängen.
+   2. Verwaltung aller Stände in den Einstellungen (Größe, letzter Besuch, behalten, koppeln, herunterladen, löschen),
+      dauerhafte Konten nur auf Einladung, QR-Code zum Freischalten.
+
 ## Living-Dex-Planer im HOME-Reiter
 
 Arten je Generation lassen sich für eine einzelne Edition unabhängig von der Planerauswahl prüfen.
@@ -296,3 +304,6 @@ anderen Repositories ändert niemand von hier aus.
 - **19.11.2026, Vorgabe beim Lesen kleiner JSON-Dateien.** `store.load_json(name, None)` legte eine gültige Datei als
   kaputt beiseite, weil die Vorgabe den Typ bestimmt. Empfehlung: in den Geschwistern nach derselben Hilfe mit `None`
   als Vorgabe suchen.
+- **22.12.2026, Gast-Modus als gemeinsamer Baustein.** `app/zugang.py` und `js/zugang.js` sind in allen drei Tools gleich
+  (Stand im Kopf der Datei); nur die Einordnung der Wege in frei, eigen und admin gehört dem Tool, und ein Test verlangt,
+  dass jeder Weg eingeordnet ist. Empfehlung: in beiden Geschwistern übernehmen.

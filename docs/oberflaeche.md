@@ -16,6 +16,7 @@ je Reiter zum Nachschlagen.
 | Datei | Inhalt |
 |---|---|
 | `basis.js` | Grundlagen: Zustand `S`, `store`, `api`, Hinweise (`hinweis`, `teil`, `ungespeichert`), Spielprofil (`PROFIL`), Bausteine (Karten, Netzdiagramm, Typwirkung), Tooltips, Kreuz- und sortierbare Tabellen |
+| `zugang.js` | Gast-Modus (gemeinsamer Baustein mit den Geschwistern, `app/zugang.py`): Marke „Gast“, Meldung bei abgelehnten Änderungen, Kasten zum Einschalten und Freischalten |
 | `kopf.js` | Kopf, Reiter, Adresse (`route`), Spielwahl (`setGame`), Favoriten und Haken, `refreshMeta`, Filter |
 | `liste.js` | Pokémon-Liste, Team-Leiste (`dock`), Speichern des Teams, Showdown-Export |
 | `detail.js` | Detailseite (Werte, Effort Levels, Fangchance, Entwicklung, Attacken, Pokémon GO), Ei-Attacken-Kette, Raids, Aufträge, Forschung, Reiter Aktuell (GO) |
@@ -435,6 +436,11 @@ Leitsatz: lieber melden als raten. Ein Fehler darf nicht aussehen wie „keine D
   Weltzeit des Servers um; darüber der nächste Lauf), dann `details.sub` (Quellen mit farbigen Zählern `.badge`,
   Verbindungstest mit Fortschrittsbalken, Protokoll); „kopieren“ und „herunterladen“ stehen im Kopf (`.slinks`), Knöpfe
   dort klappen nicht. Ein laufender Verbindungstest wird beim Öffnen wieder aufgenommen.
+- Gast-Modus: Der Kasten „Gast-Modus“ (`Zugang.kasten`) schaltet ein und aus, listet die Geräte und zeigt den Kurzcode;
+  „entfernen“ und „ausschalten“ verlangen einen zweiten Klick. Gäste (`Zugang.gast()`) bekommen statt der Einstellungen
+  `gastEinstellungen` (Freischalten, Ansicht, Version, Quellen); die übrigen Wege beantwortet der Server ihnen mit 403.
+  Eine abgelehnte Änderung trägt `gast` am Fehler: `api` zeigt die Meldung, `ungespeichert` nimmt nur die Anzeige zurück,
+  ohne Hinweis über der Ansicht. Anzeigen, die ein Gast nicht ändern darf, bleiben sichtbar (Marken, Zähler).
 - Sicherung: `/api/export` lädt herunter, `/api/restore` ersetzt alle eigenen Daten (vorher `vor-einlesen-…` in
   `sicherung/`); Spieldaten als ZIP unter `/api/spieldaten`. Speicherplatz (`diskBox`): `/api/speicher` erst beim
   Aufklappen von `#diskd` (anfangs zu); Balken je Teil im Verhältnis zum Ganzen. Der Server zählt höchstens einmal

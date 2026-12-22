@@ -137,7 +137,7 @@ document.addEventListener("click", async (e) => {
       await api("/api/entscheidung", {art: "pruefung", schluessel: b.dataset.k, wert: b.dataset.v});
       settingsView();
     }
-  } catch (err) { alert(err.message); }
+  } catch (err) { if (!err.gast) alert(err.message); }
 });
 document.addEventListener("change", (e) => { if (e.target.matches("select.gamesel")) setGame(e.target.value); });
 // Titel: zur Liste und alles neu laden (Spieldaten, Favoriten, Typtabelle)
@@ -150,5 +150,5 @@ $("#home").addEventListener("click", (e) => {
 });
 window.addEventListener("hashchange", route);
 // Netz zum Auffangen: Was nirgends abgefangen wird, steht als Hinweis über der Ansicht statt nur in der Konsole
-window.addEventListener("unhandledrejection", (e) => { hinweis(`Fehler: ${e.reason?.message || e.reason || "unbekannt"}`); });
+window.addEventListener("unhandledrejection", (e) => { if (!e.reason?.gast) hinweis(`Fehler: ${e.reason?.message || e.reason || "unbekannt"}`); });
 refreshMeta().catch((e) => { main.innerHTML = `<div class="note stop">Server nicht erreichbar: ${esc(e.message)}</div>`; });
