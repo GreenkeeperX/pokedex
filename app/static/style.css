@@ -47,6 +47,8 @@ button.ver.frisch{color:var(--brand);border-color:var(--brand);font-weight:600}
 .zg-teilen > div{flex:1 1 200px;min-width:0}
 .zg-gross{display:block;font:600 24px/1.4 ui-monospace,monospace;letter-spacing:.08em}
 .zg-link{font-size:13px;overflow-wrap:anywhere}
+.zg .scroll ~ .scroll{margin-top:22px}      /* Geräte und Tools: zwei Tabellen untereinander */
+.zg .scroll + .hint{margin-top:8px}
 .zg-hilfe{margin:10px 0 0}
 .zg-hilfe>summary{cursor:pointer}
 .zg-hilfe dl{margin:6px 0 0;font-size:14px}

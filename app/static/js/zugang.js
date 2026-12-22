@@ -1,4 +1,4 @@
-/* Baustein „Zugang“, Stand 5 (22.12.2026): Gast-Modus in der Oberfläche. Dieselbe Datei liegt im Pokédex, im eShopKompass und
+/* Baustein „Zugang“, Stand 6 (22.12.2026): Gast-Modus in der Oberfläche. Dieselbe Datei liegt im Pokédex, im eShopKompass und
    im VR-Navigator (Gegenstücke: app/zugang.py, dort stehen die Regeln, und app/anmelden.html). Sie braucht vom Tool nur api(Weg, Rumpf), js/qr.js und
    die Klassen .note, .hint, .bar, .rows; alles Eigene heißt .zg-… */
 "use strict";
@@ -110,7 +110,7 @@ const Zugang = (() => {
         tools.some((t) => t.an) ? `<p class="hint">Ein weiteres Gerät schaltest du in einem Tool frei, in dem der Gast-Modus an ist.</p>` : ""}${hilfe(d.gemeinsam)}`
         : `<p class="hint">Der Startcode steht im Protokoll des Containers, in der Zeile „Gast-Modus: Startcode …“. Er gilt einmal und bei jedem Start neu. Dieser Browser ist danach das erste freigeschaltete Gerät.</p>${formular("Gast-Modus einschalten")}${ueberall ? `<div class="bar"><a class="btn" href="/anmelden#fragen">In einem anderen Tool schon freigeschaltet</a></div>` : ""}`}`;
     return `${warnung}<p>Der Gast-Modus ist <b>an</b>: Ändern können nur diese Geräte, alle anderen sehen nur.</p>${geraete(d)}${alle}
-      <div class="bar"><button type="button" class="primary" data-zg="code">Weiteres Gerät freischalten</button>${d.gemeinsam ? "" : `<button type="button" data-zg="ausschalten" data-sicher="wirklich? Dann darf jedes Gerät alles ändern">Gast-Modus ausschalten</button>`}</div>
+      <div class="bar"><button type="button" data-zg="code">Weiteres Gerät freischalten</button>${d.gemeinsam ? "" : `<button type="button" data-zg="ausschalten" data-sicher="wirklich? Dann darf jedes Gerät alles ändern">Gast-Modus ausschalten</button>`}</div>
       <div class="zg-code" aria-live="polite"></div>
       <p class="hint">Freigeschaltet ist der Browser, nicht das Netz. Jeder Besuch verlängert um ein Jahr.</p>${hilfe(d.gemeinsam)}`;
   }
