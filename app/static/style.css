@@ -47,8 +47,12 @@ button.ver.frisch{color:var(--brand);border-color:var(--brand);font-weight:600}
 .zg-teilen > div{flex:1 1 200px;min-width:0}
 .zg-gross{display:block;font:600 24px/1.4 ui-monospace,monospace;letter-spacing:.08em}
 .zg-link{font-size:13px;overflow-wrap:anywhere}
-.zg .scroll ~ .scroll{margin-top:22px}      /* Geräte und Tools: zwei Tabellen untereinander */
-.zg .scroll + .hint{margin-top:8px}
+/* Geräte und Tools nebeneinander, am Handy untereinander; nie breiter, als die Zeilen es brauchen */
+.zg-spalten{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:22px 48px;align-items:start;max-width:1100px;margin:10px 0}
+.zg-spalten:has(>:only-child){max-width:560px}
+.zg-tool,.zg td .hint{white-space:nowrap}.zg .hint + .bar{margin-top:8px}
+details.box.fold .zg-spalten table.rows td,details.box.fold .zg-spalten table.rows th{padding:4px 10px 4px 0}.zg .zg-spalten button{font-size:12.5px;padding:3px 9px}
+@media (max-width:600px){.zg td .hint{white-space:normal}.zg .zg-spalten td:first-child{overflow-wrap:anywhere}}
 .zg-hilfe{margin:10px 0 0}
 .zg-hilfe>summary{cursor:pointer}
 .zg-hilfe dl{margin:6px 0 0;font-size:14px}
@@ -618,10 +622,15 @@ details.sub>summary .slinks{margin-left:auto;font-size:12.5px;white-space:nowrap
 .badge{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;line-height:1.5}
 .badge.ok{background:color-mix(in srgb,var(--go) 22%,transparent);color:var(--go)}
 .badge.bad{background:color-mix(in srgb,var(--stop) 22%,transparent);color:var(--stop)}
+.badge.still{background:var(--chip);color:var(--ink)}
 .badge.warn{background:color-mix(in srgb,var(--warn) 22%,transparent);color:var(--warn)}
-#s-status .rows th{text-align:left;font-weight:600;white-space:nowrap}#s-status .kv th{width:1%;padding-right:28px}
+#s-status .rows th{text-align:left;font-weight:600;white-space:nowrap}#s-status .kv th{padding-right:28px}
 /* 0.96.0: die Statuskarte ist eine Tabelle; .kv (Raster für Paare an anderer Stelle) ließ lange Zeilen über den Rand laufen */
-#s-status table.kv{display:table;width:100%}#s-status .kv td{overflow-wrap:anywhere}
+#s-status table.kv{display:table}#s-status .kv td{overflow-wrap:anywhere}
+/* Tabellen der Einstellungen so breit wie ihr Inhalt, wie in den Geschwistern (0.99.84) */
+details.box.fold table.rows{width:auto}details.box.fold table.rows td,details.box.fold table.rows th{padding-right:22px}
+details.box.fold .zg-spalten table.rows{width:100%}
+#disk{max-width:860px}details.box.fold details.sub>summary .hint{font-weight:400}
 .bar.acts{margin-top:16px}
 .plan{margin:6px 0 4px}.plan h3{margin-top:4px}
 .pbar{display:inline-block;width:120px;height:8px;border-radius:4px;background:var(--line);overflow:hidden;vertical-align:middle}.pbar i{display:block;height:100%;background:var(--go)}

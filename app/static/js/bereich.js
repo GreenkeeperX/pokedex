@@ -126,7 +126,7 @@ const Bereich = (() => {
       <button type="button" class="small" data-tun="zurueckholen">zurückholen</button></div></div>`;
     const offen = $("details.b-sich", el)?.open;
     el.innerHTML = `<h3>Stände für Gäste</h3><div class="bar"><label>höchstens <input type="number" min="0" max="${u.grenze}" value="${u.hoechstens}" style="width:64px"></label>
-        <button type="button" data-tun="anlegen">Konto anlegen</button></div>
+        <button type="button" data-tun="anlegen" data-tip="Legt einen eigenen, leeren Pokédex mit einem Namen an, etwa für jemanden aus der Familie, und zeigt dafür einen QR-Code zum Einladen. Deiner bleibt, wie er ist.">Konto anlegen</button></div>
       ${u.staende.length ? u.staende.map(zeile).join("") : `<p class="hint">Noch hat niemand einen eigenen Pokédex angefangen.</p>`}
       <div class="b-code" aria-live="polite"></div>
       ${u.sicherungen.length ? `<details class="sub b-sich"${offen ? " open" : ""}><summary>Sicherungen der Konten</summary>${u.sicherungen.map(kopien).join("")}

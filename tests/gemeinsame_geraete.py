@@ -1,4 +1,4 @@
-"""Gemeinsame Geräteliste (app/zugang.py, Stand 7). Dieselbe Datei liegt im Pokédex, im eShopKompass und im VR-Navigator. Zwei Tools
+"""Gemeinsame Geräteliste (app/zugang.py, Stand 8). Dieselbe Datei liegt im Pokédex, im eShopKompass und im VR-Navigator. Zwei Tools
 laufen hier nebeneinander: der Baustein, zweimal geladen, jeder mit eigenem Datenordner und einem gemeinsamen Ordner."""
 import importlib.util
 import json
@@ -196,6 +196,15 @@ class GemeinsameGeraete(unittest.TestCase):
         self.a.ruf(glas, self.A, "entfernen", id=self.a.wer(glas, self.A).geraet)
         self.b.neustart(self.ordner)
         self.assertFalse(self.admin(self.b, glas, self.B))                  # die Kopie holt Entferntes nicht zurück
+
+    def test_toolnamen_gleich(self):
+        """Die Farben der Toolnamen stehen im Kasten und auf der Seite /anmelden, beide müssen gleich bleiben."""
+        zeilen = []
+        for teile in (("app", "static", "js", "zugang.js"), ("app", "anmelden.html")):
+            with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), *teile), encoding="utf-8") as f:
+                zeilen.append([z.strip() for z in f if z.strip().startswith("const MARKEN")])
+        self.assertEqual(len(zeilen[0]), 1)
+        self.assertEqual(zeilen[0], zeilen[1])
 
     def test_server_fragt_nur_bekannte_adressen(self):
         """Von https aus fragt der Server, ob eine http-Adresse antwortet: nur für ein freigeschaltetes Gerät und nur Adressen der Liste."""

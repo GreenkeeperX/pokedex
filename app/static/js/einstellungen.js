@@ -42,7 +42,7 @@ function einstZeige(id) {
   el.scrollIntoView({behavior: "smooth", block: "start"});
 }
 /* Speicherplatz des Datenordners (/api/speicher): Teile nach Größe, Karten aufklappbar nach Quelle und Karte */
-const fmtBytes = (b) => b == null ? "?" : b >= 1e9 ? `${(b / 1e9).toFixed(2).replace(".", ",")} GB` : b >= 1e6 ? `${Math.round(b / 1e6)} MB` : `${Math.max(1, Math.round(b / 1e3))} KB`;
+const fmtBytes = (b) => b == null ? "?" : b >= 1e9 ? `${(b / 1e9).toLocaleString("de-DE", {maximumFractionDigits: 1})} GB` : b >= 1e6 ? `${Math.round(b / 1e6)} MB` : `${Math.max(1, Math.round(b / 1e3))} KB`;
 const platzText = (belegt, frei, platte) => [belegt != null ? `${fmtBytes(belegt)} belegt` : "", frei != null ? `${fmtBytes(frei)} frei${platte ? ` von ${fmtBytes(platte)}` : ""}` : ""].filter(Boolean).join(", ") || "nicht lesbar";
 async function diskBox(neu) {
   const el = $("#disk");
@@ -58,7 +58,7 @@ async function diskBox(neu) {
   el.innerHTML = `<p>Zusammen <b>${fmtBytes(d.gesamt)}</b>${d.frei != null ? `, auf dem Laufwerk frei: <b>${fmtBytes(d.frei)}</b> von ${fmtBytes(d.platte)}` : ""}.
       <button class="link" id="diskneu" data-tip="Neu zählen (sonst gilt die Zählung fünf Minuten)">neu zählen</button></p>
     ${d.teile.filter((t) => t.bytes > 0).map((t) => row(t, 0)).join("")}`;
-  $$(".dkinfo", main).forEach((x) => { x.innerHTML = platzText(d.gesamt, d.frei, d.platte); });
+  $$(".dkinfo", main).forEach((x) => { x.innerHTML = platzText(d.gesamt, d.frei, "platte" in x.dataset ? d.platte : null); });
   $("#diskneu").addEventListener("click", () => { el.innerHTML = `<p class="hint">Zählt …</p>`; diskBox(true); });
 }
 /* Statuskarte (/api/statuskarte): eingeklappt Gesamtstatus, Gründe und Speicherplatz, aufgeklappt die Einzelheiten. Was je
@@ -70,36 +70,45 @@ const QUELLEN_DE = {pokeapi: "PokéAPI", showdown: "Showdown", pkhex: "PKHeX", s
   cover: "Editionscover", pokemongo: "Pokémon GO", bisafans: "BisaFans", bulbapedia: "Bulbapedia", trainer: "Trainerdaten", pkcompletion: "PkCompletion",
   ign: "IGN", dittobase: "DittoBase", rankedboost: "RankedBoost", ironmon: "HGSS IronMON Map", raidnester: "Raid-Nester", pokearth: "PokéEarth", poketools: "PokeTools"};
 const quelleName = (s) => QUELLEN_DE[s] || s;
-const STATUS_DE = {ok: ["ok", "Alles in Ordnung"], eingeschraenkt: ["warn", "Einschränkungen"], fehler: ["bad", "Fehler vorhanden"]};
+const marke = (art, text) => `<span class="badge ${art}">${text}</span>`;
+const zahlwort = (n, eins, viele) => (n === 1 ? `1 ${eins}` : `${n} ${viele}`);
+// Kurzer Zeitpunkt für die Kopfzeile: „22.12., 21:24“; voraus „21:24“, „morgen 02:30“ oder „29.12. 02:30“ (wie in den Geschwistern)
+const kurzZeit = (iso) => new Date(/[zZ]|[+-]\d\d:\d\d$/.test(iso) ? iso : iso + "Z").toLocaleString("de-DE", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"});
+function bald(iso) {
+  const d = new Date(/[zZ]|[+-]\d\d:\d\d$/.test(iso) ? iso : iso + "Z"), tag = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), n = Math.round((tag(d) - tag(new Date())) / 864e5);
+  return `${n <= 0 ? "" : n === 1 ? "morgen " : `${d.toLocaleDateString("de-DE", {day: "2-digit", month: "2-digit"})} `}${d.toLocaleTimeString("de-DE", {hour: "2-digit", minute: "2-digit"})}`;
+}
 function statusBox(k) {
   if (!k) return `<div class="box"><div class="bar"><h2>Status</h2> <span class="badge warn">nicht lesbar</span></div><p class="hint">Der Server hat den Status nicht geliefert.</p></div>`;
-  const [cls, label] = STATUS_DE[k.gesamt] || STATUS_DE.fehler, sp = k.speicher, ab = k.abgleich, v = k.version, w = k.wiederherstellung;
+  const probleme = k.gruende.filter((g) => g.stufe === "fehler").length, hinweise = k.gruende.length - probleme, sp = k.speicher, ab = k.abgleich, v = k.version, w = k.wiederherstellung;
   const kurz = k.gruende.map((g) => g.text.replace(/\.$/, "")).join(" · ");
   const note = (g) => `<div class="note ${g.stufe === "fehler" ? "stop" : "warn"}">${esc(g.text)}</div>`;
   const tr = (th, td) => `<tr><th>${th}</th><td>${td}</td></tr>`;
   const letzte = k.sicherung.letzte, lt = k.leistung;
   const ms = (x) => x == null ? "–" : `${x.toLocaleString("de-DE", {maximumFractionDigits: 0})} ms`;
-  return `<div class="box"><div class="bar"><h2>Status</h2> <span class="badge ${cls}">${label}</span> <span class="kinfo">${kurz ? `<span class="kgrund">${esc(kurz)} · </span>` : ""}<span class="dkinfo">${platzText(sp.datenordner, sp.frei)}</span></span></div>
+  return `<div class="box"><div class="bar"><h2>Status</h2> ${probleme ? marke("bad", zahlwort(probleme, "Problem", "Probleme")) : ""} ${hinweise ? marke("warn", zahlwort(hinweise, "Hinweis", "Hinweise")) : ""} ${k.gruende.length ? "" : marke("ok", "alles in Ordnung")} <span class="kinfo">${kurz ? `<span class="kgrund">${esc(kurz)} · </span>` : ""}<span class="dkinfo">${platzText(sp.datenordner, sp.frei)}</span></span></div>
     ${k.gruende.map(note).join("") || `<div class="note go">Abgleich, Quellen, Fehlerregister, Platz und Sicherung sind in Ordnung.</div>`}
     <table class="rows kv">
-      ${tr("Abgleich", ab.laeuft ? "läuft" : ab.start ? `${esc(deTime(ab.start))}${ab.unterbrochen ? ", unterbrochen" : ab.ok === false ? ", mit Fehlern" : ab.ende ? ", fertig " + esc(deTime(ab.ende)) : ""}` : "noch keiner")}
-      ${ab.naechster && !ab.laeuft ? tr("Nächster Lauf", esc(deTime(ab.naechster))) : ""}
       ${tr("Version", `Pokédex ${esc(v.anwendung)}, Datenstand ${esc(v.daten)}${ab.gebaut ? `, Datenbank gebaut ${esc(deTime(ab.gebaut))}` : ""}${v.gebaut_mit && v.gebaut_mit !== v.daten ? ` mit Stand ${esc(v.gebaut_mit)}` : ""}`)}
-      ${tr("Sicherung", letzte ? `${esc(deTime(letzte.zeit))} (${esc(letzte.name)}, ${fmtBytes(letzte.bytes)}), ${k.sicherung.anzahl} vorhanden` : "noch keine")}
+      ${tr("Letzter Abgleich", ab.laeuft ? "läuft" : ab.start ? `${esc(deTime(ab.start))}${ab.unterbrochen ? ", unterbrochen" : ab.ok === false ? ", mit Fehlern" : ab.ende ? ", fertig " + esc(deTime(ab.ende)) : ""}` : "noch keiner")}
+      ${ab.naechster && !ab.laeuft ? tr("Nächster Abgleich", esc(deTime(ab.naechster))) : ""}
+      ${tr("Letzte Sicherung", letzte ? `${esc(deTime(letzte.zeit))} (${esc(letzte.name)}, ${fmtBytes(letzte.bytes)}), ${k.sicherung.anzahl} vorhanden` : "noch keine")}
       ${tr("Wiederherstellungstest", `${w ? `${esc(deTime(w.zeit))}${w.datei ? ` (${esc(w.datei)}, ${w.dauer_ms} ms)` : ""}: ${w.ok ? "bestanden" : "<b class=\"errc\">gescheitert</b>"}${w.text ? " – " + esc(w.text) : ""}` : "noch keiner"} · <button class="link" data-act="wtest" data-tip="Stellt die jüngste Sicherung in einem temporären Ordner wieder her und prüft, ob sie heil ist und sich laden lässt. Deine Daten bleiben unberührt. Läuft sonst von selbst einmal im Monat.">jetzt prüfen</button>`)}
-      ${tr("Leistungstest", `${lt ? `${esc(deTime(lt.zeit))}, Pokédex ${esc(lt.version)}: ${lt.ok ? "" : "<b class=\"errc\">nicht alle Wege beantwortet</b>, "}${(lt.dauer_ms / 1000).toLocaleString("de-DE")} s, Arbeitsspeicher danach ${lt.ram.nachher != null ? fmtBytes(lt.ram.nachher) : "?"}` : "noch keiner"} · <button class="link" data-act="leistung"${ab.laeuft ? " disabled" : ""} data-tip="Misst die Antwortzeiten der wichtigsten Wege (je einmal und dreimal wiederholt), Größe der Antworten, Speicher, Rechenzeit und das Speichern in einer temporären Datenbank mit erfundenen Teams. Ohne Netz, nicht während eines Abgleichs; deine Daten bleiben unberührt. Dauert einige Sekunden.">messen</button>`)}
       ${tr("Datenbanken", `pokeapi.db ${sp.pokeapi_db != null ? fmtBytes(sp.pokeapi_db) : "fehlt"}, user.db ${sp.user_db != null ? fmtBytes(sp.user_db) : "fehlt"}`)}
       ${tr("Arbeitsspeicher", `${sp.ram.jetzt != null ? `jetzt ${fmtBytes(sp.ram.jetzt)}, ` : ""}höchstens ${fmtBytes(sp.ram.spitze)} seit dem Start`)}
     </table>
-    <details class="sub" id="diskd"${store.get("diskOpen", false) ? " open" : ""}><summary><b>Speicherplatz</b> <span class="hint dkinfo">${platzText(sp.datenordner, sp.frei, sp.platte)}</span></summary>
+    <details class="sub" id="diskd"${store.get("diskOpen", false) ? " open" : ""}><summary><b>Speicherplatz</b> <span class="hint dkinfo" data-platte>${platzText(sp.datenordner, sp.frei, sp.platte)}</span></summary>
       <div id="disk"><p class="hint">Lädt …</p></div></details>
-    ${lt ? `<details class="sub" id="leistungd"><summary><b>Leistungstest</b> <span class="hint">${esc(deTime(lt.zeit))}, ${esc(gameName(lt.spiel))}, Detailseite von Form ${lt.pokemon}</span></summary>
+    <details class="sub" id="leistungd"><summary><b>Leistungstest</b> <span class="hint">${lt ? `zuletzt ${esc(deTime(lt.zeit))}` : "noch keiner"}</span></summary>
+      <p class="hint">Misst, wie schnell der Server antwortet: die wichtigsten Wege, je einmal und dreimal wiederholt, dazu Größe, Speicher, Rechenzeit und das Speichern erfundener Teams in einer temporären Datenbank. Ohne Netz, nie während eines Abgleichs; deine Daten bleiben unberührt. Dauert einige Sekunden.</p>
+      <div class="bar"><button data-act="leistung"${ab.laeuft ? " disabled" : ""}>Leistung messen</button></div>
+      ${lt ? `<p>Pokédex ${esc(lt.version)}, ${esc(gameName(lt.spiel))}, Detailseite von Form ${lt.pokemon}: ${(lt.dauer_ms / 1000).toLocaleString("de-DE")} s${lt.ok ? "" : ` <b class="errc">nicht alle Wege beantwortet</b>`}</p>
       <div class="scroll"><table class="rows"><tr><th>Weg</th><th>erste</th><th>wiederholt</th><th>Größe</th><th>gepackt</th></tr>
       ${lt.abrufe.map((a) => `<tr><td data-tip="${esc(a.weg)}">${esc(a.name)}${a.status === 200 ? "" : ` <b class="errc">${a.status || esc(a.meldung || "")}</b>`}</td><td class="num">${ms(a.erste_ms)}</td><td class="num">${ms(a.wieder_ms)}</td><td class="num">${fmtBytes(a.bytes)}</td><td class="num">${fmtBytes(a.gepackt)}</td></tr>`).join("")}</table></div>
       <p class="hint">Rechenzeit ${lt.cpu_s.toLocaleString("de-DE")} s in ${(lt.dauer_ms / 1000).toLocaleString("de-DE")} s (${lt.kerne || "?"} Kerne${lt.last != null ? `, Last ${lt.last.toLocaleString("de-DE")}` : ""}).
         Arbeitsspeicher vorher ${lt.ram.vorher != null ? fmtBytes(lt.ram.vorher) : "?"}, nachher ${lt.ram.nachher != null ? fmtBytes(lt.ram.nachher) : "?"}, höchstens ${fmtBytes(lt.ram.spitze)}.
         ${lt.laden ? `Spieldaten laden zuletzt ${ms(lt.laden.ms)} (${esc(deTime(lt.laden.am))}).` : ""}
-        Speichern: ${lt.schreiben.anzahl} erfundene Teams in einer temporären Datenbank, ${ms(lt.schreiben.ms)}, je Team ${lt.schreiben.ms_je.toLocaleString("de-DE")} ms. Datenstand ${esc(lt.daten)}.</p></details>` : ""}
+        Speichern: ${lt.schreiben.anzahl} erfundene Teams in einer temporären Datenbank, ${ms(lt.schreiben.ms)}, je Team ${lt.schreiben.ms_je.toLocaleString("de-DE")} ms. Datenstand ${esc(lt.daten)}.</p>` : ""}</details>
   </div>`;
 }
 /* Uhrzeit des Abgleichs: Der Server führt sie als Weltzeit (UTC, „HH:MM“), das Feld zeigt die Ortszeit des Browsers */
@@ -178,10 +187,11 @@ async function settingsView() {
   const zustand = einstZustand();
   const ruhe = sk?.ruhe || [], neues = sk?.waechter || [], zuTun = open.length + neues.length, entschieden = pr.filter((r) => r.entscheidung);
   const sich = sk?.sicherung?.letzte;
-  const abInfo = [st.running ? "läuft" : st.started ? `Stand ${esc(deTime(st.finished || st.started))}` : "noch keiner", s.auto ? "" : "nur von Hand",
-    bad.length ? `<b class="errc">${bad.length} mit Problem</b>` : "", fehler.length ? `<b class="errc">${fehler.length} Fehler</b>` : ""].filter(Boolean).join(" · ");
+  const abMarken = [st.running ? marke("still", "läuft") : "", st.unterbrochen ? marke("warn", "unterbrochen") : "", st.ok === false && !st.running ? marke("bad", "mit Fehlern") : "",
+    bad.length ? marke("bad", `${zahlwort(bad.length, "Quelle", "Quellen")} mit Problem`) : "", fehler.length ? marke("bad", `${fehler.length} im Fehlerregister`) : ""].filter(Boolean).join(" ");
+  const abInfo = [st.started ? `Stand ${kurzZeit(st.finished || st.started)}` : "noch keiner", !s.auto ? "nur von Hand" : st.naechster && !st.running ? `nächster ${bald(st.naechster)}` : ""].filter(Boolean).join(" · ");
   main.innerHTML = `${statusBox(sk)}${zuTun ? `
-    <div class="box"><div class="bar"><h2>Zu erledigen</h2> <span class="kinfo"><b class="warnc">${zuTun} offen</b></span></div>
+    <div class="box"><div class="bar"><h2>Zu erledigen</h2> ${marke("warn", `${zuTun} offen`)}</div>
       ${neues.length ? `<details class="sub" id="neuesd"><summary><b>Anpassung nötig</b> <span class="badge warn">${neues.length}</span></summary>
       <p class="hint">Neues in den Quellen, das der Pokédex noch nicht kennt (geprüft nach jedem Abgleich). Erledigt markieren, sobald es angepasst ist.</p>
       <div class="scroll"><table class="rows"><tr><th>Seit</th><th>Hinweis</th><th></th></tr>
@@ -199,7 +209,7 @@ async function settingsView() {
         ${open.slice(0, 80).map((r) => `<tr><td data-tip="${esc(`${r.key.startsWith("attacke") ? "Attacke" : "Pokémon"}: neuester Stand der Hauptspiele (Generation 9), kein einzelnes Spiel`)}">${esc(r.name)}</td><td>${esc(r.feld)}</td><td>${esc(r.pokeapi)}</td><td>${esc(r.showdown)}</td>
           <td><button class="small" data-act="dec" data-k="${esc(r.key)}" data-v="pokeapi">PokéAPI</button> <button class="small" data-act="dec" data-k="${esc(r.key)}" data-v="showdown">Showdown</button>
           <button class="small" data-act="dec" data-k="${esc(r.key)}" data-v="egal">egal</button></td></tr>`).join("")}</table></div></details>` : ""}</div>` : ""}
-    <div class="box"><div class="bar"><h2>Abgleich</h2> <span class="kinfo">${abInfo}</span></div>
+    <div class="box"><div class="bar"><h2>Abgleich</h2> ${abMarken || (st.started ? marke("ok", "alles ok") : "")} <span class="kinfo">${abInfo}</span></div>
       ${st.running ? `<div class="note info" id="einstlauf">Läuft: ${esc(st.step || "")}${st.total ? ` (${st.done}/${st.total})` : ""}</div>` : ""}
       ${st.unterbrochen ? `<div class="note info">Der letzte Lauf wurde von einem Neustart unterbrochen. Er wird in wenigen Minuten fortgesetzt; was schon geholt war, bleibt.</div>` : ""}
       <p>Letzter Lauf: ${st.started ? esc(deTime(st.started)) + (st.unterbrochen ? " <b>unterbrochen</b>" : st.ok === false ? " <b>mit Fehlern</b>" : "") : "noch keiner"}
@@ -250,7 +260,7 @@ async function settingsView() {
         <p class="hint">Die Sicherung enthält alles Eigene: Teams, Favoriten, deine Sammlung (als gefangen markiert), Kampftagebuch und Entscheidungen.
         Einlesen ersetzt alle eigenen Daten durch die Datei; vorher legt der Server eine Kopie an. Der Server sichert user.db außerdem täglich selbst (die letzten 14 Tage).
         Die Spieldaten sind alles, was der Abgleich gesammelt hat (Datenbank, Stand, Protokoll, „Zu erledigen“ und welche Bilder und Kacheln fehlen), zum Nachprüfen; zum Einlesen braucht es sie nicht.</p></details></div>
-    <div class="box"><div class="bar"><h2>Gast-Modus</h2> <span class="kinfo">${S.meta?.zugang?.an ? `<b class="okc">an</b>` : "aus"}</span></div><div id="zugang"><p class="hint">Lädt …</p></div><div id="gaststaende"></div></div>
+    <div class="box"><div class="bar"><h2>Gast-Modus</h2> ${S.meta?.zugang?.an ? marke("ok", "an") : `<span class="kinfo">aus</span>`}</div><div id="zugang"><p class="hint">Lädt …</p></div><div id="gaststaende"></div></div>
     <div class="box"><div class="bar"><h2>Seite untersuchen</h2> <span class="kinfo">Lesezeichen für Seiten, die ihre Karten erst im Browser laden</span></div><p class="hint">Manche Seiten laden ihre Karten erst im Browser (etwa das PokéWiki),
       der Abgleich sieht dann nur eine leere Hülle. Dieses Lesezeichen liest die fertig geladene Seite in deinem Browser: welche Daten-Dateien sie nachlädt
       (mit Inhalt), Daten in Variablen, Kartenmarker und das HTML. Ergebnis ist eine Datei für den Testdaten-Ordner, aus der sich ein Leser bauen lässt.
