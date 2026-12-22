@@ -80,6 +80,9 @@ const THEMES = [
   ["light", SVG(`<circle cx="8" cy="8" r="3"/><path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3 3l1 1M12 12l1 1M3 13l1-1M12 4l1-1"/>`), "Hell", ""],
   ["dark", SVG(`<path d="M13.5 10A6 6 0 0 1 6 2.5a6 6 0 1 0 7.5 7.5z"/>`), "Dunkel", ""]];
 function themeNow() { const t = document.documentElement.dataset.theme; return t === "light" || t === "dark" ? t : "system"; }
+/* Farbwahl in den Einstellungen eines Gasts: dieselben drei Knöpfe wie im Menü, der gewählte ist markiert */
+const themeWahl = () => `<div class="seg" id="thmWahl">${THEMES.map(([k, ic, l]) => `<button type="button" aria-pressed="${k === themeNow()}" class="${k === themeNow() ? "on" : ""}" data-act="thmset" data-v="${k}">${ic} ${l}</button>`).join("")}</div>`;
+const themeName = () => THEMES.find((x) => x[0] === themeNow())[2];
 function renderTheme() {
   const cur = THEMES.find((x) => x[0] === themeNow()), b = $("#thmBtn");
   b.innerHTML = cur[1];
@@ -92,6 +95,7 @@ function setTheme(k) {
   if (k === "system") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = k;
   try { if (k === "system") localStorage.removeItem("px.theme"); else localStorage.setItem("px.theme", k); } catch (x) { /* privates Fenster */ }
   renderTheme(); themeMenu(false);
+  if ($("#thmWahl")) { $("#thmWahl").outerHTML = themeWahl(); $("#thmName").textContent = themeName(); }
 }
 document.addEventListener("click", (e) => { if (!e.target.closest(".thm")) themeMenu(false); });
 /* Kopfzeile und Team-Leiste: nach gut 300 px abwärts gleiten beide sanft weg (die Leiste klappt nur auf ihre Kopfzeile

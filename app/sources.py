@@ -12,11 +12,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.78"
+VERSION = "0.99.79"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.79", "22.12.2026", [
+        "Die Einstellungen eines Gasts sind jetzt aufgebaut wie deine: Jede Karte klappt ganz ein, sagt auch zugeklappt das Wichtigste und "
+        "merkt sich ihren Stand. „Dein Pokédex“ nennt dort Einträge und Ablauf.",
+        "Ein Klick auf „Gast“ in der Kopfzeile führt direkt zum Feld für den Code. Bei der Ansicht ist markiert, welche Farben gerade gelten."]),
     ("0.99.78", "22.12.2026", [
         "Einstellungen neu geordnet, in allen drei Tools gleich: Status, Zu erledigen, Abgleich, Sicherung, Gast-Modus. Alles steht "
         "untereinander, und jede Karte sagt auch zugeklappt das Wichtigste.",

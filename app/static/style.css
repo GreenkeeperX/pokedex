@@ -255,6 +255,7 @@ button.tb.out{opacity:1;border-color:var(--brand);box-shadow:0 0 0 1px var(--car
 .seg[hidden]{display:none}   /* 0.99.41: hidden gilt auch für Knopfgruppen (sonst blieb „alle / habe ich / fehlen“ der Maschinen überall stehen) */
 .seg button{border:0;border-radius:0;padding:4px 10px}
 .seg button.on{background:var(--accent);color:var(--bg);box-shadow:none}
+#thmWahl svg{vertical-align:-3px}#thmWahl+.hint{margin-top:8px}
 /* Hinweise und Hover-Karte */
 #tip{position:absolute;z-index:30;max-width:360px;background:var(--tipbg);color:#eef2f1;border:1px solid var(--tipline);border-radius:8px;padding:6px 9px;font-size:12.5px;white-space:pre-line;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.5)}
 #tip.rich{white-space:normal;padding:8px 10px;max-width:none}

@@ -83,6 +83,9 @@ const Bereich = (() => {
     let b;
     try { b = await api(WEG); } catch (e) { el.innerHTML = `<p class="hint">Nicht lesbar (${esc(e.message)}).</p>`; return; }
     el.onsubmit = (e) => { e.preventDefault(); einloesen(e.target.elements.code.value); };
+    const info = $("#bereichinfo");
+    if (info) info.textContent = !b.eigen ? (b.moeglich ? "noch kein eigener" : "ausgeschaltet") : [b.name && `Konto „${b.name}“`, b.eintraege === 1 ? "1 Eintrag" : `${b.eintraege} Einträge`,
+      !b.name && `bleibt bis ${tag(b.bis)}`, b.sicht === "fremd" && "gerade fremder Stand"].filter(Boolean).join(" · ");
     if (!b.moeglich && !b.eigen) { el.innerHTML = `<p>Du siehst den Stand dieses Pokédex. Eigene Stände für Gäste sind ausgeschaltet.</p>${KONTO}`; return; }
     el.innerHTML = b.eigen ? `<p>${b.name ? `Konto <b>„${esc(b.name)}“</b>: ` : ""}${b.eintraege} ${b.eintraege === 1 ? "Eintrag" : "Einträge"}, angefangen am ${tag(b.seit)}, ${b.name
         ? `auf ${b.geraete === 1 ? "einem Gerät" : `${b.geraete} Geräten`}.` : `bleibt ohne weiteren Besuch bis ${tag(b.bis)}.`}
