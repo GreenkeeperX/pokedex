@@ -388,9 +388,11 @@ table.mine th[data-dir=desc]::after{content:" ▼";font-size:10px}
 details.fold>summary{cursor:pointer;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;list-style:none}
 details.fold>summary::-webkit-details-marker{display:none}
 details.fold>summary h2{margin:0}
+/* 0.99.78: grau hinter der Überschrift das Wichtigste der Karte, auch zugeklappt lesbar */
+.kinfo{color:var(--muted);font-size:13px;font-weight:400}#s-status[open]>summary .kgrund{display:none}
 details.fold:not([open]){padding-bottom:10px}
 details.fold[open]>summary{margin-bottom:8px}
-.okc{color:var(--go)}.errc{color:var(--stop)}
+.okc{color:var(--go)}.warnc{color:var(--warn)}.errc{color:var(--stop)}
 h2.sect{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:22px 0 8px;font-weight:600}
 label.filebtn{cursor:pointer}
 table.sort th[data-sort]{cursor:pointer;user-select:none}
@@ -1060,6 +1062,7 @@ button.danger:hover,dialog.ask button.danger:hover{background:#c4000f !important
 .dk1>summary,div.dk1{padding-left:16px}.dk2>summary,div.dk2{padding-left:32px}
 .dk-b{height:8px;border-radius:4px;background:var(--chip);overflow:hidden}.dk-b i{display:block;height:100%;background:var(--accent)}
 .dk-v{text-align:right;font-variant-numeric:tabular-nums}.dk-c{font-size:12px}
+@media (max-width:520px){.dk>summary,div.dk{grid-template-columns:minmax(0,1fr) 72px 84px}.dk-b{display:none}}
 
 /* 0.46: Forschungsaufgaben, Stufen in festen Spalten */
 td.rst{white-space:nowrap;text-align:left}

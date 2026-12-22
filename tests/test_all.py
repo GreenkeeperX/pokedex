@@ -3277,6 +3277,17 @@ class Betrieb(TempData):
         self.assertTrue(any("unterbrochen" in x for x in end["log"]))
         self.assertTrue(end["finished"] and "laeuft" not in end)
 
+    def test_knapper_platz_laesst_bilder_warten(self):
+        """0.99.78: Unter FREI_KNAPP holt der Lauf keine Bilder und Karten; am Ende zählt er den Datenordner für die Statuskarte."""
+        def nie(*a, **k):
+            raise AssertionError("Bilder trotz knappem Platz")
+        self.assertTrue(self._lauf((abruf, "platz_knapp", lambda: 900 * 1024 ** 2), (abruf, "_media", nie), (abruf, "_media_tiles", nie),
+                                   (abruf, "_media_mg", nie), (abruf, "_media_itemhq", nie)))
+        end = store.load_json("sync.json", {})
+        self.assertTrue(any("Bilder und Karten warten: auf dem Laufwerk sind nur noch 900 MB frei" in x for x in end["log"]), end["log"])
+        self.assertFalse(any("abgebrochen" in x for x in end["log"]), end["log"])
+        self.assertGreater(end["datenordner"], 0)
+
     def test_fehler_ausserhalb_der_quellen(self):
         def kaputt():
             raise RuntimeError("Platte weg")

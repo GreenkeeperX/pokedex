@@ -9,36 +9,40 @@ const deTime = (iso) => { if (!iso) return ""; const d = new Date(/[zZ]|[+-]\d\d
 const logLocal = (line) => { const m = /^(\d\d):(\d\d):(\d\d)( [\s\S]*)$/.exec(line); if (!m) return line;
   const d = new Date(); d.setUTCHours(+m[1], +m[2], +m[3], 0); return d.toLocaleTimeString("de-DE") + m[4]; };
 /* Einstellungen wie im VR-Navigator: oben eine Leiste mit den Abschnitten, jeder Kasten klappt auf und zu (gemerkt) */
-function foldBoxes(root) {
-  const shut = new Set(store.get("setShut", ["quellen", "lesezeichen", "spieldaten"]));
-  const boxes = $$(":scope > .box, :scope > .cols > .box, :scope > .cols > .stack > .box, :scope > details.box", root);
-  const slug = (t) => t.toLowerCase().replace(/[^a-zäöüß]+/g, "-").replace(/^-|-$/g, "").replace(/^seite-untersuchen.*/, "lesezeichen").replace(/^quellen.*/, "quellen");
+const EINST_ZU = new Set(["status", "gast-modus", "lesezeichen"]);        // von Haus aus zu
+const einstKlappe = {offen: (id) => store.get("einstKlappen", {})[id] ?? !EINST_ZU.has(id),
+  merke: (id, offen) => { const k = store.get("einstKlappen", {}); if (offen === !EINST_ZU.has(id)) delete k[id]; else k[id] = offen; store.set("einstKlappen", k); }};
+function foldBoxes(root, zahlen = {}) {
+  const slug = (t) => t.toLowerCase().replace(/[^a-zäöüß]+/g, "-").replace(/^-|-$/g, "").replace(/^seite-untersuchen.*/, "lesezeichen");
   const jumps = [];
-  boxes.forEach((b) => {
+  $$(":scope > .box", root).forEach((b) => {
     const h = $("h2", b); if (!h) return;
     const id = slug(h.textContent); jumps.push([id, h.textContent.replace(/\s*\(.*\)$/, "")]);
-    let d = b;
-    if (b.tagName !== "DETAILS") {
-      d = document.createElement("details"); d.className = b.className;
-      const sm = document.createElement("summary"); const bar = h.closest(".bar") && h.closest(".bar") !== b ? h.closest(".bar") : null;
-      if (bar) { sm.append(...bar.childNodes); bar.remove(); } else { sm.append(h); }
-      d.append(sm, ...b.childNodes); b.replaceWith(d);
-    }
+    const d = document.createElement("details"); d.className = b.className;
+    const sm = document.createElement("summary"), bar = h.closest(".bar");
+    if (bar) { sm.append(...bar.childNodes); bar.remove(); } else sm.append(h);
+    d.append(sm, ...b.childNodes); b.replaceWith(d);
     d.id = "s-" + id; d.classList.add("fold");
-    d.open = id === "status" ? store.get("statusOpen", false) : !shut.has(id);     // die Statuskarte ist anfangs zu
-    $("summary", d).addEventListener("click", (e) => { if (e.target.closest("button")) e.preventDefault(); });   // Knöpfe im Kopf klappen nicht
-    d.addEventListener("toggle", () => {
-      if (id === "status") { store.set("statusOpen", d.open); return; }
-      if (d.open) shut.delete(id); else shut.add(id); store.set("setShut", [...shut]);
-    });
+    d.open = einstKlappe.offen(id);
+    sm.addEventListener("click", (e) => { if (e.target.closest("button")) e.preventDefault(); });   // Knöpfe im Kopf klappen nicht
+    d.addEventListener("toggle", () => einstKlappe.merke(id, d.open));
   });
-  root.insertAdjacentHTML("afterbegin", `<div class="jump">${jumps.map(([id, l]) => `<a href="#einstellungen" data-jump="s-${id}">${esc(l)}</a>`).join("")}
-    <span class="foldall"><button class="link" data-fold="1">alle auf</button> · <button class="link" data-fold="0">alle zu</button></span></div>`);
-  $$("[data-jump]", root).forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); const d = $("#" + a.dataset.jump); d.open = true; const box = d.parentElement?.closest("details.fold"); if (box) box.open = true; d.scrollIntoView({behavior: "smooth", block: "start"}); }));
+  root.insertAdjacentHTML("afterbegin", `<div class="jump">${jumps.map(([id, l]) => `<a href="#einstellungen" data-jump="s-${id}">${esc(l)}${zahlen[id]?.[0] ? ` <b class="${zahlen[id][1]}">${zahlen[id][0]}</b>` : ""}</a>`).join("")}
+    <span class="foldall"><button class="link" data-fold="1">alle aufklappen</button> · <button class="link" data-fold="0">alle zuklappen</button></span></div>`);
+  $$("[data-jump]", root).forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); einstZeige(a.dataset.jump); }));
   $$("[data-fold]", root).forEach((b) => b.addEventListener("click", () => $$("details.fold", root).forEach((d) => { d.open = b.dataset.fold === "1"; })));
+}
+/* Zu einer Stelle der Einstellungen: jede Klappe darum öffnen und hinscrollen, unter die klebende Sprungleiste */
+function einstZeige(id) {
+  const el = document.getElementById(id), j = $(".jump", main);
+  if (!el) return;
+  for (let d = el.closest("details"); d; d = d.parentElement.closest("details")) { d.open = true; if (d.classList.contains("fold")) einstKlappe.merke(d.id.slice(2), true); }
+  if (j) el.style.scrollMarginTop = `${(parseFloat(getComputedStyle(j).top) || 0) + j.offsetHeight + 8}px`;
+  el.scrollIntoView({behavior: "smooth", block: "start"});
 }
 /* Speicherplatz des Datenordners (/api/speicher): Teile nach Größe, Karten aufklappbar nach Quelle und Karte */
 const fmtBytes = (b) => b == null ? "?" : b >= 1e9 ? `${(b / 1e9).toFixed(2).replace(".", ",")} GB` : b >= 1e6 ? `${Math.round(b / 1e6)} MB` : `${Math.max(1, Math.round(b / 1e3))} KB`;
+const platzText = (belegt, frei, platte) => [belegt != null ? `${fmtBytes(belegt)} belegt` : "", frei != null ? `${fmtBytes(frei)} frei${platte ? ` von ${fmtBytes(platte)}` : ""}` : ""].filter(Boolean).join(", ") || "nicht lesbar";
 async function diskBox(neu) {
   const el = $("#disk");
   if (!el) return;
@@ -53,23 +57,28 @@ async function diskBox(neu) {
   el.innerHTML = `<p>Zusammen <b>${fmtBytes(d.gesamt)}</b>${d.frei != null ? `, auf dem Laufwerk frei: <b>${fmtBytes(d.frei)}</b> von ${fmtBytes(d.platte)}` : ""}.
       <button class="link" id="diskneu" data-tip="Neu zählen (sonst gilt die Zählung fünf Minuten)">neu zählen</button></p>
     ${d.teile.filter((t) => t.bytes > 0).map((t) => row(t, 0)).join("")}`;
+  $$(".dkinfo", main).forEach((x) => { x.innerHTML = platzText(d.gesamt, d.frei, d.platte); });
   $("#diskneu").addEventListener("click", () => { el.innerHTML = `<p class="hint">Zählt …</p>`; diskBox(true); });
 }
-/* Statuskarte (/api/statuskarte): eingeklappt nur der Gesamtstatus, aufgeklappt die Einzelheiten. Die Gründe für den
+/* Statuskarte (/api/statuskarte): eingeklappt Gesamtstatus, Gründe und Speicherplatz, aufgeklappt die Einzelheiten. Was je
+   Quelle war, ruht oder scheiterte, steht nur beim Abgleich, Hinweise des Wächters unter „Zu erledigen“ (0.99.78). Die Gründe für den
    Gesamtstatus rechnet der Server (app/statuskarte.py); die Oberfläche zeigt sie nur. */
 const QUELLEN_DE = {pokeapi: "PokéAPI", showdown: "Showdown", pkhex: "PKHeX", spawns: "Spawnpunkte", karten: "Kartenbilder",
   sprites: "Bilder", extras: "Extras", itemhq: "Große Item-Bilder", mapgenie: "Map Genie", smogon: "Smogon", pokewiki: "PokéWiki",
-  altissimo: "Altissimo", companion: "PLA Companion", serebii: "Serebii"};
+  altissimo: "Altissimo", companion: "PLA Companion", serebii: "Serebii", livingformdex: "Living Form Dex", eventraids: "PokéPortal",
+  cover: "Editionscover", pokemongo: "Pokémon GO", bisafans: "BisaFans", bulbapedia: "Bulbapedia", trainer: "Trainerdaten", pkcompletion: "PkCompletion",
+  ign: "IGN", dittobase: "DittoBase", rankedboost: "RankedBoost", ironmon: "HGSS IronMON Map", raidnester: "Raid-Nester", pokearth: "PokéEarth", poketools: "PokeTools"};
+const quelleName = (s) => QUELLEN_DE[s] || s;
 const STATUS_DE = {ok: ["ok", "Alles in Ordnung"], eingeschraenkt: ["warn", "Einschränkungen"], fehler: ["bad", "Fehler vorhanden"]};
 function statusBox(k) {
   if (!k) return `<div class="box"><div class="bar"><h2>Status</h2> <span class="badge warn">nicht lesbar</span></div><p class="hint">Der Server hat den Status nicht geliefert.</p></div>`;
   const [cls, label] = STATUS_DE[k.gesamt] || STATUS_DE.fehler, sp = k.speicher, ab = k.abgleich, v = k.version, w = k.wiederherstellung;
+  const kurz = k.gruende.map((g) => g.text.replace(/\.$/, "")).join(" · ");
   const note = (g) => `<div class="note ${g.stufe === "fehler" ? "stop" : "warn"}">${esc(g.text)}</div>`;
-  const qn = (s) => QUELLEN_DE[s] || s;
   const tr = (th, td) => `<tr><th>${th}</th><td>${td}</td></tr>`;
   const letzte = k.sicherung.letzte, lt = k.leistung;
   const ms = (x) => x == null ? "–" : `${x.toLocaleString("de-DE", {maximumFractionDigits: 0})} ms`;
-  return `<div class="box"><div class="bar"><h2>Status</h2> <span class="badge ${cls}" data-tip="${esc(k.gruende.map((g) => g.text).join(" ") || "Abgleich, Quellen, Fehlerregister, Platz und Sicherung sind in Ordnung.")}">${label}</span></div>
+  return `<div class="box"><div class="bar"><h2>Status</h2> <span class="badge ${cls}">${label}</span> <span class="kinfo">${kurz ? `<span class="kgrund">${esc(kurz)} · </span>` : ""}<span class="dkinfo">${platzText(sp.datenordner, sp.frei)}</span></span></div>
     ${k.gruende.map(note).join("") || `<div class="note go">Abgleich, Quellen, Fehlerregister, Platz und Sicherung sind in Ordnung.</div>`}
     <table class="rows kv">
       ${tr("Abgleich", ab.laeuft ? "läuft" : ab.start ? `${esc(deTime(ab.start))}${ab.unterbrochen ? ", unterbrochen" : ab.ok === false ? ", mit Fehlern" : ab.ende ? ", fertig " + esc(deTime(ab.ende)) : ""}` : "noch keiner")}
@@ -78,13 +87,11 @@ function statusBox(k) {
       ${tr("Sicherung", letzte ? `${esc(deTime(letzte.zeit))} (${esc(letzte.name)}, ${fmtBytes(letzte.bytes)}), ${k.sicherung.anzahl} vorhanden` : "noch keine")}
       ${tr("Wiederherstellungstest", `${w ? `${esc(deTime(w.zeit))}${w.datei ? ` (${esc(w.datei)}, ${w.dauer_ms} ms)` : ""}: ${w.ok ? "bestanden" : "<b class=\"errc\">gescheitert</b>"}${w.text ? " – " + esc(w.text) : ""}` : "noch keiner"} · <button class="link" data-act="wtest" data-tip="Stellt die jüngste Sicherung in einem temporären Ordner wieder her und prüft, ob sie heil ist und sich laden lässt. Deine Daten bleiben unberührt. Läuft sonst von selbst einmal im Monat.">jetzt prüfen</button>`)}
       ${tr("Leistungstest", `${lt ? `${esc(deTime(lt.zeit))}, Pokédex ${esc(lt.version)}: ${lt.ok ? "" : "<b class=\"errc\">nicht alle Wege beantwortet</b>, "}${(lt.dauer_ms / 1000).toLocaleString("de-DE")} s, Arbeitsspeicher danach ${lt.ram.nachher != null ? fmtBytes(lt.ram.nachher) : "?"}` : "noch keiner"} · <button class="link" data-act="leistung"${ab.laeuft ? " disabled" : ""} data-tip="Misst die Antwortzeiten der wichtigsten Wege (je einmal und dreimal wiederholt), Größe der Antworten, Speicher, Rechenzeit und das Speichern in einer temporären Datenbank mit erfundenen Teams. Ohne Netz, nicht während eines Abgleichs; deine Daten bleiben unberührt. Dauert einige Sekunden.">messen</button>`)}
-      ${tr("Platz", sp.frei != null ? `frei ${fmtBytes(sp.frei)} von ${fmtBytes(sp.platte)}` : "nicht lesbar")}
-      ${tr("Daten", `pokeapi.db ${sp.pokeapi_db != null ? fmtBytes(sp.pokeapi_db) : "fehlt"}, user.db ${sp.user_db != null ? fmtBytes(sp.user_db) : "fehlt"}, Datenordner ${sp.datenordner != null ? fmtBytes(sp.datenordner) : `<button class="link" data-jump="diskd" data-tip="Zählt den Datenordner (Speicherplatz im Kasten Sicherung)">zählen</button>`}`)}
+      ${tr("Datenbanken", `pokeapi.db ${sp.pokeapi_db != null ? fmtBytes(sp.pokeapi_db) : "fehlt"}, user.db ${sp.user_db != null ? fmtBytes(sp.user_db) : "fehlt"}`)}
       ${tr("Arbeitsspeicher", `${sp.ram.jetzt != null ? `jetzt ${fmtBytes(sp.ram.jetzt)}, ` : ""}höchstens ${fmtBytes(sp.ram.spitze)} seit dem Start`)}
     </table>
-    ${k.quellen.length ? `<details class="sub" id="abgleichd"${k.quellen.some((q) => !q.ok) ? " open" : ""}><summary><b>Letzter Abgleich je Quelle</b> ${k.quellen.some((q) => q.ok) ? `<span class="badge ok">${k.quellen.filter((q) => q.ok).length} ok</span>` : ""}${k.quellen.some((q) => !q.ok) ? `<span class="badge bad">${k.quellen.filter((q) => !q.ok).length} mit Problem</span>` : ""}</summary>
-      <div class="scroll"><table class="rows"><tr><th>Quelle</th><th>Stand</th><th>Fehler</th><th>Zeit</th></tr>
-      ${k.quellen.map((q) => `<tr><td>${esc(qn(q.quelle))}</td><td>${q.ok ? "✓" : "✗"} ${esc(q.meldung)}</td><td class="num">${q.fehler}</td><td class="nw">${esc(deTime(q.zeit))}</td></tr>`).join("")}</table></div></details>` : ""}
+    <details class="sub" id="diskd"${store.get("diskOpen", false) ? " open" : ""}><summary><b>Speicherplatz</b> <span class="hint dkinfo">${platzText(sp.datenordner, sp.frei, sp.platte)}</span></summary>
+      <div id="disk"><p class="hint">Lädt …</p></div></details>
     ${lt ? `<details class="sub" id="leistungd"><summary><b>Leistungstest</b> <span class="hint">${esc(deTime(lt.zeit))}, ${esc(gameName(lt.spiel))}, Detailseite von Form ${lt.pokemon}</span></summary>
       <div class="scroll"><table class="rows"><tr><th>Weg</th><th>erste</th><th>wiederholt</th><th>Größe</th><th>gepackt</th></tr>
       ${lt.abrufe.map((a) => `<tr><td data-tip="${esc(a.weg)}">${esc(a.name)}${a.status === 200 ? "" : ` <b class="errc">${a.status || esc(a.meldung || "")}</b>`}</td><td class="num">${ms(a.erste_ms)}</td><td class="num">${ms(a.wieder_ms)}</td><td class="num">${fmtBytes(a.bytes)}</td><td class="num">${fmtBytes(a.gepackt)}</td></tr>`).join("")}</table></div>
@@ -92,16 +99,6 @@ function statusBox(k) {
         Arbeitsspeicher vorher ${lt.ram.vorher != null ? fmtBytes(lt.ram.vorher) : "?"}, nachher ${lt.ram.nachher != null ? fmtBytes(lt.ram.nachher) : "?"}, höchstens ${fmtBytes(lt.ram.spitze)}.
         ${lt.laden ? `Spieldaten laden zuletzt ${ms(lt.laden.ms)} (${esc(deTime(lt.laden.am))}).` : ""}
         Speichern: ${lt.schreiben.anzahl} erfundene Teams in einer temporären Datenbank, ${ms(lt.schreiben.ms)}, je Team ${lt.schreiben.ms_je.toLocaleString("de-DE")} ms. Datenstand ${esc(lt.daten)}.</p></details>` : ""}
-    ${k.ruhe.length ? `<h3>Ruhezeiten</h3><table class="rows"><tr><th>Quelle oder Server</th><th>Ruht bis</th></tr>
-      ${k.ruhe.map((r) => `<tr><td>${esc(qn(r.schluessel))}</td><td class="nw">${esc(deTime(r.bis))}</td></tr>`).join("")}</table>` : ""}
-    ${k.waechter?.length ? `<h3>Anpassung nötig (${k.waechter.length})</h3>
-      <p class="hint">Neues in den Quellen, das der Pokédex noch nicht kennt (geprüft nach jedem Abgleich). Erledigt markieren, sobald es angepasst ist.</p>
-      <div class="scroll"><table class="rows"><tr><th>Seit</th><th>Hinweis</th><th></th></tr>
-      ${k.waechter.map((h) => `<tr><td class="nw">${esc(deTime(h.seit))}</td><td>${esc(h.text)}</td><td><button class="link" data-act="werledigt" data-schluessel="${esc(h.schluessel)}">erledigt</button></td></tr>`).join("")}</table></div>
-      ${k.waechter.length > 1 ? '<p><button class="link" data-act="werledigt" data-alle="1">alle erledigt</button></p>' : ""}` : ""}
-    ${k.fehler.anzahl ? `<h3>Fehler (${k.fehler.anzahl})</h3><div class="scroll"><table class="rows"><tr><th>Zuletzt</th><th>Quelle</th><th>Art</th><th>Anzahl</th></tr>
-      ${k.fehler.eintraege.map((f) => `<tr><td class="nw">${esc(deTime(f.zuletzt))}</td><td>${esc(f.quelle)}</td><td>${esc(f.art)}</td><td class="num">${f.anzahl}</td></tr>`).join("")}</table></div>
-      ${k.fehler.anzahl > k.fehler.eintraege.length ? `<p class="hint">Alle ${k.fehler.anzahl} mit Text stehen im Kasten Abgleich unter Fehler.</p>` : ""}` : ""}
   </div>`;
 }
 /* Uhrzeit des Abgleichs: Der Server führt sie als Weltzeit (UTC, „HH:MM“), das Feld zeigt die Ortszeit des Browsers */
@@ -112,15 +109,16 @@ const uhrLocal = (utc) => uhrShift(utc || "02:30", -1), uhrUtc = (local) => uhrS
 /* 0.99.51: Während eines Abgleichs zeichnen die Einstellungen alle vier Sekunden neu. Damit dabei nichts zuklappt und das
    Protokoll nicht nach oben springt, merkt sich die Seite vorher, was offen ist und wo gescrollt war, und stellt es danach
    wieder her. Ein Protokoll, das unten stand, folgt den neuen Zeilen. */
+// Kennung oder Überschrift: Fällt nach „erledigt“ eine Klappe weg, behalten die übrigen ihren Stand
+const klappenName = (d) => d.id || ($("summary b, summary .dk-n", d) || $("summary", d))?.textContent || "";
 function einstZustand() {
   if (!$("#plog", main)) return null;
-  return {y: window.scrollY, offen: $$("details", main).map((d) => d.open),
+  return {y: window.scrollY, offen: new Map($$("details", main).map((d) => [klappenName(d), d.open])),
     logs: Object.fromEntries($$(".log[id]", main).map((l) => [l.id, {top: l.scrollTop, unten: l.scrollTop + l.clientHeight >= l.scrollHeight - 20}]))};
 }
 function einstZurueck(z) {
   if (!z) return;
-  const ds = $$("details", main);
-  if (ds.length === z.offen.length) ds.forEach((d, i) => { if (d.open !== z.offen[i]) d.open = z.offen[i]; });
+  $$("details", main).forEach((d) => { const o = z.offen.get(klappenName(d)); if (o != null && d.open !== o) d.open = o; });
   for (const [id, s] of Object.entries(z.logs)) {
     const l = $("#" + id, main);
     if (l) l.scrollTop = s.unten ? l.scrollHeight : s.top;
@@ -170,18 +168,41 @@ async function settingsView() {
     if (alt.some((k) => !k.includes("/companion/"))) aktiveQuellen.push("Altissimo");
   }
   const open = pr.filter((r) => !r.entscheidung);
-  const srcRow = (k, n) => { const r = src[k]; return r ? `<tr><td>${n}</td><td>${r.ok ? "✓" : "✗"} ${esc(r.msg || "")}</td><td class="num">${r.requests}</td><td class="num">${r.errors}</td><td class="nw">${esc(deTime(r.at))}</td></tr>` : ""; };
-  const srcKeys = ["pokeapi", "showdown", "pkhex", "livingformdex", "eventraids", "cover", "spawns", "karten", "sprites", "extras", "itemhq", "mapgenie", "smogon", "pokewiki", "altissimo", "companion"].filter((k) => src[k]);
+  const srcRow = (k) => { const r = src[k]; return r ? `<tr><td>${esc(quelleName(k))}</td><td>${r.ok ? "✓" : "✗"} ${esc(r.msg || "")}</td><td class="num">${r.requests}</td><td class="num">${r.errors}</td><td class="nw">${esc(deTime(r.at))}</td></tr>` : ""; };
+  // Quellen mit Problem zuerst, sonst nach Namen (0.99.78 alle, vorher fehlten die Kartenseiten)
+  const srcKeys = Object.keys(src).sort((a, b) => !!src[a].ok - !!src[b].ok || quelleName(a).localeCompare(quelleName(b), "de"));
   const okN = srcKeys.filter((k) => src[k].ok).length, bad = srcKeys.filter((k) => !src[k].ok);
   const zustand = einstZustand();
-  main.innerHTML = `${statusBox(sk)}<div class="cols">
-    <div class="box"><h2>Abgleich</h2>
+  const ruhe = sk?.ruhe || [], neues = sk?.waechter || [], zuTun = open.length + neues.length, entschieden = pr.filter((r) => r.entscheidung);
+  const sich = sk?.sicherung?.letzte;
+  const abInfo = [st.running ? "läuft" : st.started ? `Stand ${esc(deTime(st.finished || st.started))}` : "noch keiner", s.auto ? "" : "nur von Hand",
+    bad.length ? `<b class="errc">${bad.length} mit Problem</b>` : "", fehler.length ? `<b class="errc">${fehler.length} Fehler</b>` : ""].filter(Boolean).join(" · ");
+  main.innerHTML = `${statusBox(sk)}${zuTun ? `
+    <div class="box"><div class="bar"><h2>Zu erledigen</h2> <span class="kinfo"><b class="warnc">${zuTun} offen</b></span></div>
+      ${neues.length ? `<details class="sub" id="neuesd"><summary><b>Anpassung nötig</b> <span class="badge warn">${neues.length}</span></summary>
+      <p class="hint">Neues in den Quellen, das der Pokédex noch nicht kennt (geprüft nach jedem Abgleich). Erledigt markieren, sobald es angepasst ist.</p>
+      <div class="scroll"><table class="rows"><tr><th>Seit</th><th>Hinweis</th><th></th></tr>
+      ${neues.map((h) => `<tr><td class="nw">${esc(deTime(h.seit))}</td><td>${esc(h.text)}</td><td><button class="link" data-act="werledigt" data-schluessel="${esc(h.schluessel)}">erledigt</button></td></tr>`).join("")}</table></div>
+      ${neues.length > 1 ? '<p><button class="link" data-act="werledigt" data-alle="1">alle erledigt</button></p>' : ""}</details>` : ""}
+      ${open.length ? `<details class="sub" id="abwd"><summary><b>Abweichungen der Quellen</b> <span class="badge warn">${open.length}</span></summary>
+        <p class="hint">PokéAPI und Showdown sind sich hier nicht einig. Das gilt für kein einzelnes Spiel: verglichen wird der neueste Stand der Hauptspiele
+          (Generation 9), so steht es auch im Auftrag. Ältere Spiele haben teils andere Werte, die zeigt die Attackenliste je Spiel. Wähle, welcher Wert stimmt; im Zweifel im PokéWiki nachsehen. Oder gib die Liste als Auftrag an eine KI und lies ihre Antwort ein.</p>
+        <div class="bar slim"><button data-act="todotask" data-tip="Auftrag für einen KI-Chat: die offenen Punkte mit der Bitte, sie zu prüfen. Die Antwort fügst du unter „Antwort einlesen“ ein und siehst erst eine Vorschau.">Auftrag kopieren${open.length > 60 ? ` (60 von ${open.length})` : ""}</button>
+          <button data-act="todoans">Antwort einlesen</button>
+          <button data-act="todocsv" data-tip="Die offenen Punkte als CSV-Datei, etwa für LibreOffice">herunterladen</button></div>
+        <div id="todoans" hidden><textarea id="todotext" rows="5" placeholder="Antwort der KI hier einfügen (JSON)" style="width:100%"></textarea>
+          <div class="bar slim"><button class="primary" data-act="todoprev">Vorschau</button><span class="hint">Übernommen wird erst nach der Vorschau.</span></div><div id="todoprev"></div></div>
+        <div class="scroll"><table class="rows"><tr><th>Was</th><th>Feld</th><th>PokéAPI</th><th>Showdown</th><th></th></tr>
+        ${open.slice(0, 80).map((r) => `<tr><td data-tip="${esc(`${r.key.startsWith("attacke") ? "Attacke" : "Pokémon"}: neuester Stand der Hauptspiele (Generation 9), kein einzelnes Spiel`)}">${esc(r.name)}</td><td>${esc(r.feld)}</td><td>${esc(r.pokeapi)}</td><td>${esc(r.showdown)}</td>
+          <td><button class="small" data-act="dec" data-k="${esc(r.key)}" data-v="pokeapi">PokéAPI</button> <button class="small" data-act="dec" data-k="${esc(r.key)}" data-v="showdown">Showdown</button>
+          <button class="small" data-act="dec" data-k="${esc(r.key)}" data-v="egal">egal</button></td></tr>`).join("")}</table></div></details>` : ""}</div>` : ""}
+    <div class="box"><div class="bar"><h2>Abgleich</h2> <span class="kinfo">${abInfo}</span></div>
       ${st.running ? `<div class="note info" id="einstlauf">Läuft: ${esc(st.step || "")}${st.total ? ` (${st.done}/${st.total})` : ""}</div>` : ""}
       ${st.unterbrochen ? `<div class="note info">Der letzte Lauf wurde von einem Neustart unterbrochen. Er wird in wenigen Minuten fortgesetzt; was schon geholt war, bleibt.</div>` : ""}
       <p>Letzter Lauf: ${st.started ? esc(deTime(st.started)) + (st.unterbrochen ? " <b>unterbrochen</b>" : st.ok === false ? " <b>mit Fehlern</b>" : "") : "noch keiner"}
       ${st.naechster && !st.running ? `<br>Nächster Lauf nach Zeitplan: ${esc(deTime(st.naechster))}` : ""}
       ${st.built ? `<br>Datenbank gebaut: ${esc(deTime(st.built))}` : ""}
-      ${bad.length ? `<br><b class="errc">${bad.length} ${bad.length === 1 ? "Quelle" : "Quellen"} mit Problem</b> (${esc(bad.join(", "))})` : ""}</p>
+      ${bad.length ? `<br><b class="errc">${bad.length} ${bad.length === 1 ? "Quelle" : "Quellen"} mit Problem</b> (${esc(bad.map(quelleName).join(", "))})` : ""}</p>
       ${st.stats?.species ? `<p class="hint">${st.stats.species} Arten, ${st.stats.forms} Formen, ${st.stats.moves} Attacken, ${st.stats.games} Spiele, ${st.stats.tables} Tabellen</p>` : ""}
       ${st.stand?.teile ? `<p class="hint">In der aktiven Datenbank: ${aktiveQuellen.join(", ")}.</p>` : ""}
       <div class="plan"><h3>Zeitplan</h3>
@@ -190,11 +211,13 @@ async function settingsView() {
         <label data-tip="Feste Uhrzeit in deiner Ortszeit. Der Server merkt sie sich als Weltzeit (UTC); mit der Zeitumstellung verschiebt sie sich um eine Stunde.">um <input type="time" id="uhr" value="${esc(uhrLocal(s.uhr))}" style="width:96px"> Uhr</label></div>
       <div class="bar"><label><input type="checkbox" id="sprites"${s.sprites ? " checked" : ""}> Bilder laden (Sprites 96 × 96 und offizielle Artworks 475 × 475, zusammen gut 180 MB; dazu schillernde und animierte Sprites, Rufe und Item-Bilder, gut 45 MB)</label></div>
       <p class="hint">Ändert sich bei keiner Quelle etwas, bleibt die Datenbank. Eine neue gilt erst nach bestandener Selbstprüfung; deine Teams liegen getrennt (user.db) und werden täglich gesichert.</p></div>
-      ${srcKeys.length ? `<details class="sub"${bad.length ? " open" : ""}><summary><b>Quellen</b> ${okN ? `<span class="badge ok">${okN} ok</span>` : ""}${bad.length ? `<span class="badge bad">${bad.length} mit Problem</span>` : ""}</summary>
-      <table class="rows"><tr><th>Quelle</th><th>Stand</th><th>Abrufe</th><th>Fehler</th><th>Zeit</th></tr>${srcRow("pokeapi", "PokéAPI")}${srcRow("showdown", "Showdown")}${srcRow("pkhex", "PKHeX")}${srcRow("livingformdex", "Living Form Dex")}${srcRow("eventraids", "PokéPortal")}${srcRow("cover", "Editionscover")}${srcRow("spawns", "Spawnpunkte")}${srcRow("karten", "Kartenbilder")}${srcRow("sprites", "Bilder")}${srcRow("extras", "Extras")}${srcRow("itemhq", "Große Item-Bilder")}${srcRow("mapgenie", "Map Genie")}${srcRow("smogon", "Smogon")}${srcRow("pokewiki", "PokéWiki")}${srcRow("altissimo", "Altissimo")}${srcRow("companion", "PLA Companion")}</table></details>` : ""}
-      <div class="bar acts"><button class="primary" data-act="sync"${st.running ? " disabled" : ""}>Jetzt abgleichen</button>
+      <div class="bar acts"><button class="primary" data-act="sync"${st.running ? " disabled" : ""}>Aktualisieren</button>
         <button data-act="rebuild"${st.running ? " disabled" : ""} data-tip="Auch ohne Änderung neu bauen">Neu bauen</button>
         <button data-act="diag" data-tip="Prüft bestehende und mögliche Datenquellen. Der Test startet keinen Import und läuft weiter, wenn du den Reiter wechselst.">Verbindung testen</button></div>
+      ${srcKeys.length ? `<details class="sub"${bad.length ? " open" : ""}><summary><b>Quellen</b> ${okN ? `<span class="badge ok">${okN} ok</span>` : ""}${bad.length ? `<span class="badge bad">${bad.length} mit Problem</span>` : ""}${ruhe.length ? `<span class="badge warn">${ruhe.length} ${ruhe.length === 1 ? "ruht" : "ruhen"}</span>` : ""}</summary>
+      <div class="scroll"><table class="rows"><tr><th>Quelle</th><th>Stand</th><th>Abrufe</th><th>Fehler</th><th>Zeit</th></tr>${srcKeys.map(srcRow).join("")}</table></div>
+      ${ruhe.length ? `<h3>Ruhezeiten</h3><p class="hint">Nach einer Sperre fragt der Pokédex die Quelle erst danach wieder.</p><table class="rows"><tr><th>Quelle oder Server</th><th>Ruht bis</th></tr>
+      ${ruhe.map((r) => `<tr><td>${esc(quelleName(r.schluessel))}</td><td class="nw">${esc(deTime(r.bis))}</td></tr>`).join("")}</table>` : ""}</details>` : ""}
       <details class="sub nosep" id="diagsub"><summary><b>Verbindungstest</b> <span class="hint">noch nicht gestartet</span><span id="dlinks" class="slinks"></span></summary>
         <div id="diag"><p class="hint">„Verbindung testen“ prüft vorhandene und mögliche Quellen. Probe-Seiten lassen sich danach herunterladen.</p></div>
         <p class="hint">Für „Erhältlich“ prüft der Test unter anderem den
@@ -211,25 +234,11 @@ async function settingsView() {
         ${fehler.map((f) => `<tr><td class="nw">${esc(deTime(f.zuletzt))}</td><td>${esc(f.quelle)}</td><td>${esc(f.wo)}</td><td data-tip="${esc(f.text || "")}">${esc(f.art)}</td><td class="num">${f.anzahl}</td><td class="nw">${esc(deTime(f.erst))}</td></tr>
           ${f.text ? `<tr class="ftext"><td></td><td colspan="5" class="hint">${esc(f.text)}</td></tr>` : ""}`).join("")}</table></div>`
         : `<p class="hint">Seit dem letzten Leeren ist nichts gescheitert. Fehlt nur eine Tabelle, weil die Datenbank älter ist als die Version, zählt das nicht als Fehler; der nächste Abgleich baut sie.</p>`}</details>
+      ${entschieden.length ? `<details class="sub"><summary><b>Entschiedene Abweichungen</b> <span class="hint">${entschieden.length}</span></summary><table class="rows">${entschieden.map((r) => `<tr><td>${esc(r.name)}</td><td>${esc(r.feld)}</td><td>${esc(r.entscheidung)}</td><td><button class="small" data-act="dec" data-k="${esc(r.key)}" data-v="">zurück</button></td></tr>`).join("")}</table></details>` : ""}
       <details class="sub"><summary><b>Quellen und Lizenzen</b> <span class="hint">Pokédex ${esc(S.meta?.version || "")}</span></summary>
       ${QUELLEN_TEXT}</details>
     </div>
-    <div class="stack"><div class="box"><h2>Zu erledigen</h2>
-      ${open.length ? `<p class="hint">PokéAPI und Showdown sind sich hier nicht einig. Das gilt für kein einzelnes Spiel: verglichen wird der neueste Stand der Hauptspiele
-          (Generation 9), so steht es auch im Auftrag. Ältere Spiele haben teils andere Werte, die zeigt die Attackenliste je Spiel. Wähle, welcher Wert stimmt; im Zweifel im PokéWiki nachsehen. Oder gib die Liste als Auftrag an eine KI und lies ihre Antwort ein.</p>
-        <div class="bar slim"><button data-act="todotask" data-tip="Auftrag für einen KI-Chat: die offenen Punkte mit der Bitte, sie zu prüfen. Die Antwort fügst du unter „Antwort einlesen“ ein und siehst erst eine Vorschau.">Auftrag kopieren${open.length > 60 ? ` (60 von ${open.length})` : ""}</button>
-          <button data-act="todoans">Antwort einlesen</button>
-          <button data-act="todocsv" data-tip="Die offenen Punkte als CSV-Datei, etwa für LibreOffice">herunterladen</button></div>
-        <div id="todoans" hidden><textarea id="todotext" rows="5" placeholder="Antwort der KI hier einfügen (JSON)" style="width:100%"></textarea>
-          <div class="bar slim"><button class="primary" data-act="todoprev">Vorschau</button><span class="hint">Übernommen wird erst nach der Vorschau.</span></div><div id="todoprev"></div></div>
-        <div class="scroll"><table class="rows"><tr><th>Was</th><th>Feld</th><th>PokéAPI</th><th>Showdown</th><th></th></tr>
-        ${open.slice(0, 80).map((r) => `<tr><td data-tip="${esc(`${r.key.startsWith("attacke") ? "Attacke" : "Pokémon"}: neuester Stand der Hauptspiele (Generation 9), kein einzelnes Spiel`)}">${esc(r.name)}</td><td>${esc(r.feld)}</td><td>${esc(r.pokeapi)}</td><td>${esc(r.showdown)}</td>
-          <td><button class="small" data-act="dec" data-k="${esc(r.key)}" data-v="pokeapi">PokéAPI</button> <button class="small" data-act="dec" data-k="${esc(r.key)}" data-v="showdown">Showdown</button>
-          <button class="small" data-act="dec" data-k="${esc(r.key)}" data-v="egal">egal</button></td></tr>`).join("")}</table></div>`
-        : `<div class="note go">Nichts offen${pr.length ? ` (${pr.length} Abweichungen entschieden)` : ""}.</div>`}
-      ${pr.length - open.length ? `<details><summary>Entschieden (${pr.length - open.length})</summary><table class="rows">${pr.filter((r) => r.entscheidung).map((r) => `<tr><td>${esc(r.name)}</td><td>${esc(r.feld)}</td><td>${esc(r.entscheidung)}</td><td><button class="small" data-act="dec" data-k="${esc(r.key)}" data-v="">zurück</button></td></tr>`).join("")}</table></details>` : ""}
-    </div>
-    <div class="box"><h2>Sicherung</h2>
+    <div class="box"><div class="bar"><h2>Sicherung</h2> <span class="kinfo">${sich ? `automatisch zuletzt ${esc(deTime(sich.zeit))}` : ""}</span></div>
       <div class="bar"><a class="btn" href="/api/export" download data-tip="Alles Eigene als JSON-Datei">Sicherung herunterladen</a>
         <label class="btn filebtn" data-tip="Ersetzt alle eigenen Daten durch die Datei; vorher legt der Server eine Kopie an">Sicherung einlesen <input type="file" id="restore" accept="application/json,.json" hidden></label>
         <a class="btn" href="/api/spieldaten" download data-tip="ZIP-Datei, etwa 20 MB, ohne Bilder und ohne eigene Daten">Spieldaten herunterladen</a></div>
@@ -237,12 +246,9 @@ async function settingsView() {
       <details class="sub" id="sichinfo"${store.get("sichInfo", false) ? " open" : ""}><summary><span class="hint">Der Server sichert deine Daten außerdem täglich (14 Tage)</span></summary>
         <p class="hint">Die Sicherung enthält alles Eigene: Teams, Favoriten, deine Sammlung (als gefangen markiert), Kampftagebuch und Entscheidungen.
         Einlesen ersetzt alle eigenen Daten durch die Datei; vorher legt der Server eine Kopie an. Der Server sichert user.db außerdem täglich selbst (die letzten 14 Tage).
-        Die Spieldaten sind alles, was der Abgleich gesammelt hat (Datenbank, Stand, Protokoll, „Zu erledigen“ und welche Bilder und Kacheln fehlen), zum Nachprüfen; zum Einlesen braucht es sie nicht.</p></details>
-      <details class="sub" id="diskd"${store.get("diskOpen", false) ? " open" : ""}><summary><b>Speicherplatz</b> <span class="hint">Datenbanken, Bilder und Kartenkacheln auf dem Server</span></summary>
-        <div id="disk"><p class="hint">Lädt …</p></div></details></div>
-    <div class="box"><h2>Gast-Modus</h2><div id="zugang"><p class="hint">Lädt …</p></div><div id="gaststaende"></div></div></div></div>
-    <h2 class="sect">Deine Daten</h2>
-    <div class="box"><h2>Seite untersuchen (Lesezeichen)</h2><p class="hint">Manche Seiten laden ihre Karten erst im Browser (etwa das PokéWiki),
+        Die Spieldaten sind alles, was der Abgleich gesammelt hat (Datenbank, Stand, Protokoll, „Zu erledigen“ und welche Bilder und Kacheln fehlen), zum Nachprüfen; zum Einlesen braucht es sie nicht.</p></details></div>
+    <div class="box"><div class="bar"><h2>Gast-Modus</h2> <span class="kinfo">${S.meta?.zugang?.an ? `<b class="okc">an</b>` : "aus"}</span></div><div id="zugang"><p class="hint">Lädt …</p></div><div id="gaststaende"></div></div>
+    <div class="box"><div class="bar"><h2>Seite untersuchen</h2> <span class="kinfo">Lesezeichen für Seiten, die ihre Karten erst im Browser laden</span></div><p class="hint">Manche Seiten laden ihre Karten erst im Browser (etwa das PokéWiki),
       der Abgleich sieht dann nur eine leere Hülle. Dieses Lesezeichen liest die fertig geladene Seite in deinem Browser: welche Daten-Dateien sie nachlädt
       (mit Inhalt), Daten in Variablen, Kartenmarker und das HTML. Ergebnis ist eine Datei für den Testdaten-Ordner, aus der sich ein Leser bauen lässt.
       Es geht nichts an einen Server; Benutzername und Schlüssel der Seite werden entfernt.</p>
@@ -250,10 +256,8 @@ async function settingsView() {
         <button data-act="bmcopy" data-tip="Für ein von Hand angelegtes Lesezeichen">Code kopieren</button></span>
       <ul class="hint"><li>Lesezeichenleiste einblenden (Strg+Umschalt+B) und den Knopf hineinziehen, oder „Code kopieren“ und als Adresse eines neuen Lesezeichens einfügen.</li>
         <li>Dann die Seite öffnen (etwa eine Karte im PokéWiki, bei Serebii, GamerGuides oder Pokébip), warten, bis die Karte steht, und das Lesezeichen anklicken.</li></ul></div>`;
-  $$("h2.sect", main).forEach((h) => h.remove());       // die Leiste oben ersetzt die Zwischenüberschriften
-  foldBoxes(main);
-  // 0.99.64: auch zugeklappt sichtbar, dass in „Zu erledigen“ etwas offen ist (nach foldBoxes, damit Kennung und Sprungleiste bleiben)
-  if (open.length) $("#s-zu-erledigen > summary h2", main)?.insertAdjacentHTML("beforeend", ` <span class="badge bad">${open.length} offen</span>`);
+  const probleme = (sk?.gruende || []).length;
+  foldBoxes(main, {status: [probleme, sk?.gesamt === "fehler" ? "errc" : "warnc"], "zu-erledigen": [zuTun, "warnc"], abgleich: [bad.length, "errc"]});
   einstZurueck(zustand);
   Zugang.kasten($("#zugang"));
   Bereich.verwaltung($("#gaststaende"));
@@ -263,7 +267,8 @@ async function settingsView() {
     S.meta.einstellungen = await api("/api/einstellungen", {auto: $("#auto").checked, tage: +$("#tage").value, sprites: $("#sprites").checked, ...(uhr ? {uhr} : {})});
   };
   ["auto", "tage", "sprites", "uhr"].forEach((k) => $("#" + k).addEventListener("change", saveSet));
-  { const dk = $("#diskd"); if (dk.open) diskBox(); dk.addEventListener("toggle", () => { store.set("diskOpen", dk.open); if (dk.open) diskBox(); }); }   // zählt nur aufgeklappt
+  { const dk = $("#diskd"); if (dk && (dk.open || sk.speicher.datenordner == null)) diskBox(); dk?.addEventListener("toggle", () => { store.set("diskOpen", dk.open); if (dk.open) diskBox(); }); }   // gezählt je Abgleich und beim Aufklappen
+  if (S.zeige) { einstZeige(S.zeige); S.zeige = ""; }
   $("#sichinfo").addEventListener("toggle", (e) => store.set("sichInfo", e.target.open));
   $("#restore").addEventListener("change", async (e) => {
     const file = e.target.files[0];

@@ -421,19 +421,24 @@ Leitsatz: lieber melden als raten. Ein Fehler darf nicht aussehen wie „keine D
 
 ### Einstellungen
 
-- `foldBoxes` macht aus jedem Kasten ein `details.fold` mit Leiste oben (`.jump`, „alle auf“, „alle zu“); zugeklappte
-  merkt sich `setShut`. Zeiten mit `deTime` (deutsch, Zeit des Browsers), Protokollzeilen mit `logLocal`.
-- Status (`statusBox`, `/api/statuskarte`): ganz oben, anfangs zu (gemerkt in `statusOpen`, nicht in `setShut`).
-  Eingeklappt nur der Gesamtstatus als `.badge` (`STATUS_DE`: „Alles in Ordnung“, „Einschränkungen“, „Fehler
-  vorhanden“), die Gründe im Tooltip. Aufgeklappt die Gründe als Hinweise, eine Tabelle `.kv` (Abgleich, nächster Lauf,
+- Reihenfolge ab 0.99.78 in allen drei Tools gleich, eine Spalte: Status, Zu erledigen, (Eigenes des Tools,) Abgleich, Sicherung,
+  Gast-Modus, hier zuletzt „Seite untersuchen“. `foldBoxes` macht aus jedem Kasten ein `details.fold` mit Leiste oben (`.jump`, Zahlen für
+  Status, Zu erledigen und Abgleich, „alle aufklappen“, „alle zuklappen“). Grau im Kopf (`.kinfo`) steht das Wichtigste, auch zugeklappt.
+  Von Haus aus zu sind Status, Gast-Modus und Seite untersuchen (`EINST_ZU`); gemerkt wird nur die Abweichung (`einstKlappen`).
+  Sprünge gehen über `einstZeige(id)`: öffnet jede Klappe darum und rechnet die Höhe der Leiste ein. Zeiten mit `deTime` (deutsch, Zeit des Browsers), Protokollzeilen mit `logLocal`.
+- Status (`statusBox`, `/api/statuskarte`): ganz oben, anfangs zu.
+  Eingeklappt der Gesamtstatus als `.badge` (`STATUS_DE`: „Alles in Ordnung“, „Einschränkungen“, „Fehler
+  vorhanden“), die Gründe und der Speicherplatz (`platzText`: belegt laut letzter Zählung und frei). Aufgeklappt die Gründe als Hinweise, eine Tabelle `.kv` (Abgleich, nächster Lauf,
   Version, Sicherung, Wiederherstellungstest mit „jetzt prüfen“ (`wtest`, `/api/wiederherstellung`, danach neu
   gezeichnet), Leistungstest mit „messen“ (`leistung`, `/api/leistung` mit dem gewählten Spiel, während eines
-  Abgleichs gesperrt), Platz, Daten, Arbeitsspeicher), darunter das jüngste Ergebnis des Leistungstests als
-  `details.sub#leistungd` (Wege mit erster und wiederholter Zeit und Größe, Rechenzeit, Speicher, Laden, Speichern),
-  dann je Quelle, Ruhezeiten und Fehler. Ist
-  der Datenordner nicht gezählt, springt „zählen“ zu `#diskd` und öffnet es samt Kasten. Namen der Quellen deutsch aus
-  `QUELLEN_DE`. Was welche Stufe ergibt, rechnet der Server
+  Abgleichs gesperrt), Datenbanken, Arbeitsspeicher), darunter der Speicherplatz (`#diskd`, Teile erst beim Aufklappen) und das jüngste Ergebnis des Leistungstests als
+  `details.sub#leistungd` (Wege mit erster und wiederholter Zeit und Größe, Rechenzeit, Speicher, Laden, Speichern).
+  Quellen, Ruhezeiten und Fehler stehen nur beim Abgleich, Namen der Quellen deutsch aus `QUELLEN_DE`. Was welche Stufe ergibt, rechnet der Server
   (`docs/abrufe.md`, „Statuskarte“).
+- Zu erledigen: nur, wenn etwas offen ist: „Anpassung nötig“ (Hinweise des Wächters) und „Abweichungen der Quellen“, beide zu. Schon
+  Entschiedenes steht beim Abgleich („Entschiedene Abweichungen“, mit „zurück“).
+- Knapper Speicherplatz (`S.meta.platz_knapp`, unter 2 GB frei): Zeile in `#hinweise` über jeder Ansicht mit „Belegung ansehen“;
+  weggeklickt bleibt sie es bis zum Neuladen.
 - Abgleich: oben der Zeitplan (Abstand in Tagen und feste Uhrzeit, `uhrLocal`/`uhrUtc` rechnen zwischen Ortszeit und der
   Weltzeit des Servers um; darüber der nächste Lauf), dann `details.sub` (Quellen mit farbigen Zählern `.badge`,
   Verbindungstest mit Fortschrittsbalken, Protokoll); „kopieren“ und „herunterladen“ stehen im Kopf (`.slinks`), Knöpfe

@@ -85,6 +85,8 @@ function drawNotes() {
   if (!el) return;
   const rows = [...NOTES].map(([t, n]) => `<p>${esc(t)}${n > 1 ? ` <span class="hint">(${n}-mal)</span>` : ""}</p>`);
   if (TEILE.size) rows.unshift(`<p>Ein Teil dieser Ansicht fehlt: Der Server konnte ihn nicht lesen (${esc([...TEILE].join("; "))}). ${Zugang.gast() ? "" : `Einzelheiten unter <a href="#einstellungen">Einstellungen</a>, Fehler.`}</p>`);
+  // 0.99.78: knapper Speicherplatz steht über jeder Ansicht, bis er weggeklickt ist (gilt bis zum Neuladen)
+  if (S.meta?.platz_knapp != null && !S.platzWeg) rows.unshift(`<p><b>Speicherplatz knapp:</b> nur noch ${fmtBytes(S.meta.platz_knapp)} frei. Neue Bilder und Karten warten. <button class="link" data-act="platz">Belegung ansehen</button></p>`);
   el.innerHTML = rows.length ? `<div class="note warn hw"><div>${rows.join("")}</div><button data-act="hwzu" title="Hinweis ausblenden">×</button></div>` : "";
 }
 /* Laufende Events (seit 0.90.0) auf allen Seiten: nur für Editionen, die im Living-Dex-Planer gewählt sind, nur solange sie laufen, je Event wegklickbar. Ein neues Event (andere

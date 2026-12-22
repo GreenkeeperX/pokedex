@@ -352,7 +352,11 @@ Fehlerregisters (Quelle, Zeitpunkt, Art, Anzahl), freier Platz, Größe von `pok
 des Dienstes (jetzt aus `/proc/self/status`, Spitze seit dem Start), Version von Anwendung und Daten, letzte tägliche
 Sicherung und das Ergebnis des letzten Wiederherstellungstests (`wiederherstellung.json`, siehe unten). Die Antwort
 braucht kein Netz und zählt den Datenordner nicht: dessen Größe steht nur darin, wenn `/api/speicher` ihn vor kurzem
-gezählt hat (`abruf.disk_known`, gilt fünf Minuten und nur für denselben Datenordner).
+gezählt hat (`abruf.disk_known`, gilt fünf Minuten und nur für denselben Datenordner); sonst gilt die Zählung am Ende des
+letzten Abgleichs (`datenordner` in `sync.json`, ab 0.99.78).
+
+Sind auf dem Laufwerk weniger als 2 GB frei (`abruf.FREI_KNAPP`), überspringt der Abgleich Bilder und Karten und schreibt es ins
+Protokoll; Spieldaten und Sicherungen laufen weiter. Über allen Ansichten steht dann ein Hinweis (`platz_knapp` in `/api/meta`).
 
 Der Gesamtstatus ist die schlechteste Stufe der Gründe; jeder Grund steht als Satz in der Karte.
 

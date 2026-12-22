@@ -122,6 +122,23 @@
         await win.settingsView();
         await warte(20);
         if (!doc.querySelector("#main #fehlersub")?.open) melde(`${jetzt}: Fehler-Kasten klappt beim Neuzeichnen zu`);
+        // 0.99.78: Reihenfolge der Karten, Status nennt zugeklappt den Platz, Zuklappen bleibt, ein Sprung öffnet alles darum
+        const reihe = [...doc.querySelectorAll("#main > details.fold")].map((d) => d.id.slice(2)).filter((x) => x !== "zu-erledigen").join(" ");
+        if (reihe !== "status abgleich sicherung gast-modus lesezeichen") melde(`${jetzt}: Reihenfolge der Karten: ${reihe}`);
+        if (!/frei/.test(doc.querySelector("#s-status > summary")?.textContent)) melde(`${jetzt}: Status nennt zugeklappt keinen Speicherplatz`);
+        doc.querySelector('[data-fold="0"]').click();
+        await warte(50);
+        await win.settingsView();
+        await warte(50);
+        if (doc.querySelector("#main > details.fold[open]")) melde(`${jetzt}: „alle zuklappen“ bleibt nicht`);
+        win.eval('einstZeige("diskd")');
+        await warte(50);
+        if (!doc.querySelector("#s-status").open || !doc.querySelector("#diskd").open) melde(`${jetzt}: Sprung zum Speicherplatz öffnet ihn nicht`);
+        win.eval("S.meta.platz_knapp = 9e8; drawNotes()");
+        if (!/Speicherplatz knapp/.test(doc.querySelector("#hinweise").textContent)) melde(`${jetzt}: kein Hinweis bei knappem Speicherplatz`);
+        win.eval("S.meta.platz_knapp = null; drawNotes()");
+        doc.querySelector('[data-fold="1"]').click();
+        await warte(50);
       }
       // 0.99.45: Dorf in Pokopia: Ansicht „Bewohner“ zeigt Talente und Lieblingsdinge; ein Lieblingsding filtert, ein Habitat
       // führt zurück zu den Habitaten (nur noch dieses)
