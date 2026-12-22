@@ -17,6 +17,7 @@ je Reiter zum Nachschlagen.
 |---|---|
 | `basis.js` | Grundlagen: Zustand `S`, `store`, `api`, Hinweise (`hinweis`, `teil`, `ungespeichert`), Spielprofil (`PROFIL`), Bausteine (Karten, Netzdiagramm, Typwirkung), Tooltips, Kreuz- und sortierbare Tabellen |
 | `zugang.js` | Gast-Modus (gemeinsamer Baustein mit den Geschwistern, `app/zugang.py`): Marke „Gast“, Meldung bei abgelehnten Änderungen, Kasten zum Einschalten und Freischalten |
+| `bereich.js` | eigene Stände der Gäste (`app/bereich.py`): Zeile „Dein eigener Pokédex“ oder „Du siehst einen fremden Stand“, Frage bei der ersten Änderung, Kasten „Dein Pokédex“, Obergrenze für den Admin |
 | `kopf.js` | Kopf, Reiter, Adresse (`route`), Spielwahl (`setGame`), Favoriten und Haken, `refreshMeta`, Filter |
 | `liste.js` | Pokémon-Liste, Team-Leiste (`dock`), Speichern des Teams, Showdown-Export |
 | `detail.js` | Detailseite (Werte, Effort Levels, Fangchance, Entwicklung, Attacken, Pokémon GO), Ei-Attacken-Kette, Raids, Aufträge, Forschung, Reiter Aktuell (GO) |
@@ -438,9 +439,14 @@ Leitsatz: lieber melden als raten. Ein Fehler darf nicht aussehen wie „keine D
   dort klappen nicht. Ein laufender Verbindungstest wird beim Öffnen wieder aufgenommen.
 - Gast-Modus: Der Kasten „Gast-Modus“ (`Zugang.kasten`) schaltet ein und aus, listet die Geräte und zeigt den Kurzcode;
   „entfernen“ und „ausschalten“ verlangen einen zweiten Klick. Gäste (`Zugang.gast()`) bekommen statt der Einstellungen
-  `gastEinstellungen` (Freischalten, Ansicht, Version, Quellen); die übrigen Wege beantwortet der Server ihnen mit 403.
+  `gastEinstellungen` (eigener Pokédex, Freischalten, Ansicht, Version, Quellen); die übrigen Wege beantwortet der Server ihnen mit 403.
   Eine abgelehnte Änderung trägt `gast` am Fehler: `api` zeigt die Meldung, `ungespeichert` nimmt nur die Anzeige zurück,
   ohne Hinweis über der Ansicht. Anzeigen, die ein Gast nicht ändern darf, bleiben sichtbar (Marken, Zähler).
+- Eigene Stände der Gäste (`bereich.js`, 0.99.74): Unter der Kopfzeile steht für Gäste immer, wessen Stand zu sehen ist
+  (`.stz`: fremd gelb, eigen grün). Lehnt der Server eine Änderung am Spielstand ab, trägt die Antwort `bereich`, und `api`
+  ruft `Bereich.frage`: „Möchtest du einen eigenen Pokédex anfangen?“. Bei Ja legt der Server ihn an, der Klick gilt gleich
+  mit, wenn er etwas hinzufügt (`uebernehmen`), und die Seite lädt neu; das Versprechen der ersten Anfrage bleibt so lange offen.
+  Bei „Nur weiter ansehen“ fragt derselbe Tab nicht noch einmal, dann genügt die kurze Meldung.
 - Sicherung: `/api/export` lädt herunter, `/api/restore` ersetzt alle eigenen Daten (vorher `vor-einlesen-…` in
   `sicherung/`); Spieldaten als ZIP unter `/api/spieldaten`. Speicherplatz (`diskBox`): `/api/speicher` erst beim
   Aufklappen von `#diskd` (anfangs zu); Balken je Teil im Verhältnis zum Ganzen. Der Server zählt höchstens einmal

@@ -137,16 +137,18 @@ const QUELLEN_TEXT = `<p><a href="https://pokeapi.co" target="_blank" rel="noope
         <a href="https://www.pokewiki.de" target="_blank" rel="noopener noreferrer">PokéWiki</a> (Links, Attackenwerte, getragene Items und Kartenebenen in Legenden: Arceus, CC BY-SA 3.0 DE).
         Pokémon und alle Namen sind Marken von Nintendo, Creatures und GAME FREAK; dies ist ein privates Nachschlage-Tool.</p>`;
 /* 0.99.73: Die Einstellungen eines Gastes: was in seinem Browser bleibt, die Version, woher die Daten kommen und wie dieses
-   Gerät freigeschaltet wird. Protokolle, Abgleich, Sicherung und Entscheidungen schickt der Server Gästen nicht. */
+   Gerät freigeschaltet wird. Protokolle, Abgleich und Entscheidungen schickt der Server Gästen nicht. 0.99.74: dazu sein eigener Stand (bereich.js). */
 function gastEinstellungen() {
   const a = S.meta?.abgleich || {}, zeit = a.finished || a.started;
   main.innerHTML = `<div class="cols"><div class="stack">
+    <div class="box"><h2>Dein Pokédex</h2><div id="bereich"></div></div>
     <div class="box"><h2>Gerät freischalten</h2><div id="zugang"></div></div>
     <div class="box"><h2>Ansicht</h2><div class="bar">${THEMES.map(([k, ic, l]) => `<button data-act="thmset" data-v="${k}">${ic} ${l}</button>`).join("")}</div>
       <p class="hint">Farben, Filter, das gewählte Spiel und dein aktuelles Team merkt sich dieser Browser.</p></div></div>
     <div class="stack"><div class="box"><h2>Version</h2><p>Pokédex ${esc(S.meta?.version || "")} <button data-act="neu">Was ist neu?</button></p></div>
     <div class="box"><h2>Quellen</h2>${zeit ? `<p>Stand der Daten: ${esc(deTime(zeit))}</p>` : ""}${QUELLEN_TEXT}</div></div></div>`;
   Zugang.kasten($("#zugang"));
+  Bereich.kasten($("#bereich"));
 }
 async function settingsView() {
   if (Zugang.gast()) return gastEinstellungen();
@@ -238,7 +240,7 @@ async function settingsView() {
         Die Spieldaten sind alles, was der Abgleich gesammelt hat (Datenbank, Stand, Protokoll, „Zu erledigen“ und welche Bilder und Kacheln fehlen), zum Nachprüfen; zum Einlesen braucht es sie nicht.</p></details>
       <details class="sub" id="diskd"${store.get("diskOpen", false) ? " open" : ""}><summary><b>Speicherplatz</b> <span class="hint">Datenbanken, Bilder und Kartenkacheln auf dem Server</span></summary>
         <div id="disk"><p class="hint">Lädt …</p></div></details></div>
-    <div class="box"><h2>Gast-Modus</h2><div id="zugang"><p class="hint">Lädt …</p></div></div></div></div>
+    <div class="box"><h2>Gast-Modus</h2><div id="zugang"><p class="hint">Lädt …</p></div><div id="gaststaende"></div></div></div></div>
     <h2 class="sect">Deine Daten</h2>
     <div class="box"><h2>Seite untersuchen (Lesezeichen)</h2><p class="hint">Manche Seiten laden ihre Karten erst im Browser (etwa das PokéWiki),
       der Abgleich sieht dann nur eine leere Hülle. Dieses Lesezeichen liest die fertig geladene Seite in deinem Browser: welche Daten-Dateien sie nachlädt
@@ -254,6 +256,7 @@ async function settingsView() {
   if (open.length) $("#s-zu-erledigen > summary h2", main)?.insertAdjacentHTML("beforeend", ` <span class="badge bad">${open.length} offen</span>`);
   einstZurueck(zustand);
   Zugang.kasten($("#zugang"));
+  Bereich.verwaltung($("#gaststaende"));
   diag(false);                                          // laufenden Test oder letztes Ergebnis zeigen
   const saveSet = async () => {
     const uhr = uhrUtc($("#uhr").value);

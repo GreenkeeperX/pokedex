@@ -48,6 +48,7 @@ vom Endpunkt in `app/server.py` zur Abfrage folgen. Testklassen stehen unter `te
 | Kampf, Team und Regeln je Spiel | `app/schaden.py`, `app/team.py`, `app/spiele.py`; für die Oberfläche `app/static/js/kampf.js` und `app/static/js/team.js` | `Rechnen`, `Team`, `Spiele` |
 | Abgleich, Quellen und Datenbankbau | `app/abruf/lauf.py`, `app/importer.py`; die zuständige Quelle steht in `docs/abrufe.md` | `Leser`, `Abgleich`, `MiniBau` |
 | Gast-Modus und Freischaltung | `app/zugang.py`, `app/static/js/zugang.js`, Klassen der Wege in `app/server.py` | `Gast`, `Selbsttest.test_als_gast` |
+| Eigene Stände der Gäste | `app/bereich.py`, `app/static/js/bereich.js`, `db.user` und `db.waehle` | `Bereiche` |
 | API, Speicherung und Navigation | `app/server.py`, `app/db.py`, `app/static/js/kopf.js`, `app/static/js/start.js` | `ServerMitDaten`, `Vertrag`, `Selbsttest` |
 
 Beispiel für einen gezielten Lauf: `python3 -m unittest tests.test_all.LivingDexRegeln`.
@@ -56,11 +57,13 @@ Welche Prüfungen einen Browser oder Spieldaten brauchen, steht in [Tests](docs/
 ## Aufbau
 
 - `app/sources.py`: Netzabruf (`request`, `fetch`, nur öffentliche Ziele), `VERSION`
-- `app/store.py`: kleine JSON-Dateien im Datenordner (`settings.json`, `sync.json`, `ruhe.json`, `fehler.json`, `bedarf.json`, `waechter.json`, `zugang.json`)
+- `app/store.py`: kleine JSON-Dateien im Datenordner (`settings.json`, `sync.json`, `ruhe.json`, `fehler.json`, `bedarf.json`, `waechter.json`, `zugang.json`, `gaeste.json`)
 - `app/fehler.py`: Fehlerregister (`melden` für Ausnahmen, `notiere` für Ereignisse; eine fehlende Tabelle ist kein Fehler)
 - `app/zugang.py` und `app/static/js/zugang.js`: Gast-Modus, gemeinsamer Baustein von Pokédex, eShopKompass und VR-Navigator (Stand
   im Kopf beider Dateien; wer sie ändert, erhöht ihn und zieht die anderen nach). Welcher Weg für Gäste offen ist, steht in
   `app/server.py` (`GAST_FREI`, `EIGEN_POST`, `ADMIN_POST` …); jeder neue Weg gehört in genau eine Klasse (Test `Gast`)
+- `app/bereich.py`: eigene Stände der Gäste (nur Pokédex; anfangen, umschalten, Verfall, Obergrenze). `db.user()` gibt den Stand, den
+  der Server für die Anfrage gewählt hat (`db.waehle`); was für alle gilt, liest `db.user(gemeinsam=True)`
 - `app/statuskarte.py`: Statuskarte der Einstellungen (Gesamtstatus und Gründe, ohne Netz); Regeln in `docs/abrufe.md`
 - `app/jagd.py`: Shiny-Jagd (Quoten aus `extra/shiny_quoten.json`, Wahrscheinlichkeit, Zähler in user.db); Formel in `docs/formeln.md`
 - `app/nuzlocke.py`: Nuzlocke-Läufe (Regeln, erste Begegnung je Gebiet, Levelgrenze; Läufe in user.db); Regeln in `docs/formeln.md`

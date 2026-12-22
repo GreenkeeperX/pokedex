@@ -137,7 +137,7 @@ def media_ids(kind):
 
 # Speicherplatz im Datenordner: Namen für die Ordner und Dateien (sonst steht der Name selbst da)
 DISK_LABEL = {"pokeapi.db": "Spieldatenbank", "user.db": "Deine Daten (Teams, Sammlung, Entscheidungen)",
-              "sicherung": "Tägliche Sicherungen deiner Daten", "karten": "Karten Legenden: Arceus (Spieldaten)",
+              "sicherung": "Tägliche Sicherungen deiner Daten", "gaeste": "Eigene Stände der Gäste", "karten": "Karten Legenden: Arceus (Spieldaten)",
               "mapgenie": "Karten (Daten und Kacheln)", "formen": "Bilder der Formen", "bisafans.json": "Aufträge (BisaFans)",
               "pokewiki_trainer.json": "Trainerteams (PokéWiki)"}
 DISK_TILES = {"im": "HeartGold/SoulSilver: Weltkarten (im Browser umgewandelt)", "rn": "Schwert/Schild: Raid-Nester", "pt": "Pokopia: PokeTools",

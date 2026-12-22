@@ -3,15 +3,21 @@
 - pokeapi.db: Spieldaten, baut der Abgleich jedes Mal neu (importer.py); wird nur gelesen
 - user.db: deine Teams, Favoriten, Gefangenen und Entscheidungen; der Abgleich berührt sie nie. Tabellen legt migrate() an,
   alte Dateien laden auch nach einem Update weiter (nur neue Tabellen und Spalten, nie löschen).
+
+Im Gast-Modus kann ein Gast einen eigenen Stand haben (bereich.py): eine Datei derselben Form in gaeste/. Der Server wählt sie je
+Anfrage (waehle); ohne Wahl gilt immer user.db, auch in Fäden, die eine Anfrage startet.
 """
 import datetime
 import os
 import sqlite3
 import threading
+import urllib.parse
 
 from . import store
 
 BACKUP_KEEP = 14
+BEREICH_SEITEN = 256                  # höchstens so viele Seiten zu 4096 Byte je Stand eines Gastes: 1 MB
+_wahl = threading.local()             # der Stand eines Gastes für die laufende Anfrage (waehle)
 _lock = threading.Lock()
 sicherung_lock = threading.Lock()     # Schreiben einer Sicherung und ihre Prüfung (wiederherstellung.py) nie gleichzeitig
 
@@ -78,9 +84,26 @@ def migrate(pfad=None):
             con.close()
 
 
-def user():
-    """Verbindung zu user.db (schreibbar)."""
-    con = sqlite3.connect(user_path(), timeout=10)
+def waehle(pfad=None):
+    """Welchen Stand meint user() in diesem Faden? pfad: der eines Gastes; ohne: user.db. Der Server ruft das zu Beginn
+    jeder Anfrage auf, denn eine offene Verbindung behält ihren Faden."""
+    _wahl.pfad = pfad
+
+
+def im_bereich():
+    """Gilt gerade der Stand eines Gastes statt user.db?"""
+    return bool(getattr(_wahl, "pfad", None))
+
+
+def user(gemeinsam=False):
+    """Verbindung zum gewählten Stand (schreibbar): user.db oder der eines Gastes. gemeinsam: immer user.db, für das, was für
+    alle gilt (Entscheidungen zu den Spieldaten)."""
+    pfad = None if gemeinsam else getattr(_wahl, "pfad", None)
+    if pfad:                          # mode=rw: eine eben gelöschte Datei entsteht nicht leer neu
+        con = sqlite3.connect(f"file:{urllib.parse.quote(os.path.abspath(pfad))}?mode=rw", uri=True, timeout=10)
+        con.execute(f"PRAGMA max_page_count = {BEREICH_SEITEN}")
+    else:
+        con = sqlite3.connect(user_path(), timeout=10)
     con.row_factory = sqlite3.Row
     return con
 

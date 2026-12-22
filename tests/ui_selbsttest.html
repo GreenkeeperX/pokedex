@@ -571,6 +571,40 @@
       melde("Der Tabellenkopf bleibt im Scrollkasten nicht stehen");
     }
     scrolltabelle.remove();
+    // 0.99.74: Ein Gast fängt einen eigenen Pokédex an. Jeder Wechsel lädt die Seite im Rahmen neu, deshalb zählt nur, was danach dasteht
+    if (plan.eigener_stand) {
+      jetzt = "Eigener Stand";
+      const d = () => rahmen.contentDocument;
+      const bis = async (was, f) => {
+        for (const ende = Date.now() + plan.grenze; Date.now() < ende; await warte(20)) { try { const x = f(); if (x) return x; } catch (e) { /* lädt gerade */ } }
+        throw new Error(`${jetzt}: ${was} kommt nicht; oben steht: ${d().getElementById("stand")?.textContent}`);
+      };
+      const zeile = (text) => bis(`„${text}“`, () => d().getElementById("stand").textContent.includes(text) && d().querySelector("#list .mon"));
+      const haken = (id) => d().querySelector(`#list .mon[data-id="${id}"] [data-act="caught"]`);
+      const antwort = async (v) => (await bis("Rückfrage", () => d().querySelector("dialog.ask button[value=" + v + "]"))).click();
+      win.setTimeout(new win.Function("setGame('emerald')"), 0);
+      win.location.hash = "#pokemon";
+      await zeile("Du siehst einen fremden Stand");
+      const [erstes, zweites] = await bis("Liste", () => { const xs = [...d().querySelectorAll("#list .mon")].map((x) => x.dataset.id); return haken(xs[1]) && xs; });
+      haken(erstes).click();
+      await antwort("ok");
+      await zeile("Dein eigener Pokédex");
+      await bis("übernommener Klick", () => haken(erstes)?.classList.contains("on"));
+      haken(zweites).click();
+      await bis("zweiter Haken", () => haken(zweites).classList.contains("on"));
+      d().querySelector('#stand [data-bereich="fremd"]').click();
+      await zeile("Du siehst einen fremden Stand");
+      if (haken(zweites).classList.contains("on")) melde(`${jetzt}: der fremde Stand zeigt eigene Haken`);
+      haken(zweites).click();
+      await antwort("no");
+      await bis("zugemachte Rückfrage", () => !d().querySelector("dialog.ask"));
+      if (haken(zweites).classList.contains("on")) melde(`${jetzt}: abgelehnter Haken bleibt stehen`);
+      d().querySelector('#stand [data-bereich="eigen"]').click();
+      await zeile("Dein eigener Pokédex");
+      await bis("eigene Haken", () => haken(erstes)?.classList.contains("on") && haken(zweites)?.classList.contains("on"));
+      const breit = d().documentElement.scrollWidth - d().documentElement.clientWidth;
+      if (breit > 1) melde(`${jetzt}: Seite ist ${breit} px breiter als das Fenster`);
+    }
   } catch (e) {
     melde(`Selbsttest abgebrochen: ${e && e.message || e}`);
   }
