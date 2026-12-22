@@ -1,4 +1,4 @@
-"""Baustein „Zugang“, Stand 1 (22.12.2026): Gast-Modus. Wer im Heimnetz darf ändern, wer nur ansehen?
+"""Baustein „Zugang“, Stand 2 (22.12.2026): Gast-Modus. Wer im Heimnetz darf ändern, wer nur ansehen?
 
 Dieselbe Datei liegt im Pokédex, im eShopKompass und im VR-Navigator (Gegenstück: static/js/zugang.js). Wer sie ändert,
 erhöht den Stand und zieht die anderen nach. Sie braucht nur `store.load_json`/`store.save_json` und `einrichten`.
@@ -8,7 +8,8 @@ erhöht den Stand und zieht die anderen nach. Sie braucht nur `store.load_json`/
   stehen, entscheidet der Server des Tools (was dort nicht genannt ist, ist gesperrt).
 - Einschalten und das erste Gerät: mit dem Startcode, den der Dienst bei jedem Start ins Protokoll des Containers schreibt.
   Er gilt einmal, höchstens bis zum nächsten Start. Sind alle Geräte verloren, hilft ein Neustart des Containers.
-- Weitere Geräte: ein freigeschaltetes Gerät zeigt einen Kurzcode (KURZ_S lang gültig, einmal), am neuen eingetippt.
+- Weitere Geräte: ein freigeschaltetes Gerät zeigt einen Kurzcode (KURZ_S lang gültig, einmal), am neuen eingetippt oder seit
+  Stand 2 als Link oder QR-Code geöffnet. Der Code steht im Link hinter #: Den Teil schickt der Browser nie an einen Server.
 - Der Browser bekommt eine zufällige Kennung als Cookie (HttpOnly, SameSite=Strict); hier steht nur ihre Prüfsumme. Jeder
   Besuch verlängert um ein Jahr. Codes stehen nur im Speicher. Falsche Codes: nach VERSUCHE Fehlern ruht die Adresse.
 """
@@ -64,19 +65,19 @@ def _lesen():
     return {"an": bool(d.get("an")), "geraete": [g for g in d.get("geraete") or [] if isinstance(g, dict) and g.get("summe")]}
 
 
-def _code():
+def code_neu():
     return "".join(secrets.choice(ZEICHEN) for _ in range(LANG))
 
 
-def _lesbar(code):
+def lesbar(code):
     return f"{code[:4]}-{code[4:]}"
 
 
 def startcode():
     """Neuer Startcode für diesen Lauf des Dienstes; der alte gilt nicht mehr."""
     with _lock:
-        _start["code"] = _code()
-        return _lesbar(_start["code"])
+        _start["code"] = code_neu()
+        return lesbar(_start["code"])
 
 
 def start_text():
@@ -143,25 +144,33 @@ def sicht(w):
     return out
 
 
-def _pruefen(eingabe, adresse):
-    """Passt der Code? Verbraucht ihn. Falsche Codes zählen je Adresse."""
+def pruefen(eingabe, adresse, nehmen):
+    """Passt der Code? nehmen(code) verbraucht ihn und gibt zurück, wofür er gilt, oder None. Falsche Codes zählen je Adresse,
+    auch über mehrere Arten von Codes hinweg (der Pokédex prüft hier auch seine Einladungen, app/bereich.py)."""
     code = re.sub(r"[^A-Z0-9]", "", str(eingabe or "").upper())
     if not code:
         raise ValueError("Bitte den Code eingeben.")
-    t = _jetzt()
-    for a in [a for a, zeiten in _falsch.items() if t - zeiten[-1] > SPERRE_S]:
-        del _falsch[a]
-    fehler = [x for x in _falsch.get(adresse, []) if t - x <= SPERRE_S]
-    if len(fehler) >= VERSUCHE:
-        raise ValueError(f"Zu viele falsche Codes. In {SPERRE_S // 60} Minuten geht es wieder.")
+    with _lock:
+        t = _jetzt()
+        for a in [a for a, zeiten in _falsch.items() if t - zeiten[-1] > SPERRE_S]:
+            del _falsch[a]
+        fehler = [x for x in _falsch.get(adresse, []) if t - x <= SPERRE_S]
+        if len(fehler) >= VERSUCHE:
+            raise ValueError(f"Zu viele falsche Codes. In {SPERRE_S // 60} Minuten geht es wieder.")
+        wofuer = nehmen(code)
+        if wofuer is None:
+            _falsch[adresse] = fehler + [t]
+            raise ValueError("Der Code stimmt nicht oder ist abgelaufen.")
+        _falsch.pop(adresse, None)
+        return wofuer
+
+
+def _nehmen(code):
+    """Startcode oder Kurzcode: schaltet ein Gerät frei."""
     if _start["code"] and hmac.compare_digest(code, _start["code"]):
         _start["code"] = ""
-    elif _kurz.get(code, 0) >= t:
-        del _kurz[code]
-    else:
-        _falsch[adresse] = fehler + [t]
-        raise ValueError("Der Code stimmt nicht oder ist abgelaufen.")
-    _falsch.pop(adresse, None)
+        return "start"
+    return "kurz" if _kurz.pop(code, 0) >= _jetzt() else None
 
 
 def _neu(d, name):
@@ -187,7 +196,7 @@ def anfrage(body, w, adresse):
             if not geraet:
                 if len(d["geraete"]) >= GERAETE_MAX:    # vor dem Prüfen: sonst wäre der Code verbraucht
                     raise ValueError(f"Höchstens {GERAETE_MAX} Geräte. Bitte zuerst eines entfernen.")
-                _pruefen(body.get("code"), adresse)
+                pruefen(body.get("code"), adresse, _nehmen)
                 geraet, kopf = _neu(d, body.get("name"))
             d["an"] = True
             store.save_json(DATEI, d)
@@ -200,9 +209,9 @@ def anfrage(body, w, adresse):
                 del _kurz[c]
             while len(_kurz) >= 5:                      # ältester zuerst
                 del _kurz[next(iter(_kurz))]
-            code = _code()
+            code = code_neu()
             _kurz[code] = t + KURZ_S
-            return {"code": _lesbar(code), "minuten": KURZ_S // 60}, None
+            return {"code": lesbar(code), "minuten": KURZ_S // 60}, None
         if was == "ausschalten":
             d["an"] = False
             _kurz.clear()

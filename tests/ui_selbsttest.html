@@ -571,6 +571,11 @@
       melde("Der Tabellenkopf bleibt im Scrollkasten nicht stehen");
     }
     scrolltabelle.remove();
+    for (const q of plan.qr || []) {
+      const zeilen = win.eval("Qr").matrix(q.text)?.map((z) => BigInt("0b" + z.join("")).toString(16));
+      if (JSON.stringify(zeilen) !== JSON.stringify(q.zeilen)) melde(`QR-Code zu „${q.text}“ stimmt nicht`);
+    }
+    if (plan.qr && win.eval("Qr").svg("x".repeat(107)) !== "") melde("QR-Code: zu langer Text ergibt ein Bild");
     // 0.99.74: Ein Gast fängt einen eigenen Pokédex an. Jeder Wechsel lädt die Seite im Rahmen neu, deshalb zählt nur, was danach dasteht
     if (plan.eigener_stand) {
       jetzt = "Eigener Stand";

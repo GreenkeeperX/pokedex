@@ -8,7 +8,12 @@
   TAGE_WENIG. Höchstens so viele Stände, wie die Einstellung „gaststaende“ erlaubt (0: keine neuen, vorhandene ruhen bis zu ihrem
   Verfall); wird es mehr, fällt der am längsten unbenutzte weg, aber keiner, der am selben Tag benutzt wurde. Je Stand höchstens 1 MB
   (db.BEREICH_SEITEN).
-- Stände von Gästen stehen in keiner Sicherung des Admins; mitnehmen kann sie jeder selbst (Export, Einlesen).
+- Ein Konto (0.99.75) ist ein Stand mit Namen. Nur der Admin legt eines an, neu oder aus dem Stand eines Gastes („behalten“). Es
+  verfällt nicht, zählt nicht zur Obergrenze und gilt auf bis zu GERAETE_MAX Browsern. Ein weiterer kommt mit einem Code
+  dazu (EINLADUNG_S lang gültig, einmal; als Link oder QR-Code), vom Admin oder von einem Gerät des Kontos selbst.
+- Jeder Browser merkt sich für sich, ob er den eigenen oder den fremden Stand ansieht.
+- Stände von Gästen und Konten stehen in keiner Sicherung des Admins; mitnehmen kann sie jeder selbst (Export, Einlesen), und der
+  Admin kann jeden herunterladen.
 """
 import hashlib
 import hmac
@@ -21,19 +26,24 @@ import time
 from collections import namedtuple
 from datetime import date, datetime, timedelta, timezone
 
-from . import db, fehler, store
+from . import db, fehler, store, zugang
 
-DATEI = "gaeste.json"                 # {"staende": [{"id", "summe", "seit", "zuletzt", "sicht"}]}; Tage als JJJJ-MM-TT
+# {"staende": [{"id", "name" (nur Konten), "seit", "zuletzt", "geraete": [{"summe", "sicht", "zuletzt"}]}]}; Tage als JJJJ-MM-TT
+DATEI = "gaeste.json"
 ORDNER = "gaeste"
 COOKIE = "pokedex_stand"
 VORGABE, GRENZE = 10, 100             # Einstellung „gaststaende“: Vorgabe und größter Wert
 TAGE, TAGE_WENIG, WENIG = 30, 1, 3
+GERAETE_MAX = 10                      # Browser je Konto; ein weiterer verdrängt den am längsten unbenutzten
+EINLADUNG_S, EINLADUNGEN = 86400, 50  # so lange gilt ein Code, so viele zugleich
 EIGEN, FREMD = "eigen", "fremd"
 
-Stand = namedtuple("Stand", "id pfad sicht")     # sicht: was der Gast gerade ansieht, seinen eigenen oder den fremden Stand
+# sicht: was dieser Browser gerade ansieht, den eigenen oder den fremden Stand; summe: Prüfsumme seiner Kennung; name: "" ohne Konto
+Stand = namedtuple("Stand", "id pfad sicht summe name")
 
 _lock = threading.RLock()
 _geraeumt = {"tag": "", "dir": ""}
+_einladung = {}                       # {Code: (Stand, gültig bis)}; nur im Speicher, nach einem Neustart gilt keiner mehr
 
 
 def _jetzt():
@@ -53,8 +63,14 @@ def _pfad(sid):
 
 
 def _lesen():
-    xs = store.load_json(DATEI, {}).get("staende") or []
-    return [x for x in xs if isinstance(x, dict) and x.get("summe") and re.fullmatch(r"[0-9a-f]{8}", str(x.get("id")))]
+    out = []
+    for x in store.load_json(DATEI, {}).get("staende") or []:
+        if isinstance(x, dict) and re.fullmatch(r"[0-9a-f]{8}", str(x.get("id"))):
+            if x.get("summe"):                          # 0.99.74: ein Browser je Stand, seine Angaben standen am Stand
+                x["geraete"] = [{"summe": x.pop("summe"), "sicht": x.pop("sicht", EIGEN), "zuletzt": x["zuletzt"]}]
+            x["geraete"] = [g for g in x.get("geraete") or [] if g.get("summe")]
+            out.append(x)
+    return out
 
 
 def _schreiben(xs):
@@ -83,8 +99,10 @@ def eintraege(sid):
 
 
 def _bis(x, n):
-    """Der letzte Tag, an dem es den Stand ohne weiteren Besuch noch gibt. n: eintraege; nicht lesbar (None) zählt nicht als
-    fast leer, sonst ginge ein Stand wegen einer Störung früher verloren."""
+    """Der letzte Tag, an dem es den Stand ohne weiteren Besuch noch gibt; "" bei einem Konto, das bleibt. n: eintraege; nicht
+    lesbar (None) zählt nicht als fast leer, sonst ginge ein Stand wegen einer Störung früher verloren."""
+    if x.get("name"):
+        return ""
     return (date.fromisoformat(x["zuletzt"]) + timedelta(days=TAGE if n is None or n > WENIG else TAGE_WENIG)).isoformat()
 
 
@@ -100,7 +118,7 @@ def aufraeumen():
     """Verfallene Stände löschen, dazu Dateien ohne Eintrag und Einträge ohne Datei. Gibt die Zahl der gelöschten zurück."""
     with _lock:
         xs, heute = _lesen(), _heute()
-        bleibt = [x for x in xs if os.path.isfile(_pfad(x["id"])) and _bis(x, eintraege(x["id"])) >= heute]
+        bleibt = [x for x in xs if os.path.isfile(_pfad(x["id"])) and (x.get("name") or _bis(x, eintraege(x["id"])) >= heute)]
         if len(bleibt) != len(xs):
             _schreiben(bleibt)
         ordner = os.path.join(store.DATA_DIR, ORDNER)
@@ -137,39 +155,45 @@ def _kennung(cookie_kopf):
     return ""
 
 
-def _setzen(kennung, tage=TAGE):
-    return f"{COOKIE}={kennung}; Path=/; Max-Age={tage * 86400}; HttpOnly; SameSite=Strict"
+def _setzen(kennung, dauer=TAGE * 86400):
+    return f"{COOKIE}={kennung}; Path=/; Max-Age={dauer}; HttpOnly; SameSite=Strict"
 
 
 def _eintrag(xs, kennung):
-    if not kennung:
-        return None
-    summe = _summe(kennung)
-    return next((x for x in xs if hmac.compare_digest(str(x["summe"]), summe)), None)
+    """(Stand, Gerät) zu dieser Kennung oder (None, None)."""
+    summe = _summe(kennung) if kennung else ""
+    return next(((x, g) for x in xs for g in x["geraete"] if hmac.compare_digest(str(g["summe"]), summe)), (None, None))
 
 
-def _stand(x):
-    return Stand(x["id"], _pfad(x["id"]), EIGEN if x.get("sicht") != FREMD else FREMD)
+def _stand(x, g):
+    return Stand(x["id"], _pfad(x["id"]), EIGEN if g.get("sicht") != FREMD else FREMD, g["summe"], x.get("name") or "")
+
+
+def _koppeln(x):
+    """Diesen Browser an den Stand x hängen: (Stand, Set-Cookie). Die Kennung geht nur als Cookie hinaus."""
+    kennung = secrets.token_urlsafe(32)
+    g = {"summe": _summe(kennung), "sicht": EIGEN, "zuletzt": _heute()}
+    x["geraete"] = sorted(x["geraete"], key=lambda g: g["zuletzt"])[-(GERAETE_MAX - 1):] + [g]
+    x["zuletzt"] = _heute()
+    return _stand(x, g), _setzen(kennung, zugang.JAHR_S if x.get("name") else TAGE * 86400)
 
 
 def finde(cookie_kopf):
     """Der Stand dieses Browsers: (Stand oder None, Set-Cookie oder None). Der erste Besuch eines Tages verlängert."""
     kennung = _kennung(cookie_kopf)
-    if not kennung or not hoechstens():
+    x, g = _eintrag(_lesen(), kennung) if kennung else (None, None)
+    if not x or not (x.get("name") or hoechstens()) or not os.path.isfile(_pfad(x["id"])):
         return None, None
-    x = _eintrag(_lesen(), kennung)
-    if not x or not os.path.isfile(_pfad(x["id"])):
-        return None, None
-    if x.get("zuletzt") == _heute():
-        return _stand(x), None
+    if g.get("zuletzt") == _heute():
+        return _stand(x, g), None
     with _lock:
         xs = _lesen()
-        x = _eintrag(xs, kennung)
+        x, g = _eintrag(xs, kennung)
         if not x:                                       # gerade eben weggefallen
             return None, None
-        x["zuletzt"] = _heute()
+        x["zuletzt"] = g["zuletzt"] = _heute()
         _schreiben(xs)
-    return _stand(x), _setzen(kennung)
+    return _stand(x, g), _setzen(kennung, zugang.JAHR_S if x.get("name") else TAGE * 86400)
 
 
 def sicht(b):
@@ -178,13 +202,36 @@ def sicht(b):
     x = next((x for x in _lesen() if b and x["id"] == b.id), None)
     if x:
         n = eintraege(b.id)
-        out.update(seit=x["seit"], bis=_bis(x, n), eintraege=n or 0, tage=TAGE, wenig=WENIG)
+        out.update(name=b.name, seit=x["seit"], bis=_bis(x, n), eintraege=n or 0, geraete=len(x["geraete"]), tage=TAGE, wenig=WENIG)
     return out
 
 
 def uebersicht():
-    """Für die Einstellungen des Admins."""
-    return {"hoechstens": hoechstens(), "grenze": GRENZE, "anzahl": len(_lesen()), "tage": TAGE}
+    """Für die Einstellungen des Admins: alle Konten nach Namen, dann die Stände der Gäste, zuletzt besuchte zuerst.
+    eintraege None: nicht lesbar."""
+    xs = [x for x in _lesen() if os.path.isfile(_pfad(x["id"]))]
+    xs = sorted((x for x in xs if x.get("name")), key=lambda x: x["name"].casefold()) + sorted(
+        (x for x in xs if not x.get("name")), key=lambda x: x["zuletzt"], reverse=True)
+    zeilen = []
+    for x in xs:
+        n = eintraege(x["id"])
+        zeilen.append({"id": x["id"], "name": x.get("name") or "", "seit": x["seit"], "zuletzt": x["zuletzt"], "bis": _bis(x, n), "eintraege": n,
+                       "bytes": os.path.getsize(_pfad(x["id"])), "geraete": len(x["geraete"])})
+    return {"hoechstens": hoechstens(), "grenze": GRENZE, "tage": TAGE, "staende": zeilen}
+
+
+def pfad(sid):
+    """Die Datei eines Stands, für den Admin zum Herunterladen; None, wenn es ihn nicht gibt."""
+    return next((_pfad(x["id"]) for x in _lesen() if x["id"] == sid and os.path.isfile(_pfad(sid))), None)
+
+
+def _anlegen(name=""):
+    x = {"id": secrets.token_hex(4), "seit": _heute(), "zuletzt": _heute(), "geraete": []}
+    if name:
+        x["name"] = name
+    os.makedirs(os.path.join(store.DATA_DIR, ORDNER), exist_ok=True)
+    db.migrate(_pfad(x["id"]))
+    return x
 
 
 def _anfangen():
@@ -194,23 +241,76 @@ def _anfangen():
         raise ValueError("Eigene Stände sind hier ausgeschaltet.")
     aufraeumen()
     xs = _lesen()
-    while len(xs) >= n:
-        alt = min(xs, key=lambda x: x["zuletzt"])
+    while len(gaeste := [x for x in xs if not x.get("name")]) >= n:
+        alt = min(gaeste, key=lambda x: x["zuletzt"])
         if alt["zuletzt"] >= heute:
             raise ValueError(f"Zurzeit sind alle {n} Plätze für eigene Stände belegt. Morgen lohnt sich ein neuer Versuch.")
         xs.remove(alt)
         _loeschen(alt["id"])
-    kennung = secrets.token_urlsafe(32)
-    x = {"id": secrets.token_hex(4), "summe": _summe(kennung), "seit": heute, "zuletzt": heute, "sicht": EIGEN}
-    os.makedirs(os.path.join(store.DATA_DIR, ORDNER), exist_ok=True)
-    db.migrate(_pfad(x["id"]))
+    x = _anlegen()
+    b, kopf = _koppeln(x)
     _schreiben(xs + [x])
-    return _stand(x), _setzen(kennung)
+    return b, kopf
 
 
-def anfrage(body, b):
+def _einladen(sid):
+    """Ein Code, mit dem ein weiterer Browser diesen Stand bekommt."""
+    t = _jetzt()
+    for c in [c for c, (_, bis) in _einladung.items() if bis < t] + list(_einladung)[:max(0, len(_einladung) - EINLADUNGEN + 1)]:
+        _einladung.pop(c, None)
+    code = zugang.code_neu()
+    _einladung[code] = (sid, t + EINLADUNG_S)
+    return {"code": zugang.lesbar(code), "stunden": EINLADUNG_S // 3600}
+
+
+def _nehmen(code):
+    sid, bis = _einladung.pop(code, ("", 0))
+    return sid if bis >= _jetzt() and pfad(sid) else None
+
+
+def _einloesen(code, b, adresse):
+    """Der Browser bekommt den Stand der Einladung. Hatte er schon einen, hängt er danach nicht mehr daran; der alte bleibt bis zu
+    seinem Verfall liegen, falls es ein Versehen war."""
+    sid = zugang.pruefen(code, adresse, _nehmen)
+    xs = _lesen()
+    for x in xs:
+        x["geraete"] = [g for g in x["geraete"] if not (b and g["summe"] == b.summe)]
+    neu, kopf = _koppeln(next(x for x in xs if x["id"] == sid))
+    _schreiben(xs)
+    return neu, kopf
+
+
+def verwalten(body):
+    """POST /api/bereich an einem freigeschalteten Gerät: die Liste wie uebersicht, bei einer Einladung dazu code und stunden.
+    aktion: anlegen (name), behalten (id, name; auch umbenennen), code (id), loeschen (id)."""
+    was, name = body.get("aktion"), " ".join(str(body.get("name") or "").split())[:40]
+    with _lock:
+        xs = _lesen()
+        x = next((x for x in xs if x["id"] == body.get("id")), None)
+        if was in ("anlegen", "behalten"):
+            if not name:
+                raise ValueError("Ein Konto braucht einen Namen.")
+            if any(y.get("name", "").casefold() == name.casefold() for y in xs if y is not x):
+                raise ValueError(f"Ein Konto „{name}“ gibt es schon.")
+        elif was not in ("code", "loeschen"):
+            raise ValueError("Unbekannte Aktion.")
+        if was == "anlegen":
+            x = _anlegen(name)
+            _schreiben(xs + [x])
+        elif not x:
+            raise ValueError("Diesen Stand gibt es nicht mehr.")
+        elif was == "behalten":
+            x["name"] = name
+            _schreiben(xs)
+        elif was == "loeschen":
+            _schreiben([y for y in xs if y is not x])
+            _loeschen(x["id"])
+        return {**uebersicht(), **(_einladen(x["id"]) if was in ("anlegen", "code") else {})}
+
+
+def anfrage(body, b, adresse=""):
     """POST /api/bereich eines Gastes: (Antwort wie sicht, Set-Cookie oder None). aktion: anfangen, zeigen (sicht: eigen oder
-    fremd), loeschen. b: sein Stand (finde) oder None."""
+    fremd), loeschen (nur ohne Konto), einloesen (code), mit Konto auch code und abmelden. b: sein Stand (finde) oder None."""
     was = body.get("aktion")
     with _lock:
         if was == "anfangen" and not b:
@@ -222,14 +322,30 @@ def anfrage(body, b):
                 raise ValueError("sicht: eigen oder fremd")
             xs = _lesen()
             for x in xs:
-                if x["id"] == b.id:
-                    x["sicht"] = neu
+                for g in x["geraete"]:
+                    if g["summe"] == b.summe:
+                        g["sicht"] = neu
             _schreiben(xs)
             return sicht(b._replace(sicht=neu)), None
+        if was == "einloesen":
+            b, kopf = _einloesen(body.get("code"), b, adresse)
+            return sicht(b), kopf
+        if was == "code" and b and b.name:
+            return {**sicht(b), **_einladen(b.id)}, None
+        if was == "loeschen" and b and b.name:
+            raise ValueError("Ein Konto löscht nur ein freigeschaltetes Gerät. Hier geht „abmelden“.")
         if was == "loeschen" and b:
             _schreiben([x for x in _lesen() if x["id"] != b.id])
             _loeschen(b.id)
             return sicht(None), _setzen("", 0)
+        if was == "abmelden" and b and b.name:
+            xs = _lesen()
+            for x in xs:
+                x["geraete"] = [g for g in x["geraete"] if g["summe"] != b.summe]
+            _schreiben(xs)
+            return sicht(None), _setzen("", 0)
+    if was in ("code", "abmelden"):
+        raise ValueError("Das geht nur mit einem Konto.")
     if was in ("zeigen", "loeschen"):
         raise ValueError("Du hast hier noch keinen eigenen Stand.")
     raise ValueError("Unbekannte Aktion.")
