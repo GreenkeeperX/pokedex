@@ -623,9 +623,11 @@
       await zeile("Du siehst einen fremden Stand");
       const [erstes, zweites] = await bis("Liste", () => { const xs = [...d().querySelectorAll("#list .mon")].map((x) => x.dataset.id); return haken(xs[1]) && xs; });
       haken(erstes).click();
+      (await bis("Frage nach dem Namen", () => d().querySelector("dialog.ask input"))).value = "Beispiel";
       await antwort("ok");
       await zeile("Dein eigener Pokédex");
       await bis("übernommener Klick", () => haken(erstes)?.classList.contains("on"));
+      if (d().getElementById("zg-meldung")) melde(`${jetzt}: Meldung ohne Anlass: ${d().getElementById("zg-meldung").textContent}`);
       haken(zweites).click();
       await bis("zweiter Haken", () => haken(zweites).classList.contains("on"));
       d().querySelector('#stand [data-bereich="fremd"]').click();

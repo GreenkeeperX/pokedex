@@ -12,11 +12,18 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.84"
+VERSION = "0.99.85"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.85", "22.12.2026", [
+        "Gast-Modus: Fängt ein Gast einen eigenen Pokédex an, ist das jetzt immer gleich ein Konto mit Namen. Er kann es selbst auf "
+        "weiteren Geräten öffnen, es bleibt auch ohne Besuch, und der Server sichert es täglich. Vorher ging das erst nach „behalten“.",
+        "Es gibt höchstens 10 Konten (einstellbar). Sind alle belegt, kommt kein neues dazu, und die Einstellungen weisen dich darauf hin; "
+        "ein neues Konto verdrängt nie ein vorhandenes.",
+        "Konten eines Gasts mit höchstens drei Einträgen verfallen weiter nach einem Tag ohne Besuch, aber nicht mehr, wenn ein Team, "
+        "eine Shiny-Jagd oder ein Nuzlocke-Lauf darin steckt."]),
     ("0.99.84", "22.12.2026", [
         "Einstellungen: Der Zustand steht als farbige Marke hinter Status und Abgleich, auch zugeklappt und in allen "
         "drei Tools gleich.",

@@ -223,18 +223,21 @@ Protokolle und Einstellungen nicht zu sehen.
 3. Weitere Geräte: dort „Weiteres Gerät freischalten“, am neuen Gerät den QR-Code mit der Kamera öffnen, oder auf „Gast“ in
    der Kopfzeile klicken und den Kurzcode eingeben (zehn Minuten gültig, einmal). Entfernen geht in derselben Liste.
 
-Ein Gast kann einen eigenen Pokédex führen: Ändert er etwas, fragt die Seite, ob er einen anfangen will. Er beginnt leer,
-gehört zu diesem Browser, und eine Zeile unter der Kopfzeile schaltet zwischen dem eigenen und deinem Stand um. Als Datei
-lässt er sich herunterladen und auf einem anderen Gerät einlesen. Nach 30 Tagen ohne Besuch löscht ihn der Server, mit höchstens
-drei Einträgen schon nach einem Tag. Es gibt höchstens 10 solche Stände (einstellbar, 0 = keine) zu je 1 MB; wird es mehr,
-fällt der am längsten unbenutzte weg. Gesichert werden sie nicht. In seinen Einstellungen sieht ein Gast nur, was ihn angeht:
-seinen Pokédex, die Ansicht, das Freischalten, Version und Quellen.
+Ein Gast kann einen eigenen Pokédex führen: Ändert er etwas, fragt die Seite, ob er einen anfangen will, und nach einem Namen.
+Er beginnt leer und ist gleich ein Konto auf dem Server. „Weiteres Gerät“ in den Einstellungen des Gasts öffnet es auf bis zu
+10 Browsern, und eine Zeile unter der Kopfzeile schaltet zwischen dem eigenen und deinem Stand um. Als Datei lässt es sich herunterladen
+und wieder einlesen. In seinen Einstellungen sieht ein Gast nur, was ihn angeht: seinen Pokédex, die Ansicht, das Freischalten,
+Version und Quellen.
 
-Unter „Stände für Gäste“ im Kasten „Gast-Modus“ siehst du alle und kannst sie behalten, koppeln, herunterladen und löschen.
-„Behalten“ macht daraus ein Konto mit Namen: Es verfällt nicht, zählt nicht zur Obergrenze und gilt auf bis zu 10 Browsern. Ein
-neues legt „Konto anlegen“ an. Der angezeigte QR-Code oder Link gilt einmal und einen Tag lang, höchstens bis zum nächsten Neustart.
-Konten sichert der Server täglich und hebt die Sicherungen 14 Tage auf. „Sicherungen der Konten“ holt einen früheren Stand zurück,
-auch den eines gelöschten Kontos.
+Es gibt höchstens 10 Konten (einstellbar, 0 = keine für Gäste) zu je 1 MB. Sind alle Plätze belegt, kommt keines dazu, bis du eines
+löschst oder mehr erlaubst; ein neues verdrängt nie ein vorhandenes. Von selbst verfällt nur ein von einem Gast angefangenes Konto mit
+höchstens drei Einträgen (gefangene Pokémon, Favoriten, Kartenfunde …) und ohne Team, Shiny-Jagd oder Nuzlocke-Lauf, nach einem Tag
+ohne Besuch.
+
+Unter „Konten“ im Kasten „Gast-Modus“ siehst du alle und kannst sie umbenennen, koppeln, herunterladen und löschen. „Konto anlegen“
+legt eines für jemanden an und zeigt eine Einladung. Der QR-Code oder Link gilt einmal und einen Tag lang, höchstens bis zum nächsten
+Neustart. Konten sichert der Server täglich (fast leere nicht) und hebt die Sicherungen 14 Tage auf. „Sicherungen der Konten“ holt einen
+früheren Stand zurück, auch den eines gelöschten Kontos.
 
 #### Ein Gerät, alle Tools
 

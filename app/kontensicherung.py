@@ -1,5 +1,5 @@
-"""Sicherungen der Konten (Stände mit Namen, app/bereich.py): täglich eine Kopie je Konto, dazu eine vor dem Löschen und vor
-dem Zurückholen. Stände von Gästen ohne Konto sind nicht dabei, sie verfallen ohnehin.
+"""Sicherungen der Konten (app/bereich.py): täglich eine Kopie je Konto, dazu eine vor dem Löschen und vor dem
+Zurückholen. Fast leere Konten von Gästen sind nicht dabei, sie verfallen ohnehin.
 
 - Die Kopien liegen in sicherung/konten/ als <Kennung>-JJJJMMTT.db, sofort gemachte als <Kennung>-JJJJMMTT-HHMMSS.db. Die Namen
   stehen daneben in namen.json und nicht nur in gaeste.json: Geht die verloren, findet der Admin die Konten hier wieder.

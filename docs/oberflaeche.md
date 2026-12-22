@@ -458,7 +458,8 @@ Leitsatz: lieber melden als raten. Ein Fehler darf nicht aussehen wie „keine D
   ohne Hinweis über der Ansicht. Anzeigen, die ein Gast nicht ändern darf, bleiben sichtbar (Marken, Zähler).
 - Eigene Stände der Gäste (`bereich.js`, 0.99.74): Unter der Kopfzeile steht für Gäste immer, wessen Stand zu sehen ist
   (`.stz`: fremd gelb, eigen grün). Lehnt der Server eine Änderung am Spielstand ab, trägt die Antwort `bereich`, und `api`
-  ruft `Bereich.frage`: „Möchtest du einen eigenen Pokédex anfangen?“. Bei Ja legt der Server ihn an, der Klick gilt gleich
+  ruft `Bereich.frage`: „Möchtest du einen eigenen Pokédex anfangen?“ mit einem Feld für den Namen
+  (0.99.85: jeder eigene Pokédex ist ein Konto; ist der Name vergeben, fragt sie noch einmal). Bei Ja legt der Server ihn an, der Klick gilt gleich
   mit, wenn er etwas hinzufügt (`uebernehmen`), und die Seite lädt neu; das Versprechen der ersten Anfrage bleibt so lange offen.
   Bei „Nur weiter ansehen“ fragt derselbe Tab nicht noch einmal, dann genügt die kurze Meldung.
 - Links mit Code (0.99.75): `#freischalten=…` schaltet ein Gerät frei, `#konto=…` öffnet ein Konto. `Zugang.ausLink` liest den
@@ -469,7 +470,8 @@ Leitsatz: lieber melden als raten. Ein Fehler darf nicht aussehen wie „keine D
   einer neuen Adresse. Gäste sehen unter „Gerät freischalten“ den Knopf „In einem anderen Tool schon freigeschaltet“.
   Seit 0.99.81 (Stand 5) steht darin je Tool eine Zeile mit „an“ oder „aus“ und einem Knopf; „ausschalten“ fragt mit einem zweiten Klick
   nach. Darunter eingeklappt „Wie ging das noch mal?“ (`.zg-hilfe`): kurze Anleitung zum Nachschlagen. Ändert sich ein Ablauf, dort mitpflegen.
-- „Stände für Gäste“ (`Bereich.verwaltung`): je Stand ein Block `.b-st` mit einer Zeile Angaben und den Knöpfen darunter, damit
+- „Konten“ (`Bereich.verwaltung`, bis 0.99.84 „Stände für Gäste“): Zahl und Obergrenze in der Überschrift, bei belegten Plätzen ein
+  Hinweis (`.note.warn`); Gäste lesen dann „Alle Plätze … belegt“ statt „Eigenen anfangen“. Je Konto ein Block `.b-st` mit einer Zeile Angaben und den Knöpfen darunter, damit
   auch in der halben Breite und am Handy alle zu sehen sind. Darunter eingeklappt „Sicherungen der Konten“ (0.99.77): je Konto eine
   Auswahl der Sicherungen und „zurückholen“, gelöschte Konten mit dem Zusatz „gelöscht“.
 - Sicherung: `/api/export` lädt herunter, `/api/restore` ersetzt alle eigenen Daten (vorher `vor-einlesen-…` in
