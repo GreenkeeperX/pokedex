@@ -227,7 +227,8 @@ Ein Gast kann einen eigenen Pokédex führen: Ändert er etwas, fragt die Seite,
 gehört zu diesem Browser, und eine Zeile unter der Kopfzeile schaltet zwischen dem eigenen und deinem Stand um. Als Datei
 lässt er sich herunterladen und auf einem anderen Gerät einlesen. Nach 30 Tagen ohne Besuch löscht ihn der Server, mit höchstens
 drei Einträgen schon nach einem Tag. Es gibt höchstens 10 solche Stände (einstellbar, 0 = keine) zu je 1 MB; wird es mehr,
-fällt der am längsten unbenutzte weg. Gesichert werden sie nicht.
+fällt der am längsten unbenutzte weg. Gesichert werden sie nicht. In seinen Einstellungen sieht ein Gast nur, was ihn angeht:
+seinen Pokédex, die Ansicht, das Freischalten, Version und Quellen.
 
 Unter „Stände für Gäste“ im Kasten „Gast-Modus“ siehst du alle und kannst sie behalten, koppeln, herunterladen und löschen.
 „Behalten“ macht daraus ein Konto mit Namen: Es verfällt nicht, zählt nicht zur Obergrenze und gilt auf bis zu 10 Browsern. Ein

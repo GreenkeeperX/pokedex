@@ -140,6 +140,20 @@
         doc.querySelector('[data-fold="1"]').click();
         await warte(50);
       }
+      // 0.99.79: Gäste sehen dieselben klappbaren Karten; die Marke öffnet „Gerät freischalten“, die gewählten Farben sind markiert
+      const marke = s.ansicht === "#einstellungen" && doc.getElementById("zg-marke");
+      if (marke) {
+        const karten = [...doc.querySelectorAll("#main > details.fold")].map((d) => d.querySelector("h2").textContent).join(", ");
+        if (karten !== "Dein Pokédex, Ansicht, Gerät freischalten, Version und Quellen") melde(`${jetzt}: Karten eines Gasts: ${karten}`);
+        const gast = doc.getElementById("zugang").closest("details");
+        gast.open = false;
+        marke.click();
+        await warte(50);
+        if (!gast.open) melde(`${jetzt}: Die Marke „Gast“ öffnet das Freischalten nicht`);
+        doc.querySelector('#thmWahl [data-v="dark"]').click();
+        if (doc.getElementById("thmName").textContent !== "Dunkel" || doc.querySelector("#thmWahl .on").dataset.v !== "dark") melde(`${jetzt}: gewählte Farben nicht markiert`);
+        doc.querySelector('#thmWahl [data-v="system"]').click();
+      }
       // 0.99.45: Dorf in Pokopia: Ansicht „Bewohner“ zeigt Talente und Lieblingsdinge; ein Lieblingsding filtert, ein Habitat
       // führt zurück zu den Habitaten (nur noch dieses)
       const bewohner = s.ansicht === "#team" && main.querySelector('[data-dsicht="bewohner"]');

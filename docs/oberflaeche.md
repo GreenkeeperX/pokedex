@@ -445,7 +445,8 @@ Leitsatz: lieber melden als raten. Ein Fehler darf nicht aussehen wie „keine D
   dort klappen nicht. Ein laufender Verbindungstest wird beim Öffnen wieder aufgenommen.
 - Gast-Modus: Der Kasten „Gast-Modus“ (`Zugang.kasten`) schaltet ein und aus, listet die Geräte und zeigt den Kurzcode;
   „entfernen“ und „ausschalten“ verlangen einen zweiten Klick. Gäste (`Zugang.gast()`) bekommen statt der Einstellungen
-  `gastEinstellungen` (eigener Pokédex, Freischalten, Ansicht, Version, Quellen); die übrigen Wege beantwortet der Server ihnen mit 403.
+  `gastEinstellungen` (ab 0.99.79 dieselben klappbaren Karten: Dein Pokédex, Ansicht, Gerät freischalten und Version und
+  Quellen, die beiden letzten anfangs zu; keine Sprungleiste). Die Marke „Gast“ öffnet „Gerät freischalten“; die übrigen Wege beantwortet der Server ihnen mit 403.
   Eine abgelehnte Änderung trägt `gast` am Fehler: `api` zeigt die Meldung, `ungespeichert` nimmt nur die Anzeige zurück,
   ohne Hinweis über der Ansicht. Anzeigen, die ein Gast nicht ändern darf, bleiben sichtbar (Marken, Zähler).
 - Eigene Stände der Gäste (`bereich.js`, 0.99.74): Unter der Kopfzeile steht für Gäste immer, wessen Stand zu sehen ist

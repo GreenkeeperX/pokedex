@@ -9,7 +9,7 @@ const deTime = (iso) => { if (!iso) return ""; const d = new Date(/[zZ]|[+-]\d\d
 const logLocal = (line) => { const m = /^(\d\d):(\d\d):(\d\d)( [\s\S]*)$/.exec(line); if (!m) return line;
   const d = new Date(); d.setUTCHours(+m[1], +m[2], +m[3], 0); return d.toLocaleTimeString("de-DE") + m[4]; };
 /* Einstellungen wie im VR-Navigator: oben eine Leiste mit den Abschnitten, jeder Kasten klappt auf und zu (gemerkt) */
-const EINST_ZU = new Set(["status", "gast-modus", "lesezeichen"]);        // von Haus aus zu
+const EINST_ZU = new Set(["status", "gast-modus", "lesezeichen", "gerät-freischalten", "version-und-quellen"]);        // von Haus aus zu
 const einstKlappe = {offen: (id) => store.get("einstKlappen", {})[id] ?? !EINST_ZU.has(id),
   merke: (id, offen) => { const k = store.get("einstKlappen", {}); if (offen === !EINST_ZU.has(id)) delete k[id]; else k[id] = offen; store.set("einstKlappen", k); }};
 function foldBoxes(root, zahlen = {}) {
@@ -27,6 +27,7 @@ function foldBoxes(root, zahlen = {}) {
     sm.addEventListener("click", (e) => { if (e.target.closest("button")) e.preventDefault(); });   // Knöpfe im Kopf klappen nicht
     d.addEventListener("toggle", () => einstKlappe.merke(id, d.open));
   });
+  if (!zahlen) return;                                   // Gäste: vier kurze Karten brauchen keine Sprungleiste
   root.insertAdjacentHTML("afterbegin", `<div class="jump">${jumps.map(([id, l]) => `<a href="#einstellungen" data-jump="s-${id}">${esc(l)}${zahlen[id]?.[0] ? ` <b class="${zahlen[id][1]}">${zahlen[id][0]}</b>` : ""}</a>`).join("")}
     <span class="foldall"><button class="link" data-fold="1">alle aufklappen</button> · <button class="link" data-fold="0">alle zuklappen</button></span></div>`);
   $$("[data-jump]", root).forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); einstZeige(a.dataset.jump); }));
@@ -138,15 +139,17 @@ const QUELLEN_TEXT = `<p><a href="https://pokeapi.co" target="_blank" rel="noope
    Gerät freigeschaltet wird. Protokolle, Abgleich und Entscheidungen schickt der Server Gästen nicht. 0.99.74: dazu sein eigener Stand (bereich.js). */
 function gastEinstellungen() {
   const a = S.meta?.abgleich || {}, zeit = a.finished || a.started;
-  main.innerHTML = `<div class="cols"><div class="stack">
-    <div class="box"><h2>Dein Pokédex</h2><div id="bereich"></div></div>
-    <div class="box"><h2>Gerät freischalten</h2><div id="zugang"></div></div>
-    <div class="box"><h2>Ansicht</h2><div class="bar">${THEMES.map(([k, ic, l]) => `<button data-act="thmset" data-v="${k}">${ic} ${l}</button>`).join("")}</div>
-      <p class="hint">Farben, Filter, das gewählte Spiel und dein aktuelles Team merkt sich dieser Browser.</p></div></div>
-    <div class="stack"><div class="box"><h2>Version</h2><p>Pokédex ${esc(S.meta?.version || "")} <button data-act="neu">Was ist neu?</button></p></div>
-    <div class="box"><h2>Quellen</h2>${zeit ? `<p>Stand der Daten: ${esc(deTime(zeit))}</p>` : ""}${QUELLEN_TEXT}</div></div></div>`;
+  const v = esc(S.meta?.version || ""), kopf = (t, info) => `<div class="bar"><h2>${t}</h2> <span class="kinfo">${info}</span></div>`;
+  main.innerHTML = `<div class="box">${kopf("Dein Pokédex", `<span id="bereichinfo"></span>`)}<div id="bereich"></div></div>
+    <div class="box">${kopf("Ansicht", `<span id="thmName">${themeName()}</span>`)}${themeWahl()}
+      <p class="hint">Farben, Filter, das gewählte Spiel und dein aktuelles Team merkt sich dieser Browser.</p></div>
+    <div class="box">${kopf("Gerät freischalten", "nur mit Code")}<div id="zugang"></div></div>
+    <div class="box">${kopf("Version und Quellen", `${v}${zeit ? ` · Daten vom ${esc(deTime(zeit))}` : ""}`)}<p>Pokédex ${v} <button data-act="neu">Was ist neu?</button></p>
+      ${zeit ? `<p>Stand der Daten: ${esc(deTime(zeit))}</p>` : ""}${QUELLEN_TEXT}</div>`;
+  foldBoxes(main, null);
   Zugang.kasten($("#zugang"));
   Bereich.kasten($("#bereich"));
+  if (S.zeige) { einstZeige(S.zeige); S.zeige = ""; }
 }
 async function settingsView() {
   if (Zugang.gast()) return gastEinstellungen();

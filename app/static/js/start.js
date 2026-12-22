@@ -3,6 +3,10 @@
 "use strict";
 /* ------------------------------------------------------------------ Klicks */
 document.addEventListener("click", async (e) => {
+  if (e.target.closest("#zg-marke")) {                                   // Marke „Gast“ in der Kopfzeile: gleich zum Freischalten
+    if (location.hash === "#einstellungen") einstZeige("s-gerät-freischalten"); else S.zeige = "s-gerät-freischalten";
+    return;
+  }
   const b = e.target.closest("[data-act]");
   if (!b) return;
   const act = b.dataset.act, id = +b.dataset.id;
