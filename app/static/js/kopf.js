@@ -437,7 +437,8 @@ function areaSelect(f) {
 }
 /* ------------------------------------------------------------------ Filter (Liste und Team) */
 /* 0.99.86: Knopf „Filter“ der Pokémon-Liste wie in VR-Navigator und eShopKompass. Typ-Art, und/oder und Formen stehen offen in
-   der Suchzeile, Typ-Knöpfe und Häkchen darunter; zugeklappt bleiben Suche, Sortierung und „Zurücksetzen“. Am Handy (bis 760 px)
+   der Suchzeile, Typ-Knöpfe und Häkchen darunter; ab 0.99.87 die Häkchen wieder in einer Zeile mit Treffern und Links wie vor
+   0.99.86 (sonst bekam „Basiswerte ab“ beim Umbruch eine eigene Zeile); zugeklappt bleiben Suche, Sortierung und „Zurücksetzen“. Am Handy (bis 760 px)
    zu, am PC offen, eine abweichende Wahl merkt sich das Gerät (px.pfold). Regler-Symbol, kein Pfeil, nie gefüllt; offen Rahmen
    und Symbol leicht rot (Markenfarbe). Die Zahl zählt die wirkenden Filter ohne Suche und Sortierung. */
 const PF_NARROW = "(max-width:760px)";
@@ -471,8 +472,8 @@ function filterBar(f, id, opts = {}) {
       <select data-f="formen" data-tip="${esc(FORMEN_TIP)}"><option value="relevant">Formen mit eigenen Werten</option><option value="standard">nur Standardform</option><option value="alle">alle Formen</option></select>`;
   return `<div class="filters" id="${id}">
     ${fold ? `<div class="bar">${sfeld}<span class="pfin"${open ? "" : " hidden"}>${typArt}</span>${sortSel}${pfBtn(f, open)}${reset}</div><div class="pfold" id="pfold"${open ? "" : " hidden"}>` : `<div class="bar">${sfeld}${typArt}${sortSel}${reset}</div>`}
-    <div class="bubbles">${bub}</div>
-    <div class="bar">
+    <div class="bubbles">${bub}</div>${fold ? "</div>" : ""}
+    <div class="bar">${fold ? `<span class="pfin"${open ? "" : " hidden"}>` : ""}
       <label><input type="checkbox" data-f="endstufe"${f.endstufe ? " checked" : ""}> nur Endstufen</label>
       <label><input type="checkbox" data-f="ohne_leg"${f.ohne_leg ? " checked" : ""}> ohne Legendäre</label>
       ${kf ? `<label data-tip="Mega-Entwicklungen und Gigadynamax-Formen gibt es nur im Kampf"><input type="checkbox" data-f="kampf"${f.kampf ? " checked" : ""}> mit Mega und Gigadynamax</label>` : ""}
@@ -483,7 +484,7 @@ function filterBar(f, id, opts = {}) {
       ${spz.length ? `<label data-tip="Nur Pokémon mit dieser Spezialität (Talent: was sie im Spiel für dich erledigen; Serebii, Namen aus dem PokéWiki)">Spezialität <select data-f="spezial"><option value="">alle</option>${spz.map((x) => `<option value="${esc(x.id)}"${f.spezial === x.id ? " selected" : ""}>${esc(x.name)}</option>`).join("")}</select></label>` : ""}
       ${id === "lf" ? `<label data-tip="Nicht gefangene ausgrauen. Nur Ansicht: Pokémon, die in diesem Spiel nicht als gefangen markiert sind, erscheinen blass (wie fehlende Plätze in den HOME-Boxen). Die Liste bleibt vollständig."><input type="checkbox" data-f="grau"${f.grau ? " checked" : ""}> ausgrauen</label>` : ""}
       ${kf ? `<label>Basiswerte ab <input class="klein" data-f="min" type="number" min="0" max="800" step="10" style="width:80px" value="${esc(f.min)}"></label>` : ""}
-      ${fold ? `</div></div><div class="bar">` : ""}<span class="hint grow" data-cnt="${id}"></span>${id === "lf" ? `${sh ? `<a class="btn small" href="#jagd" data-tip="Zähler für Shiny-Jagden mit Quote je Methode">Shiny-Jagd</a>` : ""}${kf ? `<a class="btn small" href="#nuzlocke" data-tip="Nuzlocke-Lauf: erste Begegnung je Gebiet, Team, Box, Friedhof und Levelgrenze">Nuzlocke</a>` : ""}<a class="btn small" href="#fortschritt" data-tip="Wie viel du je Spiel, Generation und Typ schon hast">Fortschritt</a><a class="btn small" href="#fehlt" data-tip="Welche Pokémon des Spiel-Dex dir noch fehlen und wie du sie bekommst">Was fehlt mir noch?</a>` : ""}</div></div>`;
+      ${fold ? "</span>" : ""}<span class="hint grow" data-cnt="${id}"></span>${id === "lf" ? `${sh ? `<a class="btn small" href="#jagd" data-tip="Zähler für Shiny-Jagden mit Quote je Methode">Shiny-Jagd</a>` : ""}${kf ? `<a class="btn small" href="#nuzlocke" data-tip="Nuzlocke-Lauf: erste Begegnung je Gebiet, Team, Box, Friedhof und Levelgrenze">Nuzlocke</a>` : ""}<a class="btn small" href="#fortschritt" data-tip="Wie viel du je Spiel, Generation und Typ schon hast">Fortschritt</a><a class="btn small" href="#fehlt" data-tip="Welche Pokémon des Spiel-Dex dir noch fehlen und wie du sie bekommst">Was fehlt mir noch?</a>` : ""}</div></div>`;
 }
 function pfUpd(f, box) { const c = $(".pfbtn .cnt", box); if (c) { const n = pfCount(f); c.textContent = n; c.hidden = !n; } }
 function bindFilter(f, id, onChange, save) {

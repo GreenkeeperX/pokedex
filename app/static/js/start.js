@@ -55,7 +55,7 @@ document.addEventListener("click", async (e) => {
       const open = !pfOpen(), box = $("#pfold");
       store.set("pfold", open === !matchMedia(PF_NARROW).matches ? null : open);
       if (box) box.hidden = !open;
-      const fin = $("#lf .pfin"); if (fin) fin.hidden = !open;
+      $$("#lf .pfin").forEach((x) => { x.hidden = !open; });
       b.setAttribute("aria-expanded", open); b.dataset.tip = open ? "Filter einklappen" : "Filter zeigen";
     } else if (act === "freset") {
       const which = b.dataset.fid === "lf" ? "filter" : "tfilter";

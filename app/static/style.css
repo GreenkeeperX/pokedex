@@ -1329,4 +1329,4 @@ table.chtab .spr{width:56px;height:56px;vertical-align:middle;margin-right:4px} 
 .pfbtn[aria-expanded=true]{border-color:color-mix(in srgb,var(--brand) 55%,var(--line))}
 .pfbtn[aria-expanded=true] svg{color:var(--brand)}
 .pfbtn .cnt{font-size:11px;line-height:16px;min-width:16px;padding:0 5px;border-radius:999px;background:var(--chip);color:var(--ink-hi);text-align:center}
-@media (max-width:760px){.pfin>*{order:1}}
+@media (max-width:760px){.filters>.bar:first-child>.pfin>*{order:1}}
