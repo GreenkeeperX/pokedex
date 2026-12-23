@@ -1377,7 +1377,7 @@ async function livingDexView() {
       ev.preventDefault();
       // 0.99.14: „Editionen“ ist eine Überschrift; ihre Generationen stehen im Block danach
       const fach = alle.closest(".ld-editionenkopf") ? $("[data-ld-fach]", alle.closest("section")) : alle.closest("details");
-      // 0.99.92: Ist darin nichts mehr offen, klappt „alle zuklappen“ auch das Fach selbst zu (sonst änderte es nichts)
+      // 0.99.93: Ist darin nichts mehr offen, klappt „alle zuklappen“ auch das Fach selbst zu (sonst änderte es nichts)
       const auf = alle.dataset.ldAlle === "auf", unter = $$("details", fach);
       if (fach.matches("details")) fach.open = auf || unter.some((x) => x.open && x.id !== "ld-liste");
       for (const x of unter) x.open = auf && x.id !== "ld-liste";

@@ -1,4 +1,4 @@
-"""Gemeinsame Geräteliste (app/zugang.py, Stand 8). Dieselbe Datei liegt im Pokédex, im eShopKompass und im VR-Navigator. Zwei Tools
+"""Gemeinsame Geräteliste (app/zugang.py, Stand 9). Dieselbe Datei liegt im Pokédex, im eShopKompass und im VR-Navigator. Zwei Tools
 laufen hier nebeneinander: der Baustein, zweimal geladen, jeder mit eigenem Datenordner und einem gemeinsamen Ordner."""
 import importlib.util
 import json
@@ -115,6 +115,43 @@ class GemeinsameGeraete(unittest.TestCase):
         self.assertEqual(self.an(glas), {"Eins": True, "Zwei": False})
         with self.assertRaisesRegex(ValueError, "nicht in der gemeinsamen Liste"):
             self.a.ruf(glas, self.A, "ausschalten", app="Drei")
+
+    def test_gast_ansicht(self):
+        """Ein freigeschaltetes Gerät sieht das Tool wie ein Gast, nur in diesem Tool, und kommt immer zurück."""
+        glas = self.erstes()
+        self.assertEqual(self.a.ruf(glas, self.A, "ansicht", an=True), {"ansicht": True})
+        w = self.a.wer(glas, self.A)
+        self.assertEqual((w.an, w.admin, w.geraet), (True, False, ""))
+        self.assertEqual(self.a.z.kurz(w), {"an": True, "admin": False, "probe": True, "gemeinsam": False})
+        gast = self.a.z.sicht(self.a.wer({}, self.A))
+        self.assertEqual(self.a.z.sicht(w), {**gast, "probe": True})        # keine Liste der Geräte
+        self.assertTrue(self.admin(self.b, glas, self.B))                   # das andere Tool bleibt, wie es ist
+        for aktion in ("code", "ausschalten", "entfernen", "hier", "reihe", "wach", "freischalten"):
+            with self.assertRaisesRegex(ValueError, "wie ein Gast"):
+                self.a.ruf(glas, self.A, aktion, code="ABCDEFGH")
+        self.assertEqual(self.a.ruf(glas, self.A, "ansicht", an=False), {"ansicht": False})
+        self.assertEqual(len(self.a.ruf(glas, self.A, "hier")["geraete"]), 1)
+
+    def test_gast_ansicht_nur_mit_geraet(self):
+        glas = self.erstes()
+        gast = {}
+        with self.assertRaisesRegex(ValueError, "freigeschalteten"):
+            self.a.ruf(gast, self.A, "ansicht", an=True)
+        gast["eins.home.arpa"] = {"eins_geraet_ansicht": "gast"}            # selbst gesetzt: ein Gast wie vorher
+        self.assertEqual(self.a.wer(gast, self.A), self.a.wer({}, self.A))
+        self.a.ruf(glas, self.A, "ansicht", an=True)
+        self.b.ruf(glas, self.B, "ausschalten", app="Eins")                 # Gast-Modus aus: nichts mehr zu zeigen
+        self.assertTrue(self.admin(self.a, glas, self.A))
+        with self.assertRaisesRegex(ValueError, "solange der Gast-Modus an ist"):
+            self.a.ruf(glas, self.A, "ansicht", an=True)
+
+    def test_gast_ansicht_unter_einer_ip(self):
+        """Unter einer IP-Adresse teilen sich die Tools ihre Cookies: Die Gast-Ansicht gilt trotzdem nur in einem."""
+        glas = {}
+        self.a.ruf(glas, self.AIP, "einschalten", code=self.a.code, name="PC")
+        self.a.ruf(glas, self.AIP, "ansicht", an=True)
+        self.assertFalse(self.admin(self.a, glas, self.AIP))
+        self.assertTrue(self.admin(self.b, glas, self.BIP))
 
     def test_neues_tool_und_eigene_entscheidung(self):
         """Ein neues Tool ist geschützt, sobald es irgendwo an ist; ein früher bewusst ausgeschaltetes bleibt aus."""

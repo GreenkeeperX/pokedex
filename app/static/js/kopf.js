@@ -199,7 +199,7 @@ document.addEventListener("click", (e) => {
   store.set("zu:" + h.dataset.fold, zu);
   klappSync();
 });
-/* 0.99.92: „alle aufklappen“ und „alle zuklappen“ als zwei Symbole wie im VR-Navigator und im eShop-Kompass (dort foldIcons):
+/* 0.99.93: „alle aufklappen“ und „alle zuklappen“ als zwei Symbole wie im VR-Navigator und im eShop-Kompass (dort foldIcons):
    Pfeile auseinander öffnen, Pfeile zueinander schließen. menge ist ein Selektor für alles, was sie klappen: Kästen mit
    data-fold oder details. Ohne eigene Knopf-Attribute (attr) klappen sie selbst (data-klapp); mit attr behält der Teil
    seinen Klick (Karte, Living-Dex-Planer). Ein Symbol ist grau, wenn es nichts ändern würde (klappSync) */

@@ -145,7 +145,7 @@
         mpf.click();
         if (fold.hidden || win.eval("store.get('mfold', null)") !== null) melde(`${jetzt}: Attacken-Filter klappt nicht wieder auf`);
       }
-      // 0.99.92: „alle auf-/zuklappen“ als zwei Symbole statt Textlinks; die eigenen (data-klapp) klappen alles ihrer Menge
+      // 0.99.93: „alle auf-/zuklappen“ als zwei Symbole statt Textlinks; die eigenen (data-klapp) klappen alles ihrer Menge
       // und sind grau, wenn sie nichts ändern würden. Danach steht alles wie vorher
       if (main.querySelector(".slinks [data-ld-alle], .mlay-all [data-gfold]")) melde(`${jetzt}: „alle auf · zu“ noch als Textlinks`);
       if (["#team", "#pokemon/4"].includes(s.ansicht) && main.querySelector("[data-fold]") && !main.querySelector(".gfold [data-klapp]"))

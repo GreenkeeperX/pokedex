@@ -229,6 +229,11 @@ Er beginnt leer und ist gleich ein Konto auf dem Server. „Weiteres Gerät“ i
 und wieder einlesen. In seinen Einstellungen sieht ein Gast nur, was ihn angeht: seinen Pokédex, die Ansicht, das Freischalten,
 Version und Quellen.
 
+**Was sehen Gäste?** Das Auge in der Kopfzeile, neben der Version, zeigt dir das Tool wie einem Gast (ab 0.99.92; nur an einem freigeschalteten
+Gerät, solange der Gast-Modus an ist). Der Server schickt dann auch nur, was Gäste bekommen, und nimmt keine Änderung an. Einen eigenen Pokédex kannst du dabei wie
+ein Gast anfangen; er belegt einen Platz, bis du ihn unter „Konten“ löschst. Ein Klick auf
+„Gast“ an derselben Stelle führt zurück. Es gilt für diesen Browser und dieses Tool, bis du es beendest oder den Browser schließt.
+
 Es gibt höchstens 10 Konten (einstellbar, 0 = keine für Gäste) zu je 1 MB. Sind alle Plätze belegt, kommt keines dazu, bis du eines
 löschst oder mehr erlaubst; ein neues verdrängt nie ein vorhandenes. Von selbst verfällt nur ein von einem Gast angefangenes Konto mit
 höchstens drei Einträgen (gefangene Pokémon, Favoriten, Kartenfunde …) und ohne Team, Shiny-Jagd oder Nuzlocke-Lauf, nach einem Tag

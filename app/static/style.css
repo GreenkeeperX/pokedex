@@ -33,6 +33,9 @@ button.ver{font-size:12px;padding:2px 8px;border-radius:999px;color:var(--muted)
 button.ver.frisch{color:var(--brand);border-color:var(--brand);font-weight:600}
 /* Gast-Modus (js/zugang.js) */
 .zg-marke{font-size:12px;font-weight:600;line-height:1.5;padding:2px 9px;border-radius:999px;border:1px solid var(--warn);color:var(--warn);text-decoration:none;margin-left:-8px}
+.zg-ansicht{display:inline-grid;place-items:center}.zg-ansicht:not(.zg-marke){width:30px;height:30px;padding:0;border-radius:50%;margin-left:-8px}
+.zg-ansicht.zg-marke{display:inline-flex;gap:5px;background:none;cursor:pointer}
+@media (max-width:520px){.zg-ansicht.zg-marke svg{display:none}}
 @media (max-width:700px){html.gast header.top .meta{min-width:90px}}
 .zg .scroll + .bar{margin-top:10px}
 .zg-meldung{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:45;max-width:min(520px,92vw);background:var(--tipbg);color:#eef2f1;border:1px solid var(--tipline);
@@ -1325,7 +1328,7 @@ table.chtab .spr{width:56px;height:56px;vertical-align:middle;margin-right:4px} 
 /* 0.99.86: Knopf „Filter“ der Pokémon-Liste (kopf.js, pfBtn); am Handy stehen Filter und Zurücksetzen vor den aufgeklappten Feldern */
 .pfin:not([hidden]){display:contents}
 .pfbtn{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-/* 0.99.92: „alle aufklappen“ und „alle zuklappen“ als zwei Symbole wie im VR-Navigator und im eShop-Kompass (klappSymbole) */
+/* 0.99.93: „alle aufklappen“ und „alle zuklappen“ als zwei Symbole wie im VR-Navigator und im eShop-Kompass (klappSymbole) */
 .gfold{display:inline-flex;flex:none;margin-left:auto}
 .gfold button{padding:5px 8px;line-height:0;border-radius:0;position:relative;color:var(--muted)}
 .gfold button svg{display:block}
