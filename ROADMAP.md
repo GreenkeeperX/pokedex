@@ -191,8 +191,8 @@ Items und Sonstiges:
 
 ## Entscheidungen, die weiter gelten
 
-- **Schriftgrößen** (23.12.2026): ganze Pixel wie in den Geschwistern, die Tabellen bleiben aber größer (14 px Zahlen, 13 px Text);
-  der Pokédex wird nicht ganz auf die Stufen der Geschwister gezogen.
+- **Schriftgrößen** (23.12.2026): Der Pokédex behält seine eigenen Größenverhältnisse, auch halbe Pixel (13,5 px Tabellen und Typen,
+  12,5 px Spaltenköpfe); 0.99.88 hatte sie auf ganze gezogen und ist zurückgenommen. Nur die Diagramm-Beschriftung wurde größer (11 px).
 - **Eine Datenbank** (11.11.2026): Alle Quellen werden zu einem Bestand zusammengeführt, keine Ebenen nach Herkunft.
   Ziel ist die Nutzung ohne Netz nach dem Abgleich: Karten, Kacheln und Kartenpunkte liegen im Datenordner.
 - **Widersprechen sich Quellen** (11.11.2026): Spieldaten gehen vor Wikis; PokéAPI gegen Showdown landet unter „Zu
