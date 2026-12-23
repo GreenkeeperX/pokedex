@@ -12,11 +12,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.89"
+VERSION = "0.99.90"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.90", "23.12.2026", [
+        "Attacken: Knopf „Filter“ wie in der Pokémon-Liste. Typ-Knöpfe und Filterzeile klappen weg, Suche, „Zurücksetzen“ und die Trefferzahl bleiben. "
+        "Am Handy ist er zu Beginn zu, am PC offen; die Zahl am Knopf nennt die wirkenden Filter.",
+    ]),
     ("0.99.89", "23.12.2026", [
         "Schriftgrößen wieder wie vor 0.99.88, die Verhältnisse wirkten vorher stimmiger. "
         "Geblieben ist nur die etwas größere Beschriftung des Basiswerte-Diagramms in der Vorschaukarte und auf der Detailseite (11 statt 10,5 px).",

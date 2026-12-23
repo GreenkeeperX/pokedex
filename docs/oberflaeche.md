@@ -88,7 +88,11 @@ Farbtokens in `:root` (wie im VR-Navigator), dunkle Ansicht über `prefers-color
   Formen in der Suchzeile vor Sortierung, Knopf und „Zurücksetzen“, Typ-Bubbles darunter, dann Häkchen und Auswahlfelder in einer Zeile mit Treffern und Links (ab 0.99.87 wieder wie vor 0.99.86); zugeklappt bleiben
   Suche, Sortierung, Knopf und „Zurücksetzen“, die Trefferzeile mit ihren Links bleibt immer. Am Handy (bis 760 px) zu Beginn zu
   und Knopf und „Zurücksetzen“ vor den Feldern, am PC offen; eine abweichende Wahl merkt sich das Gerät (`px.pfold`). Die Zahl
-  zählt die wirkenden Filter ohne Suche und Sortierung. Der Filter im Reiter Team bleibt ohne Knopf.
+  zählt die wirkenden Filter ohne Suche und Sortierung. Der Filter im Reiter Team bleibt ohne Knopf (er gehört zur Teamsuche).
+- Knopf „Filter“ im Reiter Attacken (ab 0.99.90, gleiche Regeln): in der ersten Zeile Spiel, Suche, Knopf und „Zurücksetzen“;
+  Typ-Knöpfe sowie Klasse, Häkchen und Auswahlfelder klappen weg, die Trefferzahl bleibt. Eigener Stand `px.mfold`; die Zahl
+  zählt Typen, Klasse, Team, Vorrang, Kontakt, Generation, Stärke und „im Spiel erlernbar“, wenn es aus ist. Attacken in
+  Pokémon GO und Dittos Attacken in Pokopia bleiben ohne Knopf (wenige Filter).
 - Marken: im Team grüner Rahmen (Häkchen grün nur im Team), festgesetzt (📌) grün, passt nicht zum Spiel gelb, Favorit
   gelber Stern, gefangen roter Pokéball, schillernd goldener Ball mit Glanz. Gegner: Karten mit rotem Rahmen.
 - Hinterlegt (blau getönt): wo Verbesserungen vom Team abweichen; grün getönt: neu gegenüber dem Team.

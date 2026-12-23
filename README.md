@@ -35,7 +35,7 @@ Im Vergleich **Die größten Gruppen** blendet ein zweiter Klick auf die Säule 
   Vorschlag für vier Attacken mit Typ-Abdeckung. Eigene Auswahl mit Standard-Attacken wie im Spiel, beigebrachten
   Attacken (TM, Lehrer) und Reihenfolge per Ziehen. TM-Nummern des Spiels, Marken für Lehrer-Attacken und
   Beherrschung, bewährte Sets aus Pokémon Showdown (Random Battle) zum Übernehmen.
-- **Attacken**: alle Attacken des gewählten Spiels mit Filtern (auch „Team-Attacken“) und sortierbaren Spalten;
+- **Attacken**: alle Attacken des gewählten Spiels mit Filtern (auch „Team-Attacken“, einklappbar über den Knopf „Filter“) und sortierbaren Spalten;
   Zeilen und Spalten lassen sich markieren.
 - **Team-Leiste** unten in jedem Reiter (Drag & Drop, „+“, Favoriten). Dasselbe Pokémon darf mehrfach ins Team;
   Level und vier Attacken je Platz. Gespeicherte Teams ändern sich erst mit „Speichern“ („Verwerfen“ geht zurück).

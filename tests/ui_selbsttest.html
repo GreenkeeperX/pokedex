@@ -128,6 +128,23 @@
         pf.click();
         if (fold.hidden || win.eval("store.get('pfold', null)") !== null) melde(`${jetzt}: Knopf „Filter“ klappt nicht wieder auf`);
       }
+      // 0.99.90: Knopf „Filter“ auch bei den Attacken: am PC offen, zählt gewählte Typen, klappt Typ-Knöpfe und Filterzeile zu
+      const mpf = s.ansicht === "#attacken" && main.querySelector("[data-mk]") && main.querySelector("#mf .pfbtn");
+      if (s.ansicht === "#attacken" && main.querySelector("[data-mk]") && !mpf) melde(`${jetzt}: Attacken ohne Knopf „Filter“`);
+      if (mpf) {
+        const fold = main.querySelector("#mfold"), fin = main.querySelector("#mf .pfin"), cnt = mpf.querySelector(".cnt");
+        if (fold.hidden || fin.hidden || mpf.getAttribute("aria-expanded") !== "true") melde(`${jetzt}: Attacken-Filter am PC nicht offen`);
+        const tb = main.querySelector("[data-mt]");
+        tb.click();
+        if (cnt.hidden || cnt.textContent !== "1") melde(`${jetzt}: Zahl am Knopf „Filter“ zählt den Typ nicht`);
+        tb.click();
+        if (!cnt.hidden) melde(`${jetzt}: Zahl am Knopf „Filter“ bleibt nach dem Abwählen`);
+        mpf.click();
+        if (!fold.hidden || !fin.hidden || !main.querySelector("#mcnt").getClientRects().length || win.eval("store.get('mfold', null)") !== false)
+          melde(`${jetzt}: Attacken-Filter klappt nicht zu oder versteckt die Treffer`);
+        mpf.click();
+        if (fold.hidden || win.eval("store.get('mfold', null)") !== null) melde(`${jetzt}: Attacken-Filter klappt nicht wieder auf`);
+      }
       // 0.99.51: Neu zeichnen der Einstellungen (alle vier Sekunden während eines Abgleichs) lässt Aufgeklapptes offen
       const fehlersub = s.ansicht === "#einstellungen" && main.querySelector("#fehlersub");
       if (fehlersub) {
