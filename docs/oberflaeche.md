@@ -47,12 +47,13 @@ Regeln für die Dateien:
 
 ## Gestaltung
 
-### Schriftgrößen (ab 0.99.88)
+### Schriftgrößen (ab 0.99.89)
 
-Ganze Pixel, keine halben (Entscheidung 23.12.2026). Logo 23 px, Kartenüberschriften 17 px, Grundschrift, Reiter und Suchfeld 15 px wie
-in VR-Navigator und eShop-Kompass. Abweichend und bewusst größer: Zahlen in Tabellen (`td.c`) 14 px, übrige Tabellenzeilen und Typen 13 px,
-Spaltenköpfe 12 px (in den Geschwistern 13 und 11 px). Ausnahmen: der gemeinsame Gast-Kasten (`.zg`) und der Living-Dex-Planer, der in
-`rem` rechnet. Neue Regeln nehmen ganze Pixel.
+Logo 23 px, Kartenüberschriften 17 px, Grundschrift, Reiter und Suchfeld 15 px wie in VR-Navigator und eShop-Kompass. Darunter
+behält der Pokédex seine eigenen, etwas größeren Verhältnisse: Zahlen in Tabellen (`td.c`) 14 px, übrige Tabellenzeilen und Typen
+13,5 px, Spaltenköpfe 12,5 px. 0.99.88 hatte die halben Pixel auf ganze gezogen; das wirkte weniger stimmig und ist zurückgenommen
+(Entscheidung 23.12.2026). Die Beschriftung des großen Basiswerte-Diagramms (`.radar text`, Vorschaukarte und Detailseite) bleibt
+bei 11 px, die Zahlen am kleinen Diagramm der Listenkarten (`.radar text.sc`) bei 8,5 px.
 
 ### Farben
 
