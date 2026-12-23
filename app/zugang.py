@@ -1,4 +1,4 @@
-"""Baustein „Zugang“, Stand 10 (23.12.2026): Gast-Modus. Wer im Heimnetz darf ändern, wer nur ansehen?
+"""Baustein „Zugang“, Stand 11 (23.12.2026): Gast-Modus. Wer im Heimnetz darf ändern, wer nur ansehen?
 
 Dieselbe Datei liegt im Pokédex, im eShopKompass und im VR-Navigator (Gegenstücke: static/js/zugang.js und anmelden.html). Wer sie ändert,
 erhöht den Stand und zieht die anderen nach. Sie braucht nur `store.load_json`/`store.save_json` und `einrichten`.
