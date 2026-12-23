@@ -51,6 +51,12 @@ document.addEventListener("click", async (e) => {
     else if (act === "pin") {
       S.team.fest = S.team.fest.includes(id) ? S.team.fest.filter((x) => x !== id) : [...S.team.fest, id];
       saveTeam(); dock(); teamRefresh();
+    } else if (act === "pfold") {
+      const open = !pfOpen(), box = $("#pfold");
+      store.set("pfold", open === !matchMedia(PF_NARROW).matches ? null : open);
+      if (box) box.hidden = !open;
+      const fin = $("#lf .pfin"); if (fin) fin.hidden = !open;
+      b.setAttribute("aria-expanded", open); b.dataset.tip = open ? "Filter einklappen" : "Filter zeigen";
     } else if (act === "freset") {
       const which = b.dataset.fid === "lf" ? "filter" : "tfilter";
       S[which] = filter0(which === "tfilter" ? {endstufe: true} : {});

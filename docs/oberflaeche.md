@@ -75,6 +75,12 @@ Farbtokens in `:root` (wie im VR-Navigator), dunkle Ansicht über `prefers-color
   und Hover (`--hov`) nie dunkler als der Seitenhintergrund (Team-Plätze).
 - Typ-Bubbles: gewählt = heller Rahmen mit Schein, ausgeschlossen = roter Rahmen und durchgestrichen (ohne Zeichen,
   gleiche Größe).
+- Knopf „Filter“ der Pokémon-Liste (ab 0.99.86, wie in VR-Navigator und eShopKompass): Regler-Symbol, kein Pfeil (▾ hieße
+  „Menü“), nie gefüllt; offen Rahmen und Symbol leicht rot (Markenfarbe). Offen stehen „Typ ist / stark gegen“, und/oder und
+  Formen in der Suchzeile vor Sortierung, Knopf und „Zurücksetzen“, Typ-Bubbles und Häkchenzeile darunter; zugeklappt bleiben
+  Suche, Sortierung, Knopf und „Zurücksetzen“, die Trefferzeile mit ihren Links bleibt immer. Am Handy (bis 760 px) zu Beginn zu
+  und Knopf und „Zurücksetzen“ vor den Feldern, am PC offen; eine abweichende Wahl merkt sich das Gerät (`px.pfold`). Die Zahl
+  zählt die wirkenden Filter ohne Suche und Sortierung. Der Filter im Reiter Team bleibt ohne Knopf.
 - Marken: im Team grüner Rahmen (Häkchen grün nur im Team), festgesetzt (📌) grün, passt nicht zum Spiel gelb, Favorit
   gelber Stern, gefangen roter Pokéball, schillernd goldener Ball mit Glanz. Gegner: Karten mit rotem Rahmen.
 - Hinterlegt (blau getönt): wo Verbesserungen vom Team abweichen; grün getönt: neu gegenüber dem Team.

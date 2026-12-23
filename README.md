@@ -15,7 +15,7 @@ Im Vergleich **Die größten Gruppen** blendet ein zweiter Klick auf die Säule 
 - **Pokémon**: alle Arten mit Regional- und anderen Formen, die eigene Werte haben (Typ, Basiswerte oder
   Fähigkeiten). Filter nach Spiel (Regional-Dex, etwa Hisui für Legenden: Arceus), Typen als Bubbles (und/oder,
   ausschließen) oder „stark gegen Typ“, bis oder nur Generation, Endstufe, Legendäre, Basiswerten, nur Favoriten,
-  Gefangene, schillernde oder als Shiny erhältliche (dann mit schillernden Bildern), Gebiet (Legenden: Arceus); Sortierung nach Werten. Hover-Karte mit Artwork, Netzdiagramm (außen = Höchstwert aller Pokémon),
+  Gefangene, schillernde oder als Shiny erhältliche (dann mit schillernden Bildern), Gebiet (Legenden: Arceus); Sortierung nach Werten. Die Filter klappen unter dem Knopf „Filter“ zu (am Handy zu Beginn zu, am PC offen). Hover-Karte mit Artwork, Netzdiagramm (außen = Höchstwert aller Pokémon),
   Schwächen und Typ-Duellen; Karten lassen sich in die Team-Leiste ziehen; „Pokémon HOME“ als eigene Sammlung,
   Übertragen der Sammlung mit ⇄ (nach HOME, in ein anderes Spiel oder freilassen); Favoriten (Stern) und Gefangene (Pokéball,
   ein weiterer Klick: schillernd gefangen) je Spiel.

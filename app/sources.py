@@ -12,11 +12,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.85"
+VERSION = "0.99.86"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.86", "23.12.2026", [
+        "Pokémon: Die Filter klappen unter dem neuen Knopf „Filter“ zu, wie im VR-Navigator und im eShopKompass. Am Handy starten sie "
+        "zugeklappt, am PC offen; jedes Gerät merkt sich deine Wahl. Die Zahl am Knopf zeigt, wie viele Filter gerade wirken.",
+    ]),
     ("0.99.85", "22.12.2026", [
         "Gast-Modus: Fängt ein Gast einen eigenen Pokédex an, ist das jetzt immer gleich ein Konto mit Namen. Er kann es selbst auf "
         "weiteren Geräten öffnen, es bleibt auch ohne Besuch, und der Server sichert es täglich. Vorher ging das erst nach „behalten“.",
