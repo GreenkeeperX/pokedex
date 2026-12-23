@@ -3672,7 +3672,7 @@ class Http(HttpTest):
             code, h, body = self.get("/" + a, **{"Accept-Encoding": "gzip"})
             with open(os.path.join(server.STATIC, a.split("?")[0]), "rb") as f:
                 roh = f.read()
-            gepackt = len(roh) > 20_000                                                 # kleine Dateien ungepackt (_send)
+            gepackt = len(roh) > server.PACKEN_AB                                                 # kleine Dateien ungepackt (_send)
             self.assertEqual((code, h["Cache-Control"], h.get("Content-Encoding")), (200, server.IMMUTABLE, "gzip" if gepackt else None), a)
             self.assertEqual(_gzip.decompress(body) if gepackt else body, roh)
             self.assertEqual(self.get("/" + a, **{"If-None-Match": h["ETag"]})[:1], (304,))

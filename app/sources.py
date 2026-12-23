@@ -12,11 +12,14 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.95"
+VERSION = "0.99.96"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.96", "23.12.2026", [
+        "Schneller geöffnet, vor allem über eine langsame Leitung: Auch kleinere Antworten kommen gepackt, und alle Listen und Detailseiten lädt der Browser nur neu, wenn sich etwas geändert hat (bisher nur Items und Attacken).",
+    ]),
     ("0.99.95", "23.12.2026", [
         "Der Reiter Items öffnet deutlich schneller: Die Liste ist in rund einem Zehntel der Zeit fertig. Auch Pokopia, Aufträge und Kartentexte mit farbigen Namen profitieren.",
         "Nach einem Update lädt der Browser nur noch die geänderten Teile der Oberfläche, nicht alle. Items und Attacken lädt er nur neu, wenn sich etwas geändert hat.",

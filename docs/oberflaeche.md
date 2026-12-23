@@ -304,7 +304,7 @@ Leitsatz: lieber melden als raten. Ein Fehler darf nicht aussehen wie „keine D
 
 ### Items
 
-- `itemsView` (`#items`): Daten aus `/api/items?spiel=…` (wie `/api/attacken` mit ETag, `Handler._gleich`); Suche, Tasche und Art filtern im Browser, Bilder laden erst
+- `itemsView` (`#items`): Daten aus `/api/items?spiel=…` (mit ETag wie alle Leselisten, siehe `docs/abrufe.md`); Suche, Tasche und Art filtern im Browser, Bilder laden erst
   beim Scrollen. Spalten je Tasche (`COLS`): KP, AP, EP und Statusprobleme bei Medizin und Beeren (`itemFx`, aus
   Kurztext und Beschreibung des Spiels), Fangfaktor und Bedingung bei Bällen (`BALL`; in Legenden: Arceus die Tabelle
   des Servers, `hisui_baelle` aus `/api/meta`, gelesen von `ballHisui`), die Attacke des Spiels bei Maschinen.

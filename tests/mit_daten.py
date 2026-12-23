@@ -860,14 +860,23 @@ class ServerMitDaten(HttpMitDaten):
         self.ohne_fehler()
 
     def test_grosse_listen_mit_etag(self):
-        """0.99.95: Items und Attacken ein zweites Mal ohne Inhalt (304), je Spiel eine andere Kennung."""
-        for weg in ("items", "attacken"):
+        """0.99.95: Listen ein zweites Mal ohne Inhalt (304), je Spiel eine andere Kennung; ab 0.99.96 alle größeren."""
+        for weg in ("items", "attacken", "pokemon", "typen"):
             code, kopf, rumpf = self.get(f"/api/{weg}?spiel=scarlet-violet")
             self.assertEqual((code, kopf["Cache-Control"]), (200, "no-cache"))
             self.assertTrue(json.loads(rumpf))
             code, k2, leer = self.get(f"/api/{weg}?spiel=scarlet-violet", **{"If-None-Match": kopf["ETag"]})
             self.assertEqual((code, leer, k2["ETag"]), (304, b"", kopf["ETag"]))
             self.assertEqual(self.get(f"/api/{weg}?spiel=emerald", **{"If-None-Match": kopf["ETag"]})[0], 200)
+        # Eigenes ändert die Kennung sofort: gefangen gemeldet, die Liste kommt ganz
+        weg = "/api/home"
+        alt = self.get(weg)[1]
+        self.json("/api/gefangen", {"spiel": "emerald", "id": [1]})
+        code, kopf, rumpf = self.get(weg, **{"If-None-Match": alt.get("ETag", "-")})
+        self.assertEqual((code, kopf.get("ETag") == alt.get("ETag")), (200, False))
+        # Zugang, Stände und was nur der Admin liest, hebt der Browser nicht auf
+        for weg in ("zugang", "bereich", "stand", "status", "statuskarte"):
+            self.assertEqual(self.get(f"/api/{weg}")[1]["Cache-Control"], "no-store", weg)
 
     def test_eigene_daten_ueber_http(self):
         """Merken, Team speichern, Sicherung und Wiederherstellen über die Schnittstelle: Eigenes bleibt, was der User setzt."""
@@ -902,9 +911,9 @@ class ServerMitDaten(HttpMitDaten):
         self.ohne_fehler()
 
     def test_antworten_cache(self):
-        """Antworten mit Daten sind frisch (no-store); große Antworten kommen gepackt, wenn der Browser es annimmt."""
+        """Antworten mit Daten fragt der Browser jedes Mal nach (ab 0.99.96 mit ETag); große Antworten kommen gepackt, wenn der Browser es annimmt."""
         code, kopf, rumpf = self.get("/api/pokemon/3?spiel=x-y", **{"Accept-Encoding": "gzip"})
-        self.assertEqual((code, kopf["Cache-Control"]), (200, "no-store"))
+        self.assertEqual((code, kopf["Cache-Control"]), (200, "no-cache"))
         code, kopf, gepackt = self.get("/api/pokemon/3/attacken?spiel=scarlet-violet", **{"Accept-Encoding": "gzip"})
         if kopf.get("Content-Encoding") == "gzip":
             import gzip
