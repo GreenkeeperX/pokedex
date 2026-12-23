@@ -1,4 +1,4 @@
-"""Gemeinsame Geräteliste (app/zugang.py, Stand 9). Dieselbe Datei liegt im Pokédex, im eShopKompass und im VR-Navigator. Zwei Tools
+"""Gemeinsame Geräteliste (app/zugang.py, Stand 10). Dieselbe Datei liegt im Pokédex, im eShopKompass und im VR-Navigator. Zwei Tools
 laufen hier nebeneinander: der Baustein, zweimal geladen, jeder mit eigenem Datenordner und einem gemeinsamen Ordner."""
 import importlib.util
 import json
