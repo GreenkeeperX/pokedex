@@ -1,4 +1,4 @@
-"""Baustein „Zugang“, Stand 8 (22.12.2026): Gast-Modus. Wer im Heimnetz darf ändern, wer nur ansehen?
+"""Baustein „Zugang“, Stand 9 (23.12.2026): Gast-Modus. Wer im Heimnetz darf ändern, wer nur ansehen?
 
 Dieselbe Datei liegt im Pokédex, im eShopKompass und im VR-Navigator (Gegenstücke: static/js/zugang.js und anmelden.html). Wer sie ändert,
 erhöht den Stand und zieht die anderen nach. Sie braucht nur `store.load_json`/`store.save_json` und `einrichten`.
@@ -14,6 +14,9 @@ erhöht den Stand und zieht die anderen nach. Sie braucht nur `store.load_json`/
   Besuch verlängert um ein Jahr. Codes stehen nur im Speicher. Falsche Codes: nach VERSUCHE Fehlern ruht die Adresse.
 - Ist die Liste der Geräte beschädigt (seit Stand 3): im Zweifel gesperrt. Der Gast-Modus ist dann an, ohne ein Gerät; hinein
   geht es wieder mit dem Startcode.
+- Gast-Ansicht (seit Stand 9): Ein freigeschaltetes Gerät sieht das Tool auf Wunsch wie ein Gast. Ein zweiter Cookie des Browsers (je Tool,
+  bis er geschlossen wird) sagt das an; `wer` antwortet dann wie bei einem Gast, der Server schickt und erlaubt also wirklich nur das. Nur
+  das Beenden (Aktion `ansicht`) und die Reihe durch die Tools (`anmelden`) gehen weiter. An der Liste der Geräte ändert sich nichts.
 
 Gemeinsame Geräteliste (Stand 4, freiwillig): Ist in den Containern derselbe Ordner unter /geraete eingehängt, führen alle Tools
 darin eine Liste, `geraete.json`. Geräte und Kurzcodes gelten dann überall; die eigene zugang.json ist nur noch eine
@@ -65,9 +68,10 @@ WACH_S = 3                            # so lange darf eine Adresse auf sich wart
 BITTEN_MAX = 20
 ADRESSE_S = 400 * 86400               # so lange nicht mehr besucht: die Adresse fällt weg
 
-Wer = namedtuple("Wer", "an admin geraet kopf summe", defaults=("",))
+Wer = namedtuple("Wer", "an admin geraet kopf summe probe", defaults=("", ""))
 # an: Gast-Modus eingeschaltet; admin: darf alles; geraet: Kennung des freigeschalteten Geräts oder ""; kopf: Set-Cookie oder None;
-# summe: Prüfsumme des Schlüssels, mit dem dieses Gerät fragt
+# summe: Prüfsumme des Schlüssels, mit dem dieses Gerät fragt; probe: Kennung des Geräts, das gerade die Gast-Ansicht nutzt (admin ist
+# dann falsch und geraet leer, wie bei einem Gast)
 
 _lock = threading.RLock()
 _app = {"name": "", "cookie": ""}
@@ -236,10 +240,19 @@ def start_text():
     return f"Gast-Modus: Startcode {startcode()} (gilt einmal, bis zum nächsten Start; Einstellungen, Kasten „Gast-Modus“)"
 
 
+def _alle_cookies(kopf):
+    return dict(reversed([(n, w.strip()) for n, _, w in (t.strip().partition("=") for t in (kopf or "").split(";"))]))
+
+
 def _cookies(kopf):
     """Die Schlüssel dieses Browsers: der gemeinsame und der eigene des Tools (aus der Zeit vor der gemeinsamen Liste)."""
-    alle = dict(reversed([(n, w.strip()) for n, _, w in (t.strip().partition("=") for t in (kopf or "").split(";"))]))
+    alle = _alle_cookies(kopf)
     return [alle[n] for n in (GEMEINSAM, _app["cookie"]) if alle.get(n)]
+
+
+def _ansicht():
+    """Name des Cookies der Gast-Ansicht: je Tool, denn unter einer IP-Adresse teilen sich alle Tools ihre Cookies."""
+    return _app["cookie"] + "_ansicht"
 
 
 def _setzen(kennung, dauer=JAHR_S):
@@ -280,6 +293,8 @@ def wer(cookie_kopf):
     g, k, kennung = _geraet(d, kennungen)
     if not g:
         return Wer(_an(d), not _an(d), "", None)
+    if _an(d) and _alle_cookies(cookie_kopf).get(_ansicht()) == "gast":
+        return Wer(True, False, "", None, k["summe"], g["id"])
     kopf, heute = None, _iso(_jetzt())
     if _tag(g, k) != heute[:10]:
         try:
@@ -299,6 +314,8 @@ def wer(cookie_kopf):
 def kurz(w):
     """Der Stand für die Oberfläche in jeder ersten Antwort."""
     out = {"an": w.an, "admin": w.admin}
+    if w.probe:
+        out["probe"] = True                             # Gast-Ansicht eines freigeschalteten Geräts
     if _gem["ordner"]:
         out["gemeinsam"] = bool(w.geraet)               # vorhanden: gemeinsame Liste; wahr: dieses Gerät steht darin
     return out
@@ -498,6 +515,15 @@ def anfrage(body, w, adresse, host=""):
     kann nur mit Code etwas erreichen. adresse: woher die Anfrage kommt, host: ihre Kopfzeile Host. Falsches: ValueError mit
     Text für die Oberfläche."""
     was = body.get("aktion")
+    if was == "ansicht":
+        an = body.get("an") is True
+        if an and not (w.an and (w.geraet or w.probe)):
+            raise ValueError("Die Gast-Ansicht gibt es nur an einem freigeschalteten Gerät, solange der Gast-Modus an ist.")
+        return {"ansicht": an}, f"{_ansicht()}={'gast' if an else ''}; Path=/; {'' if an else 'Max-Age=0; '}HttpOnly; SameSite=Strict"
+    if w.probe:
+        if was != "anmelden":
+            raise ValueError("Du siehst das Tool gerade wie ein Gast. Beende zuerst die Gast-Ansicht: ein Klick auf „Gast“ in der Kopfzeile.")
+        w = w._replace(admin=True, geraet=w.probe, probe="")
     if was == "wach" and _gem["ordner"]:                # ohne die Sperre: Netz kann dauern
         url = str(body.get("ziel") or "")
         if not w.geraet or not url.startswith("http://") or url not in [a["url"] for a in _lesen()["adressen"]]:

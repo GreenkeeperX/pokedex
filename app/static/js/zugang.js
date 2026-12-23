@@ -1,9 +1,10 @@
-/* Baustein „Zugang“, Stand 8 (22.12.2026): Gast-Modus in der Oberfläche. Dieselbe Datei liegt im Pokédex, im eShopKompass und
+/* Baustein „Zugang“, Stand 9 (23.12.2026): Gast-Modus in der Oberfläche. Dieselbe Datei liegt im Pokédex, im eShopKompass und
    im VR-Navigator (Gegenstücke: app/zugang.py, dort stehen die Regeln, und app/anmelden.html). Sie braucht vom Tool nur api(Weg, Rumpf), js/qr.js und
    die Klassen .note, .hint, .bar, .rows; alles Eigene heißt .zg-… */
 "use strict";
 /* Zugang.setze(z)     der Stand aus der ersten Antwort des Servers ({an, admin}): Marke „Gast“ in der Kopfzeile, Klasse
-                       „gast“ am <html>, damit das Tool Knöpfe ausblenden kann
+                       „gast“ am <html>, damit das Tool Knöpfe ausblenden kann. An derselben Stelle steht am freigeschalteten Gerät
+                       der Schalter für die Gast-Ansicht ({probe}): Der Server antwortet dann wirklich wie einem Gast
    Zugang.gast()       darf dieser Browser nur ansehen?
    Zugang.abgelehnt(t) kurze Meldung, wenn der Server eine Änderung abgelehnt hat
    Zugang.kasten(el)   Inhalt des Kastens „Gast-Modus“ (Einschalten, Geräte, Kurzcode) oder „Gerät freischalten“
@@ -50,13 +51,40 @@ const Zugang = (() => {
     // Gemeinsame Geräteliste: Hier war dieses Gerät. Unter der Adresse melden sich später auch andere Geräte mit an
     if (stand.gemeinsam && !gemerkt("zg.hier")) api(WEG, {aktion: "hier", adresse: location.origin}).then(() => gemerkt("zg.hier", 1), () => {});
     if (link) { const code = link; link = ""; geoeffnet(code); }
+    schalterAnsicht();
     let m = document.getElementById("zg-marke");
-    if (!gast()) { m?.remove(); return; }
+    if (!gast() || stand.probe) { m?.remove(); return; }
     if (m) return;
     m = document.createElement("a");
     m.id = "zg-marke"; m.className = "zg-marke"; m.href = "#einstellungen"; m.textContent = "Gast";
     m.title = "Du kannst alles ansehen, suchen und filtern, aber nichts ändern. Klick: Gerät freischalten";
     document.querySelector("button.ver")?.after(m);
+  }
+  // Gast-Ansicht: rundes Auge in der Kopfzeile, eingeschaltet die Marke „Gast“, die auch Gäste sehen, mit dem Auge davor
+  const AUGE = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>`;
+  async function ansicht(an) {
+    try { await api(WEG, {aktion: "ansicht", an}); } catch (e) { abgelehnt(e.message); return; }
+    gemerkt("zg.erklaert", an ? "nein" : "ja");
+    try { localStorage.setItem("zg.ansicht", `${an} ${Date.now()}`); } catch (e) { /* ohne Speicher laden andere Tabs nicht von selbst neu */ }
+    location.reload();                                    // alles neu holen: Der Server schickt Gästen weniger
+  }
+  // Der Cookie gilt für alle Tabs dieses Tools: Die anderen ziehen nach
+  window.addEventListener("storage", (e) => { if (e.key === "zg.ansicht") location.reload(); });
+  function schalterAnsicht() {
+    let b = document.getElementById("zg-ansicht");
+    if (!stand.an || !(stand.admin || stand.probe)) { b?.remove(); return; }
+    if (!b) {
+      b = document.createElement("button");
+      b.id = "zg-ansicht"; b.type = "button";
+      b.onclick = () => ansicht(!stand.probe);
+      document.querySelector("button.ver")?.after(b);
+    }
+    const an = !!stand.probe;
+    b.className = an ? "zg-ansicht zg-marke" : "zg-ansicht";
+    b.innerHTML = AUGE + (an ? "Gast" : "");
+    b.title = an ? "Du siehst das Tool wie ein Gast. Klick: zurück zu deiner Ansicht" : "Als Gast anzeigen: das Tool so sehen, wie Gäste es sehen";
+    b.setAttribute("aria-label", an ? "Gast-Ansicht beenden" : "Als Gast anzeigen");
+    if (an && gemerkt("zg.erklaert") === "nein") { gemerkt("zg.erklaert", "ja"); abgelehnt("So sehen Gäste dieses Tool. Zurück geht es mit einem Klick auf „Gast“ in der Kopfzeile."); }
   }
   function abgelehnt(text) {
     let el = document.getElementById("zg-meldung");
@@ -70,7 +98,7 @@ const Zugang = (() => {
     <label>Name des Geräts <input name="name" maxlength="40" value="${h(vorschlag())}"></label><button class="primary" type="submit">${knopf}</button></form>`;
   // Der Link vom freigeschalteten Gerät ist offen: nachfragen, statt sofort freizuschalten
   function geoeffnet(code) {
-    if (!gast()) { abgelehnt(stand.an ? "Dieses Gerät ist schon freigeschaltet." : "Der Gast-Modus ist aus, jedes Gerät darf ändern."); return; }
+    if (!gast() || stand.probe) { abgelehnt(stand.an ? "Dieses Gerät ist schon freigeschaltet." : "Der Gast-Modus ist aus, jedes Gerät darf ändern."); return; }
     const d = document.createElement("dialog");
     d.className = "zg-dialog";
     d.innerHTML = `<h3>Dieses Gerät freischalten?</h3><p>Danach darf dieser Browser alles ändern.</p>${formular("Freischalten", code)}
@@ -98,6 +126,7 @@ const Zugang = (() => {
     <dt>Neues Gerät</dt><dd>„Weiteres Gerät freischalten“ anklicken und am neuen Gerät den QR-Code öffnen oder den Code eingeben.${gemeinsam ? " In den übrigen Tools meldet es sich danach von selbst an." : ""}</dd>
     ${gemeinsam ? `<dt>Irgendwo steht doch „Gast“</dt><dd>Das passiert, wenn du ein Tool zum ersten Mal unter einer anderen Adresse öffnest, etwa über die IP statt über den Namen. Klicke dort auf „Gast“, dann auf „In einem anderen Tool schon freigeschaltet“, und bestätige. Ein Code ist nicht nötig, und die Adresse ist danach für alle Geräte bekannt.</dd>
     <dt>Neues Tool</dt><dd>In seinem Stack das Volume der Geräteliste unter <code>/geraete</code> einhängen, wie bei den anderen Tools. Es einmal öffnen, dann weiter wie bei „Gast“.</dd>` : ""}
+    <dt>Was sehen Gäste?</dt><dd>Das Auge in der Kopfzeile zeigt dieses Tool so, wie Gäste es sehen. Ein Klick auf „Gast“ an derselben Stelle beendet das. Es gilt nur für diesen Browser und dieses Tool.</dd>
     <dt>Gerät verkauft oder verloren</dt><dd>In der Liste „entfernen“ anklicken${gemeinsam ? ", das gilt in allen Tools" : ""}.</dd>
     <dt>Kein Gerät mehr freigeschaltet</dt><dd>Den Container neu starten. In seinem Protokoll steht ein neuer Startcode, den gibst du nach einem Klick auf „Gast“ ein.</dd></dl></details>`;
   function inhalt(d) {
@@ -107,7 +136,7 @@ const Zugang = (() => {
     // Geräte und Tools nebeneinander, wo Platz ist; am Handy untereinander
     const listen = () => `<div class="zg-spalten">${geraete(d)}${d.gemeinsam ? schalter(tools, d.app) : ""}</div>`;
     const warnung = d.fehler ? `<div class="note stop">${h(d.fehler)}</div>` : "";
-    if (d.an && !d.admin) return `<p>Als Gast kannst du alles ansehen, suchen, filtern und rechnen. Ändern können nur freigeschaltete Geräte.</p>
+    if (d.an && !d.admin) return `${d.probe ? `<div class="note info">Das ist die Gast-Ansicht, dieses Gerät ist weiter freigeschaltet. <button type="button" class="small" data-zg="ansicht">Gast-Ansicht beenden</button></div>` : ""}<p>Als Gast kannst du alles ansehen, suchen, filtern und rechnen. Ändern können nur freigeschaltete Geräte.</p>
       <p class="hint">Den Code zeigt ein schon freigeschaltetes Gerät in seinen Einstellungen, Kasten „Gast-Modus“. Er gilt zehn Minuten. Den QR-Code daneben öffnet die Kamera direkt.</p>${formular("Gerät freischalten")}${
       ueberall ? `<div class="bar"><a class="btn" href="/anmelden#fragen">In einem anderen Tool schon freigeschaltet</a></div>` : ""}`;
     if (!d.an) return `${warnung}<p>Der Gast-Modus ist <b>aus</b>: Jedes Gerät im Heimnetz darf alles ändern. Eingeschaltet können andere Geräte nur noch ansehen, suchen, filtern und rechnen.</p>
@@ -140,6 +169,7 @@ const Zugang = (() => {
     el.onclick = async (e) => {
       const b = e.target.closest("[data-zg]");
       if (!b) return;
+      if (b.dataset.zg === "ansicht") { ansicht(false); return; }
       if (b.dataset.sicher && !b.dataset.gefragt) { b.dataset.gefragt = "1"; b.textContent = b.dataset.sicher; return; }     // zweiter Klick bestätigt
       const neu = await sende({aktion: b.dataset.zg, id: b.dataset.id, app: b.dataset.app});
       if (!neu) return;

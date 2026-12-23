@@ -12,11 +12,14 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.91"
+VERSION = "0.99.92"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.92", "23.12.2026", [
+        "Neu in der Kopfzeile, neben der Version: das Auge „Als Gast anzeigen“ (nur an freigeschalteten Geräten, solange der Gast-Modus an ist). Ein Klick zeigt das ganze Tool so, wie Gäste es sehen, ein Klick auf „Gast“ an derselben Stelle führt zurück.",
+    ]),
     ("0.99.91", "23.12.2026", [
         "Pokémon GO: Mega-Attacken mit „+“ (etwa Ladungsstoß+ von Mega-Voltenso, Eisstrahl+ von Mega-Firnontor) heißen jetzt mit dem „+“ "
         "und stehen nicht mehr doppelt unter demselben Namen wie die gewöhnliche Attacke. Die Mega-Form führt sie als Lade-Attacke "
