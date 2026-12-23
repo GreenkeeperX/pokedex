@@ -115,6 +115,17 @@
         await warte(250);
         if (main.querySelector("#list.grau")) melde(`${jetzt}: Ausgrauen lässt sich nicht abschalten`);
       }
+      // 0.99.86: Knopf „Filter“: am PC offen (Typ-Art in der Suchzeile, Typ-Knöpfe darunter), ein Klick klappt zu und das Gerät merkt es
+      const pf = s.ansicht === "#pokemon" && main.querySelector(".pfbtn");
+      if (pf) {
+        const fold = main.querySelector("#pfold"), fin = main.querySelector(".pfin");
+        if (fold.hidden || fin.hidden || pf.getAttribute("aria-expanded") !== "true") melde(`${jetzt}: Filter am PC nicht offen`);
+        if (fin.closest(".bar") !== main.querySelector('#lf [data-f="q"]').closest(".bar")) melde(`${jetzt}: Typ-Art nicht in der Suchzeile`);
+        pf.click();
+        if (!fold.hidden || !fin.hidden || win.eval("store.get('pfold', null)") !== false) melde(`${jetzt}: Knopf „Filter“ klappt nicht zu`);
+        pf.click();
+        if (fold.hidden || win.eval("store.get('pfold', null)") !== null) melde(`${jetzt}: Knopf „Filter“ klappt nicht wieder auf`);
+      }
       // 0.99.51: Neu zeichnen der Einstellungen (alle vier Sekunden während eines Abgleichs) lässt Aufgeklapptes offen
       const fehlersub = s.ansicht === "#einstellungen" && main.querySelector("#fehlersub");
       if (fehlersub) {

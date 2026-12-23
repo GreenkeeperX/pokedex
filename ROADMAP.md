@@ -206,6 +206,9 @@ Items und Sonstiges:
 - **Reddit ist keine Quelle** (12.11.2026): keine strukturierten Daten.
 - **Kartenbilder nie im Repository**, nur im Datenordner.
 - **Benachrichtigungen:** keine ntfy-Meldungen; Störungen zeigt die Oberfläche.
+- **Leiste über Listen wie in den Geschwistern** (23.12.2026): Knopf „Filter“ mit Regler-Symbol, offen nur Rahmen und Symbol
+  leicht in der Markenfarbe, kein Pfeil, nie gefüllt; was offen in der Suchzeile steht, bleibt dort (keine zusätzliche Zeile).
+  Umschalten ohne Animation. Erst im Betrieb ausprobieren (0.99.86).
 
 ## Von den Geschwistern
 

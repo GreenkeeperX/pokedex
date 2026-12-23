@@ -436,6 +436,20 @@ function areaSelect(f) {
   return `<label data-tip="Nur Pokémon, die in diesem Gebiet frei vorkommen (aus den Spieldaten, ohne Massenauftreten)">Gebiet <select data-f="gebiet"><option value="">alle</option>${gb.map((g) => `<option${f.gebiet === g ? " selected" : ""}>${esc(g)}</option>`).join("")}</select></label>`;
 }
 /* ------------------------------------------------------------------ Filter (Liste und Team) */
+/* 0.99.86: Knopf „Filter“ der Pokémon-Liste wie in VR-Navigator und eShopKompass. Typ-Art, und/oder und Formen stehen offen in
+   der Suchzeile, Typ-Knöpfe und Häkchen darunter; zugeklappt bleiben Suche, Sortierung und „Zurücksetzen“. Am Handy (bis 760 px)
+   zu, am PC offen, eine abweichende Wahl merkt sich das Gerät (px.pfold). Regler-Symbol, kein Pfeil, nie gefüllt; offen Rahmen
+   und Symbol leicht rot (Markenfarbe). Die Zahl zählt die wirkenden Filter ohne Suche und Sortierung. */
+const PF_NARROW = "(max-width:760px)";
+const PF_ICON = `<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M2 4.5h7M13 4.5h1M2 11.5h2M8 11.5h6"/><circle cx="11" cy="4.5" r="1.8"/><circle cx="6" cy="11.5" r="1.8"/></svg>`;
+const pfOpen = () => { const v = store.get("pfold", null); return v === null ? !matchMedia(PF_NARROW).matches : v; };
+function pfCount(f) {
+  const kf = PROFIL().kaempfe !== false;
+  return Object.keys(f.typen).length + (f.formen && f.formen !== "relevant" ? 1 : 0) + (f.endstufe ? 1 : 0) + (f.ohne_leg ? 1 : 0)
+    + (kf && f.kampf ? 1 : 0) + (f.gen ? 1 : 0) + (f.nur ? 1 : 0) + (f.gebiet ? 1 : 0) + (f.spezial ? 1 : 0) + (kf && +f.min ? 1 : 0) + (f.grau ? 1 : 0);
+}
+const pfBtn = (f, open) => { const n = pfCount(f);
+  return `<button class="pfbtn" data-act="pfold" aria-expanded="${open}" data-tip="${open ? "Filter einklappen" : "Filter zeigen"}">${PF_ICON}Filter<span class="cnt"${n ? "" : " hidden"}>${n}</span></button>`; };
 function filterBar(f, id, opts = {}) {
   // 0.99.39: Spiel ohne Kämpfe (Pokopia): kein „stark gegen“, keine Kampfformen, keine Basiswerte; ohne Shinys keine Shiny-Filter;
   // mit Spezialitäten ein Filter danach (Spielprofil kaempfe, shiny, spezialitaeten)
@@ -444,17 +458,19 @@ function filterBar(f, id, opts = {}) {
     const st = f.typen[t] || 0;
     return `<button class="tb t t${t}${st === 1 ? " in" : st === -1 ? " out" : ""}" data-fb="${id}" data-t="${t}" aria-pressed="${st === 1}">${esc(n)}</button>`;
   }).join("") + `<span class="hint bhint">Klick: gewählt · nochmal: ausgeschlossen (rot) · nochmal: egal</span>`;
-  return `<div class="filters" id="${id}">
-    <div class="bar">${opts.search === false ? "" : `<span class="sfeld grow"><input data-f="q" type="search" placeholder="Name oder Nummer" value="${esc(f.q)}"><button type="button" class="sx" aria-label="Suche leeren" data-tip="Suche leeren">×</button></span>`}
-      ${kf ? `<span class="seg" data-tip="${esc("Gewählte Typen: „Typ ist“ = das Pokémon hat den Typ.\n„stark gegen“ = ein eigener Typ trifft ihn sehr effektiv, und seine Attacken treffen das Pokémon höchstens normal (beide eigenen Typen zusammengerechnet). Mit „klar“ nur, wenn sie höchstens ½ treffen.")}">
+  const fold = id === "lf", open = fold ? pfOpen() : true;
+  const sfeld = opts.search === false ? "" : `<span class="sfeld grow"><input data-f="q" type="search" placeholder="Name oder Nummer" value="${esc(f.q)}"><button type="button" class="sx" aria-label="Suche leeren" data-tip="Suche leeren">×</button></span>`;
+  const sortSel = opts.sort === false ? "" : `<select data-f="sort"><option value="nr" data-tip="Nummer im Pokédex des Spiels; Spiele mit mehreren Dexen der Reihe nach">Nummer</option><option value="nat">Nationale Nummer</option><option value="name">Name</option>${kf ? `<option value="summe">Basiswerte</option>
+        <option value="ang">Angriff</option><option value="spang">Sp.-Angriff</option><option value="init">Initiative</option><option value="kp">KP</option><option value="vert">Verteidigung</option>` : ""}${PROFIL().forschung ? `<option value="forschung" data-tip="Wo bis zum Forschungslevel 10 noch die meisten Punkte offen sind (abgehakte Stufen zählen nicht)">Offene Forschung</option>` : ""}</select>`;
+  const reset = `<button data-act="freset" data-fid="${id}">Zurücksetzen</button>`;
+  const typArt = `      ${kf ? `<span class="seg" data-tip="${esc("Gewählte Typen: „Typ ist“ = das Pokémon hat den Typ.\n„stark gegen“ = ein eigener Typ trifft ihn sehr effektiv, und seine Attacken treffen das Pokémon höchstens normal (beide eigenen Typen zusammengerechnet). Mit „klar“ nur, wenn sie höchstens ½ treffen.")}">
         <button data-fa="typ" class="${f.art !== "gegen" ? "on" : ""}">Typ ist</button><button data-fa="gegen" class="${f.art === "gegen" ? "on" : ""}">stark gegen</button></span>
       <label class="klar" data-tip="Nur klar stark: trifft sehr effektiv und steckt höchstens ½ ein"${f.art === "gegen" ? "" : " hidden"}><input type="checkbox" data-f="klar"${f.klar ? " checked" : ""}> klar</label>` : ""}
       <span class="seg" data-tip="Mehrere gewählte Typen: „und“ = alle zugleich, „oder“ = einer davon reicht">
         <button data-fm="und" class="${f.modus === "und" ? "on" : ""}">und</button><button data-fm="oder" class="${f.modus === "oder" ? "on" : ""}">oder</button></span>
-      <select data-f="formen" data-tip="${esc(FORMEN_TIP)}"><option value="relevant">Formen mit eigenen Werten</option><option value="standard">nur Standardform</option><option value="alle">alle Formen</option></select>
-      ${opts.sort === false ? "" : `<select data-f="sort"><option value="nr" data-tip="Nummer im Pokédex des Spiels; Spiele mit mehreren Dexen der Reihe nach">Nummer</option><option value="nat">Nationale Nummer</option><option value="name">Name</option>${kf ? `<option value="summe">Basiswerte</option>
-        <option value="ang">Angriff</option><option value="spang">Sp.-Angriff</option><option value="init">Initiative</option><option value="kp">KP</option><option value="vert">Verteidigung</option>` : ""}${PROFIL().forschung ? `<option value="forschung" data-tip="Wo bis zum Forschungslevel 10 noch die meisten Punkte offen sind (abgehakte Stufen zählen nicht)">Offene Forschung</option>` : ""}</select>`}
-      <button data-act="freset" data-fid="${id}">Zurücksetzen</button></div>
+      <select data-f="formen" data-tip="${esc(FORMEN_TIP)}"><option value="relevant">Formen mit eigenen Werten</option><option value="standard">nur Standardform</option><option value="alle">alle Formen</option></select>`;
+  return `<div class="filters" id="${id}">
+    ${fold ? `<div class="bar">${sfeld}<span class="pfin"${open ? "" : " hidden"}>${typArt}</span>${sortSel}${pfBtn(f, open)}${reset}</div><div class="pfold" id="pfold"${open ? "" : " hidden"}>` : `<div class="bar">${sfeld}${typArt}${sortSel}${reset}</div>`}
     <div class="bubbles">${bub}</div>
     <div class="bar">
       <label><input type="checkbox" data-f="endstufe"${f.endstufe ? " checked" : ""}> nur Endstufen</label>
@@ -467,14 +483,15 @@ function filterBar(f, id, opts = {}) {
       ${spz.length ? `<label data-tip="Nur Pokémon mit dieser Spezialität (Talent: was sie im Spiel für dich erledigen; Serebii, Namen aus dem PokéWiki)">Spezialität <select data-f="spezial"><option value="">alle</option>${spz.map((x) => `<option value="${esc(x.id)}"${f.spezial === x.id ? " selected" : ""}>${esc(x.name)}</option>`).join("")}</select></label>` : ""}
       ${id === "lf" ? `<label data-tip="Nicht gefangene ausgrauen. Nur Ansicht: Pokémon, die in diesem Spiel nicht als gefangen markiert sind, erscheinen blass (wie fehlende Plätze in den HOME-Boxen). Die Liste bleibt vollständig."><input type="checkbox" data-f="grau"${f.grau ? " checked" : ""}> ausgrauen</label>` : ""}
       ${kf ? `<label>Basiswerte ab <input class="klein" data-f="min" type="number" min="0" max="800" step="10" style="width:80px" value="${esc(f.min)}"></label>` : ""}
-      <span class="hint grow" data-cnt="${id}"></span>${id === "lf" ? `${sh ? `<a class="btn small" href="#jagd" data-tip="Zähler für Shiny-Jagden mit Quote je Methode">Shiny-Jagd</a>` : ""}${kf ? `<a class="btn small" href="#nuzlocke" data-tip="Nuzlocke-Lauf: erste Begegnung je Gebiet, Team, Box, Friedhof und Levelgrenze">Nuzlocke</a>` : ""}<a class="btn small" href="#fortschritt" data-tip="Wie viel du je Spiel, Generation und Typ schon hast">Fortschritt</a><a class="btn small" href="#fehlt" data-tip="Welche Pokémon des Spiel-Dex dir noch fehlen und wie du sie bekommst">Was fehlt mir noch?</a>` : ""}</div></div>`;
+      ${fold ? `</div></div><div class="bar">` : ""}<span class="hint grow" data-cnt="${id}"></span>${id === "lf" ? `${sh ? `<a class="btn small" href="#jagd" data-tip="Zähler für Shiny-Jagden mit Quote je Methode">Shiny-Jagd</a>` : ""}${kf ? `<a class="btn small" href="#nuzlocke" data-tip="Nuzlocke-Lauf: erste Begegnung je Gebiet, Team, Box, Friedhof und Levelgrenze">Nuzlocke</a>` : ""}<a class="btn small" href="#fortschritt" data-tip="Wie viel du je Spiel, Generation und Typ schon hast">Fortschritt</a><a class="btn small" href="#fehlt" data-tip="Welche Pokémon des Spiel-Dex dir noch fehlen und wie du sie bekommst">Was fehlt mir noch?</a>` : ""}</div></div>`;
 }
+function pfUpd(f, box) { const c = $(".pfbtn .cnt", box); if (c) { const n = pfCount(f); c.textContent = n; c.hidden = !n; } }
 function bindFilter(f, id, onChange, save) {
   const box = $("#" + id);
   $('[data-f="formen"]', box).value = f.formen;
   if ($('[data-f="sort"]', box)) $('[data-f="sort"]', box).value = sortOk(f.sort);
   let timer;
-  const changed = () => { save(); clearTimeout(timer); timer = setTimeout(onChange, 180); };
+  const changed = () => { save(); pfUpd(f, box); clearTimeout(timer); timer = setTimeout(onChange, 180); };
   $$("[data-f]", box).forEach((el) => el.addEventListener(el.type === "search" || el.type === "number" ? "input" : "change", () => {
     f[el.dataset.f] = el.type === "checkbox" ? el.checked : el.value;
     changed();
