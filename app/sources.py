@@ -12,11 +12,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.87"
+VERSION = "0.99.88"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.88", "23.12.2026", [
+        "Schriftgrößen ohne halbe Pixel: Typen, Namen in Tabellen und Spaltenköpfe sind einen halben Pixel kleiner, kleine Zusätze einen halben größer. "
+        "Die großen Tabellenzeilen (14 px) bleiben, der Pokédex liest sich weiter etwas größer als VR-Navigator und eShop-Kompass.",
+    ]),
     ("0.99.87", "23.12.2026", [
         "Pokémon: Häkchen und Auswahlfelder der Filter stehen wieder in einer Zeile mit den Treffern und den Links wie vor 0.99.86. "
         "Dort hatte „Basiswerte ab“ bei schmalerem Fenster eine eigene Zeile bekommen.",
