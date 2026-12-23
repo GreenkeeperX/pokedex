@@ -93,6 +93,13 @@ Farbtokens in `:root` (wie im VR-Navigator), dunkle Ansicht über `prefers-color
   Typ-Knöpfe sowie Klasse, Häkchen und Auswahlfelder klappen weg, die Trefferzahl bleibt. Eigener Stand `px.mfold`; die Zahl
   zählt Typen, Klasse, Team, Vorrang, Kontakt, Generation, Stärke und „im Spiel erlernbar“, wenn es aus ist. Attacken in
   Pokémon GO und Dittos Attacken in Pokopia bleiben ohne Knopf (wenige Filter).
+- „alle aufklappen“ und „alle zuklappen“ (ab 0.99.93, wie in VR-Navigator und eShopKompass): zwei Symbole, Pfeile auseinander
+  und zueinander (`klappSymbole` in `kopf.js`, `.gfold`), keine Textlinks. `data-menge` nennt, was sie klappen (details oder
+  Kästen mit `data-fold`); ein Symbol ist grau, wenn es nichts ändern würde (`klappSync`). Auf der Detailseite und im Reiter
+  Team rechts in der Leiste oben für alle Kästen der Seite (`data-klapp`), im Living-Dex-Planer bei Editionen, Arten nach
+  Generation und Durchgängen (eigener Klick `data-ld-alle`; „alle zuklappen“ schließt das Fach selbst, wenn darin nichts mehr
+  offen ist), auf der Karte hinter „alle · keine“ für die Gruppen (`data-gfold`). Die Einstellungen behalten den Text
+  „alle aufklappen · alle zuklappen“ wie die Geschwister.
 - Marken: im Team grüner Rahmen (Häkchen grün nur im Team), festgesetzt (📌) grün, passt nicht zum Spiel gelb, Favorit
   gelber Stern, gefangen roter Pokéball, schillernd goldener Ball mit Glanz. Gegner: Karten mit rotem Rahmen.
 - Hinterlegt (blau getönt): wo Verbesserungen vom Team abweichen; grün getönt: neu gegenüber dem Team.

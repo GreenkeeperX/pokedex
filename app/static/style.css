@@ -824,6 +824,7 @@ a.bm:active{cursor:grabbing}
 .mgot{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--muted)}
 .gotbtn.on{border-color:#3d8b4a;color:#7ee08a}
 .mlay-all{margin-left:auto;white-space:nowrap}
+.mlay-all+.gfold{margin-left:8px}
 .o-reise{background:#4fc3f7;font-size:12px}.o-lager{background:#ffb74d;border-radius:4px}
 .mgrps{gap:8px 14px;margin-top:-4px}
 .mgrp{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;padding:3px 8px 3px 3px;border:1px solid var(--line);border-radius:10px}
@@ -1266,8 +1267,7 @@ b.ld-zahl{color:var(--go);font-variant-numeric:tabular-nums}.ld-nurhier{color:va
 /* 0.99.5: Planer-Hierarchie, Zugewinn, Event-Fach, Tooltips je Generation */
 .ld .haupt>summary{font-size:1.08rem;font-weight:650;color:var(--ink-hi)}
 .ld .haupt details>summary{font-size:.95rem;font-weight:500}
-.ld .haupt>summary .slinks{font-size:12.5px;font-weight:400}
-.ld-editionenkopf{display:flex;align-items:baseline;gap:8px}.ld-editionenkopf .slinks{margin-left:auto;font-size:12.5px;font-weight:400}
+.ld-editionenkopf{display:flex;align-items:baseline;gap:8px}
 .ld-optionplus.aus{color:var(--muted)}
 .ld-aktionsfach{margin-top:10px;padding:6px 10px;border-left:3px solid var(--go);background:var(--panel);border-radius:4px}
 .ld-aktionsfach>summary{cursor:pointer}
@@ -1328,6 +1328,16 @@ table.chtab .spr{width:56px;height:56px;vertical-align:middle;margin-right:4px} 
 /* 0.99.86: Knopf „Filter“ der Pokémon-Liste (kopf.js, pfBtn); am Handy stehen Filter und Zurücksetzen vor den aufgeklappten Feldern */
 .pfin:not([hidden]){display:contents}
 .pfbtn{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+/* 0.99.93: „alle aufklappen“ und „alle zuklappen“ als zwei Symbole wie im VR-Navigator und im eShop-Kompass (klappSymbole) */
+.gfold{display:inline-flex;flex:none;margin-left:auto}
+.gfold button{padding:5px 8px;line-height:0;border-radius:0;position:relative;color:var(--muted)}
+.gfold button svg{display:block}
+.gfold button:not(:first-child){margin-left:-1px}
+.gfold button:first-child{border-radius:6px 0 0 6px}
+.gfold button:last-child{border-radius:0 6px 6px 0}
+.gfold button:hover:not(:disabled),.gfold button:focus-visible{border-color:var(--accent);z-index:3}
+.gfold button:disabled{opacity:.4;cursor:default}
+summary .gfold,.ld-editionenkopf .gfold{align-self:center}
 .pfbtn svg{color:var(--muted)}
 .pfbtn[aria-expanded=true]{border-color:color-mix(in srgb,var(--brand) 55%,var(--line))}
 .pfbtn[aria-expanded=true] svg{color:var(--brand)}

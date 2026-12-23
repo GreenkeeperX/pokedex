@@ -107,7 +107,8 @@ async function teamView() {
     <div class="box"><div class="bar"><b>Teams in</b> <select class="gamesel"></select>
       <select id="saved"><option value="">${t.tid ? "– anderes Team laden –" : "Aktuelles Team (nicht gespeichert)"}</option></select>
       <span id="tbar" class="bar" style="margin:0"></span>
-      <label class="hint">Sortieren <select id="tsort"><option value="">eigene Reihenfolge</option>${Object.entries(TSORT).map(([k, [n]]) => `<option value="${k}"${S.tsort === k ? " selected" : ""}>${n}</option>`).join("")}</select></label></div>
+      <label class="hint">Sortieren <select id="tsort"><option value="">eigene Reihenfolge</option>${Object.entries(TSORT).map(([k, [n]]) => `<option value="${k}"${S.tsort === k ? " selected" : ""}>${n}</option>`).join("")}</select></label>
+      ${klappSymbole("main [data-fold], main details.box, #sdbox, main details.favd", {auf: "Alle Kästen aufklappen", zu: "Alle Kästen zuklappen"})}</div>
       <div id="tnote"></div>
       <div class="bar"><div class="ac grow"><input id="add" type="search" placeholder="Pokémon hinzufügen: Name oder Nummer" style="width:100%"></div>
         <a class="btn" href="#initiative" data-tip="Wer ist schneller: alle Pokémon des Spiels nach Initiative, mit deinem Team">Initiative-Liste</a></div>

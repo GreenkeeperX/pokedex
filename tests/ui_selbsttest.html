@@ -145,6 +145,29 @@
         mpf.click();
         if (fold.hidden || win.eval("store.get('mfold', null)") !== null) melde(`${jetzt}: Attacken-Filter klappt nicht wieder auf`);
       }
+      // 0.99.93: „alle auf-/zuklappen“ als zwei Symbole statt Textlinks; die eigenen (data-klapp) klappen alles ihrer Menge
+      // und sind grau, wenn sie nichts ändern würden. Danach steht alles wie vorher
+      if (main.querySelector(".slinks [data-ld-alle], .mlay-all [data-gfold]")) melde(`${jetzt}: „alle auf · zu“ noch als Textlinks`);
+      if (["#team", "#pokemon/4"].includes(s.ansicht) && main.querySelector("[data-fold]") && !main.querySelector(".gfold [data-klapp]"))
+        melde(`${jetzt}: ohne Symbole „alle aufklappen“ und „alle zuklappen“`);
+      for (const g of main.querySelectorAll(".gfold[data-menge]")) {
+        const [auf, zu] = g.querySelectorAll("button");
+        if (!auf.dataset.klapp) continue;
+        const menge = () => [...doc.querySelectorAll(g.dataset.menge)];
+        const offen = (x) => x.matches("details") ? x.open : !win.eval("foldBox")(x).classList.contains("zu");
+        const vorher = menge().map((x) => [x, offen(x)]);
+        zu.click();
+        await warte(30);
+        if (menge().some(offen) || !zu.disabled || auf.disabled) melde(`${jetzt}: „alle zuklappen“ klappt nicht alles zu`);
+        auf.click();
+        await warte(30);
+        if (!menge().every(offen) || !auf.disabled || zu.disabled) melde(`${jetzt}: „alle aufklappen“ klappt nicht alles auf`);
+        for (const [x, o] of vorher) {
+          if (x.matches("details")) x.open = o;
+          else if (!o) { win.eval("foldBox")(x).classList.add("zu"); win.eval("store").set("zu:" + x.dataset.fold, true); }
+        }
+        await warte(30);
+      }
       // 0.99.51: Neu zeichnen der Einstellungen (alle vier Sekunden während eines Abgleichs) lässt Aufgeklapptes offen
       const fehlersub = s.ansicht === "#einstellungen" && main.querySelector("#fehlersub");
       if (fehlersub) {
