@@ -259,7 +259,7 @@ function extrasHtml(d) {
   if (x.rufe) {
     const v = Number(store.get("rufLautstaerke", 100));
     b.push(`<span class="rufsteuerung"><button class="small" data-ruf="${d.id}" data-tip="Ruf abspielen">▶ Ruf</button>
-    <span class="laut"><button class="lautsym" data-lautsym aria-label="Ruf stumm schalten" title="Ruflautstärke ${v} %">${lautSymbol(v)}</button>
+    <span class="laut"><button class="small lautsym" data-lautsym aria-label="Ruf stumm schalten" title="Ruflautstärke ${v} %">${lautSymbol(v)}</button>
       <span class="lautpop"><output class="lautwert">${v} %</output><input type="range" min="0" max="100" step="1" value="${esc(v)}"
         data-ruflautstaerke aria-label="Lautstärke des Pokémon-Rufs"></span></span></span>`);
   }
