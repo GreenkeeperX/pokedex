@@ -344,6 +344,10 @@ Der Server sammelt je Anfrage, was dabei gemeldet wurde (`beginne`, `ende`), und
 `X-Pokedex-Fehler` mit; eine solche Antwort ist nicht zwischenspeicherbar und trägt keinen `ETag`. Anzeige: siehe
 `docs/oberflaeche.md`, „Fehler und Hinweise“.
 
+Alle Antworten, die auch ein Gast lesen darf (`GAST_FREI`, `GAST_FREI_MUSTER`), tragen ab 0.99.96 über 1,4 KB einen `ETag` aus ihrem Inhalt (vorher nur
+Items, Attacken, Katalog und Karten): Der Browser fragt weiter jedes Mal nach und bekommt 304, solange sich nichts geändert hat. Ausgenommen sind
+Zugang, Stände und Lauf (`OHNE_ABLAGE`) und alles, was nur der Admin liest. Gepackt wird ab 1,4 KB statt ab 20 KB (`PACKEN_AB`).
+
 ## Statuskarte
 
 `app/statuskarte.py` (`/api/statuskarte`) fasst den Betrieb für die Karte oben in den Einstellungen zusammen: Abgleich
@@ -437,7 +441,7 @@ der Anfrage), also auf dem Weg der Oberfläche mit JSON und Packen; nach außen 
 - Wege (`wege`): Pokémon-Liste, Attacken, Detailseite und Attacken eines Pokémon, Items, Typen, „Was fehlt mir noch“,
   Metadaten, Statuskarte. Spiel ist das in der Oberfläche gewählte (sonst das neueste), das Pokémon das erste der Liste.
 - Je Weg die erste Antwort im Test und der Median von drei weiteren (`WIEDERHOLUNGEN`), Größe ausgepackt und übertragen
-  (ab 20 KB gepackt). Ein Weg, der scheitert (Status nicht 200, Zeitlimit 120 s), steht mit Status und Meldung im
+  (ab 1,4 KB gepackt). Ein Weg, der scheitert (Status nicht 200, Zeitlimit 120 s), steht mit Status und Meldung im
   Ergebnis; `ok` ist dann falsch, der Test läuft weiter.
 - Arbeitsspeicher vorher und nachher (`/proc/self/status`), Spitze seit dem Start, Rechenzeit des Prozesses während des
   Tests (`os.times`, alle Fäden, also auch die, die die Anfragen beantworten), Kerne und Last. Die Rechenzeit ist nur

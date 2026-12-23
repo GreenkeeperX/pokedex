@@ -784,6 +784,11 @@ def gast_darf(schreiben, path, b=None):
     return not path.startswith("/api/") or path in GAST_FREI or bool(GAST_FREI_MUSTER.fullmatch(path))
 
 
+PACKEN_AB = 1_400                   # Bytes: darunter passt die Antwort in ein Paket, Packen spart dann nichts
+# Lesewege, deren Antwort der Browser nicht aufhebt: Zugang und Stände; dazu alles, was nur der Admin liest (steht nicht in GAST_FREI)
+OHNE_ABLAGE = frozenset({"/api/zugang", "/api/bereich", "/api/stand"})
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "pokedex"
     protocol_version = "HTTP/1.1"    # Verbindungen bleiben offen: die vielen Kacheln der Karte kommen ohne neuen Aufbau
@@ -802,16 +807,18 @@ class Handler(BaseHTTPRequestHandler):
         got = self.headers.get("If-None-Match") or ""
         return bool(etag) and etag in [x.strip().removeprefix("W/") for x in got.split(",")]
 
-    def _gleich(self, body):
-        """Große Liste (0.99.95): mit ETag aus dem Inhalt. Der Browser fragt weiter jedes Mal nach, bekommt aber 304, solange
-        sich nichts geändert hat, statt die ganze Liste noch einmal zu laden."""
-        raw = json.dumps(body, ensure_ascii=False).encode("utf-8")
-        self._send(200, raw, extra={"Cache-Control": "no-cache", "ETag": _etag(raw)})
-
     def _send(self, code, body, ctype="application/json; charset=utf-8", extra=None, gz=None):
         """Antwort senden. extra: weitere Kopfzeilen; mit „ETag“ und passender Anfrage geht 304 ohne Inhalt.
         gz: der Inhalt schon gepackt (Dateien der Oberfläche)."""
         extra = dict(extra or {})
+        if not isinstance(body, bytes):
+            body = json.dumps(body, ensure_ascii=False).encode("utf-8")
+            weg = self.path.partition("?")[0]
+            if (code == 200 and not extra and self.command == "GET" and len(body) > PACKEN_AB and weg not in OHNE_ABLAGE
+                    and (weg in GAST_FREI or GAST_FREI_MUSTER.fullmatch(weg))):
+                # 0.99.96 für alle Listen und Einzelheiten (0.99.95 nur Items und Attacken): ETag aus dem Inhalt. Der Browser fragt
+                # weiter jedes Mal nach, bekommt aber 304, solange sich nichts geändert hat, statt alles noch einmal zu laden
+                extra = {"Cache-Control": "no-cache", "ETag": _etag(body)}
         got = fehler.ende()
         if got:                           # Teile der Antwort fehlen: der Browser erfährt es und behält diese Fassung nicht
             extra.pop("ETag", None)
@@ -828,9 +835,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_header("Connection", "close")
             self.end_headers()
             return
-        if not isinstance(body, bytes):
-            body = json.dumps(body, ensure_ascii=False).encode("utf-8")
-        packed = len(body) > 20_000 and ctype.startswith(("application/json", "text/")) and "gzip" in (self.headers.get("Accept-Encoding") or "")
+        packed = len(body) > PACKEN_AB and ctype.startswith(("application/json", "text/")) and "gzip" in (self.headers.get("Accept-Encoding") or "")
         if packed and gz is not None:
             body = gz
         elif packed:
@@ -1093,9 +1098,9 @@ class Handler(BaseHTTPRequestHandler):
                 d = abfragen.detail(int(m.group(1)), q)
                 self._send(200 if d else 404, d or {"error": "Pokémon nicht gefunden"})
             elif path == "/api/attacken":
-                self._gleich(abfragen.move_list(q))
+                self._send(200, abfragen.move_list(q))
             elif path == "/api/items":
-                self._gleich(abfragen.item_list(q))
+                self._send(200, abfragen.item_list(q))
             elif path == "/api/typen":
                 self._send(200, abfragen.type_chart(q))
             elif path == "/api/teams":
