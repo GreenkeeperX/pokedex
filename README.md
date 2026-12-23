@@ -133,7 +133,7 @@ Im Vergleich **Die größten Gruppen** blendet ein zweiter Klick auf die Säule 
 - **Pokémon GO** (als Spiel in der Auswahl): Pokédex der in GO erschienenen Pokémon (PvPoke), auf der Detailseite GO-Werte,
   höchste WP (Level 40, 50, 51), WP beim Fang aus Raids und Forschung, Kumpel-Distanz, Crypto und Sofort- und Lade-Attacken;
   Typwirkung mit den Faktoren von GO; Reiter „Aktuell“ statt „Karte“ mit Raids, Eiern, Feldforschung und Events (Leek Duck);
-  Reiter Attacken mit den Werten im Kampf gegen Trainer und DPT, EPT und DPE; auf der Detailseite je Liga WP-Grenze,
+  Reiter Attacken mit den Werten im Kampf gegen Trainer und DPT, EPT und DPE (Mega-Attacken „+“ mit Marke „Mega“ bei der Mega-Form); auf der Detailseite je Liga WP-Grenze,
   bestes Wertprodukt und Platz in der Rangliste von PvPoke; Reiter Team für die Ligen (drei Plätze, Schwächen, Lücken,
   Vorschläge).
 - **Crypto-Pokémon** (Colosseum, XD): auf der Detailseite, mit Trainer, Ort, Level und Attacken.

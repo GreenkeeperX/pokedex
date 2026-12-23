@@ -20,7 +20,7 @@ import sqlite3
 
 from . import altissimo, bulbapedia, companion, fehler, pokemongo, pokewiki, serebii, shiny, showdown, spiele
 
-VERSION = "43"                 # erhöhen, wenn sich die aufbereiteten Tabellen ändern: dann baut der nächste Abgleich neu
+VERSION = "44"                 # erhöhen, wenn sich die aufbereiteten Tabellen ändern: dann baut der nächste Abgleich neu
 DE, EN = 6, 9
 _INT = re.compile(r"-?\d+")
 
@@ -1738,16 +1738,19 @@ def _derive_go(con, go):
     Formen zurück."""
     go = go or {}
     con.execute("CREATE TABLE go_attacke (id TEXT PRIMARY KEY, attacke INTEGER, name TEXT, typ INTEGER, staerke REAL, "
-                "energie INTEGER, gewinn INTEGER, runden INTEGER, schnell INTEGER, effekt TEXT)")
+                "energie INTEGER, gewinn INTEGER, runden INTEGER, schnell INTEGER, effekt TEXT, mega INTEGER)")
     kennungen = {k: i for i, k in con.execute("SELECT id, kennung FROM attacke")}
     fname = lambda go_id, name: go_faehigkeit_name(con, go_id, name)
     for m in go.get("attacken") or ():
         aid = next((kennungen[k] for k in pokemongo.attacke_kennung(m["id"]) if k in kennungen), None)
-        con.execute("INSERT OR IGNORE INTO go_attacke VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        con.execute("INSERT OR IGNORE INTO go_attacke VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     (m["id"], aid, fname(m["id"], m["name"]), m["typ"], m["staerke"], m["energie"], m["gewinn"], m["runden"],
-                     int(bool(m["schnell"])), json.dumps(m["effekt"]) if m.get("effekt") else None))
+                     int(bool(m["schnell"])), json.dumps(m["effekt"]) if m.get("effekt") else None, int(bool(m.get("mega")))))
+    # 0.99.91: Mega-Attacken „+“ (zusätzliche Lade-Attacken der Mega-Entwicklung) je Form in der Spalte mega; andere
+    # zusätzliche Attacken (Schalellos' Würggeschoss) bleiben wie bisher draußen
+    mega = {m["id"] for m in go.get("attacken") or () if m.get("mega")}
     con.execute("CREATE TABLE go_form (form INTEGER PRIMARY KEY, pvpoke TEXT, ang INTEGER, vert INTEGER, ausd INTEGER, "
-                "typen TEXT, schnell TEXT, lade TEXT, top TEXT, kumpel REAL, dritte INTEGER, marken TEXT, crypto INTEGER)")
+                "typen TEXT, schnell TEXT, lade TEXT, top TEXT, kumpel REAL, dritte INTEGER, marken TEXT, crypto INTEGER, mega TEXT)")
     spiel = con.execute("SELECT id FROM spiel WHERE kennung = 'pokemon-go'").fetchone()
     formen = {k: (i, a) for i, a, k in con.execute("SELECT id, art, kennung FROM form")}
     std = {a: (i, k) for i, a, k in con.execute("SELECT id, art, kennung FROM form WHERE standard = 1")}
@@ -1764,10 +1767,11 @@ def _derive_go(con, go):
         if fid in belegt or art != f["art"]:
             continue
         belegt[fid] = f
-        con.execute("INSERT INTO go_form VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        con.execute("INSERT INTO go_form VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     (fid, f["id"], f["ang"], f["vert"], f["ausd"], json.dumps(f.get("typen") or []),
                      json.dumps(f.get("schnell") or []), json.dumps(f.get("lade") or []), json.dumps(f.get("top") or []),
-                     f.get("kumpel"), f.get("dritte"), json.dumps(f.get("marken") or []), int(bool(f.get("crypto")))))
+                     f.get("kumpel"), f.get("dritte"), json.dumps(f.get("marken") or []), int(bool(f.get("crypto"))),
+                     json.dumps([m for m in f.get("extra") or () if m in mega])))
         if spiel:
             con.execute("INSERT OR IGNORE INTO spiel_form VALUES (?, ?, ?, 0, '')", (spiel[0], fid, art))
     return len(belegt)

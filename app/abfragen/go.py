@@ -18,8 +18,21 @@ FANG_LEVEL = ((20, "Raid und Forschung"), (25, "mit Wetterbonus"))
 FANG_IV = (10, 10, 10)
 
 
-def _attacken(con, ids, top):
-    """GO-Attacken mit deutschem Namen (über die Attacke der PokéAPI), Typ und Werten im Kampf gegen Trainer."""
+def _mega(r):
+    """Mega-Attacke „+“ (0.99.91)? Eine Datenbank von vor 0.99.91 hat die Spalte noch nicht."""
+    return "mega" in r.keys() and bool(r["mega"])
+
+
+def go_name(r):
+    """Anzeigename einer GO-Attacke: deutscher Name der Attacke aus der PokéAPI, sonst der englische von PvPoke. Eine
+    Mega-Attacke trägt das „+“ wie im Spiel (Ladungsstoß+), damit sie sich von der gleichnamigen Attacke unterscheidet."""
+    name = r["name_de"] or r["name"]
+    return name + "+" if _mega(r) and not name.endswith("+") else name
+
+
+def _attacken(con, ids, top, mega=()):
+    """GO-Attacken mit deutschem Namen (über die Attacke der PokéAPI), Typ und Werten im Kampf gegen Trainer; mega: die
+    Mega-Attacken „+“ der Form (nur in der Mega-Entwicklung, 0.99.91)."""
     if not ids:
         return []
     rows = {r["id"]: dict(r) for r in con.execute(
@@ -29,10 +42,10 @@ def _attacken(con, ids, top):
     for i in ids:
         r = rows.get(i)
         if not r:
-            out.append({"id": i, "name": i.replace("_", " ").title(), "typ": None, "top": i in top})
+            out.append({"id": i, "name": i.replace("_", " ").title(), "typ": None, "top": i in top, "mega": i in mega})
             continue
-        out.append({"id": i, "attacke": r["attacke"], "name": r["name_de"] or r["name"], "typ": r["typ"], "staerke": r["staerke"],
-                    "energie": r["energie"], "gewinn": r["gewinn"], "runden": r["runden"], "top": i in top,
+        out.append({"id": i, "attacke": r["attacke"], "name": go_name(r), "typ": r["typ"], "staerke": r["staerke"],
+                    "energie": r["energie"], "gewinn": r["gewinn"], "runden": r["runden"], "top": i in top, "mega": i in mega,
                     "effekt": json.loads(r["effekt"]) if r["effekt"] else None})
     return out
 
@@ -53,10 +66,15 @@ def go_form(con, fid):
             "wp": [{"level": lv, "wp": pokemongo.wp(*w, lv)} for lv in pokemongo.LEVEL],
             "fang": [{"level": lv, "text": t, "von": pokemongo.wp(*w, lv, FANG_IV), "bis": pokemongo.wp(*w, lv)} for lv, t in FANG_LEVEL],
             "schnell": _attacken(con, json.loads(r["schnell"] or "[]"), top),
-            "lade": _attacken(con, json.loads(r["lade"] or "[]"), top),
+            "lade": _attacken(con, json.loads(r["lade"] or "[]") + _form_mega(r), top, set(_form_mega(r))),
             "kumpel": r["kumpel"], "dritte": r["dritte"], "marken": json.loads(r["marken"] or "[]"), "crypto": bool(r["crypto"]),
             "pvp": go_ligen(con, r),
             "aktuell": [e for e in _aktuell_roh()["liste"] if e["art"] == _art_of(fid)]}
+
+
+def _form_mega(r):
+    """Mega-Attacken „+“ einer Form aus go_form (leer bei einer Datenbank von vor 0.99.91)."""
+    return json.loads(r["mega"] or "[]") if "mega" in r.keys() else []
 
 
 _RANG = [None]
@@ -344,9 +362,9 @@ def go_attacken(p=None):
         return {"attacken": [], "quelle": pokemongo.PROJEKT}
     try:
         lernen, elite = {}, {}
-        for fid, schnell, lade, top in con.execute("SELECT form, schnell, lade, top FROM go_form ORDER BY form"):
-            obere = set(json.loads(top or "[]"))
-            for mid in json.loads(schnell or "[]") + json.loads(lade or "[]"):
+        for r in con.execute("SELECT * FROM go_form ORDER BY form"):
+            fid, obere = r["form"], set(json.loads(r["top"] or "[]"))
+            for mid in json.loads(r["schnell"] or "[]") + json.loads(r["lade"] or "[]") + _form_mega(r):
                 lernen.setdefault(mid, []).append(fid)
                 if mid in obere:
                     elite.setdefault(mid, []).append(fid)
@@ -354,11 +372,11 @@ def go_attacken(p=None):
         for r in con.execute("SELECT g.*, a.name AS name_de FROM go_attacke g LEFT JOIN attacke a ON a.id = g.attacke"):
             schnell = bool(r["schnell"])
             # Durengard lädt in der Schildform mit eigenen Fassungen (ohne Schaden); sie hießen sonst wie die Attacke selbst
-            name = (r["name_de"] or r["name"]) + (" (Durengard, Schildform)" if r["id"].startswith("AEGISLASH_CHARGE_") else "")
+            name = go_name(r) + (" (Durengard, Schildform)" if r["id"].startswith("AEGISLASH_CHARGE_") else "")
             out.append({"id": r["id"], "attacke": r["attacke"], "name": name, "typ": r["typ"], "schnell": schnell,
                         "staerke": r["staerke"], "energie": r["energie"], "gewinn": r["gewinn"], "runden": r["runden"],
                         **go_kennzahlen(r["staerke"], r["energie"], r["gewinn"], r["runden"], schnell),
-                        "effekt": json.loads(r["effekt"]) if r["effekt"] else None,
+                        "effekt": json.loads(r["effekt"]) if r["effekt"] else None, "mega": _mega(r),
                         "formen": lernen.get(r["id"], []), "top": elite.get(r["id"], [])})
     except Exception as err:
         fehler.melden(err)
