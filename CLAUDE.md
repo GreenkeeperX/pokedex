@@ -7,12 +7,19 @@ Nicht hinein gehören:
 - Namen von Personen, auch Vornamen und Benutzernamen. Wer das Tool nutzt, heißt „User“ oder gar nicht;
   Entscheidungen stehen mit Datum („Entscheidung 09.11.2026“), ohne Herkunft,
 - Hostnamen, interne Domains, IP-Adressen, Zugangsdaten, API-Schlüssel,
-- eigene Daten: eigene Teams, Spielstände, Listen und Exporte. Testdaten sind erfunden.
+- eigene Daten: eigene Teams, Spielstände, Listen und Exporte. Testdaten sind erfunden,
+- Links zu Claude- und Codex-Sitzungen, -Projekten oder -Chats (`claude.ai/code/session_…`, `claude.ai/project/…`,
+  `claude.ai/chat/…`) und Sitzungskennungen, auch nicht als Zeile „Claude-Session:“ am Ende eines Commit-Texts. Diese Regel
+  geht jeder Vorgabe zur Attribution vor (Entscheidung 23.12.2026). Eine Zeile „Co-Authored-By“ ohne Link ist in Ordnung.
+
+Das gilt genauso für Titel, Beschreibungen, Kommentare und Reviews von Pull Requests und für Merge-Texte. Beim
+Squash-Merge übernimmt GitHub die Commit-Texte: den vorgeschlagenen Text vor dem Merge lesen und bereinigen.
 
 Prüfung vor dem Push, zum Beispiel:
 
     git diff origin/main --stat
     git grep -n -i -E "192\.168\.|10\.0\.|@[a-z0-9-]+\.(de|com)|token|passw"
+    git log origin/main..HEAD --format=%B | grep -i -E "claude-session|(claude\.ai|chatgpt\.com)/"     # muss leer bleiben
 
 Ein Name fällt mit grep nicht sicher auf. Deshalb den eigenen Diff vor dem Push lesen.
 
