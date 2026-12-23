@@ -190,13 +190,46 @@ function applyFolds(root = main) {
     foldBox(h).classList.toggle("zu", !!store.get("zu:" + h.dataset.fold, false));
   });
 }
-new MutationObserver(() => applyFolds()).observe(main, {childList: true, subtree: true});
+new MutationObserver(() => { applyFolds(); klappSync(); }).observe(main, {childList: true, subtree: true});
 document.addEventListener("click", (e) => {
   const h = e.target.closest("[data-fold]");
   if (!h || e.target.closest("a, button, input, select, label")) return;
   const zu = !foldBox(h).classList.contains("zu");
   foldBox(h).classList.toggle("zu", zu);
   store.set("zu:" + h.dataset.fold, zu);
+  klappSync();
+});
+/* 0.99.92: „alle aufklappen“ und „alle zuklappen“ als zwei Symbole wie im VR-Navigator und im eShop-Kompass (dort foldIcons):
+   Pfeile auseinander öffnen, Pfeile zueinander schließen. menge ist ein Selektor für alles, was sie klappen: Kästen mit
+   data-fold oder details. Ohne eigene Knopf-Attribute (attr) klappen sie selbst (data-klapp); mit attr behält der Teil
+   seinen Klick (Karte, Living-Dex-Planer). Ein Symbol ist grau, wenn es nichts ändern würde (klappSync) */
+const KLAPP_SVG = (d) => `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const KLAPP_AUF = KLAPP_SVG("M5 5.5 8 2.5l3 3M5 10.5l3 3 3-3M3 8h10"), KLAPP_ZU = KLAPP_SVG("M5 2.5l3 3 3-3M5 13.5l3-3 3 3M3 8h10");
+const klappSymbole = (menge, o = {}) => {
+  const attr = o.attr || ((auf) => `data-klapp="${auf ? "auf" : "zu"}"`);
+  return `<span class="gfold" role="group" aria-label="Alle auf- oder zuklappen" data-menge="${esc(menge)}">` +
+    `<button type="button" ${attr(true)} aria-label="alle aufklappen" data-tip="${esc(o.auf || "Alle aufklappen")}">${KLAPP_AUF}</button>` +
+    `<button type="button" ${attr(false)} aria-label="alle zuklappen" data-tip="${esc(o.zu || "Alle zuklappen")}">${KLAPP_ZU}</button></span>`;
+};
+const klappOffen = (x) => x.matches("details") ? x.open : !foldBox(x).classList.contains("zu");
+function klappSync() {
+  $$(".gfold[data-menge]").forEach((g) => {
+    const st = $$(g.dataset.menge).map(klappOffen), [a, z] = g.querySelectorAll("button");
+    a.disabled = !st.length || st.every(Boolean);
+    z.disabled = !st.length || !st.some(Boolean);
+  });
+}
+document.addEventListener("toggle", (e) => { if (e.target.matches?.("details")) klappSync(); }, true);
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-klapp]");
+  if (!b) return;
+  e.preventDefault();
+  const auf = b.dataset.klapp === "auf";
+  for (const x of $$(b.closest(".gfold").dataset.menge)) {
+    if (x.matches("details")) x.open = auf;
+    else { foldBox(x).classList.toggle("zu", !auf); store.set("zu:" + x.dataset.fold, !auf); }
+  }
+  klappSync();
 });
 let RID = 0;                // jede neue Adresse zählt hoch; ältere Antworten schreiben dann nichts mehr
 let HERE = "", FROM = "";   // aktuelle und vorige Adresse, für „Zurück“ auf der Detailseite

@@ -755,7 +755,7 @@ async function livingDexView() {
       ${livingDexAktionen(d)}
       <div id="ld-go-aktuell"></div>
     </div>
-        <h3 id="ld-editionen" class="ld-editionenkopf">Editionen<span class="slinks"><button type="button" class="link" data-ld-alle="auf">alle auf</button> · <button type="button" class="link" data-ld-alle="zu">alle zu</button></span></h3>
+        <h3 id="ld-editionen" class="ld-editionenkopf">Editionen${klappSymbole("[data-ld-fach] details", {attr: (auf) => `data-ld-alle="${auf ? "auf" : "zu"}"`, auf: "Alle Generationen aufklappen", zu: "Alle Generationen zuklappen"})}</h3>
         <p class="hint">Wähle deine Editionen aus. Die Auswahl bleibt in diesem Browser gespeichert.</p>
         <div data-ld-fach>${[...gruppen].sort(([a], [b]) => b - a).map(([gen, es], i) => {
           const reihen = new Map();
@@ -790,7 +790,7 @@ async function livingDexView() {
             <option value="kaeufe">Möglichst wenige Käufe einschließlich DLC</option></select></label>
           <button class="small" id="ld-kombi">Kombination berechnen</button><div id="ld-vorschlag" role="status"></div></details>
         </details>
-        <details class="sub haupt" id="ld-generationen"><summary data-tip="Je Generation, wie viele Arten deine Auswahl abdeckt. Klappe eine Generation auf, um die fehlenden Pokémon zu sehen; darunter stehen alle Arten mit Status und Erhaltsweg.">Arten nach Generation<span class="slinks"><button type="button" class="link" data-ld-alle="auf">alle auf</button> · <button type="button" class="link" data-ld-alle="zu">alle zu</button></span></summary><div></div>
+        <details class="sub haupt" id="ld-generationen"><summary data-tip="Je Generation, wie viele Arten deine Auswahl abdeckt. Klappe eine Generation auf, um die fehlenden Pokémon zu sehen; darunter stehen alle Arten mit Status und Erhaltsweg.">Arten nach Generation${klappSymbole("#ld-generationen, #ld-generationen details:not(#ld-liste)", {attr: (auf) => `data-ld-alle="${auf ? "auf" : "zu"}"`, auf: "Alle Generationen aufklappen", zu: "Alle Generationen zuklappen"})}</summary><div></div>
     <details class="sub" id="ld-liste" hidden><summary data-tip="Alle Arten mit ihrem Status in deiner Auswahl. In der Ansicht „Erhaltswege“ lässt sich je Art aufklappen, woher sie kommt oder warum sie fehlt.">Alle Arten: Status und Erhaltswege</summary>
           <div class="bar ld-filter">
             <span class="sfeld grow"><input id="ld-suche" type="search" placeholder="Name oder Nummer" data-tip="Nach Name oder Nationaldex-Nummer suchen"><button type="button" class="sx" aria-label="Suche leeren" data-tip="Suche leeren">×</button></span>
@@ -808,7 +808,7 @@ async function livingDexView() {
             <span class="hint" id="ld-seitenstand" aria-live="polite"></span><button type="button" class="small" data-ld-seite="1">Weiter</button></div>
     </details>
         </details>
-        <details class="sub haupt" id="ld-durchgangsfach"><summary data-tip="Wie oft du jede gewählte Edition durchspielen musst, um alle Arten aus Entweder-oder-Wahlen zu bekommen, und was du in welchem Durchgang wählst.">Durchgänge je Edition<span class="slinks"><button type="button" class="link" data-ld-alle="auf">alle auf</button> · <button type="button" class="link" data-ld-alle="zu">alle zu</button></span></summary>
+        <details class="sub haupt" id="ld-durchgangsfach"><summary data-tip="Wie oft du jede gewählte Edition durchspielen musst, um alle Arten aus Entweder-oder-Wahlen zu bekommen, und was du in welchem Durchgang wählst.">Durchgänge je Edition${klappSymbole("#ld-durchgangsfach, #ld-durchgangsfach details", {attr: (auf) => `data-ld-alle="${auf ? "auf" : "zu"}"`, auf: "Alle Editionen aufklappen", zu: "Alle Editionen zuklappen"})}</summary>
           <label class="ld-tauschware" data-tip="Fehlt die Schwester-Edition (etwa Purpur zu Karmesin), kommen ihre Legendären nur über einen Tausch mit anderen Menschen. Dafür planst du ein zweites Exemplar deines Legendären als Tauschware ein: je Tausch ein weiterer Durchgang bis zum Fang."><input type="checkbox" id="ld-tauschware"> Tauschware für Tausche mit anderen einplanen</label>
           <label class="ld-ziel" data-tip="Living Dex: von jeder Art ein Exemplar besitzen. Pokédex: jede Art einmal registrieren; dann zählen die Entwicklungen einer gewählten Art mit.">Ziel
             <select id="ld-ziel"><option value="besitz">Living Dex (jede Art besitzen)</option><option value="dex">Pokédex (jede Art registrieren)</option></select></label><div></div></details>
@@ -1373,12 +1373,14 @@ async function livingDexView() {
     }
     const alle = ev.target.closest("[data-ld-alle]");
     if (alle) {
-      // Alle Unterpunkte eines Fachs auf- oder zuklappen; das Fach selbst bleibt offen, die Artenliste zu.
+      // Alle Unterpunkte eines Fachs auf- oder zuklappen; das Fach selbst öffnet mit, die Artenliste bleibt zu.
       ev.preventDefault();
       // 0.99.14: „Editionen“ ist eine Überschrift; ihre Generationen stehen im Block danach
       const fach = alle.closest(".ld-editionenkopf") ? $("[data-ld-fach]", alle.closest("section")) : alle.closest("details");
-      fach.open = true;
-      for (const unter of $$("details", fach)) unter.open = alle.dataset.ldAlle === "auf" && unter.id !== "ld-liste";
+      // 0.99.92: Ist darin nichts mehr offen, klappt „alle zuklappen“ auch das Fach selbst zu (sonst änderte es nichts)
+      const auf = alle.dataset.ldAlle === "auf", unter = $$("details", fach);
+      if (fach.matches("details")) fach.open = auf || unter.some((x) => x.open && x.id !== "ld-liste");
+      for (const x of unter) x.open = auf && x.id !== "ld-liste";
       bilderZeigen();
       return;
     }

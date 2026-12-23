@@ -19,7 +19,7 @@ Im Vergleich **Die größten Gruppen** blendet ein zweiter Klick auf die Säule 
   Schwächen und Typ-Duellen; Karten lassen sich in die Team-Leiste ziehen; „Pokémon HOME“ als eigene Sammlung,
   Übertragen der Sammlung mit ⇄ (nach HOME, in ein anderes Spiel oder freilassen); Favoriten (Stern) und Gefangene (Pokéball,
   ein weiterer Klick: schillernd gefangen) je Spiel.
-- **Detailseite**: Basiswerte, Fähigkeiten, Typwirkung (mit Fähigkeiten wie Schwebe), Entwicklung mit Bedingungen,
+- **Detailseite**: rechts oben zwei Symbole, die alle Kästen auf- oder zuklappen (ebenso im Reiter Team); Basiswerte, Fähigkeiten, Typwirkung (mit Fähigkeiten wie Schwebe), Entwicklung mit Bedingungen,
   „Im Duell gegen Typen“ (klar im Vorteil, im Vorteil, im Nachteil; ↑ austeilen, ↓ einstecken), Fangchance je Ball
   (offen, solange nicht gefangen), Fundorte im Spiel (Legenden: Arceus, Karmesin/Purpur samt Erweiterungen, Legenden: Z-A und
   Mega-Dimension aus den Spieldaten mit Level, in den Legenden-Spielen mit Alpha, in Legenden: Arceus mit Stellen), „Mehr Details“ zum Aufklappen (Geschlecht, Wachstum, Ei-Gruppen, EV-Ausbeute, je nach Spiel),

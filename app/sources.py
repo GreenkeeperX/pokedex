@@ -12,11 +12,16 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.91"
+VERSION = "0.99.92"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.92", "23.12.2026", [
+        "Alle auf- und zuklappen wie im VR-Navigator und im eShopKompass: zwei Symbole statt der Textlinks „alle auf · alle zu“ "
+        "im Living-Dex-Planer und „auf · zu“ auf der Karte. Neu stehen sie auch auf der Detailseite und im Reiter Team, rechts in "
+        "der Leiste oben, für alle Kästen der Seite. Ein Symbol ist grau, wenn es nichts ändern würde.",
+    ]),
     ("0.99.91", "23.12.2026", [
         "Pokémon GO: Mega-Attacken mit „+“ (etwa Ladungsstoß+ von Mega-Voltenso, Eisstrahl+ von Mega-Firnontor) heißen jetzt mit dem „+“ "
         "und stehen nicht mehr doppelt unter demselben Namen wie die gewöhnliche Attacke. Die Mega-Form führt sie als Lade-Attacke "
