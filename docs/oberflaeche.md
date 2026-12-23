@@ -47,6 +47,13 @@ Regeln für die Dateien:
 
 ## Gestaltung
 
+### Schriftgrößen (ab 0.99.88)
+
+Ganze Pixel, keine halben (Entscheidung 23.12.2026). Logo 23 px, Kartenüberschriften 17 px, Grundschrift, Reiter und Suchfeld 15 px wie
+in VR-Navigator und eShop-Kompass. Abweichend und bewusst größer: Zahlen in Tabellen (`td.c`) 14 px, übrige Tabellenzeilen und Typen 13 px,
+Spaltenköpfe 12 px (in den Geschwistern 13 und 11 px). Ausnahmen: der gemeinsame Gast-Kasten (`.zg`) und der Living-Dex-Planer, der in
+`rem` rechnet. Neue Regeln nehmen ganze Pixel.
+
 ### Farben
 
 Farbtokens in `:root` (wie im VR-Navigator), dunkle Ansicht über `prefers-color-scheme` oder den Knopf oben rechts.
