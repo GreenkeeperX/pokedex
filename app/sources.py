@@ -12,11 +12,14 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.97"
+VERSION = "0.99.98"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.98", "23.12.2026", [
+        "Ruf auf der Detailseite: Statt des Schiebers steht neben ▶ Ruf ein Lautsprecher-Symbol, das grob die Lautstärke zeigt (stumm, eine, zwei oder drei Wellen). Beim Hovern erscheint darüber der Regler, beim Ziehen die Prozentangabe; ein Klick auf das Symbol schaltet stumm und wieder zurück.",
+    ]),
     ("0.99.97", "23.12.2026", [
         "Einstellungen in der Gast-Ansicht: Der Hinweis heißt jetzt „Du befindest dich in der Gast-Ansicht.“ und steht nicht mehr fett.",
     ]),

@@ -860,8 +860,19 @@ a.bm:active{cursor:grabbing}
 /* Detailseite: Sprite-Umschalter, Mehr Details */
 .head .pic { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .picbar { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; }
-.rufsteuerung{display:inline-flex;align-items:center;gap:4px}
-.rufsteuerung input{width:3.75rem;margin:0;accent-color:var(--muted)}
+.rufsteuerung{display:inline-flex;align-items:center;gap:2px}
+.rufsteuerung .laut{position:relative;display:inline-flex}
+.lautsym{background:none;border:0;padding:3px;color:var(--muted);cursor:pointer;display:inline-flex;line-height:0}
+.lautsym:hover,.laut:has(:focus-visible) .lautsym{color:var(--ink-hi)}
+/* Regler über dem Symbol, nur beim Hovern, mit Tastaturfokus oder beim Ziehen; der Abstand unten hält den Hover */
+.lautpop{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);padding:6px 4px 4px;z-index:20;
+  display:none;flex-direction:column;align-items:center;background:var(--card);border-radius:6px;
+  box-shadow:0 2px 8px rgb(0 0 0 / .25)}
+.laut:hover .lautpop,.laut:has(:focus-visible) .lautpop,.laut.zieht .lautpop{display:flex}
+.lautpop input{writing-mode:vertical-lr;direction:rtl;width:18px;height:80px;margin:0;accent-color:var(--muted)}
+.lautwert{position:absolute;right:calc(100% + 4px);top:50%;transform:translateY(-50%);white-space:nowrap;
+  font-size:12px;padding:1px 6px;border-radius:4px;background:var(--tipbg);color:#fff;visibility:hidden;pointer-events:none}
+.laut.zieht .lautwert{visibility:visible}
 #ld-einzeldlc-label[hidden]{display:none}
 img.spr.px { image-rendering: pixelated; object-fit: contain; }
 details.mehr { margin: 10px 0; }
