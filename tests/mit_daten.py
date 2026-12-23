@@ -518,6 +518,13 @@ class Welt(MitMiniDatenbank):
         self.assertEqual((att["BLATTSCHLAG"]["dpe"], att["BLATTSCHLAG"]["dpt"], att["BLATTSCHLAG"]["top"]), (2.0, None, [3]))
         self.assertEqual(att["REMPLER_FAST"]["formen"], [1, 3, 10, 10001, 10002])
         self.assertEqual(list(att)[:2], [m for m in att if att[m]["schnell"]][:2])              # Sofort-Attacken zuerst
+        # 0.99.91: Mega-Attacke „+“: eigener Name, nur bei der Mega-Form, dort als Lade-Attacke mit Marke; andere Extras fallen weg
+        self.assertEqual((att["BLATTSCHLAG_PLUS"]["name"], att["BLATTSCHLAG_PLUS"]["mega"], att["BLATTSCHLAG_PLUS"]["formen"]),
+                         ("Blattschlag+", True, [10001]))
+        self.assertEqual((att["BLATTSCHLAG"]["name"], att["BLATTSCHLAG"]["mega"]), ("Blattschlag", False))
+        mega = abfragen.detail(10001, {"spiel": "pokemon-go"})["go"]["lade"]
+        self.assertEqual([(m["name"], m["mega"]) for m in mega], [("Blattschlag", False), ("Blattschlag+", True)])
+        self.assertEqual([m["mega"] for m in g["lade"]], [False])
         # 0.99.26: Ligen auf der Detailseite: WP-Grenze aus den Werten, Rang aus der Rangliste (auch Crypto), Gegner mit Namen
         eintrag = lambda k, w: {"id": k, "wertung": w, "teile": [1, 2, 3, 4, 5, 6], "moveset": ["REMPLER_FAST", "BLATTSCHLAG"],
                                 "paarungen": [["zappel", 700]], "konter": [["keimling_shadow", 300], ["unbekannt", 400]]}

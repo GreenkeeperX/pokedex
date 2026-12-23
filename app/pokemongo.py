@@ -159,7 +159,8 @@ def kennung(pvpoke):
 
 def formen(body):
     """Veröffentlichte Formen mit GO-Werten, Typen und Attacken. Crypto-Formen (_shadow) sind keine eigene Form: sie setzen
-    „crypto“ bei der Grundform. Attacken als Kennung von PvPoke (RAZOR_LEAF); top: nur über Top-TM oder Events."""
+    „crypto“ bei der Grundform. Attacken als Kennung von PvPoke (RAZOR_LEAF); top: nur über Top-TM oder Events; extra:
+    zusätzliche Lade-Attacken (extraChargedMoves), etwa die Mega-Attacken „+“ der Mega-Entwicklung (0.99.91)."""
     daten = json.loads(body)
     if not isinstance(daten, list):
         raise ValueError("Liste der Pokémon erwartet")
@@ -179,7 +180,8 @@ def formen(body):
                     "ang": w["atk"], "vert": w["def"], "ausd": w["hp"],
                     "typen": [TYPEN[t] for t in e.get("types") or () if t in TYPEN],
                     "schnell": [str(m) for m in e.get("fastMoves") or ()], "lade": [str(m) for m in e.get("chargedMoves") or ()],
-                    "top": [str(m) for m in e.get("eliteMoves") or ()], "kumpel": e.get("buddyDistance"),
+                    "top": [str(m) for m in e.get("eliteMoves") or ()],
+                    "extra": [str(m) for m in e.get("extraChargedMoves") or ()], "kumpel": e.get("buddyDistance"),
                     "dritte": e.get("thirdMoveCost"), "marken": [t for t in MARKEN if t in tags],
                     "crypto": "shadoweligible" in tags})
     for f in out:
@@ -208,7 +210,8 @@ def auswerten(body):
 def attacken(body):
     """Attacken in Kämpfen gegen Trainer (PvP, Werte von PvPoke): Sofort-Attacken laden Energie auf (gewinn), Lade-Attacken
     verbrauchen sie (energie); runden: Dauer in Runden zu 0,5 Sekunden. effekt: Änderung der Werte (Angriff, Verteidigung),
-    an wem und mit welcher Wahrscheinlichkeit."""
+    an wem und mit welcher Wahrscheinlichkeit. mega: Mega-Attacke „+“ (isMegaMove, 0.99.91), eine zusätzliche Lade-Attacke
+    der Mega-Entwicklung, die es neben der gleichnamigen Attacke gibt."""
     daten = json.loads(body)
     if not isinstance(daten, list):
         raise ValueError("Liste der Attacken erwartet")
@@ -223,7 +226,7 @@ def attacken(body):
             eff = {"werte": m["buffs"], "ziel": str(m.get("buffTarget") or ""), "chance": m.get("buffApplyChance")}
         out.append({"id": m["moveId"], "name": str(m.get("name") or "")[:60], "typ": TYPEN[m["type"]], "staerke": m["power"],
                     "energie": m["energy"], "gewinn": m["energyGain"], "runden": m["turns"], "schnell": m["energyGain"] > 0,
-                    "effekt": eff})
+                    "effekt": eff, "mega": m.get("isMegaMove") is True})
     if len(out) < 200:
         raise ValueError(f"Nur {len(out)} Attacken")
     return out

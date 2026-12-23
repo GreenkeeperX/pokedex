@@ -1816,6 +1816,16 @@ class Abgleich(TempData):
         formen = {f["id"]: f for f in pokemongo.formen(json.dumps(liste))}
         self.assertNotIn("a2_shadow", formen)
         self.assertEqual((formen["a2"]["crypto"], formen["a3"]["crypto"], formen["a1"]["marken"]), (True, False, ["legendary"]))
+        self.assertEqual((formen["a1"]["extra"], formen["a3"]["extra"]), ([], []))
+        # 0.99.91: Mega-Attacken „+“ (isMegaMove) und zusätzliche Lade-Attacken der Mega-Form (extraChargedMoves), wie in PvPoke
+        liste[4]["extraChargedMoves"] = ["DISCHARGE_PLUS"]
+        self.assertEqual({f["id"]: f for f in pokemongo.formen(json.dumps(liste))}["a5"]["extra"], ["DISCHARGE_PLUS"])
+        attacken = [{"moveId": f"ATT{i}", "type": "normal", "power": 3, "energy": 0, "energyGain": 6, "turns": 1} for i in range(199)]
+        attacken.append({"moveId": "DISCHARGE_PLUS", "name": "Discharge+", "type": "electric", "power": 50, "energy": 35, "energyGain": 0,
+                         "turns": 1, "isMegaMove": True})
+        att = {m["id"]: m for m in pokemongo.attacken(json.dumps(attacken))}
+        self.assertEqual((att["DISCHARGE_PLUS"]["mega"], att["DISCHARGE_PLUS"]["schnell"], att["ATT1"]["mega"]), (True, False, False))
+        self.assertEqual(pokemongo.attacke_kennung("DISCHARGE_PLUS")[1], "discharge")       # deutscher Name der Attacke, dazu „+“
         self.assertRaises(ValueError, pokemongo.formen, json.dumps(liste[:10]))
         self.assertRaises(ValueError, pokemongo.formen, json.dumps([{"dex": 1, "speciesId": "x", "baseStats": {}, "released": True}]))
 

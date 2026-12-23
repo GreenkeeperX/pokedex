@@ -310,6 +310,12 @@ Quelle für Werte, Formel und Faktoren ist PvPoke (MIT-Lizenz), das GO-Kämpfe n
   ([DamageCalculator.js](https://github.com/pvpoke/pvpoke/blob/master/src/js/battle/DamageCalculator.js), `DamageMultiplier`).
 - **Attacken**: Stärke, Energie und Runden aus `moves.json` von PvPoke gelten für Kämpfe gegen Trainer. Raids und Arenen
   rechnen mit anderen Werten; die zeigt der Pokédex nicht.
+- **Mega-Attacken „+“** (seit 0.99.91): `moves.json` markiert sie mit `isMegaMove` (etwa `DISCHARGE_PLUS`, Ladungsstoß+),
+  `pokemon.json` nennt sie bei der Mega-Form unter `extraChargedMoves`. Laut Niantic ([More Mega updates](https://pokemongo.com/en/news/more-mega-updates-2026))
+  sind es zusätzliche Lade-Attacken in der Mega-Entwicklung, deren Stärke mit der Mega-Stufe steigt; nutzbar in der GO
+  Battle League, nicht gegen Arenen. Der Pokédex zeigt die Werte von PvPoke, ordnet sie der Mega-Form als Lade-Attacke mit
+  der Marke „Mega“ zu und hängt das „+“ an den deutschen Namen der Attacke der PokéAPI. Andere `extraChargedMoves`
+  (Würggeschoss von Schalellos) bleiben außen vor. Offen: wie die Stärke je Mega-Stufe wächst; PvPoke führt einen Wert.
 - **Kennzahlen der Attacken** (`abfragen.go_kennzahlen`, Reiter Attacken seit 0.99.25): Sofort-Attacken Schaden je Runde
   (DPT = Stärke ÷ Runden) und Energie je Runde (EPT = Energie ÷ Runden), Lade-Attacken Schaden je Energie (DPE = Stärke ÷
   Energie); eine Runde dauert 0,5 Sekunden. Begriffe nach Pokémon GO Hub

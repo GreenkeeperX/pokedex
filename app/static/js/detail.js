@@ -303,7 +303,7 @@ function goAttackenHtml(schnell, lade) {
     <tbody>${teil(schnell, true)}${teil(lade, false)}</tbody></table>` : "";
 }
 function goAttackeZeile(m, schnell) {
-  return `<tr><td>${esc(m.name)}${m.top ? ` <span class="cls" data-tip="Nur mit Top-TM oder aus Events (Elite-Attacke)">Top-TM</span>` : ""}${m.effekt ? ` <span class="hint" data-tip="Ändert ${m.effekt.ziel === "self" ? "die eigenen" : "die gegnerischen"} Werte (Angriff ${m.effekt.werte[0]}, Verteidigung ${m.effekt.werte[1]}) mit ${Math.round((+m.effekt.chance || 0) * 100)} %">± Werte</span>` : ""}</td>
+  return `<tr><td>${esc(m.name)}${m.top ? ` <span class="cls" data-tip="Nur mit Top-TM oder aus Events (Elite-Attacke)">Top-TM</span>` : ""}${m.mega ? ` <span class="cls" data-tip="Mega-Attacke: zusätzliche Lade-Attacke nur in der Mega-Entwicklung (stärker mit der Mega-Stufe; in der GO Battle League ja, in Arenen nicht)">Mega</span>` : ""}${m.effekt ? ` <span class="hint" data-tip="Ändert ${m.effekt.ziel === "self" ? "die eigenen" : "die gegnerischen"} Werte (Angriff ${m.effekt.werte[0]}, Verteidigung ${m.effekt.werte[1]}) mit ${Math.round((+m.effekt.chance || 0) * 100)} %">± Werte</span>` : ""}</td>
       <td class="c">${m.typ ? tchip(m.typ) : ""}</td><td class="c num">${m.staerke ?? ""}</td><td class="c num">${schnell ? (m.gewinn != null ? "+" + m.gewinn : "") : m.energie ?? ""}</td><td class="c num">${schnell ? m.runden ?? "" : ""}</td></tr>`;
 }
 /* 0.99.11: Wie du das Pokémon in GO bekommst, wie die Erhaltswege in HOME. Belegt sind, was gerade läuft (ScrapedDuck), die

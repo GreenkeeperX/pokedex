@@ -12,11 +12,17 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.90"
+VERSION = "0.99.91"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.91", "23.12.2026", [
+        "Pokémon GO: Mega-Attacken mit „+“ (etwa Ladungsstoß+ von Mega-Voltenso, Eisstrahl+ von Mega-Firnontor) heißen jetzt mit dem „+“ "
+        "und stehen nicht mehr doppelt unter demselben Namen wie die gewöhnliche Attacke. Die Mega-Form führt sie als Lade-Attacke "
+        "mit der Marke „Mega“, und im Reiter Attacken zählen sie bei „Lernen“ mit.",
+        "Neu in GO und im Reiter Attacken: Rüstungskanone, Reueschwert und Multi-Angriff mit Werten und Wirkung von PvPoke.",
+    ]),
     ("0.99.90", "23.12.2026", [
         "Attacken: Knopf „Filter“ wie in der Pokémon-Liste. Typ-Knöpfe und Filterzeile klappen weg, Suche, „Zurücksetzen“ und die Trefferzahl bleiben. "
         "Am Handy ist er zu Beginn zu, am PC offen; die Zahl am Knopf nennt die wirkenden Filter.",

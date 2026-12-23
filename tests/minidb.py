@@ -535,16 +535,17 @@ def sd_texts():
 
 # Pokémon GO: Formen und Attacken wie nach pokemongo.formen und pokemongo.attacken. dornwald_mega und flutor_hisuian prüfen
 # das Umschreiben der Kennung, zappel_party fällt weg (die Grundform ist schon belegt), steinchen_fest fällt auf die
-# Grundform zurück; urdrache gibt es in GO nicht. UNBEKANNT hat keine Attacke in der PokéAPI.
-def _go_form(pid, art, ang, vert, ausd, schnell=("REMPLER_FAST",), lade=("BLATTSCHLAG",), top=(), crypto=False, marken=()):
+# Grundform zurück; urdrache gibt es in GO nicht. UNBEKANNT hat keine Attacke in der PokéAPI. 0.99.91: BLATTSCHLAG_PLUS ist
+# eine Mega-Attacke von dornwald_mega; UNBEKANNT steht dort auch unter extra, ist aber keine Mega-Attacke und fällt weg.
+def _go_form(pid, art, ang, vert, ausd, schnell=("REMPLER_FAST",), lade=("BLATTSCHLAG",), top=(), crypto=False, marken=(), extra=()):
     from app import pokemongo
     return {"id": pid, "art": art, "name": pid, "kennung": pokemongo.kennung(pid), "ang": ang, "vert": vert, "ausd": ausd, "typen": [12],
-            "schnell": list(schnell), "lade": list(lade), "top": list(top), "kumpel": 3, "dritte": 10000, "marken": list(marken),
+            "schnell": list(schnell), "lade": list(lade), "top": list(top), "extra": list(extra), "kumpel": 3, "dritte": 10000, "marken": list(marken),
             "crypto": crypto}
 
 
 GO = {"formen": [_go_form("keimling", 1, 118, 111, 128, crypto=True), _go_form("dornwald", 3, 198, 189, 190, top=("BLATTSCHLAG",)),
-                 _go_form("dornwald_mega", 3, 241, 246, 190), _go_form("flutor_hisuian", 7, 200, 180, 200),
+                 _go_form("dornwald_mega", 3, 241, 246, 190, extra=("BLATTSCHLAG_PLUS", "UNBEKANNT")), _go_form("flutor_hisuian", 7, 200, 180, 200),
                  _go_form("zappel", 8, 112, 96, 111, schnell=("FUNKENSCHLAG_FAST", "UNBEKANNT")),
                  _go_form("zappel_party", 8, 112, 96, 111), _go_form("steinchen_fest", 10, 132, 132, 120)],
       "attacken": [{"id": "REMPLER_FAST", "name": "Tackle", "typ": 1, "staerke": 3, "energie": 0, "gewinn": 3, "runden": 1, "schnell": True,
@@ -553,6 +554,8 @@ GO = {"formen": [_go_form("keimling", 1, 118, 111, 128, crypto=True), _go_form("
                     "schnell": True, "effekt": None},
                    {"id": "BLATTSCHLAG", "name": "Leaf Blade", "typ": 12, "staerke": 70, "energie": 35, "gewinn": 0, "runden": 1,
                     "schnell": False, "effekt": {"werte": [1, 0], "ziel": "self", "chance": "0.5"}},
+                   {"id": "BLATTSCHLAG_PLUS", "name": "Leaf Blade+", "typ": 12, "staerke": 65, "energie": 30, "gewinn": 0, "runden": 1,
+                    "schnell": False, "effekt": None, "mega": True},
                    {"id": "UNBEKANNT", "name": "Unknown Move", "typ": 1, "staerke": 5, "energie": 0, "gewinn": 5, "runden": 2,
                     "schnell": True, "effekt": None}]}
 
