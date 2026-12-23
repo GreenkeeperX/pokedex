@@ -5282,6 +5282,24 @@ class Gast(HttpMitDaten):
         self.assertEqual(self.get("/api/export")[0], 200)
         self.assertFalse(os.path.exists(os.path.join(self.dir, zugang.DATEI)))
 
+    def test_gast_ansicht(self):
+        """Der Schalter „als Gast anzeigen“: Der Server schickt und erlaubt genau das, was ein Gast bekommt, und es geht zurück."""
+        admin = self.einschalten()
+        _, probe = self.aktion(aktion="ansicht", an=True, cookie=admin)
+        self.assertEqual(probe, "pokedex_geraet_ansicht=gast")
+        beide = f"{admin}; {probe}"
+        gast, m = self.json("/api/meta"), json.loads(self.get("/api/meta", Cookie=beide)[2])
+        self.assertTrue(m["zugang"].pop("probe"))
+        self.assertEqual({k: v for k, v in m.items() if k != "abgleich"}, {k: v for k, v in gast.items() if k != "abgleich"})
+        for weg in sorted(server.EIGEN_POST | server.ADMIN_POST):
+            self.assertEqual(self.post(weg, {"spiel": "emerald", "id": 6, "tage": 3}, Cookie=beide)[0], 403, weg)
+        for weg in sorted(server.ADMIN_LESEN):
+            self.assertEqual(self.get(weg, Cookie=beide)[0], 403, weg)
+        self.aktion(400, cookie=beide, aktion="ausschalten")
+        self.assertEqual(self.aktion(aktion="ansicht", an=False, cookie=beide), ({"ansicht": False}, "pokedex_geraet_ansicht="))
+        self.assertTrue(json.loads(self.get("/api/meta", Cookie=admin)[2])["zugang"]["admin"])
+        self.aktion(400, aktion="ansicht", an=True)             # ein Gast hat nichts umzuschalten
+
     def test_jeder_weg_hat_genau_eine_klasse(self):
         """Ein neuer Weg muss eingeordnet werden; ohne Eintrag wäre er für Gäste gesperrt, aber niemand hätte es entschieden."""
         with open(server.__file__, encoding="utf-8") as f:

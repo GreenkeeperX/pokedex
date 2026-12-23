@@ -474,6 +474,11 @@ Leitsatz: lieber melden als raten. Ein Fehler darf nicht aussehen wie „keine D
   Quellen, die beiden letzten anfangs zu; keine Sprungleiste). Die Marke „Gast“ öffnet „Gerät freischalten“; die übrigen Wege beantwortet der Server ihnen mit 403.
   Eine abgelehnte Änderung trägt `gast` am Fehler: `api` zeigt die Meldung, `ungespeichert` nimmt nur die Anzeige zurück,
   ohne Hinweis über der Ansicht. Anzeigen, die ein Gast nicht ändern darf, bleiben sichtbar (Marken, Zähler).
+- Gast-Ansicht (ab 0.99.92, Baustein Stand 9): Am freigeschalteten Gerät steht hinter der Version der runde Knopf mit dem Auge
+  (`#zg-ansicht`, so groß wie der Knopf für hell und dunkel). Eingeschaltet wird er zur Marke „Gast“ mit dem Auge davor (am Handy
+  ohne, damit die Kopfzeile so breit ist wie beim Gast); ein Klick beendet sie. `Zugang.gast()` ist dann wahr, und der Server
+  antwortet wie einem Gast (`probe` im Stand). Nur zwei Zusätze sieht ein echter Gast nicht: die Meldung beim Einschalten und
+  „Gast-Ansicht beenden“ unter „Gerät freischalten“.
 - Eigene Stände der Gäste (`bereich.js`, 0.99.74): Unter der Kopfzeile steht für Gäste immer, wessen Stand zu sehen ist
   (`.stz`: fremd gelb, eigen grün). Lehnt der Server eine Änderung am Spielstand ab, trägt die Antwort `bereich`, und `api`
   ruft `Bereich.frage`: „Möchtest du einen eigenen Pokédex anfangen?“ mit einem Feld für den Namen
