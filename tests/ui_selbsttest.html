@@ -642,6 +642,12 @@
     regler.dispatchEvent(new win.Event("input"));
     probe.querySelector("[data-ruf]").click();
     if (gespielt !== 0.25 || !win.extrasHtml(pokemon).includes('value="25"')) melde("Ruflautstärke wird nicht angewendet oder gespeichert");
+    const symbol = probe.querySelector("[data-lautsym]"), wellen = () => symbol.querySelectorAll("path").length - 1;
+    if (wellen() !== 1 || probe.querySelector(".lautwert").textContent !== "25 %") melde("Lautstärke-Symbol oder Prozentangabe folgt dem Regler nicht");
+    symbol.click();
+    if (regler.value !== "0" || !symbol.title.includes("0 %")) melde("Klick auf das Lautstärke-Symbol schaltet nicht stumm");
+    symbol.click();
+    if (regler.value !== "25" || wellen() !== 1) melde("Zweiter Klick auf das Lautstärke-Symbol holt die vorige Lautstärke nicht zurück");
     win.Audio = audio;
     probe.remove();
     const scrolltabelle = doc.createElement("div");

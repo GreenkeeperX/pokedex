@@ -6,7 +6,8 @@ dem Vorbild von VR-Navigator und eShopKompass.
 
 ## Was es kann
 
-Neben **▶ Ruf** auf der Pokémon-Detailseite regelt ein kleiner Schieber die Ruflautstärke.
+Neben **▶ Ruf** auf der Pokémon-Detailseite zeigt ein Lautsprecher-Symbol grob die Ruflautstärke. Beim Hovern
+erscheint darüber der Regler, beim Ziehen die Prozentangabe; ein Klick auf das Symbol schaltet stumm und zurück.
 Die Einstellung gilt für alle Pokémon in diesem Browser.
 Unter **HOME → Living-Dex-Planer → Arten nach Generation je Edition** zeigt je ein Balken die
 Arten im Regionaldex oder die selbst erhältlichen Arten einer einzelnen Edition, bei Bedarf mit DLC.

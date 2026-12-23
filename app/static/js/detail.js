@@ -242,6 +242,13 @@ async function elTeam() {
 // Sprite-Umschalter (Artwork, schillernd, animiert) und Ruf, nur für schon geladene Extras
 let rufAudio;
 
+// Klassisches Lautstärke-Symbol, zeigt grob den Stand: bei 0 ein Kreuz, sonst eine Welle je angefangenem Drittel
+const LAUT_WELLEN = ["M10.2 6.6a2 2 0 0 1 0 2.8", "M11.9 4.9a4.4 4.4 0 0 1 0 6.2", "M13.6 3.2a6.8 6.8 0 0 1 0 9.6"];
+function lautSymbol(v) {
+  const wellen = v <= 0 ? `<path d="M10.5 6l3.5 4M14 6l-3.5 4"/>`
+    : LAUT_WELLEN.slice(0, Math.ceil(v / 33.4)).map((w) => `<path d="${w}"/>`).join("");
+  return SVG(`<path d="M2.5 6h2.2L8 3.2v9.6L4.7 10H2.5z" fill="currentColor" stroke-linejoin="round"/>${wellen}`);
+}
 function extrasHtml(d) {
   const x = d.extras || {}, b = [];
   if (x.shiny || x.shinyart || x.anim) {
@@ -249,9 +256,13 @@ function extrasHtml(d) {
     if (x.shiny || x.shinyart) b.push(`<button class="small" data-pic="${x.shinyart ? "shinyart" : "shiny"}" data-tip="Schillernde Form${x.shinyart ? "" : " (Sprite; das Artwork lädt der nächste Abgleich)"}">Schillernd</button>`);
     if (x.anim) b.push(`<button class="small" data-pic="anim" data-tip="Animiertes Sprite">Animiert</button>`);
   }
-  if (x.rufe) b.push(`<span class="rufsteuerung"><button class="small" data-ruf="${d.id}" data-tip="Ruf abspielen">▶ Ruf</button>
-    <input type="range" min="0" max="100" step="1" value="${esc(store.get("rufLautstaerke", 100))}"
-      data-ruflautstaerke aria-label="Lautstärke des Pokémon-Rufs" title="Ruflautstärke"></span>`);
+  if (x.rufe) {
+    const v = Number(store.get("rufLautstaerke", 100));
+    b.push(`<span class="rufsteuerung"><button class="small" data-ruf="${d.id}" data-tip="Ruf abspielen">▶ Ruf</button>
+    <span class="laut"><button class="lautsym" data-lautsym aria-label="Ruf stumm schalten" title="Ruflautstärke ${v} %">${lautSymbol(v)}</button>
+      <span class="lautpop"><output class="lautwert">${v} %</output><input type="range" min="0" max="100" step="1" value="${esc(v)}"
+        data-ruflautstaerke aria-label="Lautstärke des Pokémon-Rufs"></span></span></span>`);
+  }
   return b.length ? `<div class="picbar">${b.join("")}</div>` : "";
 }
 function wireExtras(d) {
@@ -263,10 +274,34 @@ function wireExtras(d) {
   }));
   const rb = $("[data-ruf]");
   if (!rb) return;
-  const regler = rb.nextElementSibling;
-  regler.addEventListener("input", () => {
+  const laut = $(".rufsteuerung .laut"), regler = $("[data-ruflautstaerke]"), sym = $("[data-lautsym]"), wert = $(".lautwert");
+  const zeige = () => {
+    const v = regler.valueAsNumber;
+    wert.textContent = `${v} %`;
+    sym.innerHTML = lautSymbol(v);
+    sym.title = `Ruflautstärke ${v} %`;
+    sym.setAttribute("aria-label", v ? "Ruf stumm schalten" : "Ruf wieder einschalten");
+  };
+  const setze = (v) => {
+    regler.value = v;
     store.set("rufLautstaerke", regler.valueAsNumber);
     if (rufAudio) rufAudio.volume = regler.valueAsNumber / 100;
+    zeige();
+  };
+  regler.addEventListener("input", () => setze(regler.valueAsNumber));
+  // Die Prozentangabe steht nur beim Ziehen (oder kurz nach einer Taste) über dem Regler
+  let aus;
+  const zieht = (an) => { clearTimeout(aus); laut.classList.toggle("zieht", an); };
+  regler.addEventListener("pointerdown", () => {
+    zieht(true);
+    addEventListener("pointerup", () => zieht(false), {once: true});
+  });
+  regler.addEventListener("keydown", () => { zieht(true); aus = setTimeout(() => zieht(false), 900); });
+  // Klick auf das Symbol schaltet stumm und wieder auf die vorige Lautstärke
+  sym.addEventListener("click", () => {
+    const v = regler.valueAsNumber;
+    if (v) { store.set("rufLautstaerkeVorher", v); setze(0); }
+    else setze(Number(store.get("rufLautstaerkeVorher", 100)) || 100);
   });
   const quelle = `rufe/${d.id}`;
   rb.addEventListener("click", () => {
