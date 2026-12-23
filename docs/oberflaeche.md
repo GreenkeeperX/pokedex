@@ -77,7 +77,7 @@ Farbtokens in `:root` (wie im VR-Navigator), dunkle Ansicht über `prefers-color
   gleiche Größe).
 - Knopf „Filter“ der Pokémon-Liste (ab 0.99.86, wie in VR-Navigator und eShopKompass): Regler-Symbol, kein Pfeil (▾ hieße
   „Menü“), nie gefüllt; offen Rahmen und Symbol leicht rot (Markenfarbe). Offen stehen „Typ ist / stark gegen“, und/oder und
-  Formen in der Suchzeile vor Sortierung, Knopf und „Zurücksetzen“, Typ-Bubbles und Häkchenzeile darunter; zugeklappt bleiben
+  Formen in der Suchzeile vor Sortierung, Knopf und „Zurücksetzen“, Typ-Bubbles darunter, dann Häkchen und Auswahlfelder in einer Zeile mit Treffern und Links (ab 0.99.87 wieder wie vor 0.99.86); zugeklappt bleiben
   Suche, Sortierung, Knopf und „Zurücksetzen“, die Trefferzeile mit ihren Links bleibt immer. Am Handy (bis 760 px) zu Beginn zu
   und Knopf und „Zurücksetzen“ vor den Feldern, am PC offen; eine abweichende Wahl merkt sich das Gerät (`px.pfold`). Die Zahl
   zählt die wirkenden Filter ohne Suche und Sortierung. Der Filter im Reiter Team bleibt ohne Knopf.

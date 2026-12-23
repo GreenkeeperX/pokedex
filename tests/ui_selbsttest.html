@@ -121,8 +121,10 @@
         const fold = main.querySelector("#pfold"), fin = main.querySelector(".pfin");
         if (fold.hidden || fin.hidden || pf.getAttribute("aria-expanded") !== "true") melde(`${jetzt}: Filter am PC nicht offen`);
         if (fin.closest(".bar") !== main.querySelector('#lf [data-f="q"]').closest(".bar")) melde(`${jetzt}: Typ-Art nicht in der Suchzeile`);
+        // 0.99.87: offen stehen Häkchen, Treffer und Links in einer Zeile wie vor 0.99.86
+        if (main.querySelector('#lf [data-f="endstufe"]').closest(".bar") !== main.querySelector('#lf [data-cnt]').closest(".bar")) melde(`${jetzt}: Häkchen nicht in der Zeile der Treffer`);
         pf.click();
-        if (!fold.hidden || !fin.hidden || win.eval("store.get('pfold', null)") !== false) melde(`${jetzt}: Knopf „Filter“ klappt nicht zu`);
+        if (!fold.hidden || [...main.querySelectorAll(".pfin")].some((x) => !x.hidden) || win.eval("store.get('pfold', null)") !== false) melde(`${jetzt}: Knopf „Filter“ klappt nicht zu`);
         pf.click();
         if (fold.hidden || win.eval("store.get('pfold', null)") !== null) melde(`${jetzt}: Knopf „Filter“ klappt nicht wieder auf`);
       }
