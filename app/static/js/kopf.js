@@ -443,14 +443,16 @@ function areaSelect(f) {
    und Symbol leicht rot (Markenfarbe). Die Zahl zählt die wirkenden Filter ohne Suche und Sortierung. */
 const PF_NARROW = "(max-width:760px)";
 const PF_ICON = `<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M2 4.5h7M13 4.5h1M2 11.5h2M8 11.5h6"/><circle cx="11" cy="4.5" r="1.8"/><circle cx="6" cy="11.5" r="1.8"/></svg>`;
-const pfOpen = () => { const v = store.get("pfold", null); return v === null ? !matchMedia(PF_NARROW).matches : v; };
+// 0.99.90: auch für die Attacken (Schlüssel „mfold“, eigener Stand je Ansicht)
+const pfOpen = (k = "pfold") => { const v = store.get(k, null); return v === null ? !matchMedia(PF_NARROW).matches : v; };
 function pfCount(f) {
   const kf = PROFIL().kaempfe !== false;
   return Object.keys(f.typen).length + (f.formen && f.formen !== "relevant" ? 1 : 0) + (f.endstufe ? 1 : 0) + (f.ohne_leg ? 1 : 0)
     + (kf && f.kampf ? 1 : 0) + (f.gen ? 1 : 0) + (f.nur ? 1 : 0) + (f.gebiet ? 1 : 0) + (f.spezial ? 1 : 0) + (kf && +f.min ? 1 : 0) + (f.grau ? 1 : 0);
 }
-const pfBtn = (f, open) => { const n = pfCount(f);
-  return `<button class="pfbtn" data-act="pfold" aria-expanded="${open}" data-tip="${open ? "Filter einklappen" : "Filter zeigen"}">${PF_ICON}Filter<span class="cnt"${n ? "" : " hidden"}>${n}</span></button>`; };
+const pfKnopf = (n, open, act = "pfold") =>
+  `<button class="pfbtn" data-act="${act}" aria-expanded="${open}" data-tip="${open ? "Filter einklappen" : "Filter zeigen"}">${PF_ICON}Filter<span class="cnt"${n ? "" : " hidden"}>${n}</span></button>`;
+const pfBtn = (f, open) => pfKnopf(pfCount(f), open);
 function filterBar(f, id, opts = {}) {
   // 0.99.39: Spiel ohne Kämpfe (Pokopia): kein „stark gegen“, keine Kampfformen, keine Basiswerte; ohne Shinys keine Shiny-Filter;
   // mit Spezialitäten ein Filter danach (Spielprofil kaempfe, shiny, spezialitaeten)

@@ -397,6 +397,9 @@ const VERDICT = {schicken: ["Vorteil", "im Vorteil, gut einzusetzen"], geht: ["a
   schonen: ["Nachteil", "im Nachteil, besser nicht gegen diesen Gegner"]};
 
 /* ------------------------------------------------------------------ Attacken */
+// Zahl am Knopf „Filter“: wirkende Filter ohne Suche; „im Spiel erlernbar“ zählt nur, wenn es aus ist (Vorgabe an)
+const mCount = (f) => f.typen.length + (f.klasse ? 1 : 0) + (f.lernbar ? 0 : 1) + (f.team ? 1 : 0) + (f.prio ? 1 : 0)
+  + (f.kontakt !== "" ? 1 : 0) + (f.gen ? 1 : 0) + (+f.min ? 1 : 0);
 async function movesView() {
   if (GO()) return goMovesView();
   if (PROFIL().ditto) return dittoView();       // 0.99.40: Pokopia: Attacken, die Ditto von Pokémon lernt (pokopia.js)
@@ -405,10 +408,13 @@ async function movesView() {
   const teamMoves = {};
   S.team.ids.forEach((id, i) => (S.team.details[i]?.attacken || []).forEach((m) => { (teamMoves[m] = teamMoves[m] || []).push(ROWS[id]?.name || `#${id}`); }));
   const rid = RID;
-  main.innerHTML = `<div class="bar"><span class="hint">Spiel</span><select class="gamesel"></select>
-    <input id="mq" class="grow" type="search" placeholder="Attacke suchen" value="${esc(f.q)}"></div>
-    <div class="bubbles">${Object.entries(S.types).map(([t, n]) => `<button class="tb t t${t}${f.typen.includes(t) ? " in" : ""}" data-mt="${t}">${esc(n)}</button>`).join("")}</div>
-    <div class="bar"><span class="seg">${[["", "Alle"], ["2", "Physisch"], ["3", "Speziell"], ["1", "Status"]].map(([k, n]) => `<button data-mk="${k}" class="${f.klasse === k ? "on" : ""}">${n}</button>`).join("")}</span>
+  // 0.99.90: Knopf „Filter“ wie in der Pokémon-Liste: Typ-Knöpfe und die Filter der Zeile darunter klappen weg,
+  // Spiel, Suche, „Zurücksetzen“ und die Trefferzahl bleiben; am Handy zu, am PC offen, gemerkt als px.mfold
+  const open = pfOpen("mfold");
+  main.innerHTML = `<div id="mf"><div class="bar"><span class="hint">Spiel</span><select class="gamesel"></select>
+    <input id="mq" class="grow" type="search" placeholder="Attacke suchen" value="${esc(f.q)}">${pfKnopf(mCount(f), open, "mfold")}<button data-act="mreset">Zurücksetzen</button></div>
+    <div id="mfold"${open ? "" : " hidden"}><div class="bubbles">${Object.entries(S.types).map(([t, n]) => `<button class="tb t t${t}${f.typen.includes(t) ? " in" : ""}" data-mt="${t}">${esc(n)}</button>`).join("")}</div></div>
+    <div class="bar"><span class="pfin"${open ? "" : " hidden"}><span class="seg">${[["", "Alle"], ["2", "Physisch"], ["3", "Speziell"], ["1", "Status"]].map(([k, n]) => `<button data-mk="${k}" class="${f.klasse === k ? "on" : ""}">${n}</button>`).join("")}</span>
       <label data-tip="Nur Attacken, die im gewählten Spiel mindestens ein Pokémon lernen kann"><input type="checkbox" id="mlern"${f.lernbar ? " checked" : ""}> im Spiel erlernbar</label>
       <label data-tip="Nur die Attacken, die die Mitglieder des aktuellen Teams haben"><input type="checkbox" id="mteam"${f.team ? " checked" : ""}> Team-Attacken</label>
       <label data-tip="Vorrang (Priorität): die Attacke kommt vor normalen Attacken dran, egal wie schnell der Gegner ist (etwa Ruckzuckhieb). Höhere Zahl = noch früher"><input type="checkbox" id="mprio"${f.prio ? " checked" : ""}> nur mit Vorrang</label>
@@ -416,12 +422,14 @@ async function movesView() {
       <label data-tip="„bis“: Attacken bis zu dieser Generation; „nur“: Attacken, die in dieser Generation neu kamen"><select id="mgm"><option value="bis">bis</option><option value="nur"${f.genmodus === "nur" ? " selected" : ""}>nur</option></select>
         Gen <select id="mgen"><option value="">alle</option>${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((g) => `<option${+f.gen === g ? " selected" : ""}>${g}</option>`).join("")}</select></label>
       <label>Stärke ab <input id="mmin" type="number" min="0" max="250" step="10" style="width:70px" value="${esc(f.min)}"></label>
-      <button data-act="mreset">Zurücksetzen</button><span class="hint grow" id="mcnt"></span></div>
+      </span><span class="hint grow" id="mcnt"></span></div></div>
     <div id="mv"><p class="hint">Lädt …</p></div>`;
   header();
   let rows = [];
   const draw = () => {
     store.set("mfilter2", f);
+    const c = $("#mf .pfbtn .cnt"), n = mCount(f);
+    if (c) { c.textContent = n; c.hidden = !n; }
     const q = f.q.trim().toLowerCase();
     const xs = rows.filter((m) => (!f.typen.length || f.typen.includes(String(m.typ))) && (!f.klasse || String(m.klasse) === f.klasse) &&
       (!q || m.name.toLowerCase().includes(q)) && (!f.min || (m.staerke || 0) >= +f.min) && (!f.prio || m.prio > 0) &&
