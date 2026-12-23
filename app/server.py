@@ -546,9 +546,10 @@ def static_file(rel):
 
 
 def static_tag(rel):
-    """Kennung für die Adresse einer Datei der Oberfläche: Version und Prüfsumme des Inhalts. Die Adresse ändert sich
-    genau dann, wenn sich der Inhalt ändert; deshalb darf der Browser sie unbegrenzt behalten."""
-    return f"{sources.VERSION}-{static_file(rel)[2][1:11]}"
+    """Kennung für die Adresse einer Datei der Oberfläche: Prüfsumme des Inhalts. Die Adresse ändert sich genau dann, wenn
+    sich der Inhalt ändert; deshalb darf der Browser sie unbegrenzt behalten. Ab 0.99.95 ohne die Version: Nach einem
+    Update lädt der Browser nur die geänderten Dateien neu, nicht alle."""
+    return static_file(rel)[2][1:13]
 
 
 def skripte(html=None):
@@ -800,6 +801,12 @@ class Handler(BaseHTTPRequestHandler):
         """Hat der Browser genau diesen Stand schon (If-None-Match)?"""
         got = self.headers.get("If-None-Match") or ""
         return bool(etag) and etag in [x.strip().removeprefix("W/") for x in got.split(",")]
+
+    def _gleich(self, body):
+        """Große Liste (0.99.95): mit ETag aus dem Inhalt. Der Browser fragt weiter jedes Mal nach, bekommt aber 304, solange
+        sich nichts geändert hat, statt die ganze Liste noch einmal zu laden."""
+        raw = json.dumps(body, ensure_ascii=False).encode("utf-8")
+        self._send(200, raw, extra={"Cache-Control": "no-cache", "ETag": _etag(raw)})
 
     def _send(self, code, body, ctype="application/json; charset=utf-8", extra=None, gz=None):
         """Antwort senden. extra: weitere Kopfzeilen; mit „ETag“ und passender Anfrage geht 304 ohne Inhalt.
@@ -1086,9 +1093,9 @@ class Handler(BaseHTTPRequestHandler):
                 d = abfragen.detail(int(m.group(1)), q)
                 self._send(200 if d else 404, d or {"error": "Pokémon nicht gefunden"})
             elif path == "/api/attacken":
-                self._send(200, abfragen.move_list(q))
+                self._gleich(abfragen.move_list(q))
             elif path == "/api/items":
-                self._send(200, abfragen.item_list(q))
+                self._gleich(abfragen.item_list(q))
             elif path == "/api/typen":
                 self._send(200, abfragen.type_chart(q))
             elif path == "/api/teams":
