@@ -1,4 +1,4 @@
-/* Baustein „Zugang“, Stand 9 (23.12.2026): Gast-Modus in der Oberfläche. Dieselbe Datei liegt im Pokédex, im eShopKompass und
+/* Baustein „Zugang“, Stand 10 (23.12.2026): Gast-Modus in der Oberfläche. Dieselbe Datei liegt im Pokédex, im eShopKompass und
    im VR-Navigator (Gegenstücke: app/zugang.py, dort stehen die Regeln, und app/anmelden.html). Sie braucht vom Tool nur api(Weg, Rumpf), js/qr.js und
    die Klassen .note, .hint, .bar, .rows; alles Eigene heißt .zg-… */
 "use strict";
@@ -136,7 +136,7 @@ const Zugang = (() => {
     // Geräte und Tools nebeneinander, wo Platz ist; am Handy untereinander
     const listen = () => `<div class="zg-spalten">${geraete(d)}${d.gemeinsam ? schalter(tools, d.app) : ""}</div>`;
     const warnung = d.fehler ? `<div class="note stop">${h(d.fehler)}</div>` : "";
-    if (d.an && !d.admin) return `${d.probe ? `<div class="note info">Das ist die Gast-Ansicht, dieses Gerät ist weiter freigeschaltet. <button type="button" class="small" data-zg="ansicht">Gast-Ansicht beenden</button></div>` : ""}<p>Als Gast kannst du alles ansehen, suchen, filtern und rechnen. Ändern können nur freigeschaltete Geräte.</p>
+    if (d.an && !d.admin) return `${d.probe ? `<div class="note info zg-probe"><p><b>Das ist die Gast-Ansicht.</b> Dieses Gerät bleibt freigeschaltet.</p><button type="button" data-zg="ansicht">Gast-Ansicht beenden</button></div>` : ""}<p>Als Gast kannst du alles ansehen, suchen, filtern und rechnen. Ändern können nur freigeschaltete Geräte.</p>
       <p class="hint">Den Code zeigt ein schon freigeschaltetes Gerät in seinen Einstellungen, Kasten „Gast-Modus“. Er gilt zehn Minuten. Den QR-Code daneben öffnet die Kamera direkt.</p>${formular("Gerät freischalten")}${
       ueberall ? `<div class="bar"><a class="btn" href="/anmelden#fragen">In einem anderen Tool schon freigeschaltet</a></div>` : ""}`;
     if (!d.an) return `${warnung}<p>Der Gast-Modus ist <b>aus</b>: Jedes Gerät im Heimnetz darf alles ändern. Eingeschaltet können andere Geräte nur noch ansehen, suchen, filtern und rechnen.</p>

@@ -12,11 +12,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.93"
+VERSION = "0.99.94"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.94", "23.12.2026", [
+        "Kopfzeile: Die Knöpfe stehen in Pokédex, eShopKompass und VR-Navigator jetzt gleich: Version, Auge oder „Gast“, dann die übrigen, überall mit demselben Abstand.",
+        "Einstellungen in der Gast-Ansicht: „Gast-Ansicht beenden“ steht als eigener Knopf unter dem Hinweis statt am Ende des Satzes.",
+    ]),
     ("0.99.93", "23.12.2026", [
         "Alle auf- und zuklappen wie im VR-Navigator und im eShopKompass: zwei Symbole statt der Textlinks „alle auf · alle zu“ "
         "im Living-Dex-Planer und „auf · zu“ auf der Karte. Neu stehen sie auch auf der Detailseite und im Reiter Team, rechts in "

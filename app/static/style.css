@@ -25,15 +25,17 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-ap
   transition:transform .8s cubic-bezier(.4,0,.2,1),opacity .7s ease}
 .stick.hid{transform:translateY(-100%);opacity:0;pointer-events:none}
 @media (prefers-reduced-motion: reduce){.stick,.dslots{transition:none!important}}
-header.top{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:12px 0 6px}
+/* Zwischen den Knöpfen überall derselbe Abstand (10 px, Entscheidung 23.12.2026); nur links von ihnen etwas mehr Luft */
+header.top{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:12px 0 6px}
 header.top h1{font-size:23px;margin:0;letter-spacing:-.015em}
+@media (min-width:701px){header.top h1,header.top .game{margin-right:8px}}
 header.top h1 a{color:inherit;text-decoration:none;cursor:pointer}
 header.top .brand{color:var(--brand)}
 button.ver{font-size:12px;padding:2px 8px;border-radius:999px;color:var(--muted)}
 button.ver.frisch{color:var(--brand);border-color:var(--brand);font-weight:600}
 /* Gast-Modus (js/zugang.js) */
-.zg-marke{font-size:12px;font-weight:600;line-height:1.5;padding:2px 9px;border-radius:999px;border:1px solid var(--warn);color:var(--warn);text-decoration:none;margin-left:-8px}
-.zg-ansicht{display:inline-grid;place-items:center}.zg-ansicht:not(.zg-marke){width:30px;height:30px;padding:0;border-radius:50%;margin-left:-8px}
+.zg-marke{font-size:12px;font-weight:600;line-height:1.5;padding:2px 9px;border-radius:999px;border:1px solid var(--warn);color:var(--warn);text-decoration:none}
+.zg-ansicht{display:inline-grid;place-items:center}.zg-ansicht:not(.zg-marke){width:30px;height:30px;padding:0;border-radius:50%}
 .zg-ansicht.zg-marke{display:inline-flex;gap:5px;background:none;cursor:pointer}
 @media (max-width:520px){.zg-ansicht.zg-marke svg{display:none}}
 @media (max-width:700px){html.gast header.top .meta{min-width:90px}}
@@ -41,6 +43,7 @@ button.ver.frisch{color:var(--brand);border-color:var(--brand);font-weight:600}
 .zg-meldung{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:45;max-width:min(520px,92vw);background:var(--tipbg);color:#eef2f1;border:1px solid var(--tipline);
   border-radius:8px;padding:9px 14px;box-shadow:0 8px 24px rgba(0,0,0,.5);font-size:14px}
 .zg-meldung[hidden]{display:none}
+.zg-probe{display:grid;gap:8px;justify-items:start;margin:4px 0 12px}.zg-probe p{margin:0}
 .zg-form{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:8px 0}
 .zg-form label{display:grid;gap:3px;font-size:13px;color:var(--muted)}
 .zg-form input[name=code]{width:130px;text-transform:uppercase;letter-spacing:.06em}

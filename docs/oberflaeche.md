@@ -486,6 +486,8 @@ Leitsatz: lieber melden als raten. Ein Fehler darf nicht aussehen wie „keine D
   ohne, damit die Kopfzeile so breit ist wie beim Gast); ein Klick beendet sie. `Zugang.gast()` ist dann wahr, und der Server
   antwortet wie einem Gast (`probe` im Stand). Nur zwei Zusätze sieht ein echter Gast nicht: die Meldung beim Einschalten und
   „Gast-Ansicht beenden“ unter „Gerät freischalten“.
+- Knöpfe der Kopfzeile (ab 0.99.94, in allen drei Tools gleich): Version, Auge oder „Gast“, hell und dunkel. Zwischen
+  allen 10 px (`gap` von `header.top`, keine eigenen Ränder an den Knöpfen), auch am Handy.
 - Eigene Stände der Gäste (`bereich.js`, 0.99.74): Unter der Kopfzeile steht für Gäste immer, wessen Stand zu sehen ist
   (`.stz`: fremd gelb, eigen grün). Lehnt der Server eine Änderung am Spielstand ab, trägt die Antwort `bereich`, und `api`
   ruft `Bereich.frage`: „Möchtest du einen eigenen Pokédex anfangen?“ mit einem Feld für den Namen
