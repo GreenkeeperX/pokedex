@@ -70,8 +70,17 @@ def _pokopia_items(gen):
 def _namen_rx(items, arten):
     """0.99.66: Muster für Namen von Items und Pokémon in Fließtexten (längster zuerst, ganze Wörter)."""
     namen = sorted({n for n in [*items, *arten] if len(n) >= 3}, key=len, reverse=True)
+    if not namen:
+        return None
+    # 0.99.95: nach den ersten drei Zeichen gebündelt. An einer Stelle passen nur Namen mit demselben Anfang, die Treffer
+    # bleiben also gleich; das Muster prüft aber wenige statt aller rund 4500 Namen (Item-Liste vorher 0,7 s)
+    baum = {}
+    for n in namen:
+        baum.setdefault(n[0], {}).setdefault(n[1:3], []).append(re.escape(n[3:]))
+    muster = "|".join(re.escape(a) + "(?:" + "|".join(re.escape(b) + "(?:" + "|".join(rest) + ")" for b, rest in je.items()) + ")"
+                      for a, je in baum.items())
     # 0.99.69: mit Endung für Genitiv und Plural („Nockchans Wunsch“, „2 Steine“, „Beeren“); die Endung gehört zur Marke
-    return re.compile(r"(?<![\wÄÖÜäöüß-])(" + "|".join(map(re.escape, namen)) + r")(en|es|s|e|n)?(?![\wÄÖÜäöüß-])") if namen else None
+    return re.compile(r"(?<![\wÄÖÜäöüß-])(" + muster + r")(en|es|s|e|n)?(?![\wÄÖÜäöüß-])")
 
 
 def _umlautplurale(items):

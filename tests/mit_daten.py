@@ -859,6 +859,16 @@ class ServerMitDaten(HttpMitDaten):
         self.assertEqual(code, 421)
         self.ohne_fehler()
 
+    def test_grosse_listen_mit_etag(self):
+        """0.99.95: Items und Attacken ein zweites Mal ohne Inhalt (304), je Spiel eine andere Kennung."""
+        for weg in ("items", "attacken"):
+            code, kopf, rumpf = self.get(f"/api/{weg}?spiel=scarlet-violet")
+            self.assertEqual((code, kopf["Cache-Control"]), (200, "no-cache"))
+            self.assertTrue(json.loads(rumpf))
+            code, k2, leer = self.get(f"/api/{weg}?spiel=scarlet-violet", **{"If-None-Match": kopf["ETag"]})
+            self.assertEqual((code, leer, k2["ETag"]), (304, b"", kopf["ETag"]))
+            self.assertEqual(self.get(f"/api/{weg}?spiel=emerald", **{"If-None-Match": kopf["ETag"]})[0], 200)
+
     def test_eigene_daten_ueber_http(self):
         """Merken, Team speichern, Sicherung und Wiederherstellen über die Schnittstelle: Eigenes bleibt, was der User setzt."""
         self.assertEqual(self.json("/api/gefangen?spiel=emerald"), [])

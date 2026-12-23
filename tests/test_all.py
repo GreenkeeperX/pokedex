@@ -2860,6 +2860,11 @@ rect 0 0 9 9 [[Außerhalb]]"""
         self.assertEqual(abfragen.namen_hervor("2 Steine, 3 Äste, Blättern und Gast", rx, {}, "", it),
                          "2 «I|Stein|Steine», 3 «I|Ast|Äste», «I|Blatt|Blättern» und Gast")
         self.assertEqual(abfragen.namen_hervor("«F8970C|Stein» und Stein", rx, {}, "", it), "«F8970C|Stein» und «I|Stein»")
+        # 0.99.95: nach Anfang gebündelt; der längste Name gewinnt, auch bei drei Zeichen, Sonderzeichen und gleichem Anfang
+        rx = abfragen._namen_rx(["Ast", "Astgabel", "Ast (alt)", "Asche", "K.O."], {"Astra": 7})
+        self.assertEqual(abfragen.namen_hervor("Ast, Astgabeln, Astra, Ast (alt) K.O. Aste Astern Asch", rx, {"Astra": 7}),
+                         "«I|Ast», «I|Astgabel|Astgabeln», «P7|Astra», «I|Ast (alt)» «I|K.O.» «I|Ast|Aste» Astern Asch")
+        self.assertIsNone(abfragen._namen_rx(["ab"], {}))
         rx = abfragen._namen_rx({"Twig": "Zweig"}, {})                                     # englischer Text, Karte deutsch
         self.assertEqual(abfragen.namen_hervor("Bring 2 Twigs", rx, {}, "", {"Twig": "Zweig"}), "Bring 2 «I|Zweig|Twigs»")
         # 0.99.65: mit hervor bleibt die Farbe des Spiels für die Oberfläche
@@ -3655,9 +3660,11 @@ class Http(HttpTest):
         self.assertEqual([a.split("?")[0] for a in adressen], server.skripte())        # jedes Skript mit Kennung
         self.assertGreater(len(adressen), 1)
         for a in adressen:
-            self.assertTrue(a.split("=")[1].startswith(sources.VERSION + "-"), a)
+            self.assertRegex(a.split("=")[1], r"^[0-9a-f]{12}$")                      # 0.99.95 ohne Version
         self.assertEqual(len({a.split("=")[1] for a in adressen}), len(adressen))      # Kennung je Inhalt
-        self.assertIn('href="style.css?v=' + sources.VERSION + "-", page.decode("utf-8"))
+        self.assertRegex(page.decode("utf-8"), r'href="style\.css\?v=[0-9a-f]{12}"')
+        with mock.patch.object(sources, "VERSION", "9.9.9"):                            # neue Version, gleicher Inhalt: gleiche Adressen
+            self.assertEqual(self.get("/")[2], page)
         self.assertEqual(self.get("/", **{"If-None-Match": h["ETag"]})[0], 304)
         # mit der Kennung des Inhalts in der Adresse: unbegrenzt haltbar, gepackt, ETag
         import gzip as _gzip

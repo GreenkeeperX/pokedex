@@ -39,9 +39,9 @@ Regeln für die Dateien:
 - Jede Datei beginnt mit `"use strict";`.
 - Was beim Laden sofort läuft (nicht erst in einer Funktion), darf nur Namen aus derselben oder einer früheren Datei
   benutzen. Funktionen dürfen alles aufrufen, weil sie erst nach dem Laden laufen.
-- Eine neue Datei kommt in `index.html` an ihren Platz. Der Server hängt jeder Adresse eine Kennung aus Version und
-  Prüfsumme des Inhalts an (`server.skripte`, `index_page`, `static_tag`); mit dieser Adresse bleiben die Dateien
-  unbegrenzt im Browser, der Server liest und packt jede Datei einmal. `Http.test_skripte_der_oberflaeche` prüft, dass
+- Eine neue Datei kommt in `index.html` an ihren Platz. Der Server hängt jeder Adresse die Prüfsumme des Inhalts
+  als Kennung an (`server.skripte`, `index_page`, `static_tag`; ab 0.99.95 ohne die Version, damit ein Update nur die geänderten
+  Dateien neu lädt); mit dieser Adresse bleiben die Dateien unbegrenzt im Browser, der Server liest und packt jede Datei einmal. `Http.test_skripte_der_oberflaeche` prüft, dass
   jede Datei genau einmal geladen wird.
 - Die Tests lesen die Teile zusammen (`tests.basis.oberflaeche_js`).
 
@@ -304,7 +304,7 @@ Leitsatz: lieber melden als raten. Ein Fehler darf nicht aussehen wie „keine D
 
 ### Items
 
-- `itemsView` (`#items`): Daten aus `/api/items?spiel=…`; Suche, Tasche und Art filtern im Browser, Bilder laden erst
+- `itemsView` (`#items`): Daten aus `/api/items?spiel=…` (wie `/api/attacken` mit ETag, `Handler._gleich`); Suche, Tasche und Art filtern im Browser, Bilder laden erst
   beim Scrollen. Spalten je Tasche (`COLS`): KP, AP, EP und Statusprobleme bei Medizin und Beeren (`itemFx`, aus
   Kurztext und Beschreibung des Spiels), Fangfaktor und Bedingung bei Bällen (`BALL`; in Legenden: Arceus die Tabelle
   des Servers, `hisui_baelle` aus `/api/meta`, gelesen von `ballHisui`), die Attacke des Spiels bei Maschinen.
