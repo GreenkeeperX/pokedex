@@ -1,9 +1,9 @@
 /* Pokédex-Oberfläche: Einstellungen, Kasten „Benachrichtigungen“ über einen eigenen ntfy-Server (0.99.102). Was gemeldet wird,
    steht in app/melden.py. */
 "use strict";
-const MELDEN_ARTEN = [["sicherung", "Sicherung: keine seit zwei Tagen oder Wiederherstellungstest gescheitert"],
-  ["speicher", "Speicher: weniger als 2 GB frei, noch einmal unter 500 MB"], ["abgleich", "Abgleich: letzter Lauf endete mit Fehlern"],
-  ["quellen", "Quellen: eine einzelne Quelle scheitert oder sperrt"], ["fehler", "Pokédex: eigener Fehler, etwa beim Anzeigen oder beim Bau der Datenbank"]];
+const MELDEN_ARTEN = [["sicherung", "Sicherung: seit drei Tagen keine neue oder Wiederherstellungstest gescheitert"],
+  ["speicher", "Speicher: weniger als 1 GB frei; liegen mehrere Tools auf derselben Platte, reicht der Haken in einem"], ["abgleich", "Abgleich: seit zwei Tagen kein gelungener, obwohl einer fällig ist"],
+  ["quellen", "Quelle: liefert seit einer Woche nichts mehr, davor schon"], ["fehler", "Pokédex: derselbe eigene Fehler an mehr als einem Tag"]];
 function meldenBox(m) {
   const kopf = (info) => `<div class="bar"><h2>Benachrichtigungen</h2> ${info}</div>`;
   if (!m) return `<div class="box">${kopf(marke("warn", "nicht lesbar"))}<p class="hint">Der Server hat die Einstellungen dazu nicht geliefert.</p></div>`;

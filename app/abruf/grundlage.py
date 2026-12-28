@@ -281,6 +281,47 @@ def due(settings=None, at=None, boot=False):
     return start < t and (t.date() - start.date()).days >= s["tage"]
 
 
+STEHT = timedelta(days=2)               # so lange kein gelungener Lauf, obwohl einer fällig war: Der Abgleich steht
+VERSTUMMT = timedelta(days=7)           # so lange keine Daten von einer Quelle, bei Versuchen an mindestens zwei Tagen
+
+
+def steht(at=None):
+    """Steht der Abgleich? Ja, wenn seit STEHT kein Lauf gelang, obwohl einer fällig war: Alle Anläufe seitdem scheiterten oder
+    brachen ab („offen_seit“ im Stand, jede Stunde ein neuer), oder der Zeitplan startet gar keinen mehr."""
+    s, at = load_settings(), at or now()
+    st = store.load_json("sync.json", {})
+    if not s["auto"]:
+        return False
+    offen, start = _ago(st.get("offen_seit"), at), _start_of(st)
+    if offen is not None:
+        return offen >= STEHT
+    if st.get("ok") is not True or start is None:
+        return False
+    h, m = (int(x) for x in UHR.fullmatch(s["uhr"]).groups())
+    return at - (start.replace(hour=h, minute=m, second=0, microsecond=0) + timedelta(days=s["tage"])) >= STEHT
+
+
+def _verlauf(alt, neu):
+    """Der Eintrag einer Quelle mit ihrem Verlauf: „ok_at“ (zuletzt gelungen) und „fehl_seit“ (erster Fehlschlag danach)."""
+    alt = alt if isinstance(alt, dict) else {}
+    if neu.get("ok"):
+        return dict(neu, ok_at=neu["at"]) if neu.get("at") else neu
+    gelungen = alt.get("ok") and alt.get("at")
+    return dict(neu, ok_at=gelungen or alt.get("ok_at"), fehl_seit=(not gelungen and (alt.get("fehl_seit") or alt.get("at"))) or neu.get("at"))
+
+
+def verstummt(at=None):
+    """Quellen, die früher lieferten, seit VERSTUMMT aber nicht mehr, auch nicht beim zweiten Anlauf an einem anderen Tag. Der
+    Abgleich läuft meist nur einmal je Woche; ein einzelner Fehlschlag sagt noch nichts."""
+    out = []
+    for k, r in sorted((store.load_json("sync.json", {}).get("sources") or {}).items()):
+        if isinstance(r, dict) and r.get("ok") is False:
+            gut, fehlt, zuletzt = (_ago(r.get(f), at or now()) for f in ("ok_at", "fehl_seit", "at"))
+            if None not in (gut, fehlt, zuletzt) and gut >= VERSTUMMT and fehlt - zuletzt >= timedelta(hours=20):
+                out.append(k)
+    return out
+
+
 class _Source:
     """Eine Quelle in einem Lauf: Pausen, Fehlerzähler, zweiter Versuch nach Netzfehler, Ende bei Sperre."""
 
