@@ -18,12 +18,14 @@ import time
 import threading
 import types
 import unittest
+import zipfile
 from datetime import datetime, timedelta, timezone
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
 
 from app import abfragen, abruf, attacken, aufgaben, db, fehler, importer, server, showdown, sources, spiele, statuskarte, store, team, typen, wiederherstellung
-from app import altissimo, bereich, jagd, kontensicherung, leistung, livingformdex, pokemongo, waechter, zugang
+from app import altissimo, bereich, jagd, kontensicherung, leistung, livingformdex, melden, ntfy, pokemongo, waechter, zugang
 from app.typen import BODEN, DRACHE, EIS, ELEKTRO, FEE, FEUER, FLUG, GEIST, KAMPF, NORMAL, PFLANZE, PSYCHO, STAHL, UNLICHT, WASSER
 from tests.basis import HttpMitDaten, HttpTest, TempData, app_quellen, im_paket, oberflaeche_js
 from tests import minidb
@@ -1478,7 +1480,7 @@ rect 50 60 70 80 [[Konikoni City]]
             aufgaben.parse('{"antworten": []}', rows)
 
     def test_showdown_mod_champions(self):
-        """0.99.102: Leser der Mod-Dateien von Champions (erfundene Ausschnitte)."""
+        """0.99.103: Leser der Mod-Dateien von Champions (erfundene Ausschnitte)."""
         ls = showdown.learnsets("\tkeimling: {\n\t\tlearnset: {\n\t\t\trempler: [\"9M\"],\n\t\t\thieb: [\"9M\", \"9L1\"],\n\t\t},\n\t},\n"
                                 "\tleer: {\n\t\teventOnly: true,\n\t},\n")
         self.assertEqual(ls, {"keimling": ["rempler", "hieb"]})
@@ -5151,6 +5153,180 @@ class StatuskarteHttp(HttpTest):
         self.assertIn(k["gesamt"], ("ok", "eingeschraenkt", "fehler"))
         self.assertTrue(k["gruende"])
         self.assertEqual(k["version"]["anwendung"], sources.VERSION)
+
+
+class NtfyAttrappe:
+    """Ein nachgebautes ntfy auf 127.0.0.1: merkt sich jede Nachricht, antwortet mit `status`."""
+
+    def __init__(self, test):
+        self.post, self.status, self.ziel = [], 200, ""
+        attrappe = self
+
+        class H(BaseHTTPRequestHandler):
+            def do_POST(self):
+                rumpf = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                attrappe.post.append((dict(self.headers), rumpf))
+                self.send_response(attrappe.status)
+                if attrappe.ziel:
+                    self.send_header("Location", attrappe.ziel)
+                self.end_headers()
+                self.wfile.write(json.dumps({"event": "message"}).encode())
+
+            def log_message(self, *a):
+                pass
+
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), H)
+        threading.Thread(target=srv.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True).start()
+        test.addCleanup(srv.server_close)
+        test.addCleanup(srv.shutdown)
+        self.adresse = f"http://127.0.0.1:{srv.server_address[1]}"
+
+    def texte(self):
+        """Die Texte seit dem letzten Aufruf."""
+        out, self.post = [r["message"] for _, r in self.post], []
+        return out
+
+
+SCHLUESSEL = "tk_" + "probe" * 2
+
+
+class Melden(Statuskarte):
+    """0.99.102: Störungen gehen einmal an ntfy, gegen ein nachgebautes ntfy geprüft. Erbt den Datenordner der Statuskarte."""
+
+    def setUp(self):
+        super().setUp()
+        self._alles_gut()
+        self.ntfy = NtfyAttrappe(self)
+        melden.einstellen({"an": True, "server": self.ntfy.adresse + "/", "kanal": "pokedex", "token": SCHLUESSEL,
+                           "adresse": "http://pokedex.example", "zone": "Europe/Berlin"})
+
+    def _alles_gut(self):
+        if not os.path.isfile(db.pokeapi_path()):           # die geerbten Tests rufen es selbst noch einmal
+            super()._alles_gut()
+
+    # die Tests der Statuskarte laufen in ihrer eigenen Klasse
+    test_ohne_daten_eingeschraenkt = test_alles_in_ordnung = test_stufen = test_platz_nicht_lesbar = None
+
+    def runde(self, **zeit):
+        with contextlib.redirect_stdout(io.StringIO()):
+            melden.runde(self.at + timedelta(**zeit))
+        return self.ntfy.texte()
+
+    def stand(self, **werte):
+        store.save_json("sync.json", {**store.load_json("sync.json", {}), **werte})
+
+    def test_einmal_je_stoerung(self):
+        self.assertEqual(self.runde(), [])
+        self.stand(ok=False)
+        self.frei = statuskarte.FREI_KNAPP - 1
+        with contextlib.redirect_stdout(io.StringIO()):
+            melden.runde(self.at)
+        ((kopf, r),) = self.ntfy.post
+        self.assertEqual((kopf["Authorization"], kopf["User-Agent"]), (f"Bearer {SCHLUESSEL}", f"Pokedex/{sources.VERSION}"))
+        self.assertEqual((r["topic"], r["title"], r["priority"], r["click"]), ("pokedex", "Pokédex: Störung", 4, "http://pokedex.example/#einstellungen"))
+        self.assertEqual(len(r["message"].split("\n")), 2)
+        self.ntfy.texte()
+        self.assertEqual(self.runde(), [])                                 # steht noch an: nicht noch einmal
+        self.frei = statuskarte.FREI_FEHLER - 1                            # schlimmer: noch einmal
+        self.assertEqual(self.runde(), [self._platz()])
+        self.frei = statuskarte.FREI_KNAPP - 1                             # besser: still
+        self.assertEqual(self.runde(), [])
+        self.stand(ok=True)
+        self.assertEqual(self.runde(), [])
+        self.stand(ok=False)                                               # vorbei und wieder da
+        self.assertEqual(len(self.runde()), 1)
+
+    def _platz(self):
+        return next(g["text"] for g in statuskarte.karte(at=self.at)["gruende"] if g["art"] == "platz")
+
+    def test_fehlerregister(self):
+        fehler.notiere("serebii", "www.beispiel.invalid", "HTTP 404")
+        fehler.notiere("server", "/api/pokemon/N", "KeyError")
+        (text,) = self.runde()
+        self.assertEqual(text, "Server: KeyError (/api/pokemon/N)\n" + f"{abruf.NAMES['serebii']}: HTTP 404 (www.beispiel.invalid)")
+        fehler.notiere("serebii", "www.beispiel.invalid", "HTTP 404")       # derselbe Fehler, nur öfter
+        self.assertEqual(self.runde(), [])
+        for i in range(melden.ZEILEN + 2):
+            fehler.notiere("abfrage", f"stelle{i}", "KeyError")
+        (text,) = self.runde()
+        self.assertEqual((len(text.split("\n")), text.split("\n")[-1]), (melden.ZEILEN + 1, "und 2 weitere"))
+        self.assertEqual(self.runde(), [])
+        fehler.leeren()
+        self.assertEqual(self.runde(), [])
+        fehler.notiere("server", "/api/pokemon/N", "KeyError")              # nach dem Leeren wieder neu
+        self.assertEqual(self.runde(), ["Server: KeyError (/api/pokemon/N)"])
+        melden.einstellen({"quellen": False})
+        fehler.notiere("serebii", "www.beispiel.invalid", "HTTP 500")
+        self.assertEqual(self.runde(), [])
+
+    def test_wartet_auf_den_abgleich(self):
+        """Während eines Laufs (auch nach einem Neustart) wartet, was sein Ende ändern kann; schon Gemeldetes bleibt gemeldet."""
+        self.stand(ok=False)
+        self.assertEqual(len(self.runde()), 1)
+        self.stand(laeuft=True)
+        fehler.notiere("serebii", "www.beispiel.invalid", "HTTP 404")
+        shutil.rmtree(os.path.join(db.data_dir(), "sicherung"))
+        self.assertEqual(self.runde(), [])
+        fehler.notiere("abgleich", "Datenbank bauen", "Langsamer Schritt")  # ein Hänger meldet sich sofort
+        self.assertEqual(self.runde(), ["Abgleich: Langsamer Schritt (Datenbank bauen)"])
+        self.stand(laeuft=False)                                            # wieder gescheitert: nur das Neue
+        (text,) = self.runde()
+        self.assertEqual(sorted(z.split(" ")[0] for z in text.split("\n")), ["Es", "Serebii"])
+
+    def test_nachtruhe(self):
+        self.stand(ok=False)
+        self.assertEqual(self.runde(hours=9), [])                           # 12 + 9 Uhr UTC = 22 Uhr in Berlin (Winterzeit)
+        self.assertEqual(self.runde(hours=18), [])                          # 7 Uhr
+        self.assertEqual(len(self.runde(hours=19)), 1)                      # 8 Uhr
+        self.stand(ok=True)
+        self.runde(hours=19)
+        self.stand(ok=False)
+        melden.einstellen({"nacht": False})
+        self.assertEqual(len(self.runde(hours=9)), 1)
+
+    def test_nicht_angekommen(self):
+        """Gilt nicht als gemeldet, steht in den Einstellungen und nicht im Fehlerregister; das Token folgt keiner Weiterleitung."""
+        self.stand(ok=False)
+        for status, teil in ((403, "Token"), (429, "bremst"), (500, "Fehler 500"), (307, "leitet weiter")):
+            self.ntfy.status, self.ntfy.ziel = status, self.ntfy.adresse + "/woanders" if status == 307 else ""
+            self.assertEqual(len(self.runde()), 1)                          # genau ein Versuch
+            self.assertIn(teil, melden.zeigen()["letzte"]["fehler"])
+        self.assertEqual(fehler.liste(), [])
+        self.ntfy.status, self.ntfy.ziel = 200, ""
+        self.assertEqual(len(self.runde()), 1)
+        self.assertIsNone(melden.zeigen()["letzte"]["fehler"])
+        self.assertEqual(self.runde(), [])
+
+    def test_aus(self):
+        melden.einstellen({"an": False})
+        self.stand(ok=False)
+        self.assertEqual(self.runde(), [])
+
+
+class MeldenHttp(HttpMitDaten):
+    """0.99.102: Benachrichtigungen einstellen und testen; das Token verlässt den Server nicht."""
+
+    def test_einstellen(self):
+        self.assertEqual(self.json("/api/melden"), {"an": False, "quellen": True, "nacht": True, "server": "", "kanal": "", "adresse": "",
+                                                    "letzte": None, "token": False})
+        self.json("/api/melden/test", {}, status=400)
+        for falsch in ({"an": True}, {"an": 1}, {"server": "ntfy.example"}, {"server": "ftp://ntfy.example"}, {"server": "http://ich:du@ntfy.example"},
+                       {"kanal": "mit Leerzeichen"}, {"token": "falsch"}, {"zone": "Nirgendwo/Ort"}, {"zone": "../../etc"}):
+            self.json("/api/melden/einstellen", falsch, status=400)
+        self.assertFalse(os.path.exists(os.path.join(self.dir, melden.DATEI)))
+        n = NtfyAttrappe(self)
+        r = self.json("/api/melden/einstellen", {"an": True, "server": n.adresse, "kanal": "pokedex", "token": SCHLUESSEL, "zone": "Europe/Berlin"})
+        self.assertEqual((r["an"], r["token"]), (True, True))
+        self.json("/api/melden/einstellen", {"token": "", "nacht": False})  # leeres Feld: das Token bleibt
+        self.assertIsNone(self.json("/api/melden/test", {})["letzte"]["fehler"])
+        self.assertEqual(n.post[0][0]["Authorization"], f"Bearer {SCHLUESSEL}")
+        self.assertNotIn(SCHLUESSEL, self.get("/api/melden")[2].decode())
+        with zipfile.ZipFile(io.BytesIO(self.get("/api/spieldaten")[2])) as z:
+            self.assertFalse([f for f in z.namelist() if SCHLUESSEL.encode() in z.read(f)])
+        self.assertNotIn(SCHLUESSEL.encode(), self.get("/api/export")[2])
+        self.assertFalse(self.json("/api/melden/einstellen", {"token_weg": True})["token"])
+        n.status = 403
+        self.assertIn("Token", self.json("/api/melden/test", {}, status=400)["error"])
 
 
 class Wiederherstellung(TempData):

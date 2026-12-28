@@ -763,7 +763,7 @@ class Welt(MitMiniDatenbank):
         self.ohne_fehler()
 
     def test_champions_nach_showdown(self):
-        """0.99.102: Lernlisten, erlaubte Formen, geänderte Attacken und Items von Champions aus dem Mod von Showdown."""
+        """0.99.103: Lernlisten, erlaubte Formen, geänderte Attacken und Items von Champions aus dem Mod von Showdown."""
         z = minidb.zahlen()
         self.assertEqual((z["mod_formen"], z["mod_offen"], z["mod_items"]), ({"champions": 3}, ["flutorhisui"], 2))
         # Donnrik bleibt mit der Liste der PokéAPI; Urdrache bekommt eine; Dornwald und seine Mega-Form kommen ohne Nummer dazu
@@ -1314,7 +1314,7 @@ class Selbsttest(HttpMitDaten):
         # 0.99.101: Reiter Kampf: ohne Wahl Einzel
         schritte.append({"spiel": "champions", "ansicht": "#kampf", "sieht": ["Einzelkampf-Bewertung", "Einzelkämpfe in Champions"],
                          "sieht_nicht": ["Doppelkampf:", "Flächenattacken"]})
-        # 0.99.102: Formen und Lernlisten nach Showdown, auch wo die PokéAPI nachhängt
+        # 0.99.103: Formen und Lernlisten nach Showdown, auch wo die PokéAPI nachhängt
         schritte.append({"spiel": "champions", "ansicht": "#pokemon", "sieht": ["Donnrik", "Urdrache", "Dornwald"], "sieht_nicht": ["Zappel"]})
         schritte.append({"spiel": "champions", "ansicht": "#pokemon/10001", "sieht": ["Nachtklaue", "Training"], "sieht_nicht": ["ohne Lernliste"]})
         # 0.99.39: Pokopia ohne Kämpfe und Shinys: keine Kampf- und Shiny-Filter, keine Basiswerte; Spezialitäten statt dessen

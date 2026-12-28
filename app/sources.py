@@ -12,18 +12,22 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.102"
+VERSION = "0.99.103"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
-    ("0.99.102", "28.12.2026", [
+    ("0.99.103", "28.12.2026", [
         "Champions, Stand des laufenden Regelwerks M-D: Lernlisten und Formen kommen jetzt von Pokémon Showdown. Neu dabei sind Listen "
         "für 46 Arten (etwa Tectass, Heatran und Latios) und 12 Mega-Formen (etwa Mega-Brutalanda und Mega-Knakrack Z).",
         "Champions: Attacken mit den Werten von dort, zum Beispiel Überrumpler mit Stärke 100. Schadensrechner und Wertung rechnen "
         "damit. Die AP sind die von Champions (8 bis 20).",
         "Champions, Reiter Items: nur noch Items, die es dort gibt.",
         "Die neuen Daten sind nach dem nächsten Abgleich da."]),
+    ("0.99.102", "28.12.2026", [
+        "Neu in den Einstellungen: Benachrichtigungen. Der Pokédex meldet Störungen über deinen eigenen ntfy-Server aufs Handy: Abgleich "
+        "gescheitert, Speicher knapp, Sicherung fehlt, Wiederherstellungstest gescheitert, neuer Eintrag im Fehlerregister.",
+        "Jede Störung kommt einmal, mehrere zusammen in einer Nachricht, nachts bleibt es still (abschaltbar). Aus, bis du Adresse, Kanal und Token einträgst."]),
     ("0.99.101", "28.12.2026", [
         "Champions, Reiter Kampf: Umschalter Einzel und Doppel, voreingestellt auf Einzel. Er gilt für Bewertung, Kurzerklärung, "
         "häufige Gegner und Schadensrechner.",

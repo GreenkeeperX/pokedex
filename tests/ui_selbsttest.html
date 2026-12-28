@@ -177,7 +177,7 @@
         if (!doc.querySelector("#main #fehlersub")?.open) melde(`${jetzt}: Fehler-Kasten klappt beim Neuzeichnen zu`);
         // 0.99.78: Reihenfolge der Karten, Status nennt zugeklappt den Platz, Zuklappen bleibt, ein Sprung öffnet alles darum
         const reihe = [...doc.querySelectorAll("#main > details.fold")].map((d) => d.id.slice(2)).filter((x) => x !== "zu-erledigen").join(" ");
-        if (reihe !== "status abgleich sicherung gast-modus lesezeichen") melde(`${jetzt}: Reihenfolge der Karten: ${reihe}`);
+        if (reihe !== "status abgleich sicherung benachrichtigungen gast-modus lesezeichen") melde(`${jetzt}: Reihenfolge der Karten: ${reihe}`);
         if (!/frei/.test(doc.querySelector("#s-status > summary")?.textContent)) melde(`${jetzt}: Status nennt zugeklappt keinen Speicherplatz`);
         doc.querySelector('[data-fold="0"]').click();
         await warte(50);

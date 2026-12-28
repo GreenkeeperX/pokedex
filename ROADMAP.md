@@ -74,7 +74,7 @@ Team für die Ligen mit den Ranglisten von PvPoke) sind umgesetzt. Offen:
 | 7 · P1 · Grenznutzen und Kombinationssuche | Kombinationen für Solo-Erhalt, Basisspiele und DLC, Plattformfilter und Restarten verfügbar. Weitere Kaufziele für Formen, Preise und Transfernutzen bleiben offen. |
 | 8 · P1 · Kapazität und Max-Flow | Zuordnung und Engpässe für freie Plätze und Reserven je Spielstand verfügbar. Eine optionale HOME-Herkunft aus Pokémon GO sowie automatisch belegte Kapazitäten und Freischaltungen je Spiel stehen aus. Ungeklärte Kanten getrennt auswerten. |
 | 9 · P1 · Boxen- und Transferplan | Bestätigte Einzelwege über HOME und bekannte Sperren verfügbar. Weitere Herkunfts-, Port- und Dienstregeln belegen. Optional die Zuweisung nach Transferaufwand verbessern. Markenübernahme separat mit Vorschau und Bestätigung entwerfen. |
-| 10 · P1 · Champions | Vier Besuchsnachweise aus Z-A verfügbar. Die Formen im Spiel kommen seit 0.99.102 aus den Daten von Showdown. Offen: welche davon aus HOME zu Besuch kommen dürfen, und Saisonregeln mit Stand. |
+| 10 · P1 · Champions | Vier Besuchsnachweise aus Z-A verfügbar. Die Formen im Spiel kommen seit 0.99.103 aus den Daten von Showdown. Offen: welche davon aus HOME zu Besuch kommen dürfen, und Saisonregeln mit Stand. |
 | 11 · P2 · Preise und Coupons | Manuelle Preisstände, fällige Kosten und Coupon-Berechtigung nachvollziehbar auswerten. Unbekannte Preise ausdrücklich ausweisen. |
 | 12 · Optional · eShop-Kompass | Lose Schnittstelle. Der Planer funktioniert eigenständig. |
 
@@ -207,7 +207,8 @@ Items und Sonstiges:
   verschlüsselt und frei fast nur im Quelltext von PKHeX (GPL-3.0) beschrieben.
 - **Reddit ist keine Quelle** (12.11.2026): keine strukturierten Daten.
 - **Kartenbilder nie im Repository**, nur im Datenordner.
-- **Benachrichtigungen:** keine ntfy-Meldungen; Störungen zeigt die Oberfläche.
+- **Benachrichtigungen** (28.12.2026, ersetzt „keine ntfy-Meldungen“): Störungen gehen über einen eigenen ntfy-Server aufs Handy, ein
+  Server für alle Tools, je Tool ein Kanal. Nur Störungen, keine Neuigkeiten; aus, bis ntfy eingetragen ist (`docs/benachrichtigungen.md`).
 - **Leiste über Listen wie in den Geschwistern** (23.12.2026): Knopf „Filter“ mit Regler-Symbol, offen nur Rahmen und Symbol
   leicht in der Markenfarbe, kein Pfeil, nie gefüllt; was offen in der Suchzeile steht, bleibt dort (keine zusätzliche Zeile).
   Umschalten ohne Animation. Erst im Betrieb ausprobieren (0.99.86).

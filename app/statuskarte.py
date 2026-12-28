@@ -90,39 +90,39 @@ def karte(at=None):
 
     gruende = []
 
-    def grund(stufe, text):
-        gruende.append({"stufe": stufe, "text": text})
+    def grund(stufe, art, text):        # art: feste Kennung der Lage; daran erkennt app/melden.py eine Störung wieder
+        gruende.append({"stufe": stufe, "art": art, "text": text})
 
     if not hat_daten:
-        grund(EINGESCHRAENKT, "Noch keine Spieldaten" + (": der Abgleich läuft." if lauf["running"] else "; der erste Abgleich holt sie."))
+        grund(EINGESCHRAENKT, "daten", "Noch keine Spieldaten" + (": der Abgleich läuft." if lauf["running"] else "; der erste Abgleich holt sie."))
     elif gebaut_mit not in (None, importer.VERSION):
-        grund(EINGESCHRAENKT, "Die Datenbank stammt aus einer älteren Version; der nächste Abgleich baut sie neu.")
+        grund(EINGESCHRAENKT, "daten", "Die Datenbank stammt aus einer älteren Version; der nächste Abgleich baut sie neu.")
     if lauf["unterbrochen"]:
-        grund(EINGESCHRAENKT, "Der letzte Abgleich wurde von einem Neustart unterbrochen und wird fortgesetzt.")
+        grund(EINGESCHRAENKT, "unterbrochen", "Der letzte Abgleich wurde von einem Neustart unterbrochen und wird fortgesetzt.")
     elif lauf["ok"] is False and not lauf["running"]:
-        grund(FEHLER, "Der letzte Abgleich endete mit Fehlern (Protokoll im Kasten Abgleich).")
+        grund(FEHLER, "abgleich", "Der letzte Abgleich endete mit Fehlern (Protokoll im Kasten Abgleich).")
     schlecht = [q["quelle"] for q in quellen if not q["ok"]]
     if schlecht:
-        grund(EINGESCHRAENKT, f"{len(schlecht)} {'Quelle' if len(schlecht) == 1 else 'Quellen'} mit Problem beim letzten Abgleich: "
+        grund(EINGESCHRAENKT, "quellen", f"{len(schlecht)} {'Quelle' if len(schlecht) == 1 else 'Quellen'} mit Problem beim letzten Abgleich: "
               + ", ".join(schlecht) + ".")
     if ruhe:
-        grund(EINGESCHRAENKT, f"{len(ruhe)} {'Quelle ruht' if len(ruhe) == 1 else 'Quellen ruhen'} nach einer Sperre (403 oder 429).")
+        grund(EINGESCHRAENKT, "ruhe", f"{len(ruhe)} {'Quelle ruht' if len(ruhe) == 1 else 'Quellen ruhen'} nach einer Sperre (403 oder 429).")
     if liste:
-        grund(FEHLER, f"{len(liste)} {'Eintrag' if len(liste) == 1 else 'Einträge'} im Fehlerregister.")
+        grund(FEHLER, "register", f"{len(liste)} {'Eintrag' if len(liste) == 1 else 'Einträge'} im Fehlerregister.")
     if platz["frei"] is not None and platz["frei"] < FREI_FEHLER:
-        grund(FEHLER, "Auf dem Laufwerk des Datenordners ist fast kein Platz mehr frei.")
+        grund(FEHLER, "platz", "Auf dem Laufwerk des Datenordners ist fast kein Platz mehr frei.")
     elif platz["frei"] is not None and platz["frei"] < FREI_KNAPP:
-        grund(EINGESCHRAENKT, "Auf dem Laufwerk des Datenordners wird der Platz knapp; neue Bilder und Karten warten.")
+        grund(EINGESCHRAENKT, "platz", "Auf dem Laufwerk des Datenordners wird der Platz knapp; neue Bilder und Karten warten.")
     if os.path.isfile(db.user_path()):
         letzte = sich["letzte"]
         if not letzte:
-            grund(EINGESCHRAENKT, "Es gibt noch keine Sicherung deiner Daten.")
+            grund(EINGESCHRAENKT, "sicherung", "Es gibt noch keine Sicherung deiner Daten.")
         elif datetime.fromisoformat(letzte["zeit"]) < at - SICHERUNG_ALT:
-            grund(EINGESCHRAENKT, "Die letzte Sicherung deiner Daten ist älter als zwei Tage.")
+            grund(EINGESCHRAENKT, "sicherung", "Die letzte Sicherung deiner Daten ist älter als zwei Tage.")
     if test and test.get("ok") is False:
-        grund(FEHLER, "Der letzte Wiederherstellungstest ist gescheitert.")
+        grund(FEHLER, "test", "Der letzte Wiederherstellungstest ist gescheitert.")
     if hinweise:
-        grund(EINGESCHRAENKT, f"Anpassung nötig: {len(hinweise)} {'Hinweis' if len(hinweise) == 1 else 'Hinweise'} auf Neues in den Quellen.")
+        grund(EINGESCHRAENKT, "waechter", f"Anpassung nötig: {len(hinweise)} {'Hinweis' if len(hinweise) == 1 else 'Hinweise'} auf Neues in den Quellen.")
 
     gesamt = max((g["stufe"] for g in gruende), key=_RANG.get, default=OK)
     gruende.sort(key=lambda g: -_RANG[g["stufe"]])

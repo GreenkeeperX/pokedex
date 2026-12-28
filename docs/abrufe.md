@@ -190,7 +190,7 @@ Fehlschlag). Was schon geholt war, bleibt: CSV-Texte im Zwischenspeicher, Bilder
    dann x. Fehlen die Grenzen einer Karte, gelten die der Orte (`mapgenie.bounds_of`).
 8. **Showdown-Mods** (mit Showdown): `data/mods/gen{1,2,4,5,6,7,8}/pokedex.ts` für frühere Basiswerte (Tabelle `werte_alt`,
    Generation 1 mit Spezial-Wert); fehlende Mods (404) fallen weg.
-9. **Champions** (mit Showdown, seit 0.99.102): `data/items.ts` und aus `data/mods/champions/` die Dateien `learnsets.ts`,
+9. **Champions** (mit Showdown, seit 0.99.103): `data/items.ts` und aus `data/mods/champions/` die Dateien `learnsets.ts`,
    `formats-data.ts`, `moves.ts` und `items.ts` (`showdown.MOD_SPIELE`, `MOD_DATEIEN`). Der Mod steht auf dem laufenden Regelwerk, die
    PokéAPI hing am 28.12.2026 zwei Regelwerke zurück. Der Importer macht daraus:
    - Lernlisten: Showdown ersetzt die Liste der PokéAPI Form für Form (`_derive_mod_lernen`). Mega- und Kampfformen nehmen die Liste
@@ -377,7 +377,8 @@ letzten Abgleichs (`datenordner` in `sync.json`, ab 0.99.78).
 Sind auf dem Laufwerk weniger als 2 GB frei (`abruf.FREI_KNAPP`), überspringt der Abgleich Bilder und Karten und schreibt es ins
 Protokoll; Spieldaten und Sicherungen laufen weiter. Über allen Ansichten steht dann ein Hinweis (`platz_knapp` in `/api/meta`).
 
-Der Gesamtstatus ist die schlechteste Stufe der Gründe; jeder Grund steht als Satz in der Karte.
+Der Gesamtstatus ist die schlechteste Stufe der Gründe; jeder Grund steht als Satz in der Karte und trägt eine feste Kennung (`art`), an der
+`app/melden.py` eine Störung wiedererkennt (`docs/benachrichtigungen.md`).
 
 | Lage | Stufe |
 |---|---|
