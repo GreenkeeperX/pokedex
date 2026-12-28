@@ -96,6 +96,7 @@ AUFRUFE = {
     "stand": ("/api/stand", None),
     "status": ("/api/status", None),
     "statuskarte": ("/api/statuskarte", None),
+    "melden": ("/api/melden", None),
     "neuigkeiten": ("/api/neuigkeiten", None),
     "fehler": ("/api/fehler", None),
     "liste": ("/api/pokemon?spiel=x-y", None),
