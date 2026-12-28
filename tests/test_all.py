@@ -229,6 +229,27 @@ class TeamPlaetze(unittest.TestCase):
         self.assertEqual(r["tempo"]["langsam"], ["B", "D"])
         self.assertTrue(0 < r["wertung"] <= 100)
 
+    def test_einzelkampf(self):
+        from app import einzel
+        mv = lambda k, n, klasse=2, schaden=True: {"kennung": k, "name": n, "typ": "normal", "ziel": 10, "klasse": klasse, "schaden": schaden}
+        ms = [{"name": "A", "typen": ["drache"], "init": 102, "faehigkeit": None, "lernbar": {"stealth-rock": "Tarnsteine"},
+               "attacken": [mv("swords-dance", "Schwerttanz", 1, False), mv("earthquake", "Erdbeben")]},
+              {"name": "B", "typen": ["wasser"], "init": 35, "faehigkeit": "regenerator", "faehigkeit_name": "Belebekraft", "lernbar": {},
+               "attacken": [mv("scald", "Siedewasser", 3), mv("follow-me", "Spotlight", 1, False)]}]
+        r = einzel.evaluate(ms)
+        rollen = {x["key"]: x for x in r["rollen"]}
+        self.assertEqual((rollen["fallen"]["wer"], rollen["fallen"]["kann"]), ([], [["A", "Tarnsteine"]]))
+        self.assertEqual((rollen["aufbau"]["wer"], rollen["erholung"]["wer"]), ([["A", "Schwerttanz"]], [["B", "Belebekraft"]]))
+        self.assertFalse({"umlenken", "schutz", "hilfe"} & set(rollen))
+        self.assertEqual(r["angriff"], {"physisch": ["A"], "speziell": ["B"]})       # Status-Attacken zählen nicht
+        self.assertEqual((r["tempo"]["schnell"], r["tempo"]["langsam"], r["tempo"]["rat"]), (["A"], ["B"], ""))
+        self.assertEqual(r["wertung"], round((2 / 6 * 70 + 15 + 15) * 2 / 4))        # zwei von vier Mitgliedern
+        # niemand schnell, kein Erstschlag: Hinweis; mit Erstschlag oder Bizarroraum nicht
+        lahm = lambda *a: einzel.evaluate([dict(ms[1], attacken=list(a))])["tempo"]["rat"]
+        self.assertIn("Erstschlag", lahm(mv("scald", "Siedewasser", 3)))
+        self.assertEqual([lahm(mv("aqua-jet", "Wasserdüse")), lahm(mv("trick-room", "Bizarroraum", 1, False))], ["", ""])
+        self.assertEqual((einzel.evaluate([])["wertung"], einzel.evaluate([])["tempo"]["rat"]), (0, ""))
+
     def test_team_details_extras(self):
         d = server._details([{"level": 50, "attacken": [1], "item": 264, "wesen": 16, "evs": [0, 252, 0, 0, 4, 252],
                               "ivs": [31] * 5, "geschlecht": "X", "spitzname": "  A   B ", "schillernd": "ja", "fremd": 1}], [445])
@@ -2598,6 +2619,11 @@ rect 0 0 9 9 [[Außerhalb]]"""
         self.assertEqual(smogon.pick({"gen9championsdoublesou": g, "gen9championsou": g}), ("gen9championsdoublesou", 1630))
         self.assertEqual(smogon.pick({"gen9vgc2026regi": g, "gen9championsvgc2026regmcbo3": g}), ("gen9vgc2026regi", 1630))
         self.assertIsNone(smogon.pick({"gen9championsvgc2026regmcbo3": g}))
+        # 0.99.101: Einzel: BSS, Champions vor der Generation 9, nie ein Format mit sechs gegen sechs
+        self.assertEqual(smogon.pick({**echt, "gen9championsbssregmb": g, "gen9bssregj": g}, "einzel"), ("gen9championsbssregmc", 1630))
+        self.assertEqual(smogon.pick({"gen9bssregi": g, "gen9bssregj": [0, 1500], "gen9championsou": g}, "einzel"), ("gen9bssregj", 1500))
+        self.assertIsNone(smogon.pick({"gen9championsou": g, "gen9championsvgc2026regmc": g}, "einzel"))
+        self.assertIsNone(smogon.pick({"gen9championsbssregmc": g}))
         chaos = {"info": {"metagame": "gen9erfunden", "number of battles": 1234},
                  "data": {"Erfundenmon": {"usage": 0.5, "Moves": {"protect": 30, "tackle": 10, "": 5}, "Items": {"leftovers": 2},
                                           "Abilities": {"intimidate": 1}, "Tera Types": {"fairy": 3}, "Teammates": {"Zweitmon": 4}},
@@ -3239,6 +3265,35 @@ class Betrieb(TempData):
                 for ziel, name, neu in patches:
                     stapel.enter_context(im_paket(ziel, name, neu))              # auch in den Modulen des Pakets
                 return abruf.run()
+
+    def test_smogon_holt_doppel_und_einzel(self):
+        """0.99.101: je Kampfart eine Datei; Übersicht und Ordner nur einmal, bei gleichem Stand keine große Datei."""
+        gerufen, formate = [], ["gen9championsvgc2026regmc", "gen9championsvgc2026regmcbo3", "gen9championsbssregmc"]
+        chaos = lambda url: json.dumps({"info": {"number of battles": 7}, "data": {("Einzelmon" if "bss" in url else "Doppelmon"): {"usage": 0.5}}})
+        def fake(url, timeout=40, headers=None, raw=False):
+            gerufen.append(url.replace("https://www.smogon.com/stats/", ""))
+            if url.endswith("/stats/"):
+                return '<a href="2026-11/">x</a><a href="2026-12/">x</a>'
+            if url.endswith("/chaos/"):
+                return "" if "2026-12" in url else "".join(f'<a href="{f}-1630.json"></a>' for f in formate)
+            return "kaputt" if kaputt and "vgc" in url else chaos(url)
+        def lauf():
+            gerufen.clear()
+            st, log = {"sources": {}, "rest": {}}, []
+            with mock.patch.object(sources, "fetch", fake), im_paket(abruf, "sleep", lambda s: None):
+                abruf._smogon(st, log.append, abruf.now())
+            self.assertIn("smogon", st["sources"])
+            return log
+        mon = lambda datei: [p["name"] for p in store.load_json(datei, {}).get("pokemon", [])]
+        kaputt = True                                   # eine unlesbare Datei hält die andere Kampfart nicht auf
+        self.assertTrue(any("nicht lesbar" in x for x in lauf()))
+        self.assertEqual((mon("smogon.json"), mon("smogon_einzel.json")), ([], ["Einzelmon"]))
+        kaputt = False
+        lauf()
+        self.assertEqual(gerufen, ["", "2026-12/chaos/", "2026-11/chaos/", "2026-11/chaos/gen9championsvgc2026regmc-1630.json"])
+        self.assertEqual((mon("smogon.json"), mon("smogon_einzel.json")), (["Doppelmon"], ["Einzelmon"]))
+        lauf()
+        self.assertEqual(len(gerufen), 3)
 
     def test_stand_nach_jeder_quelle(self):
         snaps = []

@@ -1,4 +1,4 @@
-/* Pokédex-Oberfläche, Teil 8 von 10: Vergleich, Initiative-Liste, Kampf (Champions), Schadensrechner.
+/* Pokédex-Oberfläche, Teil 8 von 10: Vergleich, Initiative-Liste, Kampf (Champions, Einzel und Doppel), Schadensrechner.
    Die Teile lädt index.html der Reihe nach; sie teilen sich die globalen Namen (docs/oberflaeche.md). */
 "use strict";
 /* ------------------------------------------------------------------ Vergleich */
@@ -38,34 +38,55 @@ function speedCols(base, lv, gen) {
   if (gen <= 2) return [speedStat(base, lv, 0, 0, 1, gen), null, speedStat(base, lv, 15, 65535, 1, gen), null];
   return [speedStat(base, lv, 0, 0, 0.9, gen), speedStat(base, lv, 31, 0, 1, gen), speedStat(base, lv, 31, 252, 1, gen), speedStat(base, lv, 31, 252, 1.1, gen)];
 }
-/* ------------------------------------------------------------------ Kampf: Doppelkampf-Bewertung (nur Champions) */
-async function battleView() {
-  const rid = RID, t = S.team;
-  main.innerHTML = `<div class="box"><div class="bar"><b>Kampf in</b> <select class="gamesel"></select>
-      <a class="btn" href="#team">Team bearbeiten</a><a class="btn" href="#initiative">Initiative-Liste</a></div>
-      <p class="hint">Doppelkampf-Bewertung des aktuellen Teams (${t.ids.length} Pokémon) mit den gewählten Attacken: Rollen, Flächenattacken und
-        Tempo. Attacken wählst du je Platz auf der Detailseite oder übernimmst sie als Team-Text im Reiter Team.</p>
-      <details class="dblhelp"${store.get("dblHelp", true) ? " open" : ""}><summary>Kurz erklärt: Kämpfen in Champions</summary>
-        <ul><li><b>Doppelkampf:</b> In offiziellen Turnieren (VGC) stehen je zwei Pokémon gleichzeitig im Feld. Du meldest sechs an und wählst vor jedem Kampf vier aus; alle kämpfen auf Level 50.</li>
+/* ------------------------------------------------------------------ Kampf: Bewertung für Einzel und Doppel (nur Champions) */
+/* Gewählte Kampfart: steuert Bewertung, Kurzerklärung, häufige Gegner und Schadensrechner */
+const EINZEL = () => store.get("kampfart", "einzel") !== "doppel";
+const KAMPF_HILFE = {
+  einzel: `<li><b>Einzelkampf:</b> Du meldest sechs Pokémon an, siehst in der Teamvorschau die sechs des Gegners und wählst drei aus. Es steht je ein Pokémon im Feld; alle kämpfen auf Level 50. Keine Art und kein Item darf doppelt im Team sein.</li>
+          <li><b>Rollen:</b> Eingangsfallen (Tarnsteine) schaden dem Gegner bei jedem Einwechseln. Aufbau (Schwerttanz, Drachentanz) macht ein Pokémon stark genug, um mehrere zu besiegen. Hovern über eine Rolle erklärt sie.</li>
+          <li><b>Auswechseln:</b> Passt das Duell nicht, wechselst du. Auswechsel-Attacken wie Kehrtwende machen dabei noch Schaden.</li>
+          <li><b>Tempo:</b> Wer zuerst angreift, gewinnt oft. Gegen schnellere Gegner helfen Erstschlag-Attacken wie Tiefschlag. Die Initiative-Liste zeigt, wer auf Level 50 schneller ist.</li>
+          <li><b>Was fehlt</b> steht rot; darunter, wer im Team die passende Attacke lernen könnte. Nicht jedes Team braucht jede Rolle.</li>`,
+  doppel: `<li><b>Doppelkampf:</b> In offiziellen Turnieren (VGC) stehen je zwei Pokémon gleichzeitig im Feld. Du meldest sechs an und wählst vor jedem Kampf vier aus; alle kämpfen auf Level 50.</li>
           <li><b>Rollen:</b> Ein gutes Doppel-Team hat Werkzeuge für bestimmte Aufgaben: sich schützen (Schutzschild), das Tempo bestimmen (Rückenwind, Bizarroraum),
             den Gegner stören (Mogelhieb, die Fähigkeit Bedroher), Angriffe auf sich ziehen (Spotlight, Wutpulver) oder den Partner stärken (Rechte Hand). Hovern über eine Rolle erklärt sie.</li>
           <li><b>Flächenattacken</b> treffen beide Gegner (mit 75 % Stärke). Manche wie Erdbeben treffen auch den eigenen Partner; dann passt ein Partner, der dagegen immun ist (etwa ein Flug-Pokémon).</li>
           <li><b>Tempo:</b> Wer zuerst angreift, gewinnt oft. Die Initiative-Liste zeigt, wer auf Level 50 schneller ist.</li>
-          <li><b>Was fehlt</b> steht rot; darunter, wer im Team die passende Attacke lernen könnte.</li></ul></details>
+          <li><b>Was fehlt</b> steht rot; darunter, wer im Team die passende Attacke lernen könnte.</li>`};
+async function battleView() {
+  const rid = RID, t = S.team, ein = EINZEL();
+  main.innerHTML = `<div class="box"><div class="bar"><b>Kampf in</b> <select class="gamesel"></select>
+      <span class="seg"><button class="${ein ? "on" : ""}" data-kampfart="einzel" data-tip="Eins gegen eins, drei aus sechs">Einzel</button><button class="${ein ? "" : "on"}" data-kampfart="doppel" data-tip="Zwei gegen zwei, vier aus sechs (Turniere, VGC)">Doppel</button></span>
+      <a class="btn" href="#team">Team bearbeiten</a><a class="btn" href="#initiative">Initiative-Liste</a></div>
+      <p class="hint">${ein ? "Einzelkampf" : "Doppelkampf"}-Bewertung des aktuellen Teams (${t.ids.length} Pokémon) mit den gewählten Attacken: Rollen, ${ein ? "Angriffsarten" : "Flächenattacken"} und
+        Tempo. Attacken wählst du je Platz auf der Detailseite oder übernimmst sie als Team-Text im Reiter Team.</p>
+      <details class="dblhelp"${store.get("dblHelp", true) ? " open" : ""}><summary>Kurz erklärt: ${ein ? "Einzelkämpfe" : "Doppelkämpfe"} in Champions</summary>
+        <ul>${KAMPF_HILFE[ein ? "einzel" : "doppel"]}</ul></details>
       <div id="dbl"><p class="hint">Lädt …</p></div></div>
     <div class="box" id="calc"><h2>Schadensrechner</h2><p class="hint">Lädt …</p></div>
     <div class="box" id="log"><h2>Kampftagebuch</h2><p class="hint">Lädt …</p></div>
     <div class="box" id="usage"><h2>Häufige Gegner</h2><p class="hint">Lädt …</p></div>`;
   header();
+  $$("[data-kampfart]").forEach((b) => b.addEventListener("click", () => { store.set("kampfart", b.dataset.kampfart); route(); }));
   usageBox().then(() => { calcBox(); logBox(); });
   $("details.dblhelp").addEventListener("toggle", (e) => store.set("dblHelp", e.target.open));
   if (!t.ids.length) { $("#dbl").innerHTML = `<p class="hint">Das Team ist leer.</p>`; return; }
-  const r = await api("/api/team/doppel", {spiel: S.game, ids: t.ids, details: t.details});
+  const r = await api(ein ? "/api/team/einzel" : "/api/team/doppel", {spiel: S.game, ids: t.ids, details: t.details});
   if (rid !== RID) return;
   const who = (xs) => xs.map(([n, a]) => `<b>${esc(n)}</b> <span class="hint">(${esc(a)})</span>`).join(", ");
   const roles = r.rollen.map((x) => `<tr><th data-tip="${esc(x.tipp)}">${esc(x.name)}</th>
       <td>${x.wer.length ? `<span style="color:var(--go)">✓</span> ${who(x.wer)}` : `<span style="color:var(--stop)">fehlt</span>`}
       ${x.kann.length ? `<div class="hint">Könnten lernen: ${x.kann.map(([n, a]) => `${esc(n)} (${esc(a)})`).join(", ")}</div>` : ""}</td></tr>`).join("");
+  const tempo = `<h3>Tempo</h3><p class="hint">Schnell (Basis ab 95): ${esc(r.tempo.schnell.join(", ") || "keiner")} · langsam (bis 60): ${esc(r.tempo.langsam.join(", ") || "keiner")}</p>
+      ${r.tempo.rat ? `<div class="note info">${esc(r.tempo.rat)}</div>` : ""}`;
+  if (ein) {
+    const art = (name, xs) => `<p>${name}: ${xs.length ? xs.map((n) => `<b>${esc(n)}</b>`).join(", ") : `<span style="color:var(--stop)">niemand</span>`}</p>`;
+    $("#dbl").innerHTML = `<div class="cols"><div><div class="score" data-tip="Rollen (70), physisch und speziell angreifen (15), schnelles Mitglied oder Erstschlag (15). Eine Faustregel, keine Siegchance">${r.wertung}<span class="hint"> / 100</span></div>
+      <table class="rows dblroles"><tbody>${roles}</tbody></table></div>
+    <div><h3 data-tip="Greift das Team nur auf eine Art an, kann ein einziger passender Verteidiger es aufhalten">Angriffsarten</h3>${art("Physisch", r.angriff.physisch)}${art("Speziell", r.angriff.speziell)}
+      ${tempo}</div></div>`;
+    return;
+  }
   const spread = r.flaeche.length ? r.flaeche.map(([n, a, ally]) => `<b>${esc(n)}</b>: ${esc(a)}${ally ? ` <span class="hint">(trifft auch den Partner)</span>` : ""}`).join("<br>")
     : `<span class="hint">Keine Flächenattacke gewählt. Im Doppel treffen sie beide Gegner (mit 75 % Stärke).</span>`;
   const partner = r.partner.map((p) => `<div class="note ${p.trifft.some(([, f]) => f > 1) ? "warn" : "info"}">${tchip(p.typ)} <b>${esc(p.attacke)}</b> von ${esc(p.wer)}:
@@ -73,16 +94,16 @@ async function battleView() {
   $("#dbl").innerHTML = `<div class="cols"><div><div class="score" data-tip="Rollen (70), Flächenattacken (20), keine Gefahr für den Partner (10)">${r.wertung}<span class="hint"> / 100</span></div>
       <table class="rows dblroles"><tbody>${roles}</tbody></table></div>
     <div><h3>Flächenattacken</h3><p>${spread}</p>${partner}
-      <h3>Tempo</h3><p class="hint">Schnell (Basis ab 95): ${esc(r.tempo.schnell.join(", ") || "keiner")} · langsam (bis 60): ${esc(r.tempo.langsam.join(", ") || "keiner")}</p>
-      ${r.tempo.rat ? `<div class="note info">${esc(r.tempo.rat)}</div>` : ""}</div></div>`;
+      ${tempo}</div></div>`;
 }
-/* Häufige Gegner aus der Nutzungsstatistik von Smogon (smogon.json, beim Abgleich geholt) */
+/* Häufige Gegner aus der Nutzungsstatistik von Smogon, je Kampfart (beim Abgleich geholt) */
 async function usageBox() {
   const rid = RID, el = () => $("#usage");
-  const u = await api("/api/smogon?" + qs({spiel: S.game})).catch(teil("Nutzungsstatistik", {rows: []}));
+  const u = await api("/api/smogon?" + qs({spiel: S.game, art: EINZEL() ? "einzel" : "doppel"})).catch(teil("Nutzungsstatistik", {rows: []}));
   if (rid !== RID || !el()) return;
   if (!u.rows.length) {
-    el().innerHTML = `<h2>Häufige Gegner</h2><p class="hint">Noch keine Nutzungsstatistik. Der nächste Abgleich holt sie von Smogon (monatlich, Doppel-Format für Champions oder die aktuelle VGC-Regel).</p>`;
+    S.usageTop = S.usageIds = [];          // nicht die Gegner der anderen Kampfart stehen lassen
+    el().innerHTML = `<h2>Häufige Gegner</h2><p class="hint">Noch keine Nutzungsstatistik für ${EINZEL() ? "Einzel" : "Doppel"}. Der nächste Abgleich holt sie von Smogon (monatlich).</p>`;
     return;
   }
   u.rows.forEach((r) => { if (r.id) ROWS[r.id] = Object.assign(ROWS[r.id] || {}, {id: r.id, name: r.name, typen: r.typen, werte: r.werte}); });
@@ -94,7 +115,7 @@ async function usageBox() {
   const names = (xs) => xs.map((m) => esc(m.name)).join(", ");
   const top = (xs, n) => xs.slice(0, n).map(([k, p]) => `${esc(k)} <span class="hint">${String(p).replace(".", ",")} %</span>`).join(", ");
   const n = store.get("usageN", 20);
-  el().innerHTML = `<div class="bar"><h2 style="margin:0">Häufige Gegner</h2>
+  el().innerHTML = `<div class="bar"><h2 style="margin:0">Häufige Gegner im ${EINZEL() ? "Einzel" : "Doppel"}</h2>
       <span class="hint grow" data-tip="Nutzungsstatistik von Smogon (Pokémon Showdown) für ${esc(u.format)}, Kämpfe ab Wertung ${u.grenze}">${esc(u.format)} · ${esc(u.monat)} · ${Number(u.kaempfe || 0).toLocaleString("de-DE")} Kämpfe</span>
       <button data-act="usagefoes" data-tip="Die sechs häufigsten als Gegner in „Gegen Gegner“ im Reiter Team">Top 6 als Gegner</button>
       <label class="hint">zeigen <select id="usagen">${[10, 20, 40, 60].map((v) => `<option${v === n ? " selected" : ""}>${v}</option>`).join("")}</select></label></div>
@@ -154,7 +175,7 @@ async function calcBox() {
   (ev.mitglieder || []).forEach((m) => { ROWS[m.id] = Object.assign(ROWS[m.id] || {}, m); });
   const A = ev.attacken || {};
   const dmg = (i) => (t.details[i]?.attacken || []).filter((x) => A[x] && A[x].klasse !== 1 && A[x].staerke);
-  const champ = BATTLE(), tera = TERA(), ck = champ ? "calc" : "calcT";
+  const champ = BATTLE(), doppel = champ && !EINZEL(), tera = TERA(), ck = champ ? "calc" : "calcT";
   const o = Object.assign({slot: 0, move: null, gegen: champ ? "smogon" : "foes", vert: "0", krit: false, flaeche: "auto", tera: "", level: "", lvv: ""}, store.get(ck, {}));
   if (!champ && o.gegen === "smogon") o.gegen = "foes";
   if (!dmg(o.slot)?.length) o.slot = t.ids.findIndex((_, i) => dmg(i).length);
@@ -181,13 +202,13 @@ async function calcBox() {
     return;
   }
   const r = await api("/api/schaden", {spiel: S.game, ids: t.ids, details: t.details, slot: o.slot, attacke: o.move, verteidiger: foes, verteidiger_details: o.gegen === "team" ? t.details : o.gegen === "foes" && foeTrainer() ? foes.map((id) => ({level: foeMember(id)?.lvl || ""})) : null,
-    vert: o.vert, krit: o.krit ? 1 : "", flaeche: champ ? (o.flaeche === "auto" ? null : o.flaeche === "ja") : false, tera_vert: o.tera && tera ? +o.tera : null,
+    vert: o.vert, krit: o.krit ? 1 : "", flaeche: doppel ? (o.flaeche === "auto" ? null : o.flaeche === "ja") : false, tera_vert: o.tera && tera ? +o.tera : null,
     level: champ ? "" : o.level, level_vert: champ ? "" : o.lvv, wetter: o.wetter || ""});
   if (rid !== RID || !el()) return;
   if (r.hinweis) { el().innerHTML = `${CH()}<p class="hint">${esc(r.hinweis)}</p>`; return; }
   // Übersicht: je Mitglied gegen jeden Gegner die stärkste seiner gewählten Attacken
   const all = o.ansicht === "alle" ? await api("/api/schaden/uebersicht", {spiel: S.game, ids: t.ids, details: t.details, verteidiger: foes, verteidiger_details: o.gegen === "team" ? t.details : o.gegen === "foes" && foeTrainer() ? foes.map((id) => ({level: foeMember(id)?.lvl || ""})) : null, vert: o.vert, krit: o.krit ? 1 : "",
-    flaeche: champ ? (o.flaeche === "auto" ? null : o.flaeche === "ja") : false, tera_vert: o.tera && tera ? +o.tera : null, level: champ ? "" : o.level, level_vert: champ ? "" : o.lvv, wetter: o.wetter || ""}) : null;
+    flaeche: doppel ? (o.flaeche === "auto" ? null : o.flaeche === "ja") : false, tera_vert: o.tera && tera ? +o.tera : null, level: champ ? "" : o.level, level_vert: champ ? "" : o.lvv, wetter: o.wetter || ""}) : null;
   if (rid !== RID || !el()) return;
   const pct = (x) => String(x).replace(".", ",");
   const toneOf = (x) => x.min_pct >= 100 ? "go" : x.max_pct >= 100 ? "warn" : x.max_pct >= 50 ? "mid" : "low";
@@ -210,7 +231,7 @@ async function calcBox() {
       ${champ ? "" : `<label data-tip="Level deines Pokémon; leer: wie auf seiner Detailseite eingetragen, sonst 50">Level <input type="number" id="clv" min="1" max="100" value="${esc(o.level)}" placeholder="${r.level}" style="width:64px"></label>
         <label data-tip="Level der Gegner; leer: wie dein Pokémon">Level Gegner <input type="number" id="clvv" min="1" max="100" value="${esc(o.lvv)}" placeholder="${r.level_vert}" style="width:64px"></label>`}
       ${tera ? `<label data-tip="Tera-Typ aller Verteidiger (ersetzt ihre Typen)">Tera Gegner <select id="ctera"><option value="">–</option>${Object.entries(S.types).map(([k, n]) => `<option value="${k}"${o.tera === k ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></label>` : ""}
-      ${champ ? `<label data-tip="Flächenattacken treffen im Doppel beide Gegner mit 75 % Stärke">Fläche <select id="cfl">${[["auto", "nach Attacke"], ["ja", "ja"], ["nein", "nein"]].map(([k, n]) => `<option value="${k}"${o.flaeche === k ? " selected" : ""}>${n}</option>`).join("")}</select></label>` : ""}
+      ${doppel ? `<label data-tip="Flächenattacken treffen im Doppel beide Gegner mit 75 % Stärke">Fläche <select id="cfl">${[["auto", "nach Attacke"], ["ja", "ja"], ["nein", "nein"]].map(([k, n]) => `<option value="${k}"${o.flaeche === k ? " selected" : ""}>${n}</option>`).join("")}</select></label>` : ""}
       ${r.gen >= 2 ? `<label data-tip="Sonne: Feuer ×1,5, Wasser ×0,5; Regen umgekehrt">Wetter <select id="cwet">${[["", "keins"], ["sonne", "Sonne"], ["regen", "Regen"]].map(([k, n]) => `<option value="${k}"${(o.wetter || "") === k ? " selected" : ""}>${n}</option>`).join("")}</select></label>` : ""}
       <label data-tip="Volltreffer: ${r.gen === 1 ? "das Level zählt doppelt" : r.krit === 2 ? "× 2 (bis Generation 5)" : "× 1,5"}"><input type="checkbox" id="ckrit"${o.krit ? " checked" : ""}> Volltreffer</label></div>
     ${all ? `<p class="hint">Je Zelle die stärkste gewählte Attacke des Mitglieds gegen den Gegner, Schaden in Prozent seiner KP (größter Wurf, Einzelheiten beim Darüberfahren); grün: sicher K.O., gelb: K.O. mit Glück. Level ${r.level}${r.level_vert !== r.level ? `, Gegner Level ${r.level_vert}` : ""}. ${rest}</p>` : `<p class="hint">${esc(r.angreifer)}: ${esc(r.attacke)} ${tchip(r.typ)} ${r.klasse === 2 ? "physisch" : "speziell"}, Stärke ${r.staerke}${r.stab > 1 ? `, <span data-tip="Eigentyp-Bonus: Attacke vom eigenen Typ ×1,5${r.stab === 2 ? "; Tera-Typ gleich eigenem Typ: ×2" : ""}">Eigentyp ×${fl(r.stab)}</span>` : `, <span data-tip="Kein eigener Typ: ohne Eigentyp-Bonus (sonst ×1,5)">ohne Eigentyp-Bonus</span>`}, Level ${r.level},

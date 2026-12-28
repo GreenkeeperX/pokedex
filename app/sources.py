@@ -12,11 +12,18 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.100"
+VERSION = "0.99.101"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.101", "28.12.2026", [
+        "Champions, Reiter Kampf: Umschalter Einzel und Doppel, voreingestellt auf Einzel. Er gilt für Bewertung, Kurzerklärung, "
+        "häufige Gegner und Schadensrechner.",
+        "Einzel hat eine eigene Bewertung: Eingangsfallen, Aufbau, Erstschlag, Erholung, Statusprobleme und Auswechsel-Attacken, "
+        "dazu Angriffsarten und Tempo.",
+        "Schadensrechner im Einzel: Flächenattacken zählen mit voller Stärke.",
+        "Häufige Gegner im Einzel: Die Statistik holt der nächste Abgleich von Smogon."]),
     ("0.99.100", "28.12.2026", [
         "Champions rechnet jetzt mit Punkten statt EVs: auf der Detailseite bis zu 32 Punkte je Wert und 66 zusammen eintragen; "
         "Schadensrechner und Initiative-Liste nehmen sie, immer auf Level 50.",

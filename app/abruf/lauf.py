@@ -167,32 +167,37 @@ def _media(st, log, settings, at):
 
 
 def _smogon(st, log, at):
-    """Nutzungsstatistik für die Kampfansicht (Champions): neuester Monat, passendes Doppel-Format, gekürzt in
-    smogon.json. Ohne Änderung am Stand nur zwei kleine Abrufe (Übersicht und Ordner)."""
+    """Nutzungsstatistik für die Kampfansicht (Champions): neuester Monat, je Kampfart (Doppel, Einzel) das passende Format,
+    gekürzt in smogon.DATEIEN. Ohne Änderung am Stand nur zwei kleine Abrufe (Übersicht und Ordner)."""
     if _resting(st, "smogon", at):
         return
     src = _Source("smogon", log, pause=2.0)
-    old = store.load_json("smogon.json", {})
-    try:
-        ms = smogon.months(src.get(smogon.INDEX))
+    ordner = {}                         # Monat → Dateien; beide Kampfarten teilen sich den Abruf
+    ms = smogon.months(src.get(smogon.INDEX))
+    for art, datei in smogon.DATEIEN.items():
         got = None
         for month in ms[:2]:            # ein neuer Monat ist manchmal noch leer
-            files = smogon.chaos_files(src.get(f"{smogon.INDEX}{month}/chaos/"))
-            got = smogon.pick(files)
+            if month not in ordner:
+                ordner[month] = smogon.chaos_files(src.get(f"{smogon.INDEX}{month}/chaos/"))
+            got = smogon.pick(ordner[month], art)
             if got:
                 break
+        old = store.load_json(datei, {})
         if not got:
-            log("Smogon: kein passendes Format gefunden")
+            log(f"Smogon, {art.capitalize()}: kein passendes Format gefunden")
         elif old.get("monat") == month and old.get("format") == got[0] and old.get("grenze") == got[1]:
             log(f"Smogon: {got[0]} ({month}) unverändert")
         else:
             body = src.get(f"{smogon.INDEX}{month}/chaos/{got[0]}-{got[1]}.json")
-            if body:
+            if not body:
+                continue
+            try:
                 d = smogon.digest(json.loads(body), got[0], got[1], month)
-                store.save_json("smogon.json", d)
-                log(f"Smogon: {got[0]} ({month}, ab {got[1]}): {len(d['pokemon'])} Pokémon aus {d['kaempfe']} Kämpfen")
-    except ValueError as e:
-        log(f"Smogon: Datei nicht lesbar ({e})")
+            except ValueError as e:
+                log(f"Smogon: {got[0]} nicht lesbar ({e})")
+                continue
+            store.save_json(datei, d)
+            log(f"Smogon: {got[0]} ({month}, ab {got[1]}): {len(d['pokemon'])} Pokémon aus {d['kaempfe']} Kämpfen")
     st["sources"]["smogon"] = src.result()
     if src.blocked:
         st["rest"]["smogon"] = _iso(now() + timedelta(hours=REST_H))

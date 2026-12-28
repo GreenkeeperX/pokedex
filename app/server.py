@@ -765,7 +765,7 @@ ADMIN_LESEN = frozenset("/api/" + w for w in (
     "spieldaten aufgabe status statuskarte diag diag/proben fehler pruefung speicher kacheln/umwandeln").split())
 EIGEN_LESEN = frozenset({"/api/export"})
 GAST_FREI_POST = frozenset("/api/" + w for w in (
-    "zugang bereich team/bewerten team/vorschlag team/optimieren team/gegner team/gefangen team/import team/doppel team/export "
+    "zugang bereich team/bewerten team/vorschlag team/optimieren team/gegner team/gefangen team/import team/doppel team/einzel team/export "
     "schaden schaden/uebersicht effort effort/team werte").split())
 EIGEN_POST = frozenset("/api/" + w for w in (
     "teams teams/loeschen favoriten gefangen schillernd alpha gefunden kampftagebuch kampftagebuch/loeschen jagd jagd/zaehlen "
@@ -1016,7 +1016,7 @@ class Handler(BaseHTTPRequestHandler):
                 d = abruf.tile_convert_state(q.get("spiel", ""), q.get("karte", ""))
                 self._send(200 if d else 404, d or {"error": "keine Karte zum Umwandeln"})
             elif path == "/api/smogon":
-                self._send(200, abfragen.smogon_view(q.get("spiel")))
+                self._send(200, abfragen.smogon_view(q.get("spiel"), q.get("art")))
             elif path == "/api/mapgenie":
                 d = abruf.mg_maps(q.get("spiel"))
                 if d and q.get("karte"):
@@ -1216,6 +1216,7 @@ class Handler(BaseHTTPRequestHandler):
         "/api/team/gefangen": abfragen.team_caught,
         "/api/team/import": abfragen.paste_import,
         "/api/team/doppel": abfragen.team_doubles,
+        "/api/team/einzel": abfragen.team_singles,
         "/api/schaden": abfragen.damage_view,
         "/api/schaden/uebersicht": abfragen.damage_matrix,
         "/api/effort": abfragen.effort_view,

@@ -36,16 +36,14 @@ def _factor(ch, atk, types):
     return typen.product(ch, atk, types)
 
 
-def evaluate(ms, ch, type_key):
-    """ms: Mitglieder (siehe oben), ch: Typtabelle {Angriff: {Verteidiger: Faktor}}, type_key: {Typ-ID: Kennung}.
-    → {wertung, rollen: [{key, name, tipp, wer: [[Mitglied, Attacke]], kann: [[Mitglied, Attacke]]}], flaeche, partner,
-    tempo: {schnell, langsam, rat}}."""
-    roles = []
-    for key, name, tip, moves in ROLES:
+def rollen(ms, roles, role_abil):
+    """Wer im Team welche Rolle übernimmt (wer) oder mit einer lernbaren Attacke übernehmen könnte (kann); auch für einzel.py."""
+    out = []
+    for key, name, tip, moves in roles:
         have, can = [], []
         for m in ms:
             hit = [a["name"] for a in m["attacken"] if a["kennung"] in moves]
-            if m.get("faehigkeit") and ROLE_ABIL.get(m["faehigkeit"]) == key:
+            if m.get("faehigkeit") and role_abil.get(m["faehigkeit"]) == key:
                 hit.append(m.get("faehigkeit_name") or m["faehigkeit"])
             if hit:
                 have.append([m["name"], ", ".join(hit)])
@@ -53,7 +51,15 @@ def evaluate(ms, ch, type_key):
                 opt = [n for k, n in (m.get("lernbar") or {}).items() if k in moves]
                 if opt:
                     can.append([m["name"], ", ".join(sorted(opt)[:3])])
-        roles.append({"key": key, "name": name, "tipp": tip, "wer": have, "kann": can})
+        out.append({"key": key, "name": name, "tipp": tip, "wer": have, "kann": can})
+    return out
+
+
+def evaluate(ms, ch, type_key):
+    """ms: Mitglieder (siehe oben), ch: Typtabelle {Angriff: {Verteidiger: Faktor}}, type_key: {Typ-ID: Kennung}.
+    → {wertung, rollen: [{key, name, tipp, wer: [[Mitglied, Attacke]], kann: [[Mitglied, Attacke]]}], flaeche, partner,
+    tempo: {schnell, langsam, rat}}."""
+    roles = rollen(ms, ROLES, ROLE_ABIL)
     spread, partner = [], []
     for i, m in enumerate(ms):
         for a in m["attacken"]:

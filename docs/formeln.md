@@ -366,6 +366,16 @@ Import rechnet sie um und sagt es. Eine Terakristallisierung gibt es in Champion
 
 Offen: ob Champions den Schaden sonst genau wie Generation 9 rechnet, ist hier nicht mit eigenen Messungen belegt.
 
+## Einzelkampf-Bewertung (Champions)
+
+`app/einzel.py` gibt bis zu 100 Punkte: 70 für sechs Rollen (Eingangsfallen, Aufbau, Erstschlag, Erholung, Statusprobleme,
+Auswechsel-Attacke; je Rolle reicht ein Mitglied), 15 für physische und spezielle Angreifer (je 7,5) und 15 für Tempo (ein Mitglied mit
+Basis-Initiative ab 95 oder eine Erstschlag-Attacke). Unter vier Mitgliedern zählt nur der Anteil. Das ist eine eigene Faustregel
+und sagt nichts über die Siegchance. Rahmen (sechs melden, drei auswählen, Level 50, keine Art und kein Item doppelt): Pokémon
+Showdown, `flatrules` in `data/mods/champions/rulesets.ts`.
+
+Offen: Rollen und Gewichte sind nicht an Kampfergebnissen geprüft.
+
 ## Spiele ohne eigene Formel
 
 Welches Spiel welche Formel nimmt, steht im Spielprofil (`app/spiele.py`, `docs/spiele.md`: Felder `schaden`,
