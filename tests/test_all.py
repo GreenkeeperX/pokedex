@@ -5259,6 +5259,41 @@ class Melden(Statuskarte):
         fehler.notiere("serebii", "www.beispiel.invalid", "HTTP 500")
         self.assertEqual(self.runde(), [])
 
+    def test_je_art_ein_haken(self):
+        """0.99.104: Jede Störung hängt an genau einem Haken; wieder eingeschaltet meldet sich, was noch ansteht."""
+        self.stand(ok=False)
+        self.frei = statuskarte.FREI_FEHLER - 1
+        shutil.rmtree(os.path.join(db.data_dir(), "sicherung"))
+        store.save_json(wiederherstellung.DATEI, {"zeit": "2026-11-01T03:00:00+00:00", "ok": False, "text": "beschädigt"})
+        fehler.notiere("serebii", "www.beispiel.invalid", "HTTP 404")
+        fehler.notiere("server", "/api/pokemon/N", "KeyError")
+        teile = {"sicherung": ("Es gibt noch keine Sicherung", "Der letzte Wiederherstellungstest"), "speicher": ("Auf dem Laufwerk",),
+                 "abgleich": ("Der letzte Abgleich",), "quellen": ("Serebii",), "fehler": ("Server: KeyError",)}
+        self.assertEqual(set(teile), set(melden.ARTEN))
+        for art in melden.ARTEN:                                            # nacheinander jede allein an: nur ihre Zeilen, die alten nicht noch einmal
+            melden.einstellen({k: k == art for k in melden.ARTEN})
+            (text,) = self.runde()
+            zeilen = text.split("\n")
+            self.assertEqual(len(zeilen), len(teile[art]), text)
+            for anfang in teile[art]:
+                self.assertTrue(any(z.startswith(anfang) for z in zeilen), text)
+        melden.einstellen(dict.fromkeys(melden.ARTEN, True))
+        self.assertEqual(self.runde(), [])
+        with self.assertRaises(ValueError):
+            melden.einstellen(dict.fromkeys(melden.ARTEN, False))
+
+    def test_platte_voll(self):
+        """0.99.104: Lässt sich der Stand nicht speichern, kommt dieselbe Meldung nicht jede Runde wieder."""
+        self.addCleanup(melden._nur_hier.clear)
+        self.frei = 0
+        with mock.patch.object(store, "save_json", side_effect=OSError(28, "voll")), contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(len(self.runde()), 1)
+            self.assertEqual(self.runde(), [])
+        self.assertIsNone(melden.zeigen()["letzte"]["fehler"])
+        melden.einstellen({"nacht": True})                                  # wieder Platz: der Stand kommt mit auf die Platte
+        self.assertEqual(melden._nur_hier, {})
+        self.assertEqual(self.runde(), [])
+
     def test_wartet_auf_den_abgleich(self):
         """Während eines Laufs (auch nach einem Neustart) wartet, was sein Ende ändern kann; schon Gemeldetes bleibt gemeldet."""
         self.stand(ok=False)
@@ -5307,7 +5342,7 @@ class MeldenHttp(HttpMitDaten):
     """0.99.102: Benachrichtigungen einstellen und testen; das Token verlässt den Server nicht."""
 
     def test_einstellen(self):
-        self.assertEqual(self.json("/api/melden"), {"an": False, "quellen": True, "nacht": True, "server": "", "kanal": "", "adresse": "",
+        self.assertEqual(self.json("/api/melden"), {"an": False, **dict.fromkeys(melden.ARTEN, True), "nacht": True, "server": "", "kanal": "", "adresse": "",
                                                     "letzte": None, "token": False})
         self.json("/api/melden/test", {}, status=400)
         for falsch in ({"an": True}, {"an": 1}, {"server": "ntfy.example"}, {"server": "ftp://ntfy.example"}, {"server": "http://ich:du@ntfy.example"},

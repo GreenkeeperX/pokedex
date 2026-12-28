@@ -12,11 +12,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.103"
+VERSION = "0.99.104"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.104", "28.12.2026", [
+        "Benachrichtigungen: Was gemeldet wird, ist jetzt einstellbar, mit je einem Haken für Sicherung, Speicher, Abgleich, einzelne "
+        "Quellen und eigene Fehler des Pokédex. Zu Beginn sind alle an.",
+        "Ist die Platte ganz voll, kommt die Meldung dazu trotzdem nur einmal."]),
     ("0.99.103", "28.12.2026", [
         "Champions, Stand des laufenden Regelwerks M-D: Lernlisten und Formen kommen jetzt von Pokémon Showdown. Neu dabei sind Listen "
         "für 46 Arten (etwa Tectass, Heatran und Latios) und 12 Mega-Formen (etwa Mega-Brutalanda und Mega-Knakrack Z).",

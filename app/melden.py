@@ -2,11 +2,13 @@
 
 - Gemeldet wird, was die Statuskarte ohnehin weiß (GEMELDET), und jeder neue Eintrag im Fehlerregister; einmal je Störung.
   Ist sie vorbei und kommt wieder, meldet sie sich neu. Hinweise, um die sich der Abgleich selbst kümmert, melden sich nicht.
+- Welche Art sich meldet, ist einstellbar (ARTEN, ein Haken je Art).
 - Solange ein Abgleich läuft, wartet alles, was sein Ende ändern kann: So kommt danach eine Nachricht statt mehrerer.
 - Was nicht ankommt, gilt nicht als gemeldet und geht in der nächsten Runde wieder hinaus. Ein gescheiterter Versand steht in den
   Einstellungen, nicht im Fehlerregister: Sonst meldete die Meldung sich selbst.
 - Alles steht in melden.json im Datenordner, auch das Token; es ist weder in der Sicherung noch in den Spieldaten zum Herunterladen.
 """
+import sys
 import threading
 import zoneinfo
 from datetime import datetime, timezone
@@ -18,23 +20,36 @@ ERST_S = 600                # nach dem Start: erst nach der täglichen Sicherung
 RUNDE_S = 1800              # Sekunden zwischen zwei Runden; so sammeln sich Störungen in einer Nachricht
 NACHT = (22, 8)             # Uhrzeiten in der Zeitzone des Users, dazwischen bleibt es still
 ZEILEN = 10                 # so viele Störungen nennt eine Nachricht einzeln
-SCHALTER = {"an": False, "quellen": True, "nacht": True}
-GEMELDET = ("abgleich", "platz", "sicherung", "test")      # Gründe der Statuskarte („art“)
+ARTEN = ("sicherung", "speicher", "abgleich", "quellen", "fehler")      # je Art ein Haken; „fehler“: Fehler des Pokédex selbst
+SCHALTER = {"an": False, **dict.fromkeys(ARTEN, True), "nacht": True}
+GEMELDET = {"abgleich": "abgleich", "platz": "speicher", "sicherung": "sicherung", "test": "sicherung"}    # Grund der Statuskarte („art“): Haken
 WARTET = ("abgleich", "sicherung")                         # davon: erst nach dem Ende eines laufenden Abgleichs
 INTERN = {"abfrage": "Anzeige", "server": "Server", "karte": "Karten", "abgleich": "Abgleich"}   # Register: alles andere ist eine Quelle
 
 _lock = threading.Lock()    # melden.json lesen, ändern, schreiben
 _runde = threading.Lock()   # nie zwei Runden zugleich
+_nur_hier = {}              # Stand, der sich nicht speichern ließ: Bei voller Platte käme dieselbe Meldung sonst jede Runde wieder
 
 
 def _lesen():
     d = store.load_json(DATEI, {})
-    return {**SCHALTER, "server": "", "kanal": "", "token": "", "adresse": "", "zone": "", "gemeldet": [], "letzte": None, **d}
+    return {**SCHALTER, "server": "", "kanal": "", "token": "", "adresse": "", "zone": "", "gemeldet": [], "letzte": None, **d, **_nur_hier}
 
 
 def _merken(**werte):
+    """Einstellungen: Ein Fehler beim Speichern geht an den Aufrufer."""
     with _lock:
-        store.save_json(DATEI, {**store.load_json(DATEI, {}), **werte})
+        store.save_json(DATEI, {**store.load_json(DATEI, {}), **_nur_hier, **werte})
+        _nur_hier.clear()
+
+
+def _merken_stand(**werte):
+    """Stand der Meldungen: Er gilt auch, wenn sich der Datenordner gerade nicht beschreiben lässt."""
+    try:
+        _merken(**werte)
+    except OSError as e:
+        _nur_hier.update(werte)
+        print(f"Benachrichtigung: Stand nicht gespeichert ({type(e).__name__})", file=sys.stderr, flush=True)
 
 
 def zeigen():
@@ -68,6 +83,8 @@ def einstellen(body):
         neu["token"] = ""
     if neu.get("an", alt["an"]) and not all(neu.get(k, alt[k]) for k in ("server", "kanal")):
         raise ValueError("Zum Einschalten fehlen Server oder Kanal")
+    if neu.get("an", alt["an"]) and not any(neu.get(k, alt[k]) for k in ARTEN):
+        raise ValueError("Nichts zum Melden ausgewählt")
     _merken(**neu)
     return zeigen()
 
@@ -80,7 +97,7 @@ def _senden(s, titel, text, **mehr):
                     kennung=f"Pokedex/{sources.VERSION}", **mehr)
     except ntfy.Fehler as e:
         grund = str(e)
-    _merken(letzte={"am": datetime.now(timezone.utc).isoformat(timespec="seconds"), "titel": titel, "fehler": grund})
+    _merken_stand(letzte={"am": datetime.now(timezone.utc).isoformat(timespec="seconds"), "titel": titel, "fehler": grund})
     if grund:
         raise ntfy.Fehler(grund)
 
@@ -103,16 +120,17 @@ def _lage(s, at):
     jetzt = {}
     for g in k["gruende"]:
         if g["art"] in GEMELDET:
-            jetzt[g["art"]] = g["text"]
+            text = g["text"] if s[GEMELDET[g["art"]]] else None
+            jetzt[g["art"]] = text
             if g["art"] == "platz" and g["stufe"] == statuskarte.FEHLER:       # von knapp zu fast voll: noch einmal, zurück: nicht
-                jetzt["platz"], jetzt["platz voll"] = None, g["text"]
+                jetzt["platz"], jetzt["platz voll"] = None, text
     quellen = set()
     for e in fehler.liste():
         name = f"register|{e['quelle']}|{e['wo']}|{e['art']}"
         intern = INTERN.get(e["quelle"])
         if not intern:
             quellen.add(name)
-        jetzt[name] = f"{intern or abruf.NAMES.get(e['quelle'], e['quelle'])}: {e['art']} ({e['wo']})" if intern or s["quellen"] else None
+        jetzt[name] = f"{intern or abruf.NAMES.get(e['quelle'], e['quelle'])}: {e['art']} ({e['wo']})" if s["fehler" if intern else "quellen"] else None
     laeuft = k["abgleich"]["laeuft"] or k["abgleich"]["unterbrochen"]
     return jetzt, lambda name: laeuft and (name in WARTET or name in quellen)
 
@@ -144,7 +162,7 @@ def runde(at=None):
             if "platz voll" in neu:
                 bekannt.add("platz")
         if bekannt != set(s["gemeldet"]):
-            _merken(gemeldet=sorted(bekannt))
+            _merken_stand(gemeldet=sorted(bekannt))
 
 
 def schleife():
