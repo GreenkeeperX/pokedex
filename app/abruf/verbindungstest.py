@@ -478,6 +478,9 @@ def diagnose(proben=None, stand=None):
     for n in (1, 2, 5, 6):
         probe(f"Showdown, Basiswerte Generation {n}", f"{SD_RAW}mods/gen{n}/pokedex.ts",
               lambda t: f"{len(_sd.mod_stats(t))} Pokémon mit eigenen Basiswerten")
+    for mod in _sd.MOD_SPIELE.values():                      # Spiele mit eigenem Mod (Champions), im Abgleich seit 0.99.102
+        probe(f"Showdown, {mod}: Lernlisten", f"{SD_RAW}mods/{mod}/learnsets.ts", lambda t: f"{len(_sd.learnsets(t))} Lernlisten")
+        probe(f"Showdown, {mod}: Formen", f"{SD_RAW}mods/{mod}/formats-data.ts", lambda t: f"{len(_sd.erlaubte_formen(t))} erlaubte Formen")
     img_info = lambda t: page_info(t) + f", {t.count('<img')} Bilder, {t.count('.png')} PNG-Verweise"
 
     def wiki_hits(text):

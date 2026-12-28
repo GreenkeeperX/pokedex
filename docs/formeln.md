@@ -366,6 +366,20 @@ Import rechnet sie um und sagt es. Eine Terakristallisierung gibt es in Champion
 
 Offen: ob Champions den Schaden sonst genau wie Generation 9 rechnet, ist hier nicht mit eigenen Messungen belegt.
 
+## Champions: Attacken
+
+Quelle ist der Mod von Pokémon Showdown,
+[`data/mods/champions/moves.ts`](https://github.com/smogon/pokemon-showdown/blob/master/data/mods/champions/moves.ts); er nennt nur,
+was von der Generation 9 abweicht. Übernommen werden Stärke, Genauigkeit, Typ, AP, Merkmale (Kontakt, Schnitt, Schlag, Schall …),
+Wertänderungen am Anwender und in der Kurz-Info die Chance der Zusatzwirkung und die Stufen einer Wertänderung.
+
+AP: `scripts.ts` im selben Mod begrenzt den Grundwert auf 20 (`init`) und rechnet daraus (AP / 5 + 1) × 4 (`calculatePP`). Aus 5, 10, 15
+und 20 werden 8, 12, 16 und 20; nicht steigerbare Attacken behalten ihren Wert. Weil das alle Attacken trifft, bekommen
+Attacken nur mit anderen AP keine Marke „Spielwert“.
+
+Offen: Änderungen, die bei Showdown als Programmtext stehen, übernimmt der Pokédex nicht (etwa Fluch, Zugabe, Pökelsalz mit
+weniger Schaden je Runde). Die Beschreibungstexte stammen aus den Hauptspielen.
+
 ## Einzelkampf-Bewertung (Champions)
 
 `app/einzel.py` gibt bis zu 100 Punkte: 70 für sechs Rollen (Eingangsfallen, Aufbau, Erstschlag, Erholung, Statusprobleme,

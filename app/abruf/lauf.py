@@ -296,6 +296,15 @@ def _build(st, log, force, at):
             t = sd.get(f"{SD_RAW}mods/gen{n}/pokedex.ts", absent=(404,))
             if t:
                 sd_texts[f"gen{n}"] = t
+        # Spiele mit eigenem Mod (Champions): Lernlisten, erlaubte Formen, geänderte Attacken und Items
+        t = sd.get(f"{SD_RAW}items.ts")
+        if t:
+            sd_texts["items"] = t
+        for mod in _sd.MOD_SPIELE.values():
+            for k in _sd.MOD_DATEIEN:
+                t = sd.get(f"{SD_RAW}mods/{mod}/{k}.ts", absent=(404,))
+                if t:
+                    sd_texts[f"{mod}/{k}"] = t
         sets = _sets(sd)
         st["sources"]["showdown"] = sd.result(dateien=len(sd_texts) + len(sets))
         if sd.blocked:
@@ -420,6 +429,8 @@ def _build(st, log, force, at):
         + (f"; {stats['spawns']} Spawn-Einträge mit Tageszeit und Wetter" if spawns else "")
         + (f"; {stats['sets']} bewährte Sets" if sets else "")
         + (f"; {stats['werte_alt']} frühere Basiswerte (Showdown-Mods)" if stats.get('werte_alt') else "")
+        + "".join(f"; {k}: {n} Formen mit Lernliste, {stats['mod_attacken']} geänderte Attacken, {stats['mod_items']} Items (Showdown-Mod)"
+                  for k, n in (stats.get("mod_formen") or {}).items())
         + (f"; PokéWiki: {stats['wiki_attacken']} Attackenwerte, {stats['wiki_items']} getragene Items, "
            f"{stats.get('wiki_karte', 0)} Stellen auf der Karte" if wiki else "")
         + (f"; Serebii: {stats.get('abklingzeiten', 0)} Abklingzeiten (Z-A), {stats.get('pokopia', 0)} Pokémon in Pokopia"
@@ -431,6 +442,8 @@ def _build(st, log, force, at):
            if stats.get("texte") else "")
         + (f", {stats['forschung']} Forschungsaufgaben (Legenden: Arceus)" if stats.get("forschung") else "")
         + (f"; BisaFans: {stats['auftraege']} Aufträge (Legenden: Arceus)" if stats.get("auftraege") else ""))
+    if stats.get("mod_offen"):
+        log("Showdown-Mod: ohne Gegenstück in der PokéAPI oder ohne Lernliste: " + ", ".join(stats["mod_offen"][:20]))
     for k, keys in (stats.get("kuerzel_unbekannt") or {}).items():
         log(f"PokéWiki: unbekannte Spielkürzel bei {TEXT_LABEL.get(k, k)}: {', '.join(keys[:20])}")
     return not papi.stopped and not sd.stopped

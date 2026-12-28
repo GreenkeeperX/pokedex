@@ -69,9 +69,11 @@ def move_view(D, m, g):
     if w and (w["kraft"] is not None or w["tempo"] is not None):
         v = dict(v, kraft=w["kraft"], tempo=w["tempo"], quelle="PokéWiki")
     if w:
-        for k in ("staerke", "genauigkeit", "ap"):
-            if w[k] is not None and w[k] != v.get(k):
-                v[k], v["geaendert"] = w[k], True
+        for k in ("staerke", "genauigkeit", "ap", "typ"):
+            if w.get(k) is not None and w[k] != v.get(k):
+                v[k], v["geaendert"] = (w[k] or None) if k == "genauigkeit" else w[k], True          # Genauigkeit 0: trifft immer
+        if w.get("geaendert") is not None:       # Showdown-Mod (Champions): er sagt selbst, ob mehr als die AP anders ist
+            v.update({k: w[k] for k in ("merkmale", "selbst", "kurz") if w[k] is not None}, geaendert=bool(w["geaendert"]))
     return old_class(v, g.get("gen") or 9) if g else v
 
 
@@ -127,7 +129,7 @@ def how(D, meth, lv, mastery, mid=None, vg=None):
         spiel = next((g for g in D.games if g["id"] == vg), None)
         zusatz = "Boost-Attacke" if profil(spiel)["boost_attacken"] else "Beherrschung"
         return f"{txt}, {zusatz} ab {mastery}"
-    return {"machine": "TM", "egg": "Ei", "tutor": "Lehrer"}.get(key) or D.methods.get(meth) or key
+    return {"machine": "TM", "egg": "Ei", "tutor": "Lehrer", "train": "Training"}.get(key) or D.methods.get(meth) or key
 
 
 ROLLEN = {"Fast Attacker": "schneller Angreifer", "Bulky Attacker": "robuster Angreifer", "Setup Sweeper": "Aufbau und Angriff",

@@ -35,6 +35,7 @@ with open(os.path.join(HIER, "minidb_geruest.json"), encoding="utf-8") as _f:
     GERUEST = json.load(_f)
 
 DE, EN = 6, 9
+SD_WERT = {2: "atk", 3: "def", 4: "spa", 5: "spd", 6: "spe"}                            # Statuswert → Kürzel bei Showdown
 TYP = {r[2]: int(r[0]) for r in GERUEST["type_names"][1:] if r[1] == str(DE)}           # „Pflanze“ → 12
 TYP_EN = {int(r[0]): r[1].capitalize() for r in GERUEST["types"][1:]}                   # 12 → „Grass“
 SPIEL = {r[1]: int(r[0]) for r in GERUEST["version_groups"][1:]}                        # „emerald“ → 6
@@ -97,6 +98,7 @@ DEXE = {
     "hisui": (1, 2, 3, 6, 7, 13, 8, 9, 14),
     "paldea": (1, 2, 3, 4, 5, 6, 7, 13, 8, 9, 11, 12),
     "kitakami": (10, 12),
+    "champions": (9, 12),
 }
 # In diesen Spielen hat nur die genannte Form eine Lernliste (so erkennt der Importer die Form des Spiels)
 NUR_FORM = {("legends-arceus", 7): 10002}
@@ -140,6 +142,19 @@ SD_ANDERS_ATTACKE = {"geroellwurf": {"basePower": 80}}
 SD_ANDERS_ART = {"steinchen": {"spe": 35}}
 # Frühere Basiswerte (Showdown-Mod der Generation 5): Tropfi hatte bis Generation 5 Sp.-Angriff 50
 SD_MOD = {5: {"tropfi": {"spa": 50}}}
+
+# Champions (Mod „champions“): Die PokéAPI hat dort nur die Liste von Donnrik; Urdrache steht im Dex, aber ohne Liste, Dornwald fehlt
+# ganz. Showdown führt beide mit Liste, dazu Mega-Dornwald (Liste der Grundform). Hisui-Flutor ist erlaubt, aber ohne Liste.
+CHAMPIONS_LERNEN = {"dornwald": ("rempler", "giftranke", "nachtklaue", "kraftschub", "schlummerpollen"),
+                    "urdrache": ("drachenschwinge", "schattenhauch", "erdstoss")}
+CHAMPIONS_FORMEN = {"dornwald": '"OU"', "dornwaldmega": '"OU"', "urdrache": '"Uber"', "flutorhisui": '"UU"', "zappel": '"Illegal"'}
+# Nachtklaue stärker, Giftranke als Pflanze, Schlummerpollen trifft immer, Kraftschub nur +1, Schattenhauch senkt seltener
+CHAMPIONS_ATTACKEN = {"nachtklaue": {"basePower": 85, "pp": 20}, "giftranke": {"type": '"Grass"'}, "schlummerpollen": {"accuracy": "true"},
+                      "kraftschub": {"boosts": "{\n\t\t\tatk: 1,\n\t\t}"}, "schattenhauch": {"secondary": "{\n\t\t\tchance: 10,\n\t\t}"},
+                      "drachenschwinge": {"flags": "{ contact: 1, protect: 1, slicing: 1 }"}}
+# Items: heute gibt es die Glücksfeder und das Blattamulett, den Kräutersaft nicht mehr; Champions tauscht Feder und Saft
+SD_ITEMS_WEG = {"kraeutersaft"}
+CHAMPIONS_ITEMS = {"kraeutersaft": "null", "gluecksfeder": '"Past"'}
 
 # Lernlisten: Pokémon → (Level-up als (Level, Attacke), TM, Ei, Attacken-Lehrer). Attacken, die jünger sind als das Spiel,
 # fallen weg (Feenglanz erst ab Generation 6). In Legenden: Arceus gibt es weder TMs noch Ei-Attacken. Ei-Ketten: Zappel
@@ -328,6 +343,8 @@ def lernt(pokemon, spiel):
         return []
     if pokemon not in ART and (spiel, art) not in NUR_FORM:
         return []
+    if spiel == "champions":                                    # wie bei der PokéAPI: ein Lernweg, ohne Level; Urdrache fehlt noch
+        return [(m, 12, 0) for m in dict.fromkeys([m for _, m in LERNEN[pokemon][0]] + list(LERNEN[pokemon][1]))] if art == 9 else []
     up, tm, ei, lehrer = LERNEN[pokemon]
     if spiel in OHNE_TM:
         tm, ei = (), ()
@@ -507,14 +524,15 @@ def _obj(d):
 def sd_texts():
     """Dateien von Pokémon Showdown für dieselbe Welt: pokedex.ts, moves.ts und der Mod der Generation 5."""
     dex = []
-    for pid, ident, typen, werte, faeh in ([(a[0], a[1], a[5], a[6], a[7]) for a in ARTEN]
-                                           + [(f[2], f[1], f[7], f[8], f[9]) for f in FORMEN]):
+    for pid, ident, typen, werte, faeh, forme in ([(a[0], a[1], a[5], a[6], a[7], ()) for a in ARTEN]
+                                                  + [(f[2], f[1], f[7], f[8], f[9], (("baseSpecies", json.dumps(ART[f[2]][1].title())),
+                                                                                     ("forme", json.dumps(f[3].title())))) for f in FORMEN]):
         bs = dict(zip(importer.SD_STATS, werte))
         bs.update(SD_ANDERS_ART.get(ident, {}))
         ab = {("H" if a.startswith("*") else str(n)): englisch(a.lstrip("*")) for n, a in enumerate(faeh)}
         dex.append((importer.showdown.sd_id(ident), (("num", pid), ("name", json.dumps(ident.title())),
                                                      ("types", json.dumps([TYP_EN[TYP[x]] for x in typen])),
-                                                     ("baseStats", _obj(bs)), ("abilities", _obj(ab)))))
+                                                     ("baseStats", _obj(bs)), ("abilities", _obj(ab)), *forme)))
     moves = []
     for m in ATTACKEN:
         f = {"basePower": m[6] or 0, **SD_ANDERS_ATTACKE.get(m[1], {})}
@@ -524,12 +542,23 @@ def sd_texts():
                   ("flags", _obj({k: 1 for k in m[12]} | {"protect": 1}))]
         if m[11].get("treffer"):
             felder.append(("multihit", m[11]["treffer"][0]))
+        for wert, stufen in m[11].get("werte") or ():
+            block = f"{{\n\t\t\t{'chance: ' + str(m[11]['wert_chance']) + ',' if m[11].get('wert_chance') else SD_WERT[wert] + ': ' + str(stufen) + ','}\n\t\t}}"
+            felder.append(("secondary" if m[11].get("wert_chance") else "boosts", block))
         felder.append(("type", json.dumps(TYP_EN[TYP[m[4]]])))
         moves.append((importer.showdown.sd_id(m[1]), felder))
     out = {"pokedex": _ts(dex), "moves": _ts(moves)}
     for gen, arten in SD_MOD.items():
         out[f"gen{gen}"] = _ts([(k, (("inherit", "true"), ("baseStats", _obj({**dict(zip(importer.SD_STATS, ART[ART_NR[k]][6])), **v}))))
                                 for k, v in arten.items()])
+    erbt = ("inherit", "true")
+    out["items"] = _ts([(k, (("name", json.dumps(k)), ("num", n)) + ((("isNonstandard", '"Past"'),) if k in SD_ITEMS_WEG else ()))
+                        for n, k in enumerate(("kraeutersaft", "gluecksfeder", "blattamulett"))])
+    out["champions/items"] = _ts([(k, (erbt, ("isNonstandard", v))) for k, v in CHAMPIONS_ITEMS.items()])
+    out["champions/formats-data"] = _ts([(k, (("tier", v),)) for k, v in CHAMPIONS_FORMEN.items()])
+    out["champions/learnsets"] = _ts([(k, (("learnset", "{\n" + "".join(f'\t\t\t{m}: ["9M"],\n' for m in ms) + "\t\t}"),))
+                                      for k, ms in CHAMPIONS_LERNEN.items()])
+    out["champions/moves"] = _ts([(k, (erbt, *((f, w) for f, w in v.items()))) for k, v in CHAMPIONS_ATTACKEN.items()])
     return out
 
 

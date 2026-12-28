@@ -1477,6 +1477,24 @@ rect 50 60 70 80 [[Konikoni City]]
         with self.assertRaises(ValueError):
             aufgaben.parse('{"antworten": []}', rows)
 
+    def test_showdown_mod_champions(self):
+        """0.99.102: Leser der Mod-Dateien von Champions (erfundene Ausschnitte)."""
+        ls = showdown.learnsets("\tkeimling: {\n\t\tlearnset: {\n\t\t\trempler: [\"9M\"],\n\t\t\thieb: [\"9M\", \"9L1\"],\n\t\t},\n\t},\n"
+                                "\tleer: {\n\t\teventOnly: true,\n\t},\n")
+        self.assertEqual(ls, {"keimling": ["rempler", "hieb"]})
+        fd = ("\ta: {\n\t\ttier: \"OU\",\n\t},\n\tb: {\n\t\tisNonstandard: \"Past\",\n\t\ttier: \"Illegal\",\n\t},\n"
+              "\tc: {\n\t\ttier: \"Illegal\",\n\t},\n\td: {\n\t},\n")
+        self.assertEqual(showdown.erlaubte_formen(fd), {"a", "d"})
+        basis = "\ta: {\n\t\tnum: 1,\n\t},\n\tb: {\n\t\tisNonstandard: \"Past\",\n\t},\n\tc: {\n\t\tisNonstandard: \"CAP\",\n\t},\n"
+        mod = "\ta: {\n\t\tinherit: true,\n\t\tisNonstandard: \"Past\",\n\t},\n\tb: {\n\t\tinherit: true,\n\t\tisNonstandard: null,\n\t},\n"
+        self.assertEqual(showdown.erlaubte_items(basis, mod), {"b"})
+        self.assertEqual([showdown.champions_ap(x) for x in (5, 10, 15, 20, 40)], [8, 12, 16, 20, 20])
+        self.assertEqual(showdown.champions_ap(1, True), 1)
+        kurz = "vergiftet · Initiative −1 (Gegner)"
+        self.assertEqual(importer.mod_kurz(kurz, {"boosts": {"spe": -2}}, {"boosts": {"spe": -1}}), "vergiftet · Initiative −2 (Gegner)")
+        self.assertEqual(importer.mod_kurz("friert ein (10 %)", {"chance": 0}, {"chance": 10}), "")
+        self.assertEqual(importer.mod_kurz(kurz, {"chance": 20}, {}), kurz)          # nichts Eindeutiges: bleibt
+
     def test_showdown(self):
         text = ("export const Moves = {\n\thyperbeam: {\n\t\tnum: 63,\n\t\taccuracy: 90,\n\t\tbasePower: 150,\n\t\tcategory: \"Special\",\n"
                 "\t\tname: \"Hyper Beam\",\n\t\tpp: 5,\n\t\tpriority: 0,\n\t\tflags: {recharge: 1, protect: 1},\n\t\ttype: \"Normal\",\n\t},\n"
