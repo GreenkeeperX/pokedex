@@ -730,6 +730,54 @@ class Welt(MitMiniDatenbank):
         self.assertEqual(abfragen.stats_view({"spiel": "legends-arceus", "id": 14})["rows"], [])
         self.ohne_fehler()
 
+    def test_champions_rechnet_mit_statuspunkten(self):
+        erd = minidb.ATTACKE["erdstoss"][0]
+        # Werte: immer Level 50, IV 31; Urdrache mit Angriff 150 und 32 Punkten: 150 + 32 + 20
+        sv = abfragen.stats_view({"spiel": "champions", "id": 12, "level": 100, "ivs": [0] * 6, "evs": [2, 32, 0, 0, 0, 32]})
+        self.assertEqual((sv["art"], sv["level"], sv["ev_gesamt"], sv["minzen"]), ("sp", 50, 66, False))
+        self.assertEqual([sv["rows"][i]["wert"] for i in (0, 1, 2)], [105 + 2 + 75, 202, sv["rows"][2]["basis"] + 20])
+        # Schaden: Punkte zählen, EVs, IVs und Tera-Typ aus anderen Spielen nicht
+        kw = {"ids": [10], "slot": 0, "attacke": erd, "verteidiger": [5]}
+        ch = lambda **d: abfragen.damage_view({"spiel": "champions", **kw, "details": [dict({"attacken": [erd]}, **d)]})
+        leer, voll, halb = ch(sp=[0] * 6), ch(sp=[0, 32, 0, 0, 0, 0]), ch(sp=[0, 16, 0, 0, 0, 0])
+        basis = 80
+        self.assertEqual([x["rows"][0]["angriff"] for x in (leer, halb, voll)], [basis + 20, basis + 36, basis + 52])
+        self.assertEqual((voll["sp"], voll["ev"], ch()["sp"]), (32, None, None))
+        self.assertEqual(ch()["rows"][0]["werte"], voll["rows"][0]["werte"])                   # nicht eingetragen: voll investiert
+        fremd = ch(sp=[0, 32, 0, 0, 0, 0], evs=[0] * 6, ivs=[0] * 6, tera=13)
+        self.assertEqual((fremd["tera"], fremd["rows"][0]["werte"]), (None, voll["rows"][0]["werte"]))
+        self.assertEqual(abfragen.damage_view({"spiel": "champions", **kw, "details": [{"attacken": [erd]}], "tera_vert": 13})["rows"],
+                         ch()["rows"])
+        self.assertIn("32 Punkte", voll["rows"][0]["a_info"])
+        self.assertIn("0 Punkte", voll["rows"][0]["d_info"])
+        self.assertNotIn("EV", voll["rows"][0]["a_info"] + voll["rows"][0]["d_info"])
+        self.ohne_fehler()
+
+    def test_champions_text_mit_punkten(self):
+        text = "Dornwald @ Blattamulett\nLevel: 50\nTera Type: Fire\nEVs: {}\nModest Nature\nIVs: 0 Atk\n- Saugwurzel\n"
+        lies = lambda evs, spiel="champions": abfragen.paste_import({"spiel": spiel, "text": text.format(evs)})
+        r = lies("2 HP / 32 SpA / 32 Spe")
+        d = r["details"][0]
+        self.assertEqual((d["sp"], r["hinweise"]), ([2, 0, 0, 32, 0, 32], []))
+        self.assertEqual([k for k in ("evs", "ivs", "tera") if k in d], [])
+        self.assertIn("EVs: 2 HP / 32 SpA / 32 Spe\nModest Nature", abfragen.paste_export({"spiel": "champions", "ids": r["ids"], "details": r["details"]})["text"])
+        # EVs aus einem anderen Spiel: umgerechnet und gesagt; zu viele Punkte: gesagt
+        r = lies("4 HP / 252 SpA / 252 Spe")
+        self.assertEqual((r["details"][0]["sp"], r["hinweise"]), ([1, 0, 0, 32, 0, 32], ["Dornwald: EVs in Punkte umgerechnet"]))
+        self.assertEqual(lies("32 HP / 32 SpA / 32 Spe")["hinweise"], ["Dornwald: 96 Punkte, erlaubt sind 66"])
+        # andere Spiele wie bisher; der Export mischt EVs und Punkte nicht
+        d = lies("4 HP / 252 SpA / 252 Spe", "scarlet-violet")["details"][0]
+        self.assertEqual((d["evs"], d["ivs"][1], "sp" in d, "tera" in d), ([4, 0, 0, 252, 0, 252], 0, False, True))
+        beide = {"ids": [3], "details": [dict(d, sp=[0, 0, 0, 7, 0, 0])]}
+        self.assertIn("EVs: 7 SpA\n", abfragen.paste_export({**beide, "spiel": "champions"})["text"])
+        self.assertNotIn("Tera", abfragen.paste_export({**beide, "spiel": "champions"})["text"])
+        self.assertIn("EVs: 4 HP / 252 SpA / 252 Spe\n", abfragen.paste_export({**beide, "spiel": "scarlet-violet"})["text"])
+        # gespeichert bleibt, was gültig ist
+        sicher = lambda sp: server._details([{"sp": sp, "sp_ziel": [32] * 6}], [3])[0]
+        self.assertEqual((sicher([0, 32, 0, 0, 2, 32])["sp"], sicher([0] * 6)["sp_ziel"]), ([0, 32, 0, 0, 2, 32], [32] * 6))
+        self.assertNotIn("sp", sicher([0, 33, 0, 0, 0, 0]))
+        self.ohne_fehler()
+
     def test_import_und_export(self):
         r = abfragen.paste_import({"text": "Dornwald @ Blattamulett\nAbility: Blattwerk\nModest Nature\n- Saugwurzel\n\n"
                                            "Lohrax\n- Erdstoß\n\nFlutor-Hisui\n- Flutwelle\n\nGibtsnicht\n"})
@@ -1217,6 +1265,11 @@ class Selbsttest(HttpMitDaten):
                                                 ("emerald", "#auftraege", [], True),
                                                 ("emerald", "#raids", [], True)):
             schritte.append({"spiel": spiel, "ansicht": ansicht, "sieht": sieht, "wechselt": wechselt})
+        # 0.99.100: Champions: Punkte statt EVs, immer Level 50
+        schritte.append({"spiel": "champions", "ansicht": "#initiative", "sieht": ["Alle auf Level 50", "32 Punkte"], "sieht_nicht": ["252", "0 IV"]})
+        schritte.append({"spiel": "champions", "ansicht": f"#pokemon/{erwartete_liste('scarlet-violet')[0][0]}",
+                         "sieht": ["Punkte statt EVs", "Punkte am Ziel zusammen 0 von 66"], "sieht_nicht": ["Level wie unten", "252"]})
+        schritte.append({"spiel": "champions", "ansicht": "#team", "sieht": ["in der Zeile „EVs:“"], "sieht_nicht": ["EVs/IVs"]})
         # 0.99.39: Pokopia ohne Kämpfe und Shinys: keine Kampf- und Shiny-Filter, keine Basiswerte; Spezialitäten statt dessen
         schritte.append({"spiel": "pokopia", "ansicht": "#pokemon", "sieht": ["Spezialität", "Anzünden", "Glutli", "Lohrax"],
                          "sieht_nicht": ["stark gegen", "Basiswerte", "Gigadynamax", "nur schillernde", "Shiny-Jagd", "Nuzlocke"]})

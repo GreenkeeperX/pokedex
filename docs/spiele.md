@@ -35,7 +35,7 @@ Generation und steht im Fehlerregister („Spiel ohne Profil“), ebenso eine ab
 | `typfaktoren` | `hauptreihe`, `la`, `go` | ×2 und ×0,5; ×2,5 und ×0,4 mit Eigentyp ×1,25; Pokémon GO ×1,6, ×0,625 und ×0,390625 mit Eigentyp ×1,2 | `chart_of` |
 | `fangformel` | `genau`, `gen12`, `letsgo`, `legenden`, `hisui`, `keine` | wie die Fangchance rechnet; `gen12`, `letsgo`, `legenden` sind Richtwerte (`FANG_GROB`), `keine`: keine Tabelle | `_more`, `catchHtml` |
 | `baelle` | `standard`, `hisui` | Balltabelle | `_more`, `ballOf` |
-| `werte` | `dv`, `ev`, `av`, `el`, `ohne` | Statuswerte: DV und Stat Exp, EV, AV, Effort Levels, nicht gerechnet | `stats_view`, `_more` (EV-Ausbeute), `STATS_OK()`, `LA()`, `statBox` |
+| `werte` | `dv`, `ev`, `av`, `el`, `sp`, `ohne` | Statuswerte: DV und Stat Exp, EV, AV, Effort Levels, Statuspunkte (Champions), nicht gerechnet | `stats_view`, `damage_view`, `paste_import`, `paste_export`, `_more` (EV-Ausbeute), `STATS_OK()`, `LA()`, `SP()`, `statBox` |
 | `faehigkeiten` | ja/nein | gibt es Fähigkeiten | `no_abilities`, `noAbil()` |
 | `zucht` | ja/nein | Eier und Pension: Weg „Zucht“, Ei-Gruppen und Ei-Zyklen | `missing`, `_more`, `eikette` |
 | `eiattacken` | `zucht`, `spiegelkraut` | wie Ei-Attacken weitergehen: nur beim Züchten (ein männlicher Elternteil derselben Ei-Gruppe) oder auch im Picknick per Spiegelkraut von jedem Pokémon, das die Attacke kann (Karmesin/Purpur) | `eikette` |
@@ -69,7 +69,7 @@ Let's Go (Formel `lgpe`, AV, keine Fähigkeiten, keine Zucht); die Erweiterungen
 (Lernliste vom Hauptspiel); Legenden: Arceus (eigene Schadens-, Typ- und Fangformel, Hisui-Bälle, Effort Levels,
 Aufträge, Forschung, Spawnkarten); Karmesin/Purpur (Tera, Raids, Blaubeer-Missionen); Legenden: Z-A (Richtwert beim
 Fangen, keine Zucht, Aufträge) und Mega-Dimension als seine Erweiterung (eigene Lernliste); Champions (Kampfspiel, keine
-Fangtabelle, keine Werte); Pokopia (von der PokéAPI nicht geführt, eigene Dexe, keine Werte); Pokémon GO (von der PokéAPI
+Fangtabelle, Statuspunkte); Pokopia (von der PokéAPI nicht geführt, eigene Dexe, keine Werte); Pokémon GO (von der PokéAPI
 nicht geführt, Pokédex und Werte von PvPoke, Typfaktoren von GO, keine Fähigkeiten, Zucht und Fangtabelle).
 
 ## Ein neues Spiel

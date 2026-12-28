@@ -194,8 +194,9 @@ Fehlschlag). Was schon geholt war, bleibt: CSV-Texte im Zwischenspeicher, Bilder
 ## Nutzungsstatistik (Smogon)
 
 `_smogon` (parallel zu den Bildern, 2 Sekunden Pause): Übersicht `https://www.smogon.com/stats/`, im neuesten Monat
-(oder dem davor) die Liste `chaos/`, daraus `smogon.pick`: ein Format mit „champions“ im Namen (Doppel zuerst), sonst
-die neueste VGC-Regel der Generation 9; Grenze 1630, sonst 1500, 1760 oder die höchste. Die chaos-Datei wird auf die
+(oder dem davor) die Liste `chaos/`, daraus `smogon.pick`: ein Format mit „champions“ im Namen (VGC zuerst, dann andere Doppel),
+sonst die neueste VGC-Regel der Generation 9, nie die getrennt gezählte Fassung „bo3“ (Best of 3);
+Grenze 1630, sonst 1500, 1760 oder die höchste. Die chaos-Datei wird auf die
 60 häufigsten Pokémon gekürzt (`smogon.digest`) und als `smogon.json` gespeichert. Gleicher Monat und gleiches Format:
 kein neuer Abruf der großen Datei.
 

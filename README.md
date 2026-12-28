@@ -124,12 +124,12 @@ Im Vergleich **Die größten Gruppen** blendet ein zweiter Klick auf die Säule 
   zeigt je Kartenfeld die häufigsten Pokémon (je größer, desto wahrscheinlicher), die häufigsten im Gebiet und für ein
   gewähltes Pokémon den Vergleich aller Gebiete.
 - **Showdown-Text** (Reiter Team): Team aus dem Text von Pokémon Showdown oder PokePaste übernehmen und als Text
-  weitergeben, mit Item, Fähigkeit, Wesen, EVs, IVs und Tera-Typ.
-- **Initiative-Liste** (Team → Initiative-Liste): alle Pokémon des Spiels nach Initiative auf Level 50 oder 100, mit
+  weitergeben, mit Item, Fähigkeit, Wesen, EVs, IVs und Tera-Typ; in Champions mit Punkten statt EVs (Zeile „EVs:“, wie in Showdown).
+- **Initiative-Liste** (Team → Initiative-Liste): alle Pokémon des Spiels nach Initiative auf Level 50 oder 100 (Champions: immer 50), mit
   Rückenwind und Wahlschal; das eigene Team steht mit seinem Wert dazwischen.
 - **Kampf** (in Champions statt „Karte“, sonst über `#kampf`): Doppelkampf-Bewertung des Teams mit Rollen,
   Flächenattacken, Gefahr für den Partner und Tempo, dazu häufige Gegner aus der Nutzungsstatistik von Smogon, ein
-  Schadensrechner (Level 50, gegen die häufigsten Gegner, das eigene Team, die Favoriten oder eigene Gegner) und ein Kampftagebuch. In Champions heißt „gefangen“ „im Kader“.
+  Schadensrechner (Level 50, gegen die häufigsten Gegner, das eigene Team, die Favoriten oder eigene Gegner) und ein Kampftagebuch. Werte in Champions: bis zu 32 Punkte je Wert, 66 zusammen, auf der Detailseite eintragen. In Champions heißt „gefangen“ „im Kader“.
 - **Raids** (Karmesin/Purpur): alle Tera-Raids aus den Spieldaten mit Tera-Typ, Attacken und Kontern aus dem eigenen Team.
 - **Pokémon GO** (als Spiel in der Auswahl): Pokédex der in GO erschienenen Pokémon (PvPoke), auf der Detailseite GO-Werte,
   höchste WP (Level 40, 50, 51), WP beim Fang aus Raids und Forschung, Kumpel-Distanz, Crypto und Sofort- und Lade-Attacken;

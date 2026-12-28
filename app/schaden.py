@@ -494,12 +494,29 @@ def stat_lgpe(base, level, iv=31, av=0, nat=1.0, hp=False):
     return core + level + 10 + av if hp else nature_amp(core + 5, nat) + av
 
 
-def stat_view(werte, level, gen, ivs=None, evs=None, ziel=None, nat_mod=None, lgpe=False):
+# Champions: Statuspunkte statt EVs, IV immer 31, Level immer 50 (Quellen und Herleitung: docs/formeln.md, „Champions“)
+SP_MAX, SP_TOTAL, SP_LEVEL = 32, 66, 50
+
+
+def sp_ev(sp):
+    """Statuspunkte (0–32) → EVs mit demselben Wert auf Level 50 mit IV 31: der erste Punkt zählt 4 EVs, jeder weitere 8."""
+    return 8 * sp - 4 if sp > 0 else 0
+
+
+def ev_sp(ev):
+    """EVs (0–252) → Statuspunkte mit demselben Wert auf Level 50 mit IV 31 (Umkehrung von sp_ev). 510 EVs sind höchstens 66."""
+    return (min(EV_MAX, max(0, ev)) + 4) // 8
+
+
+def stat_view(werte, level, gen, ivs=None, evs=None, ziel=None, nat_mod=None, lgpe=False, sp=False):
     """Tabelle für das Werte-Diagramm: je Wert Basis, IV/DV, EV/Stat Exp, Wert, Ziel-EVs, Wert am Ziel, höchstens.
     Bis Generation 2 sind ivs DVs (0–15) und evs Stat Exp (0–65535), sonst IVs (0–31) und EVs (0–252, zusammen 510);
-    in Let's Go (lgpe) sind evs AVs (0–200 je Wert, ohne Summengrenze)."""
+    in Let's Go (lgpe) sind evs AVs (0–200 je Wert, ohne Summengrenze); in Champions (sp) Statuspunkte (0–32 je Wert,
+    zusammen 66), dort gelten immer Level 50 und IV 31."""
     old = gen <= 2
-    iv_max, ev_max = (DV_MAX, EXP_MAX) if old else (31, AV_MAX) if lgpe else (31, EV_MAX)
+    iv_max, ev_max = (DV_MAX, EXP_MAX) if old else (31, AV_MAX) if lgpe else (31, SP_MAX) if sp else (31, EV_MAX)
+    if sp:
+        level, ivs = SP_LEVEL, None
     clamp = lambda v, hi, d: [max(0, min(hi, int(x))) if isinstance(x, (int, float)) else d for x in (v or [d] * 6)][:6]
     ivs, evs = clamp(ivs, iv_max, iv_max), clamp(evs, ev_max, 0)
     ziel = [max(e, z) for e, z in zip(evs, clamp(ziel, ev_max, 0))] if ziel else list(evs)
@@ -512,6 +529,9 @@ def stat_view(werte, level, gen, ivs=None, evs=None, ziel=None, nat_mod=None, lg
         def parts(b, lv, iv, av, n, i, g):
             t, w = stat_parts(b, lv, iv, 0, n, i, g)
             return dict(t, ev=av), w + av
+    elif sp:
+        def parts(b, lv, iv, p, n, i, g):
+            return stat_parts(b, lv, iv, sp_ev(p), n, i, g)
     for i, b in enumerate(werte[:6]):
         t, w = parts(b, level, ivs[i], evs[i], nat[i], i, gen)
         tz, wz = parts(b, level, ivs[i], ziel[i], nat[i], i, gen)
@@ -519,5 +539,5 @@ def stat_view(werte, level, gen, ivs=None, evs=None, ziel=None, nat_mod=None, lg
         rows.append({"basis": b, "iv": ivs[i], "ev": evs[i], "wert": w, "ziel": ziel[i], "wert_ziel": wz, "max": top,
                      "wesen": nat[i], "teile": t, "ev_ziel_teil": tz["ev"]})
     return {"level": level, "gen": gen, "rows": rows, "iv_max": iv_max, "ev_max": ev_max,
-            "ev_summe": sum(evs), "ev_ziel_summe": sum(ziel), "ev_gesamt": None if old or lgpe else EV_TOTAL,
-            "art": "lgpe" if lgpe else "alt" if old else ""}
+            "ev_summe": sum(evs), "ev_ziel_summe": sum(ziel), "ev_gesamt": None if old or lgpe else SP_TOTAL if sp else EV_TOTAL,
+            "art": "lgpe" if lgpe else "alt" if old else "sp" if sp else ""}

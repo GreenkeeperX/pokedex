@@ -690,14 +690,28 @@ def slot_info(D, details):
     return out
 
 
+def _statuspunkte(werte):
+    """Zeile „EVs:“ eines Textes für Champions → (sechs Statuspunkte, Hinweis oder ""). Ein Wert über 32 kann kein Punkt
+    sein: dann sind es EVs aus einem anderen Spiel, und jeder Wert wird zu den Punkten mit derselben Wirkung."""
+    from .. import schaden
+    hinweis = ""
+    if max(werte) > schaden.SP_MAX:
+        werte, hinweis = [schaden.ev_sp(x) for x in werte], "EVs in Punkte umgerechnet"
+    if sum(werte) > schaden.SP_TOTAL:
+        hinweis += (", " if hinweis else "") + f"{sum(werte)} Punkte, erlaubt sind {schaden.SP_TOTAL}"
+    return werte, hinweis
+
+
 def paste_import(body):
     """Showdown-Text → {ids, details, hinweise}. details je Platz: level, attacken, item, faehigkeit, wesen, evs, ivs, tera,
-    spitzname, schillernd (nur, was im Text steht)."""
+    spitzname, schillernd (nur, was im Text steht). In Champions steht hinter „EVs:“ die Zahl der Statuspunkte (so schreibt
+    es Showdown): sie kommt nach sp, EVs aus anderen Spielen werden umgerechnet; IVs und Tera-Typ gibt es dort nicht."""
     from .. import paste
     D = data()
     if not D:
         return {"ids": [], "details": [], "hinweise": ["Noch keine Spieldaten."]}
     P = _paste_names(D)
+    punkte = profil(D.game_by.get(body.get("spiel") or ""))["werte"] == "sp"
     key = importer._sd_key
     ids, details, notes = [], [], []
     for s in paste.parse(body.get("text")):
@@ -725,11 +739,17 @@ def paste_import(body):
                     d[field] = i
                 else:
                     notes.append(f"{s['name']}: „{s[field]}“ nicht gefunden")
-        if s["tera"] and P["typ"].get(key(s["tera"])):
-            d["tera"] = P["typ"][key(s["tera"])]
-        for field in ("evs", "ivs"):
-            if s[field]:
-                d[field] = s[field]
+        if punkte:
+            if s["evs"]:
+                d["sp"], hinweis = _statuspunkte(s["evs"])
+                if hinweis:
+                    notes.append(f"{s['name']}: {hinweis}")
+        else:
+            if s["tera"] and P["typ"].get(key(s["tera"])):
+                d["tera"] = P["typ"][key(s["tera"])]
+            for field in ("evs", "ivs"):
+                if s[field]:
+                    d[field] = s[field]
         if s["spitzname"]:
             d["spitzname"] = s["spitzname"]
         if s["schillernd"]:
@@ -754,6 +774,7 @@ def paste_export(body):
     ids = _ints(body.get("ids"))
     per = slot_details(body.get("details"), ids)
     g = D.game_by.get(body.get("spiel") or "")
+    punkte = profil(g)["werte"] == "sp"       # Champions: Punkte in der Zeile „EVs:“, ohne IVs und Tera-Typ, wie Showdown
     sets = []
     for i, d in zip(ids, per):
         f = D.forms.get(i)
@@ -762,12 +783,13 @@ def paste_export(body):
         abil = _int(d.get("faehigkeit"))
         if not abil and not no_abilities(g):
             abil = next((a for a, hidden in f["faehigkeiten"] if not hidden), None)
-        tera = _int(d.get("tera"))
+        tera = None if punkte else _int(d.get("tera"))
         sets.append({"name": P["form_en"].get(i) or f["kennung"].title(), "spitzname": str(d.get("spitzname") or "")[:30], "geschlecht": d.get("geschlecht"),
                      "item": P["item_en"].get(_int(d.get("item")), ""), "faehigkeit": P["abil_en"].get(abil, "") if abil else "",
                      "level": _int(d.get("level")), "schillernd": bool(d.get("schillernd")),
                      "tera": D.type_key.get(tera, "").title() if tera else "",
-                     "evs": _ints(d.get("evs"))[:6] or None, "ivs": _ints(d.get("ivs"))[:6] or None,
+                     "evs": _ints(d.get("sp" if punkte else "evs"))[:6] or None,
+                     "ivs": None if punkte else _ints(d.get("ivs"))[:6] or None,
                      "wesen": P["nat_en"].get(_int(d.get("wesen")), ""),
                      "attacken": [P["move_en"][m] for m in _ints(d.get("attacken")) if m in P["move_en"]]})
     return {"text": paste.dump(sets)}

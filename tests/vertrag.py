@@ -138,6 +138,7 @@ AUFRUFE = {
     "schaden": ("/api/schaden", {**_SV, "ids": [10], "details": [{"attacken": [13]}], "slot": 0, "attacke": 13, "verteidiger": [5, 9, 11]}),
     "schaden übersicht": ("/api/schaden/uebersicht", {**_SV, "ids": [3, 10], "details": [{"attacken": [23, 13]}, {"attacken": [13]}], "verteidiger": [5, 7]}),
     "werte": ("/api/werte", {**_SV, "id": 12, "level": 100, "evs": [0, 252, 0, 0, 4, 252]}),
+    "werte champions": ("/api/werte", {"spiel": "champions", "id": 12, "evs": [2, 32, 0, 0, 0, 32]}),
     "effort": ("/api/effort", {"spiel": "legends-arceus", "id": 14, "level": 50}),
     "effort team": ("/api/effort/team", {"spiel": "legends-arceus", "ids": [14, 8]}),
     "wiederherstellung": ("/api/wiederherstellung", {}),

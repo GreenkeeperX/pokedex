@@ -2589,6 +2589,15 @@ rect 0 0 9 9 [[Außerhalb]]"""
         self.assertEqual(smogon.pick(files), ("gen9vgc2026regg", 1760))      # neueste Regel, dann die verfügbare Grenze
         files["gen9championsvgc"] = [0, 1500, 1630]
         self.assertEqual(smogon.pick(files), ("gen9championsvgc", 1630))     # Champions zuerst
+        # 0.99.100: Namen, wie Smogon sie vergibt: nie „bo3“, VGC vor den übrigen Doppeln, sonst irgendein Champions-Format
+        g = [0, 1500, 1630, 1760]
+        echt = {n: g for n in ("gen9championsbssregmc", "gen9championsou", "gen9championsvgc2026regmb", "gen9championsvgc2026regmbbo3",
+                               "gen9championsvgc2026regmc", "gen9championsvgc2026regmcbo3", "gen9vgc2026regi", "gen9vgc2026regibo3")}
+        self.assertEqual(smogon.pick(echt), ("gen9championsvgc2026regmc", 1630))
+        self.assertEqual(smogon.pick({**echt, "gen9championsdoublesou": g}), ("gen9championsvgc2026regmc", 1630))
+        self.assertEqual(smogon.pick({"gen9championsdoublesou": g, "gen9championsou": g}), ("gen9championsdoublesou", 1630))
+        self.assertEqual(smogon.pick({"gen9vgc2026regi": g, "gen9championsvgc2026regmcbo3": g}), ("gen9vgc2026regi", 1630))
+        self.assertIsNone(smogon.pick({"gen9championsvgc2026regmcbo3": g}))
         chaos = {"info": {"metagame": "gen9erfunden", "number of battles": 1234},
                  "data": {"Erfundenmon": {"usage": 0.5, "Moves": {"protect": 30, "tackle": 10, "": 5}, "Items": {"leftovers": 2},
                                           "Abilities": {"intimidate": 1}, "Tera Types": {"fairy": 3}, "Teammates": {"Zweitmon": 4}},
@@ -2654,6 +2663,22 @@ rect 0 0 9 9 [[Außerhalb]]"""
         self.assertEqual((schaden.stat_lgpe(100, 50, 31, 200), schaden.stat_lgpe(100, 50, 31, 0, hp=True)), (320, 175))
         v = schaden.stat_view([35, 55, 40, 50, 50, 90], 50, 7, None, [0, 0, 0, 0, 0, 200], None, None, lgpe=True)
         self.assertEqual((v["art"], v["ev_max"], v["ev_gesamt"], v["rows"][5]["wert"], v["rows"][5]["teile"]["ev"]), ("lgpe", 200, None, 310, 200))
+        self.assertTrue(all(sum(x["teile"].values()) == x["wert"] for x in v["rows"]))
+        # Champions: Statuspunkte (docs/formeln.md, „Champions“): KP = Basis + Punkte + 75, sonst (Basis + Punkte + 20) × Wesen
+        for b in range(2, 256):
+            for p in range(schaden.SP_MAX + 1):
+                self.assertEqual(schaden.stat(b, 50, 31, schaden.sp_ev(p), hp=True), b + p + 75)
+                for n, z in ((0.9, 90), (1.0, 100), (1.1, 110)):
+                    self.assertEqual(schaden.stat(b, 50, 31, schaden.sp_ev(p), n), (b + p + 20) * z // 100)
+        self.assertEqual([schaden.sp_ev(p) for p in (0, 1, 2, 32)], [0, 4, 12, 252])
+        self.assertEqual([schaden.ev_sp(e) for e in (0, 3, 4, 11, 12, 252, 255)], [0, 0, 1, 1, 2, 32, 32])
+        self.assertTrue(all(schaden.stat(b, 50, 31, e) == b + schaden.ev_sp(e) + 20 for b in (5, 102, 255) for e in range(253)))
+        self.assertEqual(sum(schaden.ev_sp(e) for e in (252, 252, 6, 0, 0, 0)), 65)
+        self.assertEqual(schaden.stat(130, 50, 31, schaden.sp_ev(32), 1.1), 200)
+        v = schaden.stat_view([108, 130, 95, 80, 85, 102], 100, 9, [0] * 6, [2, 32, 0, 0, 0, 40], [0, 0, 0, 0, 4, 0], (1, 3), sp=True)
+        self.assertEqual([x["wert"] for x in v["rows"]], [185, 200, 115, 90, 105, 154])       # Level 50, IV 31, höchstens 32 Punkte
+        self.assertEqual([(x["ev"], x["ziel"], x["wert_ziel"]) for x in v["rows"]][4:], [(0, 4, 109), (32, 32, 154)])
+        self.assertEqual((v["art"], v["level"], v["ev_max"], v["ev_summe"], v["ev_gesamt"], v["ev_ziel_summe"]), ("sp", 50, 32, 66, 66, 70))
         self.assertTrue(all(sum(x["teile"].values()) == x["wert"] for x in v["rows"]))
         from app import attacken
         fast = attacken.score({"staerke": 80, "klasse": 2, "genauigkeit": 100, "abkling": 3, "typ": WASSER}, {"typen": [], "ang": 1, "spang": 1})
@@ -4624,7 +4649,7 @@ class Spiele(unittest.TestCase):
     QUEST_GAMES = {"legends-arceus": "legends-arceus", "legends-za": "legends-za", "mega-dimension": "legends-za"}
     REQ_GAMES = {**QUEST_GAMES, "scarlet-violet": "the-indigo-disk", "the-teal-mask": "the-indigo-disk",
                  "the-indigo-disk": "the-indigo-disk"}                                         # app.js
-    STATS_OTHER = {"legends-arceus", "champions", "pokopia", "pokemon-go"}
+    STATS_OTHER = {"legends-arceus", "pokopia", "pokemon-go"}                                  # Champions seit 0.99.100 mit Statuspunkten
     LGPE, LA = "lets-go-pikachu-lets-go-eevee", "legends-arceus"
 
     def setUp(self):

@@ -18,18 +18,23 @@ const EL_FAKTOR = [0, 2, 3, 4, 7, 8, 9, 14, 15, 16, 25];
 const laStat = (base, lv, el, nat = 1) => { const f = Math.fround;
   return natAmp(Math.trunc(f(f(f(f(lv / 50) + 1) * base) / 1.5)), nat) + Math.floor(f(f(f(Math.sqrt(base) * EL_FAKTOR[el]) + lv) / 2.5) + 0.5); };
 const LA = () => PROFIL().werte === "el";      // Effort Levels statt EVs und DVs (Legenden: Arceus)
+/* Champions: Statuspunkte 0–32 statt EVs, immer Level 50 mit IV 31 (Herleitung: docs/formeln.md; wie stat_view mit sp in app/schaden.py) */
+const SP = () => PROFIL().werte === "sp";
+const spStat = (base, sp, nat = 1) => natAmp(base + sp + 20, nat);
 /* Rechenweg einer Zelle der Initiative-Liste (Spalte k: minimal, neutral, maximal, maximal +), Einstellungen aus SPO */
 let SPO = {};
 const SPEED_COLS = ["minimal", "neutral", "maximal", "maximal +"];
 function speedListTip(base, k) {
   const {lv, gen, wind, schal} = SPO, mults = [wind ? ["Rückenwind", 2] : null, schal ? ["Wahlschal", 1.5] : null].filter(Boolean);
   const o = LA() ? {el: k >= 2 ? 10 : 0, nat: [0.9, 1, 1, 1.1][k]}
+    : SP() ? {ev: k >= 2 ? 32 : 0, nat: [0.9, 1, 1, 1.1][k]}
     : gen <= 2 ? {iv: k >= 2 ? 15 : 0, ev: k >= 2 ? 65535 : 0}
     : {iv: k ? 31 : 0, ev: k >= 2 ? 252 : 0, nat: [0.9, 1, 1, 1.1][k]};
   return speedTip(gen <= 2 && !LA() ? (k >= 2 ? "voll" : "ohne") : SPEED_COLS[k], Object.assign({base, lv, gen, mults}, o));
 }
 function speedCols(base, lv, gen) {
   if (LA()) return [laStat(base, lv, 0, 0.9), laStat(base, lv, 0), laStat(base, lv, 10), laStat(base, lv, 10, 1.1)];
+  if (SP()) return [spStat(base, 0, 0.9), spStat(base, 0), spStat(base, 32), spStat(base, 32, 1.1)];
   if (gen <= 2) return [speedStat(base, lv, 0, 0, 1, gen), null, speedStat(base, lv, 15, 65535, 1, gen), null];
   return [speedStat(base, lv, 0, 0, 0.9, gen), speedStat(base, lv, 31, 0, 1, gen), speedStat(base, lv, 31, 252, 1, gen), speedStat(base, lv, 31, 252, 1.1, gen)];
 }
@@ -149,7 +154,7 @@ async function calcBox() {
   (ev.mitglieder || []).forEach((m) => { ROWS[m.id] = Object.assign(ROWS[m.id] || {}, m); });
   const A = ev.attacken || {};
   const dmg = (i) => (t.details[i]?.attacken || []).filter((x) => A[x] && A[x].klasse !== 1 && A[x].staerke);
-  const champ = BATTLE(), ck = champ ? "calc" : "calcT";
+  const champ = BATTLE(), tera = TERA(), ck = champ ? "calc" : "calcT";
   const o = Object.assign({slot: 0, move: null, gegen: champ ? "smogon" : "foes", vert: "0", krit: false, flaeche: "auto", tera: "", level: "", lvv: ""}, store.get(ck, {}));
   if (!champ && o.gegen === "smogon") o.gegen = "foes";
   if (!dmg(o.slot)?.length) o.slot = t.ids.findIndex((_, i) => dmg(i).length);
@@ -176,13 +181,13 @@ async function calcBox() {
     return;
   }
   const r = await api("/api/schaden", {spiel: S.game, ids: t.ids, details: t.details, slot: o.slot, attacke: o.move, verteidiger: foes, verteidiger_details: o.gegen === "team" ? t.details : o.gegen === "foes" && foeTrainer() ? foes.map((id) => ({level: foeMember(id)?.lvl || ""})) : null,
-    vert: o.vert, krit: o.krit ? 1 : "", flaeche: champ ? (o.flaeche === "auto" ? null : o.flaeche === "ja") : false, tera_vert: o.tera && (champ || TERA()) ? +o.tera : null,
+    vert: o.vert, krit: o.krit ? 1 : "", flaeche: champ ? (o.flaeche === "auto" ? null : o.flaeche === "ja") : false, tera_vert: o.tera && tera ? +o.tera : null,
     level: champ ? "" : o.level, level_vert: champ ? "" : o.lvv, wetter: o.wetter || ""});
   if (rid !== RID || !el()) return;
   if (r.hinweis) { el().innerHTML = `${CH()}<p class="hint">${esc(r.hinweis)}</p>`; return; }
   // Übersicht: je Mitglied gegen jeden Gegner die stärkste seiner gewählten Attacken
   const all = o.ansicht === "alle" ? await api("/api/schaden/uebersicht", {spiel: S.game, ids: t.ids, details: t.details, verteidiger: foes, verteidiger_details: o.gegen === "team" ? t.details : o.gegen === "foes" && foeTrainer() ? foes.map((id) => ({level: foeMember(id)?.lvl || ""})) : null, vert: o.vert, krit: o.krit ? 1 : "",
-    flaeche: champ ? (o.flaeche === "auto" ? null : o.flaeche === "ja") : false, tera_vert: o.tera && (champ || TERA()) ? +o.tera : null, level: champ ? "" : o.level, level_vert: champ ? "" : o.lvv, wetter: o.wetter || ""}) : null;
+    flaeche: champ ? (o.flaeche === "auto" ? null : o.flaeche === "ja") : false, tera_vert: o.tera && tera ? +o.tera : null, level: champ ? "" : o.level, level_vert: champ ? "" : o.lvv, wetter: o.wetter || ""}) : null;
   if (rid !== RID || !el()) return;
   const pct = (x) => String(x).replace(".", ",");
   const toneOf = (x) => x.min_pct >= 100 ? "go" : x.max_pct >= 100 ? "warn" : x.max_pct >= 50 ? "mid" : "low";
@@ -201,15 +206,15 @@ async function calcBox() {
       <label data-tip="${champ ? "Häufige Gegner: die 30 meistgenutzten Pokémon der Nutzungsstatistik von Smogon (unten unter „Häufige Gegner“)." : "Gegner von oben: die aus „Gegen Gegner“."} Mein Team: deine eigenen sechs. Favoriten: deine Favoriten in diesem Spiel. Eigene Auswahl: wen du selbst hinzufügst">gegen <select id="cgegen">${champ && (S.usageIds || []).length ? `<option value="smogon"${o.gegen === "smogon" ? " selected" : ""}>häufige Gegner (Top 30)</option>` : ""}
         ${!champ && S.foes.length ? `<option value="foes"${o.gegen === "foes" ? " selected" : ""}>Gegner von oben (${S.foes.length})</option>` : ""}
         <option value="team"${o.gegen === "team" ? " selected" : ""}>mein Team</option>${favIds.length ? `<option value="favs"${o.gegen === "favs" ? " selected" : ""}>Favoriten (${favIds.length})</option>` : ""}<option value="eigene"${o.gegen === "eigene" ? " selected" : ""}>eigene Auswahl (${own.length})</option></select></label>
-      <label data-tip="${old ? "Ob die Verteidiger volle Stat Exp in KP und der passenden Verteidigung haben (DVs immer 15)" : "Wie viel die Verteidiger in KP und die passende Verteidigung stecken (252 EVs)"}">Gegner <select id="cvert">${[["0", "nicht investiert"], ["kp", "volle KP"], ["kp_vert", "volle KP und Verteidigung"]].map(([k, n]) => [k, r.art === "la" && k !== "0" ? n + " (Effort Level 10)" : r.art === "lgpe" && k !== "0" ? n + " (200 AVs)" : n]).map(([k, n]) => `<option value="${k}"${o.vert === k ? " selected" : ""}>${n}</option>`).join("")}</select></label>
+      <label data-tip="${old ? "Ob die Verteidiger volle Stat Exp in KP und der passenden Verteidigung haben (DVs immer 15)" : "Wie viel die Verteidiger in KP und die passende Verteidigung stecken (" + (SP() ? "32 Punkte" : "252 EVs") + ")"}">Gegner <select id="cvert">${[["0", "nicht investiert"], ["kp", "volle KP"], ["kp_vert", "volle KP und Verteidigung"]].map(([k, n]) => [k, r.art === "la" && k !== "0" ? n + " (Effort Level 10)" : r.art === "lgpe" && k !== "0" ? n + " (200 AVs)" : n]).map(([k, n]) => `<option value="${k}"${o.vert === k ? " selected" : ""}>${n}</option>`).join("")}</select></label>
       ${champ ? "" : `<label data-tip="Level deines Pokémon; leer: wie auf seiner Detailseite eingetragen, sonst 50">Level <input type="number" id="clv" min="1" max="100" value="${esc(o.level)}" placeholder="${r.level}" style="width:64px"></label>
         <label data-tip="Level der Gegner; leer: wie dein Pokémon">Level Gegner <input type="number" id="clvv" min="1" max="100" value="${esc(o.lvv)}" placeholder="${r.level_vert}" style="width:64px"></label>`}
-      ${champ || TERA() ? `<label data-tip="Tera-Typ aller Verteidiger (ersetzt ihre Typen)">Tera Gegner <select id="ctera"><option value="">–</option>${Object.entries(S.types).map(([k, n]) => `<option value="${k}"${o.tera === k ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></label>` : ""}
+      ${tera ? `<label data-tip="Tera-Typ aller Verteidiger (ersetzt ihre Typen)">Tera Gegner <select id="ctera"><option value="">–</option>${Object.entries(S.types).map(([k, n]) => `<option value="${k}"${o.tera === k ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></label>` : ""}
       ${champ ? `<label data-tip="Flächenattacken treffen im Doppel beide Gegner mit 75 % Stärke">Fläche <select id="cfl">${[["auto", "nach Attacke"], ["ja", "ja"], ["nein", "nein"]].map(([k, n]) => `<option value="${k}"${o.flaeche === k ? " selected" : ""}>${n}</option>`).join("")}</select></label>` : ""}
       ${r.gen >= 2 ? `<label data-tip="Sonne: Feuer ×1,5, Wasser ×0,5; Regen umgekehrt">Wetter <select id="cwet">${[["", "keins"], ["sonne", "Sonne"], ["regen", "Regen"]].map(([k, n]) => `<option value="${k}"${(o.wetter || "") === k ? " selected" : ""}>${n}</option>`).join("")}</select></label>` : ""}
       <label data-tip="Volltreffer: ${r.gen === 1 ? "das Level zählt doppelt" : r.krit === 2 ? "× 2 (bis Generation 5)" : "× 1,5"}"><input type="checkbox" id="ckrit"${o.krit ? " checked" : ""}> Volltreffer</label></div>
     ${all ? `<p class="hint">Je Zelle die stärkste gewählte Attacke des Mitglieds gegen den Gegner, Schaden in Prozent seiner KP (größter Wurf, Einzelheiten beim Darüberfahren); grün: sicher K.O., gelb: K.O. mit Glück. Level ${r.level}${r.level_vert !== r.level ? `, Gegner Level ${r.level_vert}` : ""}. ${rest}</p>` : `<p class="hint">${esc(r.angreifer)}: ${esc(r.attacke)} ${tchip(r.typ)} ${r.klasse === 2 ? "physisch" : "speziell"}, Stärke ${r.staerke}${r.stab > 1 ? `, <span data-tip="Eigentyp-Bonus: Attacke vom eigenen Typ ×1,5${r.stab === 2 ? "; Tera-Typ gleich eigenem Typ: ×2" : ""}">Eigentyp ×${fl(r.stab)}</span>` : `, <span data-tip="Kein eigener Typ: ohne Eigentyp-Bonus (sonst ×1,5)">ohne Eigentyp-Bonus</span>`}, Level ${r.level},
-      ${old ? "volle DVs und Stat Exp" : r.art === "la" ? `Effort Level ${r.el}` : r.art === "lgpe" ? `${r.av} AVs` : r.ev == null ? "Angriff voll investiert (252 EVs)" : `${r.ev} EVs`}${r.wesen > 1 ? ", Wesen +10 %" : r.wesen < 1 ? ", Wesen −10 %" : ""}${r.tera ? `, Tera ${tname(r.tera)}` : ""}${r.flaeche ? ", als Flächenattacke (× 0,75)" : ""}${r.level_vert !== r.level ? `; Gegner Level ${r.level_vert}` : ""}.
+      ${old ? "volle DVs und Stat Exp" : r.art === "la" ? `Effort Level ${r.el}` : r.art === "lgpe" ? `${r.av} AVs` : SP() ? (r.sp == null ? "Angriff voll investiert (32 Punkte)" : `${r.sp} Punkte`) : r.ev == null ? "Angriff voll investiert (252 EVs)" : `${r.ev} EVs`}${r.wesen > 1 ? ", Wesen +10 %" : r.wesen < 1 ? ", Wesen −10 %" : ""}${r.tera ? `, Tera ${tname(r.tera)}` : ""}${r.flaeche ? ", als Flächenattacke (× 0,75)" : ""}${r.level_vert !== r.level ? `; Gegner Level ${r.level_vert}` : ""}.
       ${rest}</p>`}
     ${o.gegen === "eigene" ? `<div class="bar logpick">${own.map((id) => `<span class="chip on" data-act="calcfoe" data-id="${id}" data-tip="Entfernen">${img(id, "sm")}${esc(ROWS[id]?.name || "#" + id)} ✕</span>`).join("")}
       <div class="ac"><input id="cfoeq" type="search" placeholder="Gegner hinzufügen" style="width:200px"></div></div>` : ""}
@@ -240,15 +245,15 @@ async function calcBox() {
 }
 async function speedView() {
   const rid = RID, gen = S.meta?.spiele?.find((g) => g.kennung === S.game)?.gen || 9;
-  const o = Object.assign({level: 50, wind: false, schal: false, q: "", team: false}, store.get("speed", {}));
+  const sp = SP(), o = Object.assign({level: 50, wind: false, schal: false, q: "", team: false}, store.get("speed", {}));
   main.innerHTML = `<div class="box"><div class="bar"><b>Initiative in</b> <select class="gamesel"></select>
-      <label>Level <select id="splv">${[50, 100].map((v) => `<option${v === o.level ? " selected" : ""}>${v}</option>`).join("")}</select></label>
+      ${sp ? "" : `<label>Level <select id="splv">${[50, 100].map((v) => `<option${v === o.level ? " selected" : ""}>${v}</option>`).join("")}</select></label>`}
       <label data-tip="Verdoppelt die Initiative (vier Runden)"><input type="checkbox" id="spwind"${o.wind ? " checked" : ""}> Rückenwind</label>
       <label data-tip="Wahlschal: Initiative ×1,5"><input type="checkbox" id="spschal"${o.schal ? " checked" : ""}> Wahlschal</label>
       <label><input type="checkbox" id="spteam"${o.team ? " checked" : ""}> nur mein Team</label>
       <input id="spq" type="search" placeholder="Pokémon suchen" value="${esc(o.q)}" class="grow"></div>
-      <p class="hint">${LA() ? "Legenden: Arceus rechnet mit Effort Levels statt EVs und DVs. Spalten: Effort Level 0 mit senkendem Wesen, 0 neutral, 10 neutral, 10 mit Wesen (+10 %). Dein Team mit seinen eingetragenen Stufen (Detailseite), sonst Stufe 0." : gen <= 2 ? "Bis Generation 2: ohne und mit vollen DVs und Stat Exp." : "Spalten: minimal (0 IV, 0 EV, senkendes Wesen), neutral (31 IV, 0 EV), maximal (31 IV, 252 EV), maximal mit Wesen (+10 %)."}
-        Dein Team ist hervorgehoben, mit dem Wert aus Level, EVs, IVs und Wesen, soweit eingetragen (sonst neutral). Unter Bizarroraum gilt die Liste umgekehrt.</p>
+      <p class="hint">${LA() ? "Legenden: Arceus rechnet mit Effort Levels statt EVs und DVs. Spalten: Effort Level 0 mit senkendem Wesen, 0 neutral, 10 neutral, 10 mit Wesen (+10 %). Dein Team mit seinen eingetragenen Stufen (Detailseite), sonst Stufe 0." : sp ? "Alle auf Level 50. Spalten: minimal (0 Punkte, senkendes Wesen), neutral (0 Punkte), maximal (32 Punkte), maximal mit Wesen (+10 %)." : gen <= 2 ? "Bis Generation 2: ohne und mit vollen DVs und Stat Exp." : "Spalten: minimal (0 IV, 0 EV, senkendes Wesen), neutral (31 IV, 0 EV), maximal (31 IV, 252 EV), maximal mit Wesen (+10 %)."}
+        Dein Team ist hervorgehoben, mit dem Wert aus ${sp ? "Punkten" : "Level, EVs, IVs"} und Wesen, soweit eingetragen (sonst neutral). Unter Bizarroraum gilt die Liste umgekehrt.</p>
       <div id="splist"><p class="hint">Lädt …</p></div></div>`;
   header();
   const d = await api("/api/pokemon?" + qs({spiel: S.game, formen: "relevant", kampf: 1, sort: "init", limit: 2000}));
@@ -258,22 +263,22 @@ async function speedView() {
   if (rid !== RID) return;
   (ev.mitglieder || []).forEach((m) => { ROWS[m.id] = Object.assign(ROWS[m.id] || {}, m); });
   const draw = () => {
-    const mult = (o.wind ? 2 : 1) * (o.schal ? 1.5 : 1), lv = o.level, q = o.q.trim().toLowerCase();
+    const mult = (o.wind ? 2 : 1) * (o.schal ? 1.5 : 1), lv = sp ? 50 : o.level, q = o.q.trim().toLowerCase();
     SPO = {lv, gen, wind: o.wind, schal: o.schal};
     const mine = S.team.ids.map((id, i) => {
       const r = ROWS[id], det = S.team.details[i] || {}, x = ev.plaetze?.[i] || {};
       if (!r) return null;
-      const iv = det.ivs ? det.ivs[5] : (gen <= 2 ? 15 : 31), evv = det.evs ? det.evs[5] : 0;
+      const iv = det.ivs ? det.ivs[5] : (gen <= 2 ? 15 : 31), evv = (sp ? det.sp : det.evs)?.[5] || 0, mlv = sp ? 50 : det.level || lv;
       const nat = x.wesen_mod ? (x.wesen_mod[0] === 5 ? 1.1 : x.wesen_mod[1] === 5 ? 0.9 : 1) : 1;
-      const own = (LA() ? laStat(r.werte[5], det.level || lv, det.el?.[5] || 0, nat) : speedStat(r.werte[5], det.level || lv, iv, evv, nat, gen)) * (x.item === "Wahlschal" && !o.schal ? 1.5 : 1);
+      const own = (LA() ? laStat(r.werte[5], mlv, det.el?.[5] || 0, nat) : sp ? spStat(r.werte[5], evv, nat) : speedStat(r.werte[5], mlv, iv, evv, nat, gen)) * (x.item === "Wahlschal" && !o.schal ? 1.5 : 1);
       const mults = [x.item === "Wahlschal" && !o.schal ? ["Wahlschal (Item)", 1.5] : null, o.wind ? ["Rückenwind", 2] : null, o.schal ? ["Wahlschal", 1.5] : null].filter(Boolean);
-      const tipH = speedTip(`${r.name}, dein Team`, {base: r.werte[5], lv: det.level || lv, gen, iv, ev: evv, nat, el: det.el?.[5] || 0, mults});
+      const tipH = speedTip(`${r.name}, dein Team`, {base: r.werte[5], lv: mlv, gen, iv, ev: evv, nat, el: det.el?.[5] || 0, mults});
       return {r, own: Math.floor(own * (o.wind ? 2 : 1) * (o.schal ? 1.5 : 1)), det, x, slot: i, tipH};
     }).filter(Boolean);
     let rows = d.rows.map((r) => ({r, cols: speedCols(r.werte[5], lv, gen).map((v) => v == null ? null : Math.floor(v * mult))}));
     if (q) rows = rows.filter(({r}) => r.name.toLowerCase().includes(q));
     if (o.team) rows = [];
-    const mrow = (m) => `<tr class="mine" data-hc="${m.r.id}"><td>${img(m.r.id)} <a href="#pokemon/${m.r.id}/${m.slot}">${esc(m.r.name)}</a> <span class="hint">dein Team${m.det.level ? ", Level " + m.det.level : ""}${LA() ? (m.det.el ? ", Effort Level " + m.det.el[5] : ", Effort Level nicht eingetragen (0)") : ""}${m.x.wesen ? ", " + esc(m.x.wesen) : ""}${m.x.item ? ", " + esc(m.x.item) : ""}</span></td>
+    const mrow = (m) => `<tr class="mine" data-hc="${m.r.id}"><td>${img(m.r.id)} <a href="#pokemon/${m.r.id}/${m.slot}">${esc(m.r.name)}</a> <span class="hint">dein Team${m.det.level && !sp ? ", Level " + m.det.level : ""}${LA() ? (m.det.el ? ", Effort Level " + m.det.el[5] : ", Effort Level nicht eingetragen (0)") : ""}${m.x.wesen ? ", " + esc(m.x.wesen) : ""}${m.x.item ? ", " + esc(m.x.item) : ""}</span></td>
       <td class="num">${m.r.werte[5]}</td><td class="num" colspan="4" ${tipRef(m.tipH)}><b>${m.own}</b></td></tr>`;
     // Team-Zeilen stehen dort, wo ihr eigener Wert in die Liste fällt
     const out = [], todo = [...mine].sort((a, b) => b.own - a.own);
@@ -287,7 +292,7 @@ async function speedView() {
       <tbody>${out.join("") || `<tr><td colspan="6" class="hint">Nichts gefunden.</td></tr>`}</tbody></table></div>`;
   };
   const set = (k, v) => { o[k] = v; store.set("speed", o); draw(); };
-  $("#splv").addEventListener("change", (e) => set("level", +e.target.value));
+  $("#splv")?.addEventListener("change", (e) => set("level", +e.target.value));
   $("#spwind").addEventListener("change", (e) => set("wind", e.target.checked));
   $("#spschal").addEventListener("change", (e) => set("schal", e.target.checked));
   $("#spteam").addEventListener("change", (e) => set("team", e.target.checked));
@@ -361,7 +366,7 @@ async function compareView(a, b) {
     const line = (txt, tip) => `<li data-tip="${esc(tip)}">${txt}</li>`;
     fazit = `<div class="box"><h2>Kurz gesagt</h2><ul class="fazit">
       ${line(sa === sb ? `Gleich schnell (${sa} auf Level 50)` : `<b>${esc(sa > sb ? A.name : B.name)}</b> ist schneller: <b class="fz-g">${Math.max(sa, sb)}</b> gegen <b class="fz-r">${Math.min(sa, sb)}</b> auf Level 50`,
-        "Initiative auf Level 50 mit 31 IV und 252 EV, neutrales Wesen. Mehr dazu in der Initiative-Liste")}
+        `Initiative auf Level 50 mit ${SP() ? "32 Punkten" : "31 IV und 252 EV"}, neutrales Wesen. Mehr dazu in der Initiative-Liste`)}
       ${line(`${esc(A.name)} trifft ${esc(B.name)} mit ${tchip(ta)} <span class="f ${fcls(1 / (ha || 0.001))}">×${fl(ha)}</span>, umgekehrt ${esc(B.name)} mit ${tchip(tb)} <span class="f ${fcls(1 / (hb || 0.001))}">×${fl(hb)}</span>`,
         "Bester Faktor einer Attacke von einem eigenen Typ (genannt ist der Typ); mit Eigentyp-Bonus kommt noch ×1,5 dazu")}
       ${line(`Physisch oder speziell: ${esc(A.name)} ${A.werte[1] >= A.werte[3] ? "eher physisch" : "eher speziell"}, ${esc(B.name)} ${B.werte[1] >= B.werte[3] ? "eher physisch" : "eher speziell"}`,

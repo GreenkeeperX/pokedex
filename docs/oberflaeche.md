@@ -256,7 +256,7 @@ Leitsatz: lieber melden als raten. Ein Fehler darf nicht aussehen wie „keine D
   nur als Richtung (`fang_grob`). Dazu `wissenHtml` (gepflegtes Spielwissen) und `partnerHtml` (Partner-Techniken,
   Geheime Techniken in Let's Go).
 - Werte `statBox` (`#stbox`, wenn `STATS_OK()`): `/api/werte`, Team-Platz `ivs`, `evs`, `ev_ziel`, `wesen` (bis
-  Generation 2 `dvs`, `exp`, `exp_ziel`; Let's Go `avs`, `av_ziel`), ohne Team `statBox.tmp`.
+  Generation 2 `dvs`, `exp`, `exp_ziel`; Let's Go `avs`, `av_ziel`; Champions `sp`, `sp_ziel`), ohne Team `statBox.tmp`.
 - Effort Levels `elBox` (`#elbox`, wenn `LA()`): `/api/effort`, Team-Platz `el`, `el_ziel`, `wesen`; ohne Team ein
   Zwischenstand nur für die Seite (`elBox.tmp`). Diagramm `elChart` (Balken und Netz aus `teile`), Rechenweg
   `elTipHtml`.

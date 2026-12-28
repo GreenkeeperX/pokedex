@@ -121,8 +121,8 @@ def effort_view(body):
 
 
 def stats_view(body):
-    """Werte-Diagramm einer Form (Profilfeld werte: dv, ev oder av): body spiel, id, level, wesen (ID), ivs, evs, ziel (je
-    sechs Zahlen; bis Generation 2 DVs und Stat Exp). Dazu die Wesen zur Auswahl (ab Generation 3)."""
+    """Werte-Diagramm einer Form (Profilfeld werte: dv, ev, av oder sp): body spiel, id, level, wesen (ID), ivs, evs, ziel (je
+    sechs Zahlen; bis Generation 2 DVs und Stat Exp, in Champions sind evs Statuspunkte). Dazu die Wesen zur Auswahl (ab Generation 3)."""
     from .. import schaden
     D = data()
     f = D.forms.get(_int(body.get("id"))) if D else None
@@ -138,11 +138,11 @@ def stats_view(body):
     six = lambda v: [_int(x) for x in v][:6] if isinstance(v, list) and len(v) == 6 else None
     out = schaden.stat_view(form_stats(D, f, gen)[0], level, gen, six(body.get("ivs")), six(body.get("evs")),
                             six(body.get("ziel")), P["nat_mod"].get(wesen) if wesen and gen >= 3 else None,
-                            lgpe=werte == "av")
+                            lgpe=werte == "av", sp=werte == "sp")
     out["wesen_liste"] = sorted(({"id": i, "name": n, "mod": P["nat_mod"].get(i)} for i, n in P["nat_de"].items()),
                                 key=lambda x: x["name"]) if gen >= 3 else []
     out["wesen"] = wesen if gen >= 3 else None
-    out["minzen"] = gen >= 8
+    out["minzen"] = gen >= 8 and werte != "sp"
     return out
 
 
@@ -205,7 +205,8 @@ def damage_view(body):
     """Schaden einer Attacke eines Team-Platzes (ids, details, slot, attacke) gegen Verteidiger (verteidiger: [Form-IDs]).
     Optionen: krit, flaeche (None = nach dem Ziel der Attacke, nur im Doppel), vert ("0", "kp", "kp_vert": Investition
     der Verteidiger), tera_vert (Tera-Typ der Verteidiger), level (eigenes Level, sonst aus dem Platz oder 50),
-    level_vert (Level der Verteidiger, sonst wie der Angreifer), wetter ("sonne", "regen"). In Champions immer Level 50.
+    level_vert (Level der Verteidiger, sonst wie der Angreifer), wetter ("sonne", "regen"). In Champions immer Level 50,
+    Statuspunkte (sp) statt EVs und IVs und keine Terakristallisierung.
     Fähigkeit und Item des Platzes zählen, wenn sie ohne Bedingung wirken (schaden.MODS); bei den Verteidigern die erste
     Fähigkeit, wenn sie die Typwirkung ändert. Generation 1 und 2: eigene Formel (schaden.calc_old)."""
     from .. import doppel, schaden
@@ -231,6 +232,12 @@ def damage_view(body):
     evs, ivs = d.get("evs"), d.get("ivs")
     a_ev = _int(evs[ai]) if isinstance(evs, list) and len(evs) == 6 else None
     a_iv = _int(ivs[ai]) if isinstance(ivs, list) and len(ivs) == 6 and ivs[ai] is not None else 31
+    punkte = pr["werte"] == "sp"             # Champions: Statuspunkte, gerechnet als gleichwertige EVs mit IV 31
+    a_sp = None
+    if punkte:
+        sps = d.get("sp")
+        a_sp = min(schaden.SP_MAX, max(0, _int(sps[ai]) or 0)) if isinstance(sps, list) and len(sps) == 6 else None
+        a_ev, a_iv = None if a_sp is None else schaden.sp_ev(a_sp), 31
     tera = _int(d.get("tera")) if _int(d.get("tera")) in D.types else None
     a_types = form_types(D, f, gen)
     if getattr(D, "move_target", None) is None:
@@ -244,6 +251,8 @@ def damage_view(body):
     spread = (doubles and D.move_target.get(mv["id"]) in (doppel.ALL_OTHERS, doppel.ALL_FOES)) if spread is None else bool(spread)
     inv = {"0": (0, 0), "kp": (schaden.EV_MAX, 0), "kp_vert": (schaden.EV_MAX, schaden.EV_MAX)}.get(str(body.get("vert") or "0"), (0, 0))
     d_tera = _int(body.get("tera_vert")) if _int(body.get("tera_vert")) in D.types else None
+    if pr["kampf"] and not pr["tera"]:
+        tera = d_tera = None
     wetter = str(body.get("wetter") or "") if gen >= 2 and str(body.get("wetter") or "") in schaden.WEATHER else ""
     names = _calc_names(D)
     item_id = _int(d.get("item"))
@@ -312,7 +321,7 @@ def damage_view(body):
             if dm != 1.0:
                 r["faehigkeit_vert"] = D.abilities.get(next((a for a, h in v["faehigkeiten"] if not h), 0), ("", d_ab))[1]
         r.update(_calc_steps(gen, art, mv, m, r, level, d_level, a_base, ai, a_iv, a_ev, a_el, a_av, nat, v, form_stats(D, v, gen)[0],
-                             inv, spread, bool(body.get("krit")), wetter, r.get("item_vert")))
+                             inv, spread, bool(body.get("krit")), wetter, r.get("item_vert"), (a_sp,) if punkte else None))
         if v_item == "focus-sash" and gen >= 4 and r.get("sicher") == 1:
             r["item_vert"], r["sicher"] = names["item_de"].get(v_item, v_item) + ": übersteht den ersten Treffer aus vollen KP mit 1 KP", 2
             r["moeglich"] = 2
@@ -323,14 +332,15 @@ def damage_view(body):
     label = {"faehigkeit": lambda k: names["abil"].get(k, k), "item": lambda k: names["item_de"].get(k, k),
              "wetter": lambda k: {"sonne": "Sonne", "regen": "Regen"}.get(k, k)}
     return {"angreifer": f["name"], "attacke": mv["name"], "typ": mv["typ"], "klasse": mv["klasse"], "staerke": mv["staerke"],
-            "stab": (schaden.LA_STAB if mv["typ"] in a_types else 1.0) if art == "la" else schaden.stab_of(mv["typ"], a_types, tera, a_abil == "adaptability" and gen >= 4) if gen >= 4 else (1.5 if mv["typ"] in a_types else 1.0), "level": level, "level_vert": d_level, "flaeche": spread, "tera": tera, "wesen": nat, "ev": a_ev, "gen": gen,
+            "stab": (schaden.LA_STAB if mv["typ"] in a_types else 1.0) if art == "la" else schaden.stab_of(mv["typ"], a_types, tera, a_abil == "adaptability" and gen >= 4) if gen >= 4 else (1.5 if mv["typ"] in a_types else 1.0), "level": level, "level_vert": d_level, "flaeche": spread, "tera": tera, "wesen": nat, "ev": None if punkte else a_ev, "sp": a_sp, "gen": gen,
             "krit": 1.5 if art == "la" else 2.0 if gen <= 5 else 1.5, "rows": rows, "wetter": wetter, "art": art,
             "el": a_el[ai] if art == "la" else None, "av": a_av[ai] if art == "lgpe" else None,
             "eingerechnet": [f"{label[kind](k)}: {txt}" for kind, k, txt in used]}
 
 
-def _calc_steps(gen, art, mv, m, r, level, d_level, a_base, ai, a_iv, a_ev, a_el, a_av, nat, v, vb, inv, spread, crit, wetter, d_item):
-    """Rechenweg einer Zeile für den Tooltip: woraus Angriff und Verteidigung bestehen, die Faktoren der Reihe nach."""
+def _calc_steps(gen, art, mv, m, r, level, d_level, a_base, ai, a_iv, a_ev, a_el, a_av, nat, v, vb, inv, spread, crit, wetter, d_item, sp=None):
+    """Rechenweg einer Zeile für den Tooltip: woraus Angriff und Verteidigung bestehen, die Faktoren der Reihe nach.
+    sp: in Champions (Statuspunkte des Angriffs oder None für voll investiert,), sonst None."""
     from .. import schaden
     di = (2 if mv["klasse"] == 2 else 4) if not (gen == 1 and mv["klasse"] != 2) else 3
     fl = lambda x: f"{x:g}".replace(".", ",")
@@ -340,6 +350,9 @@ def _calc_steps(gen, art, mv, m, r, level, d_level, a_base, ai, a_iv, a_ev, a_el
         a_info, d_extra = f"Basis {a_base[ai]}, Level {level}, Effort Level {a_el[ai]}", f"Effort Level {10 if inv[1] else 0}"
     elif art == "lgpe":
         a_info, d_extra = f"Basis {a_base[ai]}, Level {level}, IV 31, {a_av[ai]} AV", f"IV 31, {200 if inv[1] else 0} AV"
+    elif sp:
+        a_info = f"Basis {a_base[ai]}, Level {level}, {schaden.SP_MAX if sp[0] is None else sp[0]} Punkte"
+        d_extra = f"{schaden.SP_MAX if inv[1] else 0} Punkte"
     else:
         a_info = f"Basis {a_base[ai]}, Level {level}, IV {a_iv}, {schaden.EV_MAX if a_ev is None else a_ev} EV"
         d_extra = f"IV 31, {inv[1]} EV"

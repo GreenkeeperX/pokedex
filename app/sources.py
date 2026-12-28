@@ -12,11 +12,18 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.99"
+VERSION = "0.99.100"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.100", "28.12.2026", [
+        "Champions rechnet jetzt mit Punkten statt EVs: auf der Detailseite bis zu 32 Punkte je Wert und 66 zusammen eintragen; "
+        "Schadensrechner und Initiative-Liste nehmen sie, immer auf Level 50.",
+        "Team als Text in Champions: Die Zeile „EVs:“ enthält dort die Punkte, wie bei Pokémon Showdown. EVs aus anderen Spielen "
+        "werden umgerechnet. Früher eingelesene Champions-Teams bitte einmal neu einlesen.",
+        "Champions: „minimal“ in der Initiative-Liste war zu niedrig (IVs sind dort immer 31), Level 100 und Tera sind weg.",
+        "Häufige Gegner: Die Statistik kommt nach dem nächsten Abgleich aus den Ranglistenkämpfen, nicht mehr aus „Best of 3“."]),
     ("0.99.99", "23.12.2026", [
         "Ruf auf der Detailseite: Das Lautsprecher-Symbol ist jetzt ein Knopf mit Rahmen wie „▶ Ruf“ daneben.",
     ]),

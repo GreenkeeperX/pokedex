@@ -117,8 +117,8 @@ async function teamView() {
           <button class="small" data-act="sdcopy2" data-tip="Das aktuelle Team als Text in die Zwischenablage, etwa für Showdown, PokePaste oder eine Nachricht">Team kopieren</button></summary>
         <p class="hint">Pokémon Showdown ist der bekannte Kampf-Simulator im Browser. Sein Textformat ist der übliche Weg, Teams weiterzugeben:
           Smogon-Analysen, PokePaste-Links und Foren nutzen es, und Showdown liest es über „Import/Export“ ein. Hier holst du ein Team aus so einem Text
-          (Pokémon, Item, Fähigkeit, Wesen, EVs/IVs, Attacken; englisch oder deutsch) oder gibst deins als Text weiter.</p>
-        <textarea id="sdtext" rows="12" spellcheck="false" placeholder="Garchomp @ Choice Scarf&#10;Ability: Rough Skin&#10;EVs: 252 Atk / 4 SpD / 252 Spe&#10;Jolly Nature&#10;- Earthquake"></textarea>
+          (Pokémon, Item, Fähigkeit, Wesen, ${SP() ? "Punkte" : "EVs/IVs"}, Attacken; englisch oder deutsch) oder gibst deins als Text weiter.${SP() ? " Die Punkte aus Champions stehen im Text in der Zeile „EVs:“, höchstens 32 je Wert und 66 zusammen; EVs aus anderen Spielen werden umgerechnet." : ""}</p>
+        <textarea id="sdtext" rows="12" spellcheck="false" placeholder="Garchomp @ Choice Scarf&#10;Ability: Rough Skin&#10;EVs: ${SP() ? "2 HP / 32 Atk / 32 Spe" : "252 Atk / 4 SpD / 252 Spe"}&#10;Jolly Nature&#10;- Earthquake"></textarea>
         <div class="bar"><button data-act="sdexp" data-tip="Das aktuelle Team als Text">Aus dem Team</button>
           <button class="primary" data-act="sdimp" data-tip="Ersetzt das aktuelle Team">Als Team übernehmen</button>
           <button data-act="sdcopy">Kopieren</button><span id="sdnote" class="hint"></span></div></details>
