@@ -1,6 +1,9 @@
 /* Pokédex-Oberfläche: Einstellungen, Kasten „Benachrichtigungen“ über einen eigenen ntfy-Server (0.99.102). Was gemeldet wird,
    steht in app/melden.py. */
 "use strict";
+const MELDEN_ARTEN = [["sicherung", "Sicherung: keine seit zwei Tagen oder Wiederherstellungstest gescheitert"],
+  ["speicher", "Speicher: weniger als 2 GB frei, noch einmal unter 500 MB"], ["abgleich", "Abgleich: letzter Lauf endete mit Fehlern"],
+  ["quellen", "Quellen: eine einzelne Quelle scheitert oder sperrt"], ["fehler", "Pokédex: eigener Fehler, etwa beim Anzeigen oder beim Bau der Datenbank"]];
 function meldenBox(m) {
   const kopf = (info) => `<div class="bar"><h2>Benachrichtigungen</h2> ${info}</div>`;
   if (!m) return `<div class="box">${kopf(marke("warn", "nicht lesbar"))}<p class="hint">Der Server hat die Einstellungen dazu nicht geliefert.</p></div>`;
@@ -8,8 +11,7 @@ function meldenBox(m) {
   const haken = (k, text) => `<label class="md-h"><input type="checkbox" name="${k}"${m[k] ? " checked" : ""}> <span>${text}</span></label>`;
   const feld = (k, titel, wert, mehr = "") => `<label>${titel}<input name="${k}" value="${esc(wert)}" autocapitalize="none" autocomplete="off" spellcheck="false"${mehr}></label>`;
   return `<div class="box">${kopf(m.an ? (l?.fehler ? marke("bad", "kommen nicht an") : marke("ok", "an")) : `<span class="kinfo">aus</span>`)}
-    <p class="hint">Meldet Störungen aufs Handy, über deinen eigenen ntfy-Server: Abgleich gescheitert, Speicher knapp, Sicherung fehlt,
-      Wiederherstellungstest gescheitert, neuer Eintrag im Fehlerregister. Jede Störung einmal. Die Nachrichten gehen nur an die Adresse, die hier steht;
+    <p class="hint">Meldet Störungen aufs Handy, über deinen eigenen ntfy-Server, jede einmal. Die Nachrichten gehen nur an die Adresse, die hier steht;
       wie du ntfy einrichtest, steht in der <a href="https://github.com/GreenkeeperX/pokedex/blob/main/docs/benachrichtigungen.md" target="_blank" rel="noopener noreferrer">Anleitung</a>.</p>
     <form id="meldform" class="md-form">
       ${haken("an", "<b>Benachrichtigungen einschalten</b>")}
@@ -17,7 +19,7 @@ function meldenBox(m) {
       ${feld("kanal", "Kanal", m.kanal || "pokedex", ` maxlength="64"`)}
       ${feld("token", "Token", "", ` type="password" placeholder="${m.token ? "gespeichert, zum Ändern neu eintragen" : "tk_…"}"`)}
       ${feld("adresse", "Adresse des Pokédex", m.adresse || location.origin, ` inputmode="url" data-tip="Öffnet sich, wenn du eine Nachricht antippst"`)}
-      ${haken("quellen", "Auch melden, wenn eine einzelne Quelle beim Abgleich scheitert oder sperrt")}
+      <div class="md-h md-arten" role="group" aria-label="Was gemeldet wird"><b>Was gemeldet wird</b>${MELDEN_ARTEN.map(([k, text]) => haken(k, text)).join("")}</div>
       ${haken("nacht", "Nachts still, 22 bis 8 Uhr; was ansteht, kommt am Morgen")}
       <div class="bar md-h"><button class="primary">Speichern</button> <button data-test="1">Speichern und Testnachricht senden</button>
         ${m.token ? `<button type="button" class="link" id="meldtoken">Token löschen</button>` : ""}</div>
@@ -43,7 +45,7 @@ function meldenKlicks() {
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     const f = form.elements, body = {zone: Intl.DateTimeFormat().resolvedOptions().timeZone || ""}, test = !!e.submitter?.dataset.test;
-    for (const k of ["an", "quellen", "nacht"]) body[k] = f.namedItem(k).checked;
+    for (const k of ["an", ...MELDEN_ARTEN.map(([k]) => k), "nacht"]) body[k] = f.namedItem(k).checked;
     for (const k of ["server", "kanal", "token", "adresse"]) body[k] = f.namedItem(k).value.trim();
     los(body, test, test ? "Gespeichert, Testnachricht an ntfy übergeben." : "Gespeichert.");
   });

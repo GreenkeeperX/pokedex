@@ -14,16 +14,18 @@ außen nötig. Ein ntfy-Server reicht für alle Tools, jedes bekommt einen eigen
 
 ## Was gemeldet wird
 
-| Störung | Meldet sich wieder |
-|---|---|
-| Der letzte Abgleich endete mit Fehlern | nach einem gelungenen Abgleich |
-| Speicher knapp (unter 2 GiB frei), noch einmal bei fast voll (unter 500 MiB) | wenn zwischendurch wieder genug frei war |
-| Keine Sicherung, oder die jüngste ist älter als zwei Tage | nach einer neuen Sicherung |
-| Der monatliche Wiederherstellungstest ist gescheitert | nach einem bestandenen Test |
-| Neuer Eintrag im Fehlerregister, mit Quelle, Art und Stelle | nach „leeren“; öfter derselbe Fehler zählt nur hoch |
+Je Art ein Haken in den Einstellungen (seit 0.99.104), zu Beginn sind alle an:
 
-Fehler einzelner Quellen (HTTP-Fehler, Sperre) stehen im Fehlerregister und melden sich daher mit; der Schalter „Auch melden, wenn eine einzelne
-Quelle …“ stellt nur diese ab. Nicht gemeldet wird, was der Abgleich selbst erledigt oder keine Störung ist: ältere Datenbank, unterbrochener Lauf,
+| Art | Störung | Meldet sich wieder |
+|---|---|---|
+| Sicherung | keine Sicherung, oder die jüngste ist älter als zwei Tage | nach einer neuen Sicherung |
+| Sicherung | der monatliche Wiederherstellungstest ist gescheitert | nach einem bestandenen Test |
+| Speicher | knapp (unter 2 GiB frei), noch einmal bei fast voll (unter 500 MiB) | wenn zwischendurch wieder genug frei war |
+| Abgleich | der letzte Abgleich endete mit Fehlern | nach einem gelungenen Abgleich |
+| Quellen | neuer Eintrag im Fehlerregister von einer Quelle (HTTP-Fehler, Sperre) | nach „leeren“; öfter derselbe Fehler zählt nur hoch |
+| Pokédex | neuer Eintrag im Fehlerregister vom Pokédex selbst (Anzeige, Server, Karten, Bau der Datenbank) | ebenso |
+
+Schaltest du eine Art später wieder ein, meldet sich, was dann noch ansteht und noch nicht gemeldet war. Nicht gemeldet wird, was der Abgleich selbst erledigt oder keine Störung ist: ältere Datenbank, unterbrochener Lauf,
 Ruhezeiten, Hinweise „Anpassung nötig“.
 
 ## Regeln (`app/melden.py`)
@@ -35,6 +37,7 @@ Ruhezeiten, Hinweise „Anpassung nötig“.
   beim Speichern.
 - Kommt eine Nachricht nicht an, steht der Grund in den Einstellungen, und die nächste Runde versucht es wieder. Er steht nicht im
   Fehlerregister, sonst meldete die Meldung sich selbst.
+- Lässt sich `melden.json` nicht schreiben (Platte voll), gilt der Stand im Speicher: Dieselbe Meldung kommt nicht jede Runde wieder.
 - Ist der ganze Container oder der Server aus, kommt keine Nachricht: Der Pokédex kann nur melden, solange er läuft.
 - Einstellungen, Token und was schon gemeldet ist, stehen in `melden.json` im Datenordner. Die Oberfläche bekommt das Token nie zurück; es ist
   weder in der Sicherung noch in den Spieldaten zum Herunterladen. Mit Gast-Modus sehen und ändern nur freigeschaltete Geräte diese Einstellungen.
