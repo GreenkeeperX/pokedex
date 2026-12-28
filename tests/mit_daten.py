@@ -762,6 +762,37 @@ class Welt(MitMiniDatenbank):
                          [("einzelformat", 5), ("doppelformat", 3), ("doppelformat", 3)])
         self.ohne_fehler()
 
+    def test_champions_nach_showdown(self):
+        """0.99.103: Lernlisten, erlaubte Formen, geänderte Attacken und Items von Champions aus dem Mod von Showdown."""
+        z = minidb.zahlen()
+        self.assertEqual((z["mod_formen"], z["mod_offen"], z["mod_items"]), ({"champions": 3}, ["flutorhisui"], 2))
+        # Donnrik bleibt mit der Liste der PokéAPI; Urdrache bekommt eine; Dornwald und seine Mega-Form kommen ohne Nummer dazu
+        self.assertEqual(abfragen.data().in_game[minidb.SPIEL["champions"]], {9: 1, 12: 2, 3: None, 10001: None})
+        self.assertEqual({r["id"] for r in abfragen.search({"spiel": "champions"})["rows"]}, {9, 12, 3})      # Mega-Formen nur mit Filter
+        lernt = lambda i: {m["name"]: m for t in ("attacken", "status") for m in abfragen.moves_of(i, {"spiel": "champions"})[t]}
+        for i, ident in ((3, "dornwald"), (10001, "dornwald"), (12, "urdrache")):
+            self.assertEqual(set(lernt(i)), {minidb.ATTACKE[m][2] for m in minidb.CHAMPIONS_LERNEN[ident]})
+        self.assertIn("Feenglanz", lernt(9))
+        d = lernt(3)
+        werte = lambda n, *k: tuple(d[n][x] for x in k)
+        self.assertEqual(werte("Nachtklaue", "staerke", "ap", "geaendert", "wege"), (85, 20, True, ["Training"]))
+        self.assertEqual(werte("Rempler", "staerke", "ap", "geaendert"), (40, 20, False))           # 35 AP: höchstens 20, keine Marke
+        self.assertEqual(werte("Giftranke", "typ", "geaendert"), (TYP["Pflanze"], True))
+        self.assertEqual(werte("Schlummerpollen", "genauigkeit", "ap", "geaendert"), (None, 16, True))      # trifft immer
+        self.assertEqual(werte("Kraftschub", "kurz", "geaendert"), ("Angriff +1 (selbst)", True))
+        self.assertEqual(lernt(12)["Schattenhauch"]["kurz"], "Sp.-Verteidigung −1 (Gegner, 10 %)")
+        merkmale = lambda spiel: {m["name"]: m["merkmale"] for m in abfragen.move_list({"spiel": spiel})["rows"]}["Drachenschwinge"]
+        self.assertEqual((merkmale("champions"), merkmale("scarlet-violet")), (["contact", "slicing"], ["contact"]))
+        # andere Spiele rechnen weiter mit ihren Werten, der Schadensrechner in Champions mit den neuen
+        self.assertEqual({m["name"]: m["staerke"] for m in abfragen.move_list({"spiel": "scarlet-violet"})["rows"]}["Nachtklaue"], 70)
+        schaden = lambda spiel: abfragen.damage_view({"spiel": spiel, "ids": [3], "slot": 0, "attacke": minidb.ATTACKE["nachtklaue"][0],
+                                                      "level": 50, "verteidiger": [12], "details": [{}]})["rows"][0]["max"]
+        self.assertGreater(schaden("champions"), schaden("scarlet-violet"))
+        with mock.patch("app.abfragen.items.ITEMS_GENAU", 2):
+            r = abfragen.item_list({"spiel": "champions"})
+        self.assertEqual(({x["name"] for x in r["items"]}, r["hinweis"]), ({"Kräutersaft", "Blattamulett"}, ""))
+        self.ohne_fehler()
+
     def test_champions_text_mit_punkten(self):
         text = "Dornwald @ Blattamulett\nLevel: 50\nTera Type: Fire\nEVs: {}\nModest Nature\nIVs: 0 Atk\n- Saugwurzel\n"
         lies = lambda evs, spiel="champions": abfragen.paste_import({"spiel": spiel, "text": text.format(evs)})
@@ -1283,6 +1314,9 @@ class Selbsttest(HttpMitDaten):
         # 0.99.101: Reiter Kampf: ohne Wahl Einzel
         schritte.append({"spiel": "champions", "ansicht": "#kampf", "sieht": ["Einzelkampf-Bewertung", "Einzelkämpfe in Champions"],
                          "sieht_nicht": ["Doppelkampf:", "Flächenattacken"]})
+        # 0.99.103: Formen und Lernlisten nach Showdown, auch wo die PokéAPI nachhängt
+        schritte.append({"spiel": "champions", "ansicht": "#pokemon", "sieht": ["Donnrik", "Urdrache", "Dornwald"], "sieht_nicht": ["Zappel"]})
+        schritte.append({"spiel": "champions", "ansicht": "#pokemon/10001", "sieht": ["Nachtklaue", "Training"], "sieht_nicht": ["ohne Lernliste"]})
         # 0.99.39: Pokopia ohne Kämpfe und Shinys: keine Kampf- und Shiny-Filter, keine Basiswerte; Spezialitäten statt dessen
         schritte.append({"spiel": "pokopia", "ansicht": "#pokemon", "sieht": ["Spezialität", "Anzünden", "Glutli", "Lohrax"],
                          "sieht_nicht": ["stark gegen", "Basiswerte", "Gigadynamax", "nur schillernde", "Shiny-Jagd", "Nuzlocke"]})

@@ -129,7 +129,7 @@ Im Vergleich **Die größten Gruppen** blendet ein zweiter Klick auf die Säule 
   Rückenwind und Wahlschal; das eigene Team steht mit seinem Wert dazwischen.
 - **Kampf** (in Champions statt „Karte“, sonst über `#kampf`): Umschalter Einzel (drei aus sechs) und Doppel. Bewertung des Teams mit Rollen und Tempo,
   im Einzel mit Angriffsarten, im Doppel mit Flächenattacken und Gefahr für den Partner, dazu häufige Gegner aus der Nutzungsstatistik von Smogon, ein
-  Schadensrechner (Level 50, gegen die häufigsten Gegner, das eigene Team, die Favoriten oder eigene Gegner) und ein Kampftagebuch. Werte in Champions: bis zu 32 Punkte je Wert, 66 zusammen, auf der Detailseite eintragen. In Champions heißt „gefangen“ „im Kader“.
+  Schadensrechner (Level 50, mit den Attackenwerten von Champions, gegen die häufigsten Gegner, das eigene Team, die Favoriten oder eigene Gegner) und ein Kampftagebuch. Werte in Champions: bis zu 32 Punkte je Wert, 66 zusammen, auf der Detailseite eintragen. In Champions heißt „gefangen“ „im Kader“.
 - **Raids** (Karmesin/Purpur): alle Tera-Raids aus den Spieldaten mit Tera-Typ, Attacken und Kontern aus dem eigenen Team.
 - **Pokémon GO** (als Spiel in der Auswahl): Pokédex der in GO erschienenen Pokémon (PvPoke), auf der Detailseite GO-Werte,
   höchste WP (Level 40, 50, 51), WP beim Fang aus Raids und Forschung, Kumpel-Distanz, Crypto und Sofort- und Lade-Attacken;
@@ -174,7 +174,7 @@ Im Vergleich **Die größten Gruppen** blendet ein zweiter Klick auf die Säule 
 | Quelle | Rolle | Lizenz |
 |---|---|---|
 | [PokéAPI](https://github.com/PokeAPI/pokeapi) (CSV) | Primärquelle: alle Grunddaten, alle Spiele, deutsche Namen, getragene Items (Generation 3 bis 7) | BSD-3 |
-| [Pokémon Showdown](https://github.com/smogon/pokemon-showdown) | Gegenprüfung von Werten und Attacken, Merkmale wie „Aufladen“ | MIT |
+| [Pokémon Showdown](https://github.com/smogon/pokemon-showdown) | Gegenprüfung von Werten und Attacken, Merkmale wie „Aufladen“; Formen, Lernlisten, Attackenwerte und Items in Champions | MIT |
 | [PokéAPI-Sprites](https://github.com/PokeAPI/sprites) | Bilder (Sprites und offizielle Artworks) | siehe dort |
 | [PKHeX](https://github.com/kwsch/PKHeX) | Fundorte aus den Spieldaten (Strahlender Diamant/Leuchtende Perle, Legenden: Arceus, Karmesin/Purpur, Legenden: Z-A, Mega-Dimension: Gebiet, Level, Alpha, feste Begegnungen); Item-Listen und Itemnamen je Spiel; Lernlisten von Legenden: Z-A | GPL-3.0 |
 | [Altissimo](https://github.com/Altissimo1/altissimo1.github.io) | Legenden: Arceus: Kartensymbole, Geisterlichter, Icognito, Gedichte, Grabstellen, Kartenbild Jubeldorf, Rezepte | GPL-3.0 (Kartenbild nur im Datenordner) |

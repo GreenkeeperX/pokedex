@@ -20,7 +20,7 @@ import sqlite3
 
 from . import altissimo, bulbapedia, companion, fehler, pokemongo, pokewiki, serebii, shiny, showdown, spiele
 
-VERSION = "44"                 # erhöhen, wenn sich die aufbereiteten Tabellen ändern: dann baut der nächste Abgleich neu
+VERSION = "45"                 # erhöhen, wenn sich die aufbereiteten Tabellen ändern: dann baut der nächste Abgleich neu
 DE, EN = 6, 9
 _INT = re.compile(r"-?\d+")
 
@@ -128,10 +128,11 @@ DEX_KURZ = {"kalos-coastal": "K", "kalos-mountain": "B", "original-melemele": "M
             "isle-of-armor": "R", "crown-tundra": "K", "kitakami": "K", "blueberry": "B", "hyperspace": "H"}
 
 
-def _derive_spiel_form(con):
+def _derive_spiel_form(con, mods=()):
     """Welche Formen es in welchem Spiel gibt, mit Nummer im Regional-Dex. Grundlage: die Regional-Dexe des Spiels;
     je Art die Formen mit eigener Lernliste im Spiel, sonst die Standardform. Spiele ohne Regional-Dex
-    (Colosseum, XD …): alle Formen mit Lernliste im Spiel."""
+    (Colosseum, XD …): alle Formen mit Lernliste im Spiel. mods: Kennungen der Spiele, deren Lernlisten Showdown führt
+    (_derive_mod_lernen); dort zählt eine Art mit Lernliste auch, wenn ihr die Nummer im Dex des Spiels noch fehlt."""
     learn = set(con.execute("SELECT DISTINCT pokemon_id, version_group_id FROM pokemon_moves"))
     forms = {}
     for fid, art, std in con.execute("SELECT id, art, standard FROM form WHERE relevant = 1"):
@@ -150,9 +151,12 @@ def _derive_spiel_form(con):
                 k.append(ident)
             dex.setdefault(vg, {}).setdefault(sp, (nr, k.index(ident), DEX_KURZ.get(ident, "") if k.index(ident) else ""))
     rows = []
+    mods = {r[0] for k in mods for r in con.execute("SELECT id FROM spiel WHERE kennung = ?", (k,))}
     for vg, in con.execute("SELECT id FROM spiel"):
         species = dex.get(vg)
         if species:
+            if vg in mods:                    # erlaubt laut Showdown, bei der PokéAPI noch ohne Nummer im Dex des Spiels
+                species = {**{sp: (None, 0, "") for sp, fs in forms.items() if any((f, vg) in learn for f, _ in fs)}, **species}
             for sp, (nr, di, dk) in species.items():
                 fs = forms.get(sp) or []
                 own = [f for f, _ in fs if (f, vg) in learn]
@@ -264,6 +268,124 @@ def move_short(cat, ailment, ail_chance, stat_chance, changes, healing, drain, t
     if cat == 12 and status:
         parts.append("erzwingt einen Wechsel")
     return " · ".join(parts)
+
+
+def _sd_formen(con, sd_dex):
+    """Showdown-Kennung → Pokémon der PokéAPI, für alle Einträge von pokedex.ts, die sich zuordnen lassen."""
+    pokemon = {showdown.sd_id(k): i for i, k in con.execute("SELECT id, identifier FROM pokemon")}
+    standard = dict(con.execute("SELECT species_id, id FROM pokemon WHERE is_default = 1"))
+    out = {}
+    for k, v in sd_dex.items():
+        pid = pokemon.get(showdown.sd_id(showdown.FORM_KENNUNG.get(k, k))) or (None if v.get("forme") else standard.get(v.get("num")))
+        if pid:
+            out[k] = pid
+    return out
+
+
+def _derive_mod_lernen(con, sd_dex, sd_texts):
+    """Lernlisten der Spiele mit eigenem Showdown-Mod (showdown.MOD_SPIELE: Champions). Showdown führt sie auf dem Stand des
+    laufenden Regelwerks, die PokéAPI hängt nach; deshalb ersetzt seine Liste die der PokéAPI, Form für Form. Mega- und
+    Kampfformen nehmen die Liste der Form, aus der sie entstehen. Formen, die Showdown nicht führt, behalten ihre Liste.
+    Damit stehen auch alle erlaubten Formen in spiel_form (dort zählt, wer im Spiel eine Lernliste hat).
+    Gibt ({Spiel: Zahl der Formen}, [Kennungen ohne Gegenstück in der PokéAPI oder ohne Liste]) zurück."""
+    zahl, offen = {}, []
+    if not _has(con, "pokemon_moves"):
+        return zahl, offen
+    vgs = {k: i for i, k in con.execute("SELECT id, kennung FROM spiel")}
+    moves = {showdown.sd_id(k): i for i, k in con.execute("SELECT id, identifier FROM moves WHERE id < 10000")}
+    formen = _sd_formen(con, sd_dex)
+    for spiel, mod in showdown.MOD_SPIELE.items():
+        listen = showdown.learnsets(sd_texts.get(f"{mod}/learnsets"))
+        erlaubt = showdown.erlaubte_formen(sd_texts.get(f"{mod}/formats-data"))
+        vg = vgs.get(spiel)
+        if vg is None or not listen or not erlaubt:
+            continue
+        # Lernweg wie bei der PokéAPI für dieses Spiel („train“ in Champions), sonst Maschine
+        r = con.execute("SELECT pokemon_move_method_id FROM pokemon_moves WHERE version_group_id = ? GROUP BY 1 ORDER BY COUNT(*) DESC",
+                        (vg,)).fetchone()
+        weg, neu = r[0] if r else 4, {}
+        for k in sorted(erlaubt & set(sd_dex)):
+            v = sd_dex[k]
+            liste = next((listen[x] for x in (k, showdown.sd_id(v.get("battleOnly") if isinstance(v.get("battleOnly"), str) else ""),
+                                              showdown.sd_id(v.get("baseSpecies"))) if x in listen), None)
+            ids = [moves[m] for m in liste or () if m in moves]
+            if k not in formen or not ids:
+                offen.append(k)
+                continue
+            neu.setdefault(formen[k], ids)
+        for pid, ids in neu.items():
+            con.execute("DELETE FROM pokemon_moves WHERE version_group_id = ? AND pokemon_id = ?", (vg, pid))
+            con.executemany("INSERT INTO pokemon_moves (pokemon_id, version_group_id, move_id, pokemon_move_method_id, level) "
+                            "VALUES (?, ?, ?, ?, 0)", [(pid, vg, m, weg) for m in dict.fromkeys(ids)])
+        zahl[spiel] = len(neu)
+    return zahl, offen
+
+
+SD_WERT = {"atk": 2, "def": 3, "spa": 4, "spd": 5, "spe": 6, "accuracy": 7}         # Wert bei Showdown → STAT_KURZ
+
+
+def mod_kurz(kurz, neu, vorher):
+    """Kurz-Info einer Attacke (move_short) mit den Änderungen eines Mods: andere Chance der Zusatzwirkung (0: gestrichen) und
+    andere Stufen einer Wertänderung. Was sich nicht eindeutig zuordnen lässt, bleibt."""
+    teile = kurz.split(" · ") if kurz else []
+    alt = f"{vorher.get('chance')} %"
+    if "chance" in neu and vorher.get("chance"):
+        teile = [t.replace(alt, f"{neu['chance']} %") if neu["chance"] else "" if alt in t else t for t in teile]
+    for wert, stufen in (neu.get("boosts") or {}).items():
+        war = (vorher.get("boosts") or {}).get(wert)
+        text = lambda n: f"{STAT_KURZ.get(SD_WERT.get(wert), '?')} {'+' if n > 0 else '−'}{abs(n)}"
+        if war and war != stufen:
+            teile = [t.replace(text(war), text(stufen)) for t in teile]
+    return " · ".join(t for t in teile if t)
+
+
+def _derive_mod_attacken(con, sd_texts):
+    """Attackenwerte der Spiele mit eigenem Showdown-Mod nach attacke_spiel: für jede dort erlernbare Attacke die AP, dazu
+    Stärke, Genauigkeit (0: trifft immer), Typ, Merkmale, Wertänderungen am Anwender und Kurz-Info, wo der Mod sie ändert.
+    geaendert sagt, ob außer den AP etwas anders ist (die AP rechnet Champions für alle Attacken um). Gibt die Zahl der
+    Attacken mit anderen Werten zurück."""
+    n = 0
+    typen = {str(k).lower(): i for i, k in con.execute("SELECT id, identifier FROM types")}
+    for spiel, mod in showdown.MOD_SPIELE.items():
+        werte = showdown.mod_attacken(sd_texts.get("moves"), sd_texts.get(f"{mod}/moves")) if sd_texts.get(f"{mod}/moves") else {}
+        if not werte or not _has(con, "pokemon_moves"):
+            continue
+        for mid, ident, kurz in con.execute("SELECT DISTINCT a.id, a.kennung, a.kurz FROM attacke a JOIN pokemon_moves p ON p.move_id = a.id "
+                                            "JOIN spiel s ON s.id = p.version_group_id WHERE s.kennung = ?", (spiel,)).fetchall():
+            v = werte.get(showdown.sd_id(ident))
+            if not v:
+                continue
+            neu = v["neu"]
+            ap = showdown.MOD_AP[mod](v["pp"], v["fest"]) if mod in showdown.MOD_AP and v["pp"] else v["pp"]
+            kurz_neu = mod_kurz(kurz or "", neu, v["vorher"])
+            zeile = {"staerke": neu.get("basePower"), "genauigkeit": 0 if neu.get("accuracy") is True else neu.get("accuracy"),
+                     "typ": typen.get(str(neu.get("type")).lower()),
+                     "merkmale": json.dumps(sorted(f for f in neu["flags"] if f in SD_FLAGS)) if "flags" in neu else None,
+                     "selbst": json.dumps(neu["selfBoosts"]) if "selfBoosts" in neu else None,
+                     "kurz": kurz_neu if kurz_neu != (kurz or "") else None}
+            anders = any(x is not None for x in zeile.values())
+            con.execute("INSERT OR REPLACE INTO attacke_spiel (spiel, attacke, ap, geaendert, staerke, genauigkeit, typ, merkmale, selbst, kurz) "
+                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (spiel, mid, ap, int(anders), *zeile.values()))
+            n += anders
+    return n
+
+
+def _derive_mod_items(con, sd_texts):
+    """Items der Spiele mit eigenem Showdown-Mod: in item.spiele steht das Spiel genau bei
+    den Items, die dort erlaubt sind. Gibt ihre Zahl zurück."""
+    n = 0
+    for spiel, mod in showdown.MOD_SPIELE.items():
+        r = con.execute("SELECT id FROM spiel WHERE kennung = ?", (spiel,)).fetchone()
+        if not r or not sd_texts.get("items") or not sd_texts.get(f"{mod}/items"):
+            continue
+        erlaubt = {showdown.sd_id(showdown.ITEM_KENNUNG.get(k, k)) for k in showdown.erlaubte_items(sd_texts["items"], sd_texts[f"{mod}/items"])}
+        for iid, ident, spiele_ in con.execute("SELECT id, kennung, spiele FROM item").fetchall():
+            da = set(json.loads(spiele_ or "[]"))
+            soll = da | {r[0]} if showdown.sd_id(ident) in erlaubt else da - {r[0]}
+            n += r[0] in soll
+            if soll != da:
+                con.execute("UPDATE item SET spiele = ? WHERE id = ?", (json.dumps(sorted(soll)), iid))
+    return n
 
 
 def _derive_attacke(con, sd_moves, kurz_extra=None):
@@ -1322,7 +1444,8 @@ def _derive_wiki(con, wiki):
     (getragen). Namen werden über die deutschen Namen der Datenbank zugeordnet; Unbekanntes bleibt weg.
     Gibt (Attacken, Items) zurück."""
     con.execute("CREATE TABLE attacke_spiel (spiel TEXT, attacke INTEGER, staerke INTEGER, kraft INTEGER, tempo INTEGER, "
-                "genauigkeit INTEGER, ap INTEGER, abklingzeit INTEGER, PRIMARY KEY (spiel, attacke))")
+                "genauigkeit INTEGER, ap INTEGER, abklingzeit INTEGER, typ INTEGER, merkmale TEXT, selbst TEXT, kurz TEXT, geaendert INTEGER, "
+                "PRIMARY KEY (spiel, attacke))")
     con.execute("CREATE TABLE getragen (spiel TEXT, art INTEGER, item TEXT, item_id INTEGER, prozent TEXT, elite INTEGER)")
     wiki = wiki or {}
     moves = {n: i for i, n in con.execute("SELECT id, name FROM attacke")}
@@ -1331,7 +1454,7 @@ def _derive_wiki(con, wiki):
         for name, v in vals.items():
             mid = moves.get(name)
             if mid and isinstance(v, dict):
-                con.execute("INSERT OR REPLACE INTO attacke_spiel VALUES (?, ?, ?, ?, ?, ?, ?, NULL)",
+                con.execute("INSERT OR REPLACE INTO attacke_spiel (spiel, attacke, staerke, kraft, tempo, genauigkeit, ap) VALUES (?, ?, ?, ?, ?, ?, ?)",
                             (spiel, mid, v.get("staerke"), v.get("kraft"), v.get("tempo"), v.get("genauigkeit"), v.get("ap")))
                 n_moves += 1
     species = {n: k for k, n in _names(con, "pokemon_species_names", "pokemon_species_id").items()}
@@ -1828,7 +1951,8 @@ def build(path, csvs, sd_texts=None, extra=None, strict=True, pkhex=None, spawns
         _derive_spiel(con)
         n_lernen = _derive_lernen(con, pkhex) if _has(con, "pokemon_moves") else 0
         _derive_form(con)
-        _derive_spiel_form(con)
+        n_mod, mod_offen = _derive_mod_lernen(con, sd_dex, sd_texts)
+        _derive_spiel_form(con, n_mod)
         _derive_attacke(con, sd_moves, (extra or {}).get("attacken_kurz"))
         _sd_tables(con, sd_dex, sd_moves)
         n_alt = _derive_werte_alt(con, {n: showdown.mod_stats(sd_texts.get(f"gen{n}", "")) for n in showdown.MOD_GENS})
@@ -1845,6 +1969,7 @@ def build(path, csvs, sd_texts=None, extra=None, strict=True, pkhex=None, spawns
         schritt("Items")
         pkx = (pkhex or {}).get("_items")
         n_item = _derive_item(con, pkx)
+        n_mod_items = _derive_mod_items(con, sd_texts)
         en_de = item_en_de(pkx)
         schritt("Kartensymbole und Rezepte (Altissimo)")
         n_obj = _derive_karte(con, alt, en_de)
@@ -1853,6 +1978,7 @@ def build(path, csvs, sd_texts=None, extra=None, strict=True, pkhex=None, spawns
         n_sets = _derive_moveset(con, sets)
         schritt("PokéWiki: Attacken und Items")
         n_wiki_moves, n_wiki_items = _derive_wiki(con, wiki)
+        n_mod_moves = _derive_mod_attacken(con, sd_texts)
         schritt("PokéWiki: Texte")
         n_texte, n_forschung, unbekannt = _derive_texts(con, wiki)
         schritt("Shiny-Sperren")
@@ -1899,7 +2025,7 @@ def build(path, csvs, sd_texts=None, extra=None, strict=True, pkhex=None, spawns
                  "species": con.execute("SELECT COUNT(DISTINCT art) FROM form").fetchone()[0],
                  "moves": con.execute("SELECT COUNT(*) FROM attacke").fetchone()[0],
                  "games": con.execute("SELECT COUNT(*) FROM spiel").fetchone()[0],
-                 "sd_pokemon": len(sd_dex), "sd_moves": len(sd_moves), "diff": n_check, "fundorte": n_fund, "raids": n_raid, "crypto": n_crypto, "fangraten": n_fangrate, "spawns": n_spawn, "items": n_item, "sets": n_sets, "werte_alt": n_alt, "wiki_attacken": n_wiki_moves, "wiki_items": n_wiki_items,
+                 "sd_pokemon": len(sd_dex), "sd_moves": len(sd_moves), "diff": n_check, "fundorte": n_fund, "raids": n_raid, "crypto": n_crypto, "fangraten": n_fangrate, "spawns": n_spawn, "items": n_item, "sets": n_sets, "werte_alt": n_alt, "mod_formen": n_mod, "mod_attacken": n_mod_moves, "mod_items": n_mod_items, "mod_offen": mod_offen, "wiki_attacken": n_wiki_moves, "wiki_items": n_wiki_items,
                  "kartenobjekte": n_obj, "lernen": n_lernen, "abklingzeiten": n_abkling, "pokopia": n_pokopia, "wiki_karte": n_wiki_karte, "orte": n_orte, "rezepte": n_rez, "go": n_go,
                  "texte": n_texte, "shinysperren": n_shiny, "forschung": n_forschung, "auftraege": n_auftrag, "missionen": n_mission, "blaubeer": n_blaubeer, "habitate": n_habitate, "bewohner": n_bewohner, "challenges": n_challenges, "wuensche": n_wuensche, "trainer": n_trainer, "kuerzel_unbekannt": unbekannt, "check": why}
     finally:

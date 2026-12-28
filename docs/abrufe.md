@@ -190,6 +190,17 @@ Fehlschlag). Was schon geholt war, bleibt: CSV-Texte im Zwischenspeicher, Bilder
    dann x. Fehlen die Grenzen einer Karte, gelten die der Orte (`mapgenie.bounds_of`).
 8. **Showdown-Mods** (mit Showdown): `data/mods/gen{1,2,4,5,6,7,8}/pokedex.ts` für frühere Basiswerte (Tabelle `werte_alt`,
    Generation 1 mit Spezial-Wert); fehlende Mods (404) fallen weg.
+9. **Champions** (mit Showdown, seit 0.99.103): `data/items.ts` und aus `data/mods/champions/` die Dateien `learnsets.ts`,
+   `formats-data.ts`, `moves.ts` und `items.ts` (`showdown.MOD_SPIELE`, `MOD_DATEIEN`). Der Mod steht auf dem laufenden Regelwerk, die
+   PokéAPI hing am 28.12.2026 zwei Regelwerke zurück. Der Importer macht daraus:
+   - Lernlisten: Showdown ersetzt die Liste der PokéAPI Form für Form (`_derive_mod_lernen`). Mega- und Kampfformen nehmen die Liste
+     der Form, aus der sie entstehen. Was Showdown nicht führt, behält seine Liste.
+   - Formen: Wer eine Lernliste hat, steht in `spiel_form`; die Nummer kommt weiter aus dem Dex der PokéAPI.
+   - Attacken: AP und geänderte Werte in `attacke_spiel` (`_derive_mod_attacken`), Regeln in `docs/formeln.md`.
+   - Items: das Spiel in `item.spiele`, genau bei den erlaubten (`_derive_mod_items`).
+
+   Kennungen ohne Gegenstück in der PokéAPI oder ohne Liste nennt das Protokoll des Abgleichs. Abweichende Schreibweisen stehen
+   in `showdown.FORM_KENNUNG` und `ITEM_KENNUNG`.
 
 ## Nutzungsstatistik (Smogon)
 

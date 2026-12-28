@@ -133,11 +133,13 @@ class Data:
                 self.machines[(vg, mid)] = machine_label(ident, 3 if vg in wide else 2)
         except Exception as err:
             fehler.melden(err)
-        # Attackenwerte je Spiel aus dem PokéWiki (Legenden: Arceus mit Kraft- und Tempostil)
+        # Attackenwerte je Spiel aus dem PokéWiki (Legenden: Arceus mit Kraft- und Tempostil) und von Showdown (Champions)
         self.game_moves = {}
         try:
             for r in con.execute("SELECT * FROM attacke_spiel"):
-                self.game_moves[(r["spiel"], r["attacke"])] = dict(r)
+                w = dict(r)
+                w.update({k: json.loads(w[k]) for k in ("merkmale", "selbst") if w.get(k)})
+                self.game_moves[(r["spiel"], r["attacke"])] = w
         except Exception as err:
             fehler.melden(err)
         # Deutsche Attackentexte je Spiel (PokéAPI, ergänzt aus dem PokéWiki): {Attacke: {Spiel: [(Edition, Text, Quelle)]}}
