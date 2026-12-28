@@ -15,7 +15,7 @@ import urllib.parse
 import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import abfragen, abruf, altissimo, aufgaben, bereich, db, fehler, jagd, leistung, livingformdex, nuzlocke, sources, spiele, statuskarte, store, waechter, wiederherstellung, zugang
+from . import abfragen, abruf, altissimo, aufgaben, bereich, db, fehler, jagd, leistung, livingformdex, melden, nuzlocke, sources, spiele, statuskarte, store, waechter, wiederherstellung, zugang
 
 STATIC = os.path.join(os.path.dirname(__file__), "static")
 LOCAL_SUFFIXES = (".home.arpa", ".local", ".lan", ".internal", ".localhost")
@@ -762,7 +762,7 @@ GAST_FREI = frozenset("/api/" + w for w in (
     "auftraege kampftagebuch").split())
 GAST_FREI_MUSTER = re.compile(r"/api/(karte/[a-z]{4,30}|pokemon/\d{1,6}(/attacken)?)")
 ADMIN_LESEN = frozenset("/api/" + w for w in (
-    "spieldaten aufgabe status statuskarte diag diag/proben fehler pruefung speicher kacheln/umwandeln").split())
+    "spieldaten aufgabe status statuskarte diag diag/proben fehler pruefung speicher kacheln/umwandeln melden").split())
 EIGEN_LESEN = frozenset({"/api/export"})
 GAST_FREI_POST = frozenset("/api/" + w for w in (
     "zugang bereich team/bewerten team/vorschlag team/optimieren team/gegner team/gefangen team/import team/doppel team/einzel team/export "
@@ -772,7 +772,7 @@ EIGEN_POST = frozenset("/api/" + w for w in (
     "jagd/loeschen nuzlocke nuzlocke/begegnung nuzlocke/loeschen uebertragen restore").split())
 ADMIN_POST = frozenset("/api/" + w for w in (
     "entscheidung antwort einstellungen abgleich diag fehler/leeren waechter/erledigt wiederherstellung leistung "
-    "kacheln/umwandeln").split())
+    "kacheln/umwandeln melden/einstellen melden/test").split())
 # Sicherung herunterladen und einlesen meint immer den eigenen Stand, auch während der Gast den fremden ansieht
 IMMER_EIGEN = frozenset(("/api/export", "/api/restore"))
 GAST_RUMPF_MAX = 2_000_000           # Einlesen eines Gastes: ein voller Stand (1 MB) als JSON
@@ -1170,6 +1170,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, abruf.status())
             elif path == "/api/statuskarte":
                 self._send(200, statuskarte.karte())
+            elif path == "/api/melden":
+                self._send(200, melden.zeigen())
             elif path == "/api/diag":
                 with _diag_lock:
                     st = DIAG["stand"]
@@ -1242,6 +1244,8 @@ class Handler(BaseHTTPRequestHandler):
         "/api/waechter/erledigt": waechter.erledigen,
         "/api/wiederherstellung": lambda b: wiederherstellung.pruefen(),
         "/api/leistung": leistung.messen,
+        "/api/melden/einstellen": melden.einstellen,
+        "/api/melden/test": melden.test,
         "/api/kacheln/umwandeln": abruf.tile_upload,
     }
     # größere Rümpfe: Datensicherung, Kacheln aus dem Browser (je Anfrage einige, als Base64)
@@ -1301,6 +1305,7 @@ def main():
     # Spieldaten gleich in den Speicher laden, damit die erste Anfrage nach einem Update nicht wartet
     threading.Thread(target=abfragen.data, daemon=True, name="vorladen").start()
     threading.Thread(target=_warm_loop, daemon=True, name="karten-warm").start()
+    threading.Thread(target=melden.schleife, daemon=True, name="melden").start()
     if os.environ.get("AUTO_SYNC", "1") != "0":
         threading.Thread(target=abruf.scheduler, daemon=True, name="zeitplan").start()
         abruf.start_stock()           # Kartenkacheln im Hintergrund vervollständigen

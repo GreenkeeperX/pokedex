@@ -366,7 +366,8 @@ letzten Abgleichs (`datenordner` in `sync.json`, ab 0.99.78).
 Sind auf dem Laufwerk weniger als 2 GB frei (`abruf.FREI_KNAPP`), überspringt der Abgleich Bilder und Karten und schreibt es ins
 Protokoll; Spieldaten und Sicherungen laufen weiter. Über allen Ansichten steht dann ein Hinweis (`platz_knapp` in `/api/meta`).
 
-Der Gesamtstatus ist die schlechteste Stufe der Gründe; jeder Grund steht als Satz in der Karte.
+Der Gesamtstatus ist die schlechteste Stufe der Gründe; jeder Grund steht als Satz in der Karte und trägt eine feste Kennung (`art`), an der
+`app/melden.py` eine Störung wiedererkennt (`docs/benachrichtigungen.md`).
 
 | Lage | Stufe |
 |---|---|

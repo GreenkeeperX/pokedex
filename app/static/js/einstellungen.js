@@ -9,7 +9,7 @@ const deTime = (iso) => { if (!iso) return ""; const d = new Date(/[zZ]|[+-]\d\d
 const logLocal = (line) => { const m = /^(\d\d):(\d\d):(\d\d)( [\s\S]*)$/.exec(line); if (!m) return line;
   const d = new Date(); d.setUTCHours(+m[1], +m[2], +m[3], 0); return d.toLocaleTimeString("de-DE") + m[4]; };
 /* Einstellungen wie im VR-Navigator: oben eine Leiste mit den Abschnitten, jeder Kasten klappt auf und zu (gemerkt) */
-const EINST_ZU = new Set(["status", "gast-modus", "lesezeichen", "gerät-freischalten", "version-und-quellen"]);        // von Haus aus zu
+const EINST_ZU = new Set(["status", "benachrichtigungen", "gast-modus", "lesezeichen", "gerät-freischalten", "version-und-quellen"]);        // von Haus aus zu
 const einstKlappe = {offen: (id) => store.get("einstKlappen", {})[id] ?? !EINST_ZU.has(id),
   merke: (id, offen) => { const k = store.get("einstKlappen", {}); if (offen === !EINST_ZU.has(id)) delete k[id]; else k[id] = offen; store.set("einstKlappen", k); }};
 function foldBoxes(root, zahlen = {}) {
@@ -163,8 +163,9 @@ function gastEinstellungen() {
 async function settingsView() {
   if (Zugang.gast()) return gastEinstellungen();
   const rid = RID;
-  const [st, pr, fe, sk] = await Promise.all([api("/api/status"), S.meta?.has_data ? api("/api/pruefung") : [],
-    api("/api/fehler").catch(teil("Fehlerliste", {fehler: [], max: 0})), api("/api/statuskarte").catch(teil("Statuskarte", null))]);
+  const [st, pr, fe, sk, md] = await Promise.all([api("/api/status"), S.meta?.has_data ? api("/api/pruefung") : [],
+    api("/api/fehler").catch(teil("Fehlerliste", {fehler: [], max: 0})), api("/api/statuskarte").catch(teil("Statuskarte", null)),
+    api("/api/melden").catch(teil("Benachrichtigungen", null))]);
   if (rid !== RID) return;
   const fehler = fe.fehler || [];
   const s = S.meta?.einstellungen || {};
@@ -260,6 +261,7 @@ async function settingsView() {
         <p class="hint">Die Sicherung enthält alles Eigene: Teams, Favoriten, deine Sammlung (als gefangen markiert), Kampftagebuch und Entscheidungen.
         Einlesen ersetzt alle eigenen Daten durch die Datei; vorher legt der Server eine Kopie an. Der Server sichert user.db außerdem täglich selbst (die letzten 14 Tage).
         Die Spieldaten sind alles, was der Abgleich gesammelt hat (Datenbank, Stand, Protokoll, „Zu erledigen“ und welche Bilder und Kacheln fehlen), zum Nachprüfen; zum Einlesen braucht es sie nicht.</p></details></div>
+    ${meldenBox(md)}
     <div class="box"><div class="bar"><h2>Gast-Modus</h2> ${S.meta?.zugang?.an ? marke("ok", "an") : `<span class="kinfo">aus</span>`}</div><div id="zugang"><p class="hint">Lädt …</p></div><div id="gaststaende"></div></div>
     <div class="box"><div class="bar"><h2>Seite untersuchen</h2> <span class="kinfo">Lesezeichen für Seiten, die ihre Karten erst im Browser laden</span></div><p class="hint">Manche Seiten laden ihre Karten erst im Browser (etwa das PokéWiki),
       der Abgleich sieht dann nur eine leere Hülle. Dieses Lesezeichen liest die fertig geladene Seite in deinem Browser: welche Daten-Dateien sie nachlädt
@@ -274,6 +276,7 @@ async function settingsView() {
   einstZurueck(zustand);
   Zugang.kasten($("#zugang"));
   Bereich.verwaltung($("#gaststaende"));
+  meldenKlicks();
   diag(false);                                          // laufenden Test oder letztes Ergebnis zeigen
   const saveSet = async () => {
     const uhr = uhrUtc($("#uhr").value);

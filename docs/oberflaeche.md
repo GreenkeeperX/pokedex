@@ -29,6 +29,7 @@ je Reiter zum Nachschlagen.
 | `kampf.js` | Vergleich, Initiative-Liste, Kampf (Champions), Schadensrechner |
 | `pokopia.js` | Pokopia (Items: `items.js` mit `d.eigene`; Detailseite: `dorfDetail` in `detail.js` mit Habitaten und Bewohner-Angaben statt Fundorten, 0.99.54): Reiter Attacken mit den Attacken, die Ditto von Pokémon lernt (`dittoView`, Karten seit 0.99.53), Reiter Team als Dorf mit den Habitaten (`dorfView`) und den Bewohnern (`bewohnerView`) und den Challenges (`challengeView`, Marke Karte „challenge“) und den Wünschen (`wunschView`, Marke Karte „wunsch“; Umschalter `dorfSicht` im Speicher), Reiter Typen als Talente (`talentView`, aus `chartView`) |
 | `einstellungen.js` | Einstellungen, Abgleich, Sicherung, Seite untersuchen, Verbindungstest |
+| `melden.js` | Kasten „Benachrichtigungen“ der Einstellungen (`meldenBox`, `meldenKlicks`) |
 | `start.js` | Klicks und Start (ruft als einziger Teil `refreshMeta()` beim Laden) |
 
 Die Teile sind an Abschnittsgrenzen geschnitten; deshalb steht hier und da etwas nicht beim Reiter (die Merker der
@@ -451,9 +452,9 @@ Leitsatz: lieber melden als raten. Ein Fehler darf nicht aussehen wie „keine D
 ### Einstellungen
 
 - Reihenfolge ab 0.99.78 in allen drei Tools gleich, eine Spalte: Status, Zu erledigen, (Eigenes des Tools,) Abgleich, Sicherung,
-  Gast-Modus, hier zuletzt „Seite untersuchen“. `foldBoxes` macht aus jedem Kasten ein `details.fold` mit Leiste oben (`.jump`, Zahlen für
+  Benachrichtigungen (0.99.102), Gast-Modus, hier zuletzt „Seite untersuchen“. `foldBoxes` macht aus jedem Kasten ein `details.fold` mit Leiste oben (`.jump`, Zahlen für
   Status, Zu erledigen und Abgleich, „alle aufklappen“, „alle zuklappen“). Grau im Kopf (`.kinfo`) steht das Wichtigste, auch zugeklappt.
-  Von Haus aus zu sind Status, Gast-Modus und Seite untersuchen (`EINST_ZU`); gemerkt wird nur die Abweichung (`einstKlappen`).
+  Von Haus aus zu sind Status, Benachrichtigungen, Gast-Modus und Seite untersuchen (`EINST_ZU`); gemerkt wird nur die Abweichung (`einstKlappen`).
   Sprünge gehen über `einstZeige(id)`: öffnet jede Klappe darum und rechnet die Höhe der Leiste ein. Zeiten mit `deTime` (deutsch, Zeit des Browsers), Protokollzeilen mit `logLocal`.
 - Zustand als Marke `.badge` (ok grün, warn, bad rot, still grau) hinter der Überschrift, in allen drei Tools gleich:
   Status („alles in Ordnung“, „n Hinweise“, „n Probleme“), Zu erledigen („n offen“), Abgleich („alles ok“, „n Quellen
@@ -513,6 +514,9 @@ Leitsatz: lieber melden als raten. Ein Fehler darf nicht aussehen wie „keine D
   zugleich (0.99.50); wer währenddessen fragt, etwa beim Neuladen der Einstellungen alle vier Sekunden während eines
   Abgleichs, wartet auf dieselbe Zählung. Beim Neuzeichnen während eines Abgleichs merkt sich die Seite offene Kästen,
   Scrollstand und Protokollstand (`einstZustand`, `einstZurueck`, 0.99.51).
+- Benachrichtigungen (`meldenBox`, `/api/melden`): Marke „an“, „kommen nicht an“ (letzter Versand gescheitert) oder grau „aus“. Speichern
+  schickt die Zeitzone des Browsers mit (Nachtruhe). Das gespeicherte Token liefert der Server nie zurück, nur ob es eines gibt. Ergebnis
+  oder Grund steht unter dem Formular (`#meldmsg`). Regeln: `docs/benachrichtigungen.md`.
 - Fehler: die Liste des Servers (`/api/fehler`), eingeklappt, mit Anzahl; „leeren“ ruft `/api/fehler/leeren`.
 - „Zu erledigen“: „Auftrag kopieren“ (`/api/aufgabe`), „Antwort einlesen“ mit Vorschau (`/api/antwort`, erst mit `dry`),
   „herunterladen“ als CSV.

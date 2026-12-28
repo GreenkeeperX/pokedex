@@ -161,7 +161,7 @@ Im Vergleich **Die größten Gruppen** blendet ein zweiter Klick auf die Säule 
 - **Let’s Go**: Fangen ohne Kampf und Fang-Kombo auf der Detailseite, Partner-Techniken und Geheime Techniken beim Partner.
 - **Gebiete** (alle Spiele mit Fundorten): Ort wählen, alle Pokémon dort als Bilder mit Methode, Level, Anteil und Edition;
   Gefangene blass, auf Wunsch nur die fehlenden.
-- **Einstellungen** (Leiste mit den Abschnitten, Kästen zum Einklappen, wie im VR-Navigator): ab 0.99.78 in derselben Reihenfolge wie dort und im eShopKompass: Status, Zu erledigen (nur wenn etwas offen ist), Abgleich, Sicherung, Gast-Modus. Oben die Statuskarte (eingeklappt „Alles in Ordnung“, „Einschränkungen“ oder „Fehler vorhanden“ mit Grund und Speicherplatz; aufgeklappt Abgleich, Speicherplatz nach Teilen, Arbeitsspeicher, Versionen, letzte Sicherung, Hinweise „Anpassung nötig“ des Wächters, der nach jedem Abgleich Neues in den Quellen meldet (ein Spiel ohne Spielprofil, neue Arten, neue GO-Attacken, eine Quelle mit deutlich weniger Einträgen), der monatliche Wiederherstellungstest, der die jüngste Sicherung probehalber zurückholt und prüft, und ein Leistungstest auf Klick mit Antwortzeiten, Größen, Speicher und Rechenzeit), Abgleich mit Zeitplan, Speicherplatz (Datenbanken, Bilder, Kartenkacheln je Quelle und Karte), Quellen, Protokoll und Verbindungstest zum Aufklappen; der Verbindungstest (auch für mögliche
+- **Einstellungen** (Leiste mit den Abschnitten, Kästen zum Einklappen, wie im VR-Navigator): ab 0.99.78 in derselben Reihenfolge wie dort und im eShopKompass: Status, Zu erledigen (nur wenn etwas offen ist), Abgleich, Sicherung, Benachrichtigungen, Gast-Modus. Oben die Statuskarte (eingeklappt „Alles in Ordnung“, „Einschränkungen“ oder „Fehler vorhanden“ mit Grund und Speicherplatz; aufgeklappt Abgleich, Speicherplatz nach Teilen, Arbeitsspeicher, Versionen, letzte Sicherung, Hinweise „Anpassung nötig“ des Wächters, der nach jedem Abgleich Neues in den Quellen meldet (ein Spiel ohne Spielprofil, neue Arten, neue GO-Attacken, eine Quelle mit deutlich weniger Einträgen), der monatliche Wiederherstellungstest, der die jüngste Sicherung probehalber zurückholt und prüft, und ein Leistungstest auf Klick mit Antwortzeiten, Größen, Speicher und Rechenzeit), Abgleich mit Zeitplan, Speicherplatz (Datenbanken, Bilder, Kartenkacheln je Quelle und Karte), Quellen, Protokoll und Verbindungstest zum Aufklappen; der Verbindungstest (auch für mögliche
   neue Quellen, mit Probe-Seiten zum Herunterladen) fragt verschiedene Server gleichzeitig an, zeigt seinen Fortschritt und
   läuft weiter, wenn du den Reiter wechselst, Lesezeichen „Seite untersuchen“ für Seiten, deren Karten erst im Browser laden (liest geladene
   Daten-Dateien, Variablen und Kartenmarker in eine Datei; nichts geht an einen Server), „Zu erledigen“ (Abweichungen zwischen
@@ -212,6 +212,12 @@ steht es über der betroffenen Ansicht und unter Einstellungen, Fehler; die tech
 des Containers.
 
 Aufruf über IP-Adresse oder Namen im eigenen Netz. Für eine Domain `ALLOWED_HOSTS` setzen (siehe Compose-Datei).
+
+### Benachrichtigungen
+
+Auf Wunsch meldet der Pokédex Störungen (Abgleich gescheitert, Speicher knapp, Sicherung fehlt und Ähnliches) über einen eigenen
+[ntfy](https://ntfy.sh)-Server aufs Handy. Aus, bis du ihn unter Einstellungen, „Benachrichtigungen“ einträgst. Einrichtung und was
+wann kommt: [docs/benachrichtigungen.md](docs/benachrichtigungen.md).
 
 ### Gast-Modus
 
@@ -290,6 +296,7 @@ Versehen und Neugier im eigenen Netz: Ohne HTTPS geht die Kennung eines Geräts 
   Geräteliste nur noch die Kopie davon
 - `sicherung/konten/`: tägliche Sicherungen der Konten (14 Tage), mit ihren Namen in `namen.json`
 - `gaeste/`, `gaeste.json`: eigene Stände der Gäste (je Stand eine Datei wie `user.db`) und Konten, mit Namen, letztem Besuch und den Prüfsummen ihrer Browser
+- `melden.json`: Benachrichtigungen (ntfy-Adresse, Kanal, Token, was schon gemeldet ist); nicht in der Sicherung zum Herunterladen
 - `bedarf.json`: das Spiel, dessen Karten zuletzt geöffnet wurden; dessen Karten bereitet der Server nach dem Start vor
 
 ## Entwicklung
