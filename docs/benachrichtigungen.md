@@ -14,25 +14,35 @@ außen nötig. Ein ntfy-Server reicht für alle Tools, jedes bekommt einen eigen
 
 ## Was gemeldet wird
 
-Je Art ein Haken in den Einstellungen (seit 0.99.104), zu Beginn sind alle an:
+Nur, was man sonst verpassen würde oder was sich nicht von selbst erledigt (Entscheidung 28.12.2026, Schwellen nach dem Vorbild der
+Kaufzentrale). Je Art ein Haken in den Einstellungen, zu Beginn sind alle an:
 
-| Art | Störung | Meldet sich wieder |
+| Art | Störung | Vorbei |
 |---|---|---|
-| Sicherung | keine Sicherung, oder die jüngste ist älter als zwei Tage | nach einer neuen Sicherung |
-| Sicherung | der monatliche Wiederherstellungstest ist gescheitert | nach einem bestandenen Test |
-| Speicher | knapp (unter 2 GiB frei), noch einmal bei fast voll (unter 500 MiB) | wenn zwischendurch wieder genug frei war |
-| Abgleich | der letzte Abgleich endete mit Fehlern | nach einem gelungenen Abgleich |
-| Quellen | neuer Eintrag im Fehlerregister von einer Quelle (HTTP-Fehler, Sperre) | nach „leeren“; öfter derselbe Fehler zählt nur hoch |
-| Pokédex | neuer Eintrag im Fehlerregister vom Pokédex selbst (Anzeige, Server, Karten, Bau der Datenbank) | ebenso |
+| Sicherung | die jüngste ist älter als drei Tage, oder es gibt keine | mit einer neuen Sicherung |
+| Sicherung | der monatliche Wiederherstellungstest ist gescheitert | mit einem bestandenen Test |
+| Speicher | weniger als 1 GiB frei | ab 2 GiB frei |
+| Abgleich | seit zwei Tagen kein gelungener, obwohl einer fällig war: alle Anläufe scheiterten oder brachen ab, oder es startete keiner | mit einem gelungenen Abgleich |
+| Quelle | lieferte vorher, seit sieben Tagen aber nicht mehr, bei Versuchen an mindestens zwei Tagen | sobald sie wieder liefert |
+| Pokédex | derselbe eigene Fehler im Fehlerregister im Abstand von mindestens einem Tag, auch ein Leser, der eine Seite nicht mehr versteht | mit „leeren“ |
 
-Schaltest du eine Art später wieder ein, meldet sich, was dann noch ansteht und noch nicht gemeldet war. Nicht gemeldet wird, was der Abgleich selbst erledigt oder keine Störung ist: ältere Datenbank, unterbrochener Lauf,
-Ruhezeiten, Hinweise „Anpassung nötig“.
+Warum so und nicht früher:
+
+- Nach einem gescheiterten Abgleich versucht es der Pokédex jede Stunde neu; erst wenn das zwei Tage nicht hilft, braucht es jemanden.
+  Ohne Zeitplan (nur von Hand) meldet sich diese Art nicht.
+- Der Abgleich läuft von Haus aus nur alle sieben Tage. Eine verstummte Quelle meldet sich deshalb meist erst nach dem zweiten Lauf ohne Daten.
+  „Liefert nicht“ heißt: Der Abruf wurde gesperrt oder nach mehreren Fehlern abgebrochen; eine einzelne fehlende Seite zählt nicht.
+- Die Statuskarte ist empfindlicher (Sicherung nach zwei Tagen, Speicher ab 2 GiB, jeder Eintrag im Fehlerregister): Dort stört ein Hinweis nicht.
+- Den Speicher meldet jedes Tool für sich. Liegen mehrere auf derselben Platte, reicht der Haken in einem.
+
+Schaltest du eine Art später wieder ein, meldet sich, was dann noch ansteht und noch nicht gemeldet war. Angenommen, nicht gemessen: alle Schwellen.
 
 ## Regeln (`app/melden.py`)
 
 - Alle 30 Minuten eine Runde, die erste zehn Minuten nach dem Start; alles Neue kommt in einer Nachricht (höchstens zehn Zeilen, dann „und n weitere“).
-- Während eines Abgleichs warten Abgleich, Sicherung und die Fehler der Quellen auf sein Ende. Fehler des Pokédex selbst, auch ein hängender Bau
-  der Datenbank, melden sich sofort.
+- Der Stand des Abgleichs (`sync.json`) merkt sich dafür „offen_seit“ (erster Anlauf seit dem letzten gelungenen Lauf) und je Quelle „ok_at“ und
+  „fehl_seit“ (`abruf.steht`, `abruf.verstummt`). Eine Quelle, die nie lieferte (oder beim Update auf 0.99.105 schon
+  gestört war), meldet sich erst, nachdem sie einmal geliefert hat.
 - Nachts von 22 bis 8 Uhr bleibt es still (abschaltbar), was ansteht, kommt am Morgen. Der Container läuft in UTC; die Zeitzone nennt der Browser
   beim Speichern.
 - Kommt eine Nachricht nicht an, steht der Grund in den Einstellungen, und die nächste Runde versucht es wieder. Er steht nicht im

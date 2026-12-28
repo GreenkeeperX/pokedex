@@ -215,7 +215,7 @@ Aufruf über IP-Adresse oder Namen im eigenen Netz. Für eine Domain `ALLOWED_HO
 
 ### Benachrichtigungen
 
-Auf Wunsch meldet der Pokédex Störungen (Abgleich gescheitert, Speicher knapp, Sicherung fehlt und Ähnliches) über einen eigenen
+Auf Wunsch meldet der Pokédex Störungen (Abgleich steht, Speicher fast voll, Sicherung veraltet und Ähnliches) über einen eigenen
 [ntfy](https://ntfy.sh)-Server aufs Handy. Aus, bis du ihn unter Einstellungen, „Benachrichtigungen“ einträgst. Einrichtung und was
 wann kommt: [docs/benachrichtigungen.md](docs/benachrichtigungen.md).
 

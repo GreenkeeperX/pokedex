@@ -3353,6 +3353,7 @@ class Betrieb(TempData):
         self.assertEqual(end["log"][:2], halb["log"])                    # das Protokoll des unterbrochenen Laufs bleibt
         self.assertTrue(any("unterbrochen" in x and "Versuch 2" in x for x in end["log"]))
         self.assertEqual((end["versuch"], "laeuft" in end), (2, False))
+        self.assertEqual("offen_seit" in end, not end["ok"])             # 0.99.105: bis ein Lauf gelingt, zählt der erste Anlauf (abruf.steht)
         self.assertEqual(end["rest"]["showdown"], "2099-01-01T00:00:00+00:00")     # Ruhezeiten übernommen
         # stürzt der Lauf jedes Mal mit ab, wird er nicht endlos sofort wiederholt
         open(db.pokeapi_path(), "w").close()
@@ -5215,60 +5216,104 @@ class Melden(Statuskarte):
     def stand(self, **werte):
         store.save_json("sync.json", {**store.load_json("sync.json", {}), **werte})
 
+    def eigener_fehler(self, quelle="server", wo="/api/pokemon/N", art="KeyError", tage=1):
+        """Ein Fehler im Register, zuletzt vor kurzem und zuerst vor `tage` Tagen."""
+        fehler.notiere(quelle, wo, art)
+        e = next(v for v in fehler._reg["liste"].values() if (v["quelle"], v["wo"], v["art"]) == (quelle, wo, art))
+        e["erst"] = (datetime.fromisoformat(e["zuletzt"]) - timedelta(days=tage)).isoformat()
+
+    def iso(self, **zeit):
+        return (self.at - timedelta(**zeit)).isoformat()
+
     def test_einmal_je_stoerung(self):
         self.assertEqual(self.runde(), [])
-        self.stand(ok=False)
-        self.frei = statuskarte.FREI_KNAPP - 1
+        self.stand(ok=False, offen_seit=self.iso(days=2))
+        self.frei = melden.PLATZ - 1
         with contextlib.redirect_stdout(io.StringIO()):
             melden.runde(self.at)
         ((kopf, r),) = self.ntfy.post
         self.assertEqual((kopf["Authorization"], kopf["User-Agent"]), (f"Bearer {SCHLUESSEL}", f"Pokedex/{sources.VERSION}"))
         self.assertEqual((r["topic"], r["title"], r["priority"], r["click"]), ("pokedex", "Pokédex: Störung", 4, "http://pokedex.example/#einstellungen"))
-        self.assertEqual(len(r["message"].split("\n")), 2)
+        self.assertEqual(r["message"], "Speicher: nur noch 1023 MB frei\nAbgleich: seit zwei Tagen kein gelungener, obwohl einer fällig ist")
         self.ntfy.texte()
         self.assertEqual(self.runde(), [])                                 # steht noch an: nicht noch einmal
-        self.frei = statuskarte.FREI_FEHLER - 1                            # schlimmer: noch einmal
-        self.assertEqual(self.runde(), [self._platz()])
-        self.frei = statuskarte.FREI_KNAPP - 1                             # besser: still
+        self.frei = melden.PLATZ + 1                                       # an der Grenze hin und her: still
         self.assertEqual(self.runde(), [])
-        self.stand(ok=True)
+        self.frei = melden.PLATZ - 1
         self.assertEqual(self.runde(), [])
-        self.stand(ok=False)                                               # vorbei und wieder da
+        self.frei = abruf.FREI_KNAPP                                       # wieder frei, dann erneut knapp
+        self.assertEqual(self.runde(), [])
+        self.frei = melden.PLATZ - 1
         self.assertEqual(len(self.runde()), 1)
 
-    def _platz(self):
-        return next(g["text"] for g in statuskarte.karte(at=self.at)["gruende"] if g["art"] == "platz")
+    def test_schwellen(self):
+        """0.99.105: Was die Statuskarte schon zeigt, aber noch keine Nachricht wert ist."""
+        melden.einstellen({"nacht": False})
+        self.frei = melden.PLATZ
+        self.stand(ok=False, offen_seit=self.iso(days=1, hours=23), sources={
+            "serebii": {"at": self.iso(hours=1), "ok": False, "msg": "gesperrt"}})
+        fehler.notiere("server", "/api/pokemon/N", "KeyError")              # einmal: noch nichts
+        self.eigener_fehler("serebii", "www.beispiel.invalid", "HTTP 404", tage=30)     # eine einzelne Seite fehlt
+        self.assertEqual(statuskarte.karte(at=self.at)["gesamt"], "fehler")
+        self.assertEqual(self.runde(), [])
+        self.assertEqual(self.runde(days=2, hours=17), ["Abgleich: seit zwei Tagen kein gelungener, obwohl einer fällig ist"])     # Sicherung: 2 Tage 23 Stunden
+        self.assertEqual(self.runde(days=2, hours=19), ["Sicherung: die letzte ist älter als drei Tage"])
 
-    def test_fehlerregister(self):
-        fehler.notiere("serebii", "www.beispiel.invalid", "HTTP 404")
-        fehler.notiere("server", "/api/pokemon/N", "KeyError")
+    def test_abgleich_steht(self):
+        abruf.save_settings({"tage": 7, "uhr": "02:30"})
+        fall = lambda **zeit: abruf.steht(self.at + timedelta(**zeit))      # gelungen am 19.11. 02:30, fällig am 26.11., jetzt 19.11. 12:00
+        self.assertFalse(fall(days=8, hours=14))
+        self.assertTrue(fall(days=8, hours=15))                             # 28.11. 03:00: Es startete kein Lauf mehr
+        self.stand(ok=None, laeuft=True, offen_seit=self.iso(days=-7))      # ein Lauf ist unterwegs, auch nach langer Pause des Servers
+        self.assertFalse(fall(days=8, hours=15))
+        self.assertTrue(fall(days=9))                                       # er kommt nie an
+        abruf.save_settings({"auto": False})
+        self.assertFalse(fall(days=9))
+
+    def test_quelle_verstummt(self):
+        """Früher geliefert, seit einer Woche nichts, bei Versuchen an mindestens zwei Tagen."""
+        r = {}
+        def versuch(ok, **zeit):
+            r.update(serebii=abruf._verlauf(r.get("serebii"), {"at": (self.at + timedelta(**zeit)).isoformat(), "ok": ok}))
+            self.stand(sources=r)
+            return abruf.verstummt(self.at + timedelta(**zeit))
+        self.assertEqual(versuch(False, days=0), [])
+        self.assertEqual(versuch(False, days=14), [])                       # lieferte noch nie
+        self.assertEqual(versuch(True, days=15), [])
+        self.assertEqual(versuch(False, days=22), [])                       # der erste Fehlschlag
+        self.assertEqual(versuch(False, days=22, hours=1), [])              # gleich noch einmal von Hand
+        self.assertEqual(versuch(False, days=29), ["serebii"])
+        self.assertEqual(self.runde(days=29)[0].split("\n")[-1], f"{abruf.NAMES['serebii']}: liefert seit einer Woche nichts mehr")
+        self.assertEqual(versuch(True, days=30), [])
+        # ein Eintrag von vor 0.99.105 (ohne Verlauf): Er lieferte zuletzt, als er gelang
+        self.assertEqual(abruf._verlauf({"at": "a", "ok": True}, {"at": "b", "ok": False}), {"at": "b", "ok": False, "ok_at": "a", "fehl_seit": "b"})
+
+    def test_eigene_fehler(self):
+        self.eigener_fehler()
+        self.eigener_fehler("pokewiki", "Challenges Pokopia", "ValueError")     # ein Leser versteht seine Seite nicht mehr
         (text,) = self.runde()
-        self.assertEqual(text, "Server: KeyError (/api/pokemon/N)\n" + f"{abruf.NAMES['serebii']}: HTTP 404 (www.beispiel.invalid)")
-        fehler.notiere("serebii", "www.beispiel.invalid", "HTTP 404")       # derselbe Fehler, nur öfter
+        self.assertEqual(sorted(text.split("\n")), [f"{abruf.NAMES['pokewiki']}: ValueError (Challenges Pokopia)", "Server: KeyError (/api/pokemon/N)"])
+        fehler.notiere("server", "/api/pokemon/N", "KeyError")              # derselbe Fehler, nur öfter
         self.assertEqual(self.runde(), [])
         for i in range(melden.ZEILEN + 2):
-            fehler.notiere("abfrage", f"stelle{i}", "KeyError")
+            self.eigener_fehler("abfrage", f"stelle{i}")
         (text,) = self.runde()
         self.assertEqual((len(text.split("\n")), text.split("\n")[-1]), (melden.ZEILEN + 1, "und 2 weitere"))
-        self.assertEqual(self.runde(), [])
         fehler.leeren()
         self.assertEqual(self.runde(), [])
-        fehler.notiere("server", "/api/pokemon/N", "KeyError")              # nach dem Leeren wieder neu
+        self.eigener_fehler()                                               # nach dem Leeren wieder neu
         self.assertEqual(self.runde(), ["Server: KeyError (/api/pokemon/N)"])
-        melden.einstellen({"quellen": False})
-        fehler.notiere("serebii", "www.beispiel.invalid", "HTTP 500")
-        self.assertEqual(self.runde(), [])
 
     def test_je_art_ein_haken(self):
         """0.99.104: Jede Störung hängt an genau einem Haken; wieder eingeschaltet meldet sich, was noch ansteht."""
-        self.stand(ok=False)
-        self.frei = statuskarte.FREI_FEHLER - 1
+        self.stand(ok=False, offen_seit=self.iso(days=2), sources={
+            "serebii": {"at": self.iso(hours=1), "ok": False, "ok_at": self.iso(days=8), "fehl_seit": self.iso(days=3)}})
+        self.frei = 0
         shutil.rmtree(os.path.join(db.data_dir(), "sicherung"))
         store.save_json(wiederherstellung.DATEI, {"zeit": "2026-11-01T03:00:00+00:00", "ok": False, "text": "beschädigt"})
-        fehler.notiere("serebii", "www.beispiel.invalid", "HTTP 404")
-        fehler.notiere("server", "/api/pokemon/N", "KeyError")
-        teile = {"sicherung": ("Es gibt noch keine Sicherung", "Der letzte Wiederherstellungstest"), "speicher": ("Auf dem Laufwerk",),
-                 "abgleich": ("Der letzte Abgleich",), "quellen": ("Serebii",), "fehler": ("Server: KeyError",)}
+        self.eigener_fehler()
+        teile = {"sicherung": ("Sicherung: Es gibt", "Sicherung: Der letzte"), "speicher": ("Speicher",), "abgleich": ("Abgleich",),
+                 "quellen": ("Serebii",), "fehler": ("Server: KeyError",)}
         self.assertEqual(set(teile), set(melden.ARTEN))
         for art in melden.ARTEN:                                            # nacheinander jede allein an: nur ihre Zeilen, die alten nicht noch einmal
             melden.einstellen({k: k == art for k in melden.ARTEN})
@@ -5294,34 +5339,20 @@ class Melden(Statuskarte):
         self.assertEqual(melden._nur_hier, {})
         self.assertEqual(self.runde(), [])
 
-    def test_wartet_auf_den_abgleich(self):
-        """Während eines Laufs (auch nach einem Neustart) wartet, was sein Ende ändern kann; schon Gemeldetes bleibt gemeldet."""
-        self.stand(ok=False)
-        self.assertEqual(len(self.runde()), 1)
-        self.stand(laeuft=True)
-        fehler.notiere("serebii", "www.beispiel.invalid", "HTTP 404")
-        shutil.rmtree(os.path.join(db.data_dir(), "sicherung"))
-        self.assertEqual(self.runde(), [])
-        fehler.notiere("abgleich", "Datenbank bauen", "Langsamer Schritt")  # ein Hänger meldet sich sofort
-        self.assertEqual(self.runde(), ["Abgleich: Langsamer Schritt (Datenbank bauen)"])
-        self.stand(laeuft=False)                                            # wieder gescheitert: nur das Neue
-        (text,) = self.runde()
-        self.assertEqual(sorted(z.split(" ")[0] for z in text.split("\n")), ["Es", "Serebii"])
-
     def test_nachtruhe(self):
-        self.stand(ok=False)
+        self.frei = 0
         self.assertEqual(self.runde(hours=9), [])                           # 12 + 9 Uhr UTC = 22 Uhr in Berlin (Winterzeit)
         self.assertEqual(self.runde(hours=18), [])                          # 7 Uhr
         self.assertEqual(len(self.runde(hours=19)), 1)                      # 8 Uhr
-        self.stand(ok=True)
+        self.frei = 100 * self.GIB
         self.runde(hours=19)
-        self.stand(ok=False)
+        self.frei = 0
         melden.einstellen({"nacht": False})
         self.assertEqual(len(self.runde(hours=9)), 1)
 
     def test_nicht_angekommen(self):
         """Gilt nicht als gemeldet, steht in den Einstellungen und nicht im Fehlerregister; das Token folgt keiner Weiterleitung."""
-        self.stand(ok=False)
+        self.frei = 0
         for status, teil in ((403, "Token"), (429, "bremst"), (500, "Fehler 500"), (307, "leitet weiter")):
             self.ntfy.status, self.ntfy.ziel = status, self.ntfy.adresse + "/woanders" if status == 307 else ""
             self.assertEqual(len(self.runde()), 1)                          # genau ein Versuch
@@ -5334,7 +5365,7 @@ class Melden(Statuskarte):
 
     def test_aus(self):
         melden.einstellen({"an": False})
-        self.stand(ok=False)
+        self.frei = 0
         self.assertEqual(self.runde(), [])
 
 

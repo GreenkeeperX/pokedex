@@ -12,11 +12,16 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.104"
+VERSION = "0.99.105"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.105", "28.12.2026", [
+        "Benachrichtigungen kommen seltener: nur noch, was du sonst verpassen würdest oder was sich nicht von selbst erledigt. Sicherung "
+        "älter als drei Tage, weniger als 1 GB frei, seit zwei Tagen kein gelungener Abgleich, eine Quelle seit einer Woche stumm, "
+        "derselbe eigene Fehler an mehr als einem Tag.",
+        "Einzelne Fehlschläge, die der nächste Abgleich meist selbst behebt, stehen weiter nur unter Status und Fehler."]),
     ("0.99.104", "28.12.2026", [
         "Benachrichtigungen: Was gemeldet wird, ist jetzt einstellbar, mit je einem Haken für Sicherung, Speicher, Abgleich, einzelne "
         "Quellen und eigene Fehler des Pokédex. Zu Beginn sind alle an.",

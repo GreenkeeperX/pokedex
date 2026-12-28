@@ -17,7 +17,7 @@ from datetime import timedelta
 from .. import bereich, db, fehler, importer, pokemongo, smogon, sources, store, waechter, wiederherstellung
 
 from .grundlage import (BOOT_WAIT_S, CSV_RAW, EXTRA_DIR, LOG_LINES, NAMES, REST_H, SD_RAW, STATE, _Source, _hash, _iso,
-    _parallel, _resting, _running, csv_list, due, load_settings, now, rests)
+    _parallel, _resting, _running, _verlauf, csv_list, due, load_settings, now, rests)
 from .medien import EXTRAS, SEREBII_BILDER, _editionscover, _images, _sprites, _tiles, disk_usage, platz_knapp
 from .quellen import _eventraids, _livingformdex, _pokemongo, _altissimo, _companion, _pkhex, _spawns
 from .wiki import _pokewiki
@@ -51,7 +51,7 @@ class _Merker(dict):
 
     def __setitem__(self, key, value):
         with _st_lock:
-            super().__setitem__(key, value)
+            super().__setitem__(key, _verlauf(self.get(key), value) if isinstance(value, dict) else value)
         self._save()
 
 
@@ -63,7 +63,8 @@ def _run(by_hand, force):
     offen = bool(prev.get("laeuft"))            # der letzte Lauf endete nicht: Neustart mittendrin
     st = {"started": _iso(at), "by_hand": by_hand, "ok": False, "laeuft": True, "versuch": (prev.get("versuch") or 1) + 1 if offen else 1,
           "log": list(prev.get("log") or [])[-LOG_LINES // 2:] if offen else [], "stand": dict(prev.get("stand") or {}),
-          "stats": prev.get("stats") or {}, "built": prev.get("built") or "", "datenordner": prev.get("datenordner")}
+          "stats": prev.get("stats") or {}, "built": prev.get("built") or "", "datenordner": prev.get("datenordner"),
+          "offen_seit": prev.get("offen_seit") or _iso(at)}          # erster Anlauf seit dem letzten gelungenen Lauf
 
     def save():
         """Stand auf die Platte. Ein Fehler beim Schreiben (Platte voll) hält den Lauf nicht auf."""
@@ -132,6 +133,8 @@ def _run(by_hand, force):
         with _st_lock:
             st["finished"] = _iso(now())
             st.pop("laeuft", None)
+            if st["ok"]:
+                st.pop("offen_seit")
         log(f"fertig nach {s // 60}:{s % 60:02d} min" + ("" if st["ok"] else ", mit Fehlern"))
         save()
     start_stock()

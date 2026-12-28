@@ -1,29 +1,30 @@
 """Störungen des Pokédex an einen eigenen ntfy-Server melden (Entscheidung 28.12.2026). Versand: app/ntfy.py.
 
-- Gemeldet wird, was die Statuskarte ohnehin weiß (GEMELDET), und jeder neue Eintrag im Fehlerregister; einmal je Störung.
-  Ist sie vorbei und kommt wieder, meldet sie sich neu. Hinweise, um die sich der Abgleich selbst kümmert, melden sich nicht.
+- Gemeldet wird nur, was man sonst verpassen würde oder was sich nicht von selbst erledigt; darum sind die Schwellen strenger als in
+  der Statuskarte. Jede Störung einmal; ist sie vorbei und kommt wieder, meldet sie sich neu.
 - Welche Art sich meldet, ist einstellbar (ARTEN, ein Haken je Art).
-- Solange ein Abgleich läuft, wartet alles, was sein Ende ändern kann: So kommt danach eine Nachricht statt mehrerer.
 - Was nicht ankommt, gilt nicht als gemeldet und geht in der nächsten Runde wieder hinaus. Ein gescheiterter Versand steht in den
   Einstellungen, nicht im Fehlerregister: Sonst meldete die Meldung sich selbst.
 - Alles steht in melden.json im Datenordner, auch das Token; es ist weder in der Sicherung noch in den Spieldaten zum Herunterladen.
 """
+import os
 import sys
 import threading
 import zoneinfo
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
-from . import abruf, fehler, ntfy, sources, statuskarte, store
+from . import abruf, db, fehler, ntfy, sources, statuskarte, store, wiederherstellung
 
 DATEI = "melden.json"
-ERST_S = 600                # nach dem Start: erst nach der täglichen Sicherung (abruf.BOOT_WAIT_S) das erste Mal nachsehen
+ERST_S = 600                # nach dem Start: erst nach der täglichen Sicherung und dem Beginn eines fälligen Abgleichs (abruf.BOOT_WAIT_S) das erste Mal nachsehen
 RUNDE_S = 1800              # Sekunden zwischen zwei Runden; so sammeln sich Störungen in einer Nachricht
 NACHT = (22, 8)             # Uhrzeiten in der Zeitzone des Users, dazwischen bleibt es still
+SICHERUNG_ALT = timedelta(days=3)     # ein, zwei verpasste Tage können am ausgeschalteten Server liegen
+PLATZ = 1024 ** 3           # Bytes: Darunter bleibt noch Zeit, bevor etwas ausfällt (abruf.FREI_KNAPP: nur ein Hinweis in der Oberfläche)
+WIEDERHOLT = timedelta(days=1)        # ein eigener Fehler zählt, wenn er nach so langer Zeit noch einmal auftrat
 ZEILEN = 10                 # so viele Störungen nennt eine Nachricht einzeln
 ARTEN = ("sicherung", "speicher", "abgleich", "quellen", "fehler")      # je Art ein Haken; „fehler“: Fehler des Pokédex selbst
 SCHALTER = {"an": False, **dict.fromkeys(ARTEN, True), "nacht": True}
-GEMELDET = {"abgleich": "abgleich", "platz": "speicher", "sicherung": "sicherung", "test": "sicherung"}    # Grund der Statuskarte („art“): Haken
-WARTET = ("abgleich", "sicherung")                         # davon: erst nach dem Ende eines laufenden Abgleichs
 INTERN = {"abfrage": "Anzeige", "server": "Server", "karte": "Karten", "abgleich": "Abgleich"}   # Register: alles andere ist eine Quelle
 
 _lock = threading.Lock()    # melden.json lesen, ändern, schreiben
@@ -113,26 +114,30 @@ def test(body):
     return zeigen()
 
 
-def _lage(s, at):
-    """(jetzt, wartet): alle Störungen {Schlüssel: Text oder None (nicht melden)} und ob ein Schlüssel auf das Ende des
-    Abgleichs wartet."""
-    k = statuskarte.karte(at)
-    jetzt = {}
-    for g in k["gruende"]:
-        if g["art"] in GEMELDET:
-            text = g["text"] if s[GEMELDET[g["art"]]] else None
-            jetzt[g["art"]] = text
-            if g["art"] == "platz" and g["stufe"] == statuskarte.FEHLER:       # von knapp zu fast voll: noch einmal, zurück: nicht
-                jetzt["platz"], jetzt["platz voll"] = None, text
-    quellen = set()
+def _lage(at, bekannt):
+    """Alle Störungen: {Schlüssel: (Art, Text)}. bekannt: schon gemeldete Schlüssel. Ist der Speicher gemeldet, gilt er erst ab FREI_KNAPP
+    wieder als frei, damit er an der Grenze nicht hin und her meldet."""
+    out = {}
+    frei = statuskarte.speicher()["frei"]
+    if frei is not None and frei < (abruf.FREI_KNAPP if "speicher" in bekannt else PLATZ):
+        out["speicher"] = ("speicher", f"Speicher: nur noch {frei // 1024 ** 2} MB frei")
+    if os.path.isfile(db.user_path()):
+        letzte = statuskarte.sicherung()["letzte"]
+        if not letzte or at - datetime.fromisoformat(letzte["zeit"]) > SICHERUNG_ALT:
+            out["sicherung"] = ("sicherung", "Sicherung: die letzte ist älter als drei Tage" if letzte else "Sicherung: Es gibt noch keine")
+    if (wiederherstellung.letzter() or {}).get("ok") is False:
+        out["test"] = ("sicherung", "Sicherung: Der letzte Wiederherstellungstest ist gescheitert")
+    if abruf.steht(at):
+        out["abgleich"] = ("abgleich", "Abgleich: seit zwei Tagen kein gelungener, obwohl einer fällig ist")
+    for k in abruf.verstummt(at):
+        out["quelle|" + k] = ("quellen", f"{abruf.NAMES.get(k, k)}: liefert seit einer Woche nichts mehr")
     for e in fehler.liste():
-        name = f"register|{e['quelle']}|{e['wo']}|{e['art']}"
-        intern = INTERN.get(e["quelle"])
-        if not intern:
-            quellen.add(name)
-        jetzt[name] = f"{intern or abruf.NAMES.get(e['quelle'], e['quelle'])}: {e['art']} ({e['wo']})" if s["fehler" if intern else "quellen"] else None
-    laeuft = k["abgleich"]["laeuft"] or k["abgleich"]["unterbrochen"]
-    return jetzt, lambda name: laeuft and (name in WARTET or name in quellen)
+        # „HTTP 404“ oder „keine Verbindung“ einer Quelle ist kein Fehler des Pokédex; scheitert ein Leser, steht dort eine Ausnahme
+        eigen = e["quelle"] in INTERN or e["art"].isidentifier()
+        if eigen and datetime.fromisoformat(e["zuletzt"]) - datetime.fromisoformat(e["erst"]) >= WIEDERHOLT:
+            wer = INTERN.get(e["quelle"]) or abruf.NAMES.get(e["quelle"], e["quelle"])
+            out[f"register|{e['quelle']}|{e['wo']}|{e['art']}"] = ("fehler", f"{wer}: {e['art']} ({e['wo']})")
+    return out
 
 
 def still(s, at):
@@ -148,19 +153,17 @@ def runde(at=None):
         s = _lesen()
         if not s["an"] or still(s, at):
             return
-        jetzt, wartet = _lage(s, at)
-        bekannt = {n for n in s["gemeldet"] if n in jetzt or wartet(n)}        # was vorbei ist, darf sich wieder melden
-        neu = [n for n, text in jetzt.items() if text and n not in bekannt and not wartet(n)]
+        jetzt = _lage(at, s["gemeldet"])
+        bekannt = {n for n in s["gemeldet"] if n in jetzt}                     # was vorbei ist, darf sich wieder melden
+        neu = [n for n, (art, _) in jetzt.items() if s[art] and n not in bekannt]
         if neu:
-            zeilen = [jetzt[n] for n in neu[:ZEILEN]] + ([f"und {len(neu) - ZEILEN} weitere"] if len(neu) > ZEILEN else [])
+            zeilen = [jetzt[n][1] for n in neu[:ZEILEN]] + ([f"und {len(neu) - ZEILEN} weitere"] if len(neu) > ZEILEN else [])
             try:
                 _senden(s, "Pokédex: Störung", "\n".join(zeilen), prio=4, zeichen=("warning",))
             except ntfy.Fehler as e:                    # steht in den Einstellungen; die nächste Runde versucht es wieder
                 print(f"Benachrichtigung: {e}", flush=True)
                 neu = []
             bekannt |= set(neu)
-            if "platz voll" in neu:
-                bekannt.add("platz")
         if bekannt != set(s["gemeldet"]):
             _merken_stand(gemeldet=sorted(bekannt))
 
