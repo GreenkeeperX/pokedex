@@ -132,6 +132,10 @@ def _details(v, members):
             v6 = d.get(k)
             if isinstance(v6, list) and len(v6) == 6 and all(isinstance(x, int) and 0 <= x <= 10 for x in v6):
                 e[k] = v6
+        for k in ("sp", "sp_ziel"):                               # Statuspunkte (Champions), seit 0.99.100
+            v6 = d.get(k)
+            if isinstance(v6, list) and len(v6) == 6 and all(isinstance(x, int) and 0 <= x <= 32 for x in v6):
+                e[k] = v6
         if d.get("geschlecht") in ("M", "F"):
             e["geschlecht"] = d["geschlecht"]
         if d.get("schillernd") is True:

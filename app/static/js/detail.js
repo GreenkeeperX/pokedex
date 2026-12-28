@@ -155,22 +155,23 @@ async function elBox(d, slot) {
   $("#elmax").addEventListener("click", () => { det.el = cur(); det.el_ziel = [10, 10, 10, 10, 10, 10]; save(); });
   $("#elreach").addEventListener("click", () => { det.el = goal(); det.el_ziel = goal(); save(); });
 }
-/* Werte-Diagramm (alle Spiele außer Legenden: Arceus, Champions, Pokopia): IVs und EVs (bis Generation 2
-   DVs und Stat Exp, in Let's Go AVs), Wesen und Ziel-EVs; der Server rechnet die Werte. Im Team je Platz gespeichert, sonst zum Ausprobieren. */
-const STATS_OK = () => ["dv", "ev", "av"].includes(PROFIL().werte);     // Werte-Rechner der Hauptreihe; Effort Levels: elBox
+/* Werte-Diagramm (alle Spiele außer Legenden: Arceus, Pokopia, GO): IVs und EVs (bis Generation 2
+   DVs und Stat Exp, in Let's Go AVs, in Champions nur Statuspunkte bei Level 50), Wesen und Ziel-EVs; der Server rechnet die Werte. Im Team je Platz gespeichert, sonst zum Ausprobieren. */
+const STATS_OK = () => ["dv", "ev", "av", "sp"].includes(PROFIL().werte);     // Werte-Rechner der Hauptreihe; Effort Levels: elBox
 async function statBox(d, slot) {
   const el = $("#stbox");
   if (!el) return;
   const det = slot !== null ? S.team.details[slot] || {} : (statBox.tmp ||= {});
   if (slot === null && statBox.tmpId !== d.id) { statBox.tmpId = d.id; Object.keys(det).forEach((k) => delete det[k]); }
-  const lv = det.level || 50, K = GEN() <= 2 ? {iv: "dvs", ev: "exp", z: "exp_ziel"} : PROFIL().werte === "av" ? {iv: "ivs", ev: "avs", z: "av_ziel"} : {iv: "ivs", ev: "evs", z: "ev_ziel"};   // bis Gen. 2 eigene Felder (Showdown schreibt dort EVs)
+  const lv = SP() ? 50 : det.level || 50, K = SP() ? {iv: "", ev: "sp", z: "sp_ziel"} : GEN() <= 2 ? {iv: "dvs", ev: "exp", z: "exp_ziel"} : PROFIL().werte === "av" ? {iv: "ivs", ev: "avs", z: "av_ziel"} : {iv: "ivs", ev: "evs", z: "ev_ziel"};   // bis Gen. 2 eigene Felder (Showdown schreibt dort EVs)
   const r = await api("/api/werte", {spiel: S.game, id: d.id, level: lv, wesen: det.wesen || null, ivs: det[K.iv] || null, evs: det[K.ev] || null, ziel: det[K.z] || null}).catch(teil("Werte", null));
   if (!r || !$("#stbox") || !r.rows.length) return;
-  const old = r.gen <= 2, lg = r.art === "lgpe", IV = old ? "DV" : "IV", EV = old ? "Stat Exp" : lg ? "AV" : "EV";
+  const old = r.gen <= 2, lg = r.art === "lgpe", sp = r.art === "sp", IV = old ? "DV" : "IV", EV = old ? "Stat Exp" : lg ? "AV" : sp ? "Punkte" : "EV";
   const nat = (x) => x.wesen > 1 ? ` <span class="f fd" data-tip="Wesen +10 %">+</span>` : x.wesen < 1 ? ` <span class="f fa05" data-tip="Wesen −10 %">−</span>` : "";
   const open = store.get("stOpen", true), left = r.ev_gesamt ? r.ev_gesamt - r.ev_ziel_summe : null;
-  const tip = (x, i) => `${STAT[i]} ${x.wert}: Basiswert ${x.teile.basis}, durch Level ${lv} +${x.teile.level}, ${IV} ${x.iv}: +${x.teile.iv}, ${EV} ${x.ev}: +${x.teile.ev}${x.teile.wesen ? `, Wesen ${x.teile.wesen > 0 ? "+" : ""}${x.teile.wesen}` : ""}`
+  const tip = (x, i) => `${STAT[i]} ${x.wert}: Basiswert ${x.teile.basis}, durch Level ${lv} +${x.teile.level}, ${sp ? "" : `${IV} ${x.iv}: +${x.teile.iv}, `}${EV} ${x.ev}: +${x.teile.ev}${x.teile.wesen ? `, Wesen ${x.teile.wesen > 0 ? "+" : ""}${x.teile.wesen}` : ""}`
     + (old ? `\nFormel: ((Basis + DV) × 2 + √Stat Exp / 4) × Level / 100 + ${i === 0 ? "Level + 10" : "5"}` : lg ? `\nFormel: (2 × Basis + IV) × Level / 100 + ${i === 0 ? "Level + 10" : "5, dann × Wesen"}, dann + AV`
+      : sp ? `\nFormel: ${i === 0 ? "Basis + Punkte + 75" : "(Basis + Punkte + 20) × Wesen"}`
       : `\nFormel: (2 × Basis + IV + EV / 4) × Level / 100 + ${i === 0 ? "Level + 10" : "5, dann × Wesen"}`);
   const tipH = (x, i) => partsTip(`${STAT[i]} bei Level ${lv}`, [["e-b", "Basiswert", x.teile.basis], ["e-l", "durch das Level", x.teile.level], ["e-i", `${IV} ${x.iv}`, x.teile.iv], ["e-e", `${EV} ${x.ev}`, x.teile.ev], ["e-w", "Wesen", x.teile.wesen]], x.wert,
     [tip(x, i).split("\n")[1], x.ziel > x.ev ? `Mit ${x.ziel} ${EV}: ${x.wert_ziel}` : ""]);
@@ -180,22 +181,22 @@ async function statBox(d, slot) {
     return elRow(STAT_K[i], x, `${seg("e-b", t.basis, `Basiswert ${t.basis}`)}${seg("e-l", t.level, `durch Level ${lv}: +${t.level}`)}${seg("e-i", t.iv, `${IV} ${x.iv}: +${t.iv}`)}${seg("e-e", t.ev, `${EV} ${x.ev}: +${t.ev}`)}${seg("e-w", t.wesen, `Wesen: +${t.wesen}`)}${t.wesen < 0 ? `<i class="e-m" style="width:${pc(-t.wesen)}%;margin-left:-${pc(-t.wesen)}%"></i>` : ""}${seg("e-z", extra, `bis zum Ziel (${x.ziel} ${EV}): +${extra}`)}`, tipRef(tipH(x, i)), extra); }).join("") + elSum(r.rows);
   const net = statNet(r.rows, top, "ev");
   el.innerHTML = `<details class="sub" id="stdet"${open ? " open" : ""}><summary><h3 style="display:inline">Werte</h3> <span class="hint">${slot !== null ? `Platz ${slot + 1}, Level ${lv}` : `zum Ausprobieren, Level ${lv}`}</span></summary>
-    <p class="hint">${old ? "Bis Generation 2: DVs 0 bis 15 und Stat Exp bis 65535 je Wert (aus besiegten Pokémon und Vitaminen); es gibt kein Wesen." : lg ? "Let's Go: statt EVs gibt es AVs (Punkte aus Bonbons), 0 bis 200 je Wert und ohne Grenze für die Summe; jeder AV ist ein Punkt. Den Freundschafts-Bonus (bis +10 %) rechnet das Diagramm nicht ein." : `IVs 0 bis 31 (angeboren), EVs bis 252 je Wert und ${r.ev_gesamt} zusammen, aus besiegten Pokémon, Vitaminen (+10) und Federn (+1).${r.minzen ? " Minzen ändern, welchen Wert das Wesen hebt und senkt." : ""}`}${slot === null ? " Im Team merkt sich jeder Platz seine Werte." : ""}</p>
+    <p class="hint">${sp ? `Champions: Punkte statt EVs, 0 bis ${r.ev_max} je Wert und ${r.ev_gesamt} zusammen; jeder Punkt erhöht den Wert vor dem Wesen um 1. Alle kämpfen auf Level ${lv}, IVs spielen keine Rolle.` : old ? "Bis Generation 2: DVs 0 bis 15 und Stat Exp bis 65535 je Wert (aus besiegten Pokémon und Vitaminen); es gibt kein Wesen." : lg ? "Let's Go: statt EVs gibt es AVs (Punkte aus Bonbons), 0 bis 200 je Wert und ohne Grenze für die Summe; jeder AV ist ein Punkt. Den Freundschafts-Bonus (bis +10 %) rechnet das Diagramm nicht ein." : `IVs 0 bis 31 (angeboren), EVs bis 252 je Wert und ${r.ev_gesamt} zusammen, aus besiegten Pokémon, Vitaminen (+10) und Federn (+1).${r.minzen ? " Minzen ändern, welchen Wert das Wesen hebt und senkt." : ""}`}${slot === null ? " Im Team merkt sich jeder Platz seine Werte." : ""}</p>
     <div class="bar slim">${old ? "" : `<label${r.minzen ? ` data-tip="Mit einer Minze: das Wesen wählen, dessen Werte die Minze gibt. Sie ändert, welchen Wert das Wesen hebt und senkt; das Wesen selbst bleibt"` : ""}>Wesen${r.minzen ? " (oder Minze)" : ""} <select id="stnat"><option value="">neutral</option>${r.wesen_liste.filter((w) => w.mod).map((w) => `<option value="${w.id}"${w.id === r.wesen ? " selected" : ""}>${esc(w.name)} (+${STAT[w.mod[0]]} −${STAT[w.mod[1]]})</option>`).join("")}</select></label>`}
-      ${slot !== null ? `<span class="hint">Level wie unten bei den Attacken</span>` : `<label>Level <input type="number" id="stlv" min="1" max="100" value="${lv}" style="width:64px"></label>`}</div>
+      ${sp ? "" : slot !== null ? `<span class="hint">Level wie unten bei den Attacken</span>` : `<label>Level <input type="number" id="stlv" min="1" max="100" value="${lv}" style="width:64px"></label>`}</div>
     <div class="elchart"><div class="elbars">${bars}</div><div>${net}</div></div>
-    <p class="hint ellg"><span class="e-b"></span>Basiswert <span class="e-l"></span>durch das Level <span class="e-i"></span>${IV} <span class="e-e"></span>${EV} <span class="e-w"></span>Wesen + <span class="e-m"></span>Wesen − <span class="e-z"></span>bis zum Ziel</p>
-    <table class="rows eltab stab"><tr><th>Wert</th><th class="c">Basis</th><th class="c" data-tip="0 bis ${r.iv_max}">${IV}</th><th class="c" data-tip="0 bis ${r.ev_max}">${EV}</th><th class="c">jetzt</th>
-      <th class="c" data-tip="${EV}, auf die du hinarbeitest">Ziel</th><th class="c">am Ziel</th><th class="c" data-tip="mit vollen ${IV}s und ${EV}${old ? "" : " und passendem Wesen"}">höchstens</th></tr>
-    ${r.rows.map((x, i) => `<tr><td>${STAT[i]}${nat(x)}</td><td class="c">${x.basis}</td><td class="c"><input type="number" min="0" max="${r.iv_max}" value="${x.iv}" data-stiv="${i}"></td>
-      <td class="c"><input type="number" min="0" max="${r.ev_max}" step="${old || lg ? 1 : 4}" value="${x.ev}" data-stev="${i}"></td><td class="c" ${tipRef(tipH(x, i))}><b>${x.wert}</b></td>
-      <td class="c"><input type="number" min="0" max="${r.ev_max}" step="${old || lg ? 1 : 4}" value="${x.ziel}" data-stz="${i}"></td>
+    <p class="hint ellg"><span class="e-b"></span>Basiswert <span class="e-l"></span>durch das Level ${sp ? "" : `<span class="e-i"></span>${IV} `}<span class="e-e"></span>${EV} <span class="e-w"></span>Wesen + <span class="e-m"></span>Wesen − <span class="e-z"></span>bis zum Ziel</p>
+    <table class="rows eltab stab"><tr><th>Wert</th><th class="c">Basis</th>${sp ? "" : `<th class="c" data-tip="0 bis ${r.iv_max}">${IV}</th>`}<th class="c" data-tip="0 bis ${r.ev_max}">${EV}</th><th class="c">jetzt</th>
+      <th class="c" data-tip="${EV}, auf die du hinarbeitest">Ziel</th><th class="c">am Ziel</th><th class="c" data-tip="mit vollen ${sp ? EV + "n" : `${IV}s und ${EV}`}${old ? "" : " und passendem Wesen"}">höchstens</th></tr>
+    ${r.rows.map((x, i) => `<tr><td>${STAT[i]}${nat(x)}</td><td class="c">${x.basis}</td>${sp ? "" : `<td class="c"><input type="number" min="0" max="${r.iv_max}" value="${x.iv}" data-stiv="${i}"></td>`}
+      <td class="c"><input type="number" min="0" max="${r.ev_max}" step="${old || lg || sp ? 1 : 4}" value="${x.ev}" data-stev="${i}"></td><td class="c" ${tipRef(tipH(x, i))}><b>${x.wert}</b></td>
+      <td class="c"><input type="number" min="0" max="${r.ev_max}" step="${old || lg || sp ? 1 : 4}" value="${x.ziel}" data-stz="${i}"></td>
       <td class="c">${x.ziel > x.ev ? `<b style="color:var(--go)">${x.wert_ziel}</b> <span class="hint">+${x.wert_ziel - x.wert}</span>` : `<span class="hint">${x.wert_ziel}</span>`}</td><td class="c hint">${x.max}</td></tr>`).join("")}</table>
-    <p class="hint">${left === null ? "" : left >= 0 ? `Ziel-EVs zusammen ${r.ev_ziel_summe} von ${r.ev_gesamt}, noch ${left} frei. ` : `<span style="color:var(--stop)">Ziel-EVs zusammen ${r.ev_ziel_summe}: ${-left} mehr als erlaubt (${r.ev_gesamt}).</span> `}
+    <p class="hint">${left === null ? "" : left >= 0 ? `${sp ? "Punkte am Ziel" : "Ziel-EVs"} zusammen ${r.ev_ziel_summe} von ${r.ev_gesamt}, noch ${left} frei. ` : `<span style="color:var(--stop)">${sp ? "Punkte am Ziel" : "Ziel-EVs"} zusammen ${r.ev_ziel_summe}: ${-left} mehr als erlaubt (${r.ev_gesamt}).</span> `}
       <button class="link" id="streach" data-tip="Ziel erreicht: ${EV} auf das Ziel setzen">Ziel erreicht</button></p></details>`;
   const cur = (k) => r.rows.map((x) => x[k]);
-  const save = () => { if (slot !== null) { S.team.details[slot] = Object.assign({}, S.team.details[slot], {[K.iv]: det[K.iv], [K.ev]: det[K.ev], [K.z]: det[K.z], wesen: det.wesen}); saveTeam(); dock(); } statBox(d, slot); };
-  const fix = () => { det[K.iv] = det[K.iv] || cur("iv"); det[K.ev] = det[K.ev] || cur("ev"); det[K.z] = det[K.z] || cur("ziel"); };
+  const save = () => { if (slot !== null) { S.team.details[slot] = Object.assign({}, S.team.details[slot], K.iv ? {[K.iv]: det[K.iv]} : {}, {[K.ev]: det[K.ev], [K.z]: det[K.z], wesen: det.wesen}); saveTeam(); dock(); } statBox(d, slot); };
+  const fix = () => { if (K.iv) det[K.iv] = det[K.iv] || cur("iv"); det[K.ev] = det[K.ev] || cur("ev"); det[K.z] = det[K.z] || cur("ziel"); };
   $("#stdet").addEventListener("toggle", (e) => store.set("stOpen", e.target.open));
   $$("[data-stiv]", el).forEach((s) => s.addEventListener("change", () => { fix(); det[K.iv] = cur("iv"); det[K.iv][+s.dataset.stiv] = Math.max(0, Math.min(r.iv_max, +s.value || 0)); save(); }));
   $$("[data-stev]", el).forEach((s) => s.addEventListener("change", () => { fix(); const i = +s.dataset.stev, v = Math.max(0, Math.min(r.ev_max, +s.value || 0)), z = cur("ziel");

@@ -169,7 +169,7 @@ Fundorte und Sammlung:
 
 Werte, Kampf und Attacken:
 
-- Champions: eigenes Werte-System, Regeln je Saison (0.32.0, 0.19.0).
+- Champions: Regeln je Saison (0.19.0).
 - Let's Go: Freundschafts-Bonus der Werte (bis × 1,1), heute nicht eingerechnet (0.32.0).
 - Legenden: Arceus: Kraft- und Tempostil im Schadensrechner (0.32.0).
 - Legenden: Z-A: Plus-Attacken (0.30.0). Pokopia: deutsche Namen der Spezialitäten (0.30.0).

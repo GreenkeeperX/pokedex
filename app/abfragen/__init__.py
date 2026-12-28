@@ -62,7 +62,7 @@ from .detailseite import (_evolutions, evo_text, _more, _extras, detail, WISSEN,
     _pokopia)
 from .teams import (slot_details, _members, improvements, foreign_moves, team_view, tera_effect, _pool, team_suggest,
     team_optimize, team_caught, NO_EGGS, WAYS, missing, _missing_home, _evolves_from, _between, _stage, _furthest, TRAINER_ROLLEN,
-    trainer_list, _move_types, team_matchup, _paste_names, slot_info, paste_import, paste_export)
+    trainer_list, _move_types, team_matchup, _paste_names, slot_info, _statuspunkte, paste_import, paste_export)
 from .tausch import GRUPPEN, HIER, AUS, _eintrag, _fundorte, _erreichbar, tauschliste, _nr, _text
 from .home import MODI, _FRAGLICH, lagerbar, _marken, einteilen, home_boxen
 from .eikette import DITTO, TIEFE, ALTERNATIVEN, _arten, _saetze, eikette

@@ -258,6 +258,11 @@ function speedTip(title, o) {
     rows = [["Basis", base], ["Level", lv], ["Effort Level", el, `Faktor ${fk}`], nat !== 1 ? ["Wesen", `×${de(nat)}`] : null];
     form = "⌊⌊(Level / 50 + 1) × Basis / 1,5⌋ × Wesen⌋ + ⌊(√Basis × Faktor + Level) / 2,5 + 0,5⌋";
     nums = `⌊⌊(${lv} / 50 + 1) × ${base} / 1,5⌋${nat !== 1 ? " × " + de(nat) : ""}⌋ + ⌊(√${base} × ${fk} + ${lv}) / 2,5 + 0,5⌋`;
+  } else if (SP()) {
+    val = spStat(base, ev, nat);
+    rows = [["Basis", base], ["Punkte", ev, "0 bis 32"], nat !== 1 ? ["Wesen", `×${de(nat)}`, nat > 1 ? "steigert Initiative" : "senkt Initiative"] : null];
+    form = "⌊(Basis + Punkte + 20) × Wesen⌋";
+    nums = `⌊(${base} + ${ev} + 20)${nat !== 1 ? " × " + de(nat) : ""}⌋`;
   } else if (gen <= 2) {
     val = speedStat(base, lv, iv, ev, 1, gen);
     const r = Math.min(255, Math.ceil(Math.sqrt(ev)));

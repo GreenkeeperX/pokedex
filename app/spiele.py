@@ -44,7 +44,7 @@ FELDER = {
     "typfaktoren": {"hauptreihe", "la", "go"},  # Wirkung der Typen: ×2 und ×0,5; ×2,5 und ×0,4 (Eigentyp ×1,25); GO ×1,6 und ×0,625
     "fangformel": {"genau", "gen12", "letsgo", "legenden", "hisui", "keine"},
     "baelle": {"standard", "hisui"},            # Balltabelle
-    "werte": {"dv", "ev", "av", "el", "ohne"},  # Statuswerte: DV und Stat Exp, DV und EV, DV und AV, Effort Levels, nicht gerechnet
+    "werte": {"dv", "ev", "av", "el", "sp", "ohne"},  # Statuswerte: DV und Stat Exp, DV und EV, DV und AV, Effort Levels, Statuspunkte, nicht gerechnet
     "faehigkeiten": bool,
     "zucht": bool,              # Eier und Pension: „Zucht“ als Weg, Ei-Gruppen und Ei-Zyklen
     "eiattacken": {"zucht", "spiegelkraut"},    # Weitergabe von Ei-Attacken: nur beim Züchten (Vater, Ei-Gruppe) oder auch per Spiegelkraut
@@ -176,7 +176,7 @@ SPIELE = {
     "legends-za": {"gen": 9, "fangformel": "legenden", "zucht": False, "auftraege": "legends-za", "boost_attacken": True,
                    "home_nach": ("legends-za", "champions")},
     "mega-dimension": {"gen": 9, "hauptspiel": "legends-za"},
-    "champions": {"gen": 9, "fangformel": "keine", "werte": "ohne", "zucht": False, "kampf": True, "ableger": True, "fundorte": False,
+    "champions": {"gen": 9, "fangformel": "keine", "werte": "sp", "zucht": False, "kampf": True, "ableger": True, "fundorte": False,
                   "home": "rein", "erschienen": "2026-04-08"},
     "pokopia": {"gen": 9, "eigen": "Pokopia", "werte": "ohne", "eigene_dexe": True, "ableger": True, "fundorte": False,
                 "home": "nein", "team": False, "erschienen": "2026-03-05", "kaempfe": False, "shiny": False, "spezialitaeten": True,

@@ -2,8 +2,8 @@
 
 Smogon veröffentlicht jeden Monat unter https://www.smogon.com/stats/<Monat>/ Statistiken je Format, ausführlich als
 `chaos/<Format>-<Grenze>.json` (Grenze = Mindestwertung der gezählten Kämpfe). Daraus nehmen wir das passende
-Doppel-Format für Champions (zuerst eines mit „champions“ im Namen, sonst die neueste VGC-Regel der Generation 9) und
-kürzen es auf die häufigsten Pokémon mit ihren Attacken, Items, Fähigkeiten, Tera-Typen und Partnern.
+Doppel-Format für Champions (zuerst eines mit „champions“ im Namen, sonst die neueste VGC-Regel der Generation 9; nie die
+getrennt gezählte Fassung „bo3“, Best of 3) und kürzen es auf die häufigsten Pokémon mit ihren Attacken, Items, Fähigkeiten, Tera-Typen und Partnern.
 """
 import re
 
@@ -28,10 +28,11 @@ def chaos_files(html):
 
 def pick(files):
     """(Format, Grenze) für die Kampfansicht oder None. Champions-Doppel vor VGC, mittlere Grenze vor der höchsten
-    (mehr Kämpfe, trotzdem gute Spieler)."""
-    names = sorted(files)
-    champ = [n for n in names if "champions" in n and ("vgc" in n or "doubles" in n)] or [n for n in names if "champions" in n]
-    vgc = [n for n in names if n.startswith("gen9vgc") and "bo3" not in n]
+    (mehr Kämpfe, trotzdem gute Spieler). In Champions zuerst die VGC-Regel (Ranglistenkämpfe), dann andere Doppel."""
+    names = sorted(n for n in files if not n.endswith("bo3"))
+    champs = [n for n in names if "champions" in n]
+    champ = [n for n in champs if "vgc" in n] or [n for n in champs if "doubles" in n] or champs
+    vgc = [n for n in names if n.startswith("gen9vgc")]
     fmt = (champ or vgc or [None])[-1]
     if not fmt:
         return None

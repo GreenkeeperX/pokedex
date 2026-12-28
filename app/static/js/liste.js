@@ -122,14 +122,14 @@ async function sdImport() {
   S.team.details = r.details;
   S.team.fest = [];
   teamChanged();
-  $("#sdnote").textContent = r.hinweise.length ? "Übernommen; nicht erkannt: " + r.hinweise.join(" · ") : `${r.ids.length} Pokémon übernommen.`;
+  $("#sdnote").textContent = r.hinweise.length ? "Übernommen. Hinweise: " + r.hinweise.join(" · ") : `${r.ids.length} Pokémon übernommen.`;
 }
 const STATK = ["KP", "Ang", "Vert", "SpAng", "SpVert", "Init"];
 function slotExtra(x) {
   if (!x || !Object.keys(x).length) return "";
   const mod = x.wesen_mod ? ` (+${STATK[x.wesen_mod[0]]} −${STATK[x.wesen_mod[1]]})` : "";
   const parts = [x.item && `@ ${esc(x.item)}`, x.faehigkeit && esc(x.faehigkeit), x.wesen && esc(x.wesen + mod)].filter(Boolean);
-  return `<div class="hint slotx">${parts.join(" · ")}${x.tera ? ` · Tera ${tchip(x.tera)}` : ""}</div>`;
+  return `<div class="hint slotx">${parts.join(" · ")}${x.tera && !SP() ? ` · Tera ${tchip(x.tera)}` : ""}</div>`;
 }
 function teamChanged() {
   saveTeam();

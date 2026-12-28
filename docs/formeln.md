@@ -344,10 +344,33 @@ Quelle für Werte, Formel und Faktoren ist PvPoke (MIT-Lizenz), das GO-Kämpfe n
 
 Offen: WP von Crypto- und Mega-Pokémon im Kampf (Angriff ×1,2 und Verteidigung ×0,83 bei Crypto) rechnet der Pokédex nicht.
 
+## Champions: Statuspunkte
+
+Statt EVs vergibt man in Champions Statuspunkte: höchstens 32 je Wert und 66 zusammen. IVs sind immer 31, gekämpft wird immer
+auf Level 50. Quellen: Bulbapedia, [„Stat point“](https://bulbapedia.bulbagarden.net/wiki/Stat_point), und Pokémon Showdown,
+[`data/mods/champions/scripts.ts`](https://github.com/smogon/pokemon-showdown/blob/master/data/mods/champions/scripts.ts)
+(`statModify`: „The first stat point gives 4 EVs and the others give 8 EVs.“).
+
+- KP = Basis + Punkte + 75
+- übrige Werte = ⌊(Basis + Punkte + 20) × Wesen⌋, Wesen ganzzahlig × 110 / 100 oder × 90 / 100
+
+Herleitung aus der Formel ab Generation 3: Auf Level 50 mit IV 31 ist ⌊(2 × Basis + 31 + ⌊EV / 4⌋) × 50 / 100⌋ =
+Basis + 15 + ⌊(⌊EV / 4⌋ + 1) / 2⌋. Der letzte Teil steigt bei EV 4, 12, 20 … 252 um je 1, also genau 32-mal: n Punkte sind
+8 × n − 4 EVs (`schaden.sp_ev`), und EVs sind ⌊(EV + 4) / 8⌋ Punkte (`schaden.ev_sp`). Mit „+ 5“ und bei den KP „+ Level + 10“
+kommen die 20 und 75 heraus. 510 EVs ergeben höchstens 66 Punkte. Deshalb rechnet der Schadensrechner mit der Formel der Generation 9
+und den gleichwertigen EVs weiter; der Test `test_schaden` vergleicht beide Wege für alle Basiswerte, Punkte und Wesen.
+Beispiel: Basis 130 mit 32 Punkten und steigerndem Wesen = 200, Basis 102 ohne Punkte mit senkendem Wesen = 109.
+
+Der Text von Showdown führt die Punkte in der Zeile „EVs:“. Steht dort ein Wert über 32, sind es EVs aus einem anderen Spiel; der
+Import rechnet sie um und sagt es. Eine Terakristallisierung gibt es in Champions nicht (Showdown, `canTerastallize` im selben Mod).
+
+Offen: ob Champions den Schaden sonst genau wie Generation 9 rechnet, ist hier nicht mit eigenen Messungen belegt.
+
 ## Spiele ohne eigene Formel
 
 Welches Spiel welche Formel nimmt, steht im Spielprofil (`app/spiele.py`, `docs/spiele.md`: Felder `schaden`,
-`typfaktoren`, `fangformel`, `werte`). Eigene Formeln haben nur Legenden: Arceus (oben) und Let's Go (AV, `schaden.stat_lgpe`).
+`typfaktoren`, `fangformel`, `werte`). Eigene Formeln haben nur Legenden: Arceus (oben) und Let's Go (AV, `schaden.stat_lgpe`);
+Champions vergibt Statuspunkte (oben).
 
 Offen (so umgesetzt, aber nicht belegt):
 
