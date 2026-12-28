@@ -19,7 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from unittest import mock
 
-from app import abfragen, db, fehler, importer, server, sources, spiele, zugang
+from app import abfragen, db, fehler, importer, server, sources, spiele, store, zugang
 from tests import minidb, vertrag
 from tests.basis import HttpMitDaten, MitMiniDatenbank, app_quellen, im_paket, oberflaeche_js
 
@@ -753,6 +753,15 @@ class Welt(MitMiniDatenbank):
         self.assertNotIn("EV", voll["rows"][0]["a_info"] + voll["rows"][0]["d_info"])
         self.ohne_fehler()
 
+    def test_haeufige_gegner_je_kampfart(self):
+        von = lambda name, fmt: {"format": fmt, "monat": "2026-11", "grenze": 1630, "kaempfe": 9, "pokemon": [{"name": name, "anteil": 50.0}]}
+        store.save_json("smogon.json", von("Dornwald", "doppelformat"))
+        self.assertEqual(abfragen.smogon_view("champions", "einzel")["rows"], [])          # nie die Statistik der anderen Kampfart
+        store.save_json("smogon_einzel.json", von("Lohrax", "einzelformat"))
+        self.assertEqual([(r["format"], r["rows"][0]["id"]) for r in (abfragen.smogon_view("champions", a) for a in ("einzel", "doppel", None))],
+                         [("einzelformat", 5), ("doppelformat", 3), ("doppelformat", 3)])
+        self.ohne_fehler()
+
     def test_champions_text_mit_punkten(self):
         text = "Dornwald @ Blattamulett\nLevel: 50\nTera Type: Fire\nEVs: {}\nModest Nature\nIVs: 0 Atk\n- Saugwurzel\n"
         lies = lambda evs, spiel="champions": abfragen.paste_import({"spiel": spiel, "text": text.format(evs)})
@@ -851,10 +860,11 @@ class Welt(MitMiniDatenbank):
             abfragen.team_suggest({**q, "ids": ids[:2]})
             abfragen.team_matchup({**q, "ids": ids[:3], "gegner": ids[3:6]})
             abfragen.team_doubles({**q, "ids": ids[:4]})
+            abfragen.team_singles({**q, "ids": ids[:4]})
             abfragen.damage_matrix({**q, "ids": ids[:3], "details": [{"attacken": [1, 13]}] * 3, "verteidiger": ids[3:6]})
             abfragen.effort_view({**q, "id": 14})
             abfragen.stats_view({**q, "id": 3})
-            n += 7
+            n += 8
         self.assertGreater(n, 600)
         self.ohne_fehler()
 
@@ -1270,6 +1280,9 @@ class Selbsttest(HttpMitDaten):
         schritte.append({"spiel": "champions", "ansicht": f"#pokemon/{erwartete_liste('scarlet-violet')[0][0]}",
                          "sieht": ["Punkte statt EVs", "Punkte am Ziel zusammen 0 von 66"], "sieht_nicht": ["Level wie unten", "252"]})
         schritte.append({"spiel": "champions", "ansicht": "#team", "sieht": ["in der Zeile „EVs:“"], "sieht_nicht": ["EVs/IVs"]})
+        # 0.99.101: Reiter Kampf: ohne Wahl Einzel
+        schritte.append({"spiel": "champions", "ansicht": "#kampf", "sieht": ["Einzelkampf-Bewertung", "Einzelkämpfe in Champions"],
+                         "sieht_nicht": ["Doppelkampf:", "Flächenattacken"]})
         # 0.99.39: Pokopia ohne Kämpfe und Shinys: keine Kampf- und Shiny-Filter, keine Basiswerte; Spezialitäten statt dessen
         schritte.append({"spiel": "pokopia", "ansicht": "#pokemon", "sieht": ["Spezialität", "Anzünden", "Glutli", "Lohrax"],
                          "sieht_nicht": ["stark gegen", "Basiswerte", "Gigadynamax", "nur schillernde", "Shiny-Jagd", "Nuzlocke"]})

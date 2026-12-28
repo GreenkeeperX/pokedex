@@ -1,15 +1,17 @@
 """Nutzungsstatistik von Smogon (ab 0.21.0), ohne Netz und ohne Datenbank.
 
 Smogon veröffentlicht jeden Monat unter https://www.smogon.com/stats/<Monat>/ Statistiken je Format, ausführlich als
-`chaos/<Format>-<Grenze>.json` (Grenze = Mindestwertung der gezählten Kämpfe). Daraus nehmen wir das passende
-Doppel-Format für Champions (zuerst eines mit „champions“ im Namen, sonst die neueste VGC-Regel der Generation 9; nie die
-getrennt gezählte Fassung „bo3“, Best of 3) und kürzen es auf die häufigsten Pokémon mit ihren Attacken, Items, Fähigkeiten, Tera-Typen und Partnern.
+`chaos/<Format>-<Grenze>.json` (Grenze = Mindestwertung der gezählten Kämpfe). Daraus nehmen wir je Kampfart das passende
+Format (seit 0.99.101 auch Einzel): zuerst eines mit „champions“ im Namen, sonst die neueste Regel der Generation 9 (Doppel: VGC,
+Einzel: BSS, Battle Stadium Singles, drei aus sechs); nie die getrennt gezählte Fassung „bo3“, Best of 3. Wir kürzen es auf die
+häufigsten Pokémon mit ihren Attacken, Items, Fähigkeiten, Tera-Typen und Partnern.
 """
 import re
 
 INDEX = "https://www.smogon.com/stats/"
 TOP = 60            # so viele Pokémon behalten
 KEEP = 6            # so viele Attacken, Items … je Pokémon
+DATEIEN = {"doppel": "smogon.json", "einzel": "smogon_einzel.json"}      # je Kampfart die gekürzte Statistik im Datenordner
 
 
 def months(html):
@@ -26,14 +28,16 @@ def chaos_files(html):
     return {k: sorted(v) for k, v in out.items()}
 
 
-def pick(files):
-    """(Format, Grenze) für die Kampfansicht oder None. Champions-Doppel vor VGC, mittlere Grenze vor der höchsten
-    (mehr Kämpfe, trotzdem gute Spieler). In Champions zuerst die VGC-Regel (Ranglistenkämpfe), dann andere Doppel."""
+def pick(files, art="doppel"):
+    """(Format, Grenze) für die Kampfansicht oder None. Champions vor der Generation 9, mittlere Grenze vor der höchsten
+    (mehr Kämpfe, trotzdem gute Spieler). Doppel: VGC (Ranglistenkämpfe), in Champions sonst ein anderes Doppel; Einzel: BSS."""
     names = sorted(n for n in files if not n.endswith("bo3"))
     champs = [n for n in names if "champions" in n]
-    champ = [n for n in champs if "vgc" in n] or [n for n in champs if "doubles" in n] or champs
-    vgc = [n for n in names if n.startswith("gen9vgc")]
-    fmt = (champ or vgc or [None])[-1]
+    if art == "einzel":
+        fmt = ([n for n in champs if "bss" in n] or [n for n in names if n.startswith("gen9bss")] or [None])[-1]
+    else:
+        champ = [n for n in champs if "vgc" in n] or [n for n in champs if "doubles" in n]
+        fmt = (champ or [n for n in names if n.startswith("gen9vgc")] or [None])[-1]
     if not fmt:
         return None
     cuts = files[fmt]

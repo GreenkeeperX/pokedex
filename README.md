@@ -127,8 +127,8 @@ Im Vergleich **Die größten Gruppen** blendet ein zweiter Klick auf die Säule 
   weitergeben, mit Item, Fähigkeit, Wesen, EVs, IVs und Tera-Typ; in Champions mit Punkten statt EVs (Zeile „EVs:“, wie in Showdown).
 - **Initiative-Liste** (Team → Initiative-Liste): alle Pokémon des Spiels nach Initiative auf Level 50 oder 100 (Champions: immer 50), mit
   Rückenwind und Wahlschal; das eigene Team steht mit seinem Wert dazwischen.
-- **Kampf** (in Champions statt „Karte“, sonst über `#kampf`): Doppelkampf-Bewertung des Teams mit Rollen,
-  Flächenattacken, Gefahr für den Partner und Tempo, dazu häufige Gegner aus der Nutzungsstatistik von Smogon, ein
+- **Kampf** (in Champions statt „Karte“, sonst über `#kampf`): Umschalter Einzel (drei aus sechs) und Doppel. Bewertung des Teams mit Rollen und Tempo,
+  im Einzel mit Angriffsarten, im Doppel mit Flächenattacken und Gefahr für den Partner, dazu häufige Gegner aus der Nutzungsstatistik von Smogon, ein
   Schadensrechner (Level 50, gegen die häufigsten Gegner, das eigene Team, die Favoriten oder eigene Gegner) und ein Kampftagebuch. Werte in Champions: bis zu 32 Punkte je Wert, 66 zusammen, auf der Detailseite eintragen. In Champions heißt „gefangen“ „im Kader“.
 - **Raids** (Karmesin/Purpur): alle Tera-Raids aus den Spieldaten mit Tera-Typ, Attacken und Kontern aus dem eigenen Team.
 - **Pokémon GO** (als Spiel in der Auswahl): Pokédex der in GO erschienenen Pokémon (PvPoke), auf der Detailseite GO-Werte,

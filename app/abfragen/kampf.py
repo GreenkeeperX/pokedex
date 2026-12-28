@@ -1,10 +1,10 @@
-"""Doppelkampf (Smogon), Werte, Effort Levels und Schadensrechner.
+"""Einzel- und Doppelkampf (Smogon), Werte, Effort Levels und Schadensrechner.
 
 Teil des Pakets app.abfragen; alle Namen sind auch dort erreichbar.
 """
 import sqlite3
 
-from .. import attacken, db, importer, store, typen
+from .. import attacken, db, importer, smogon, store, typen
 
 from .basis import ability_of, data, form_stats, form_types, game_of, no_abilities, profil
 from .liste import _int, _ints
@@ -12,11 +12,11 @@ from .lernen import learnset, move_view
 from .teams import _paste_names, slot_details
 
 
-# ------------------------------------------------------------------ Doppelkampf
+# ------------------------------------------------------------------ Einzel- und Doppelkampf
 
-def smogon_view(spiel=None):
-    """Häufige Gegner aus der Nutzungsstatistik (smogon.json), mit IDs und deutschen Namen, soweit zuzuordnen."""
-    d = store.load_json("smogon.json", {})
+def smogon_view(spiel=None, art=None):
+    """Häufige Gegner aus der Nutzungsstatistik, mit IDs und deutschen Namen, soweit zuzuordnen. art: einzel oder doppel (sonst)."""
+    d = store.load_json(smogon.DATEIEN["einzel" if art == "einzel" else "doppel"], {})
     D = data()
     if not d.get("pokemon") or not D:
         return {"format": d.get("format", ""), "monat": d.get("monat", ""), "rows": []}
@@ -49,13 +49,9 @@ def smogon_view(spiel=None):
             "kaempfe": d.get("kaempfe", 0), "rows": rows}
 
 
-def team_doubles(body):
-    """Doppelkampf-Bewertung des Teams (ids, details, spiel) mit Rollen, Flächenattacken und Tempo."""
-    from .. import doppel
-    D = data()
-    if not D:
-        return {}
-    g, gen, ch = game_of(D, body.get("spiel"))
+def _kampf_mitglieder(D, body, roles):
+    """Mitglieder für die Bewertung (Aufbau in doppel.py): gewählte Attacken, Fähigkeit und lernbare Attacken aus roles."""
+    g, gen, _ = game_of(D, body.get("spiel"))
     ids = _ints(body.get("ids"))[:6]
     per = slot_details(body.get("details"), ids)
     if getattr(D, "move_target", None) is None:
@@ -64,7 +60,7 @@ def team_doubles(body):
             D.move_target = dict(con.execute("SELECT id, target_id FROM moves"))
         finally:
             con.close()
-    role_moves = {k for _, _, _, ks in doppel.ROLES for k in ks}
+    role_moves = {k for _, _, _, ks in roles for k in ks}
     con = db.game()
     try:
         ms = []
@@ -85,7 +81,7 @@ def team_doubles(body):
                 m = D.moves.get(mid)
                 if m:
                     v = move_view(D, m, g)
-                    moves.append({"kennung": m["kennung"], "name": v["name"], "typ": v["typ"], "ziel": D.move_target.get(mid),
+                    moves.append({"kennung": m["kennung"], "name": v["name"], "typ": v["typ"], "ziel": D.move_target.get(mid), "klasse": v["klasse"],
                                   "schaden": m["klasse"] != attacken.STATUS and bool(v["staerke"])})
             learn = {}
             for mid, _meth, _lv, _mas in learnset(con, D, f, g)[0]:
@@ -96,7 +92,25 @@ def team_doubles(body):
                        "faehigkeit_name": abil_name, "attacken": moves, "lernbar": learn})
     finally:
         con.close()
-    return doppel.evaluate(ms, ch, D.type_key)
+    return ms
+
+
+def team_doubles(body):
+    """Doppelkampf-Bewertung des Teams (ids, details, spiel) mit Rollen, Flächenattacken und Tempo."""
+    from .. import doppel
+    D = data()
+    if not D:
+        return {}
+    return doppel.evaluate(_kampf_mitglieder(D, body, doppel.ROLES), game_of(D, body.get("spiel"))[2], D.type_key)
+
+
+def team_singles(body):
+    """Einzelkampf-Bewertung des Teams (ids, details, spiel) mit Rollen, Angriffsarten und Tempo."""
+    from .. import einzel
+    D = data()
+    if not D:
+        return {}
+    return einzel.evaluate(_kampf_mitglieder(D, body, einzel.ROLES))
 
 
 # ------------------------------------------------------------------ Schadensrechner

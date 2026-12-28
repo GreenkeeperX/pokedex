@@ -132,6 +132,7 @@ AUFRUFE = {
     "team vorschlag": ("/api/team/vorschlag", {**_SV, "ids": [3]}),
     "team gegner": ("/api/team/gegner", {**_SV, "ids": [3, 5], "gegner": [7, 9]}),
     "team doppel": ("/api/team/doppel", {**_SV, "ids": [3, 5, 7, 9]}),
+    "team einzel": ("/api/team/einzel", {**_SV, "ids": [3, 5, 7, 9], "details": [{"attacken": [23, 13]}, {}, {}, {}]}),
     "team gefangen": ("/api/team/gefangen", {**_SV, "ids": [5, 7]}),
     "team import": ("/api/team/import", {"text": "Dornwald @ Blattamulett\nAbility: Blattwerk\n- Saugwurzel\n\nGibtsnicht\n"}),
     "team export": ("/api/team/export", {"ids": [3], "details": [{"attacken": [23]}]}),
