@@ -12,11 +12,13 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.114"
+VERSION = "0.99.115"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.115", "29.12.2026", [
+        "Einstellungen, Benachrichtigungen: Die Haken reagieren nur noch auf Kästchen und Text, nicht mehr auf den leeren Rest der Zeile."]),
     ("0.99.114", "29.12.2026", [
         "Betrieb: Portainer zeigt den Container jetzt als „unhealthy“, wenn der Datenordner nicht beschreibbar oder ein Dienst im Hintergrund "
         "abgestürzt ist. Den Grund nennt die Seite /healthz. Bisher blieb die Anzeige grün, solange der Server antwortete. "

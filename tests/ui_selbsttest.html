@@ -201,6 +201,10 @@
         win.eval("S.meta.platz_knapp = null; drawNotes()");
         doc.querySelector('[data-fold="1"]').click();
         await warte(50);
+        // 0.99.115: Ein Haken lässt sich nur auf Kästchen und Text anklicken, nicht auf dem leeren Rest der Zeile
+        const haken = doc.querySelector('#meldform [name="an"]').closest("label"), text = haken.querySelector("span");
+        if (haken.getBoundingClientRect().right - text.getBoundingClientRect().right > 2 || haken.offsetWidth > haken.parentElement.offsetWidth - 100)
+          melde(`${jetzt}: Haken der Benachrichtigungen ist über die ganze Zeile klickbar`);
       }
       // 0.99.79: Gäste sehen dieselben klappbaren Karten; die Marke öffnet „Gerät freischalten“, die gewählten Farben sind markiert
       const marke = s.ansicht === "#einstellungen" && doc.getElementById("zg-marke");
