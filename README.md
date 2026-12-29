@@ -229,8 +229,8 @@ Die Prüfung steht im Image, der Stack braucht keinen `healthcheck`. Die Regeln 
 ### Benachrichtigungen
 
 Auf Wunsch meldet der Pokédex Störungen (Abgleich steht, Speicher fast voll, Sicherung veraltet und Ähnliches) über einen eigenen
-[ntfy](https://ntfy.sh)-Server aufs Handy. Aus, bis du ihn unter Einstellungen, „Benachrichtigungen“ einträgst. Einrichtung und was
-wann kommt: [docs/benachrichtigungen.md](docs/benachrichtigungen.md).
+[ntfy](https://ntfy.sh)-Server aufs Handy. Aus, bis du ihn unter Einstellungen, „Benachrichtigungen“ einträgst; mit gemeinsamer
+Geräteliste gelten Adresse und Token für alle Tools. Einrichtung und was wann kommt: [docs/benachrichtigungen.md](docs/benachrichtigungen.md).
 
 ### Gast-Modus
 
@@ -309,7 +309,8 @@ Versehen und Neugier im eigenen Netz: Ohne HTTPS geht die Kennung eines Geräts 
   Geräteliste nur noch die Kopie davon
 - `sicherung/konten/`: tägliche Sicherungen der Konten (14 Tage), mit ihren Namen in `namen.json`
 - `gaeste/`, `gaeste.json`: eigene Stände der Gäste (je Stand eine Datei wie `user.db`) und Konten, mit Namen, letztem Besuch und den Prüfsummen ihrer Browser
-- `melden.json`: Benachrichtigungen (ntfy-Adresse, Kanal, Token, was schon gemeldet ist); nicht in der Sicherung zum Herunterladen
+- `melden.json`: Benachrichtigungen (ntfy-Adresse, Kanal, Token, was schon gemeldet ist; mit gemeinsamer Geräteliste sind Adresse und
+  Token nur die Kopie von `ntfy.json` dort); nicht in der Sicherung zum Herunterladen
 - `bedarf.json`: das Spiel, dessen Karten zuletzt geöffnet wurden; dessen Karten bereitet der Server nach dem Start vor
 
 ## Entwicklung

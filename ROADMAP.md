@@ -210,6 +210,7 @@ Items und Sonstiges:
 - **Kartenbilder nie im Repository**, nur im Datenordner.
 - **Benachrichtigungen** (28.12.2026, ersetzt „keine ntfy-Meldungen“): Störungen gehen über einen eigenen ntfy-Server aufs Handy, ein
   Server für alle Tools, je Tool ein Kanal. Nur Störungen, keine Neuigkeiten; je Art ein Haken; aus, bis ntfy eingetragen ist (`docs/benachrichtigungen.md`).
+  Adresse und Token liegen für alle Tools bei der gemeinsamen Geräteliste (29.12.2026); ändern darf sie nur ein freigeschaltetes Gerät.
 - **Leiste über Listen wie in den Geschwistern** (23.12.2026): Knopf „Filter“ mit Regler-Symbol, offen nur Rahmen und Symbol
   leicht in der Markenfarbe, kein Pfeil, nie gefüllt; was offen in der Suchzeile steht, bleibt dort (keine zusätzliche Zeile).
   Umschalten ohne Animation. Erst im Betrieb ausprobieren (0.99.86).

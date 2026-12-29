@@ -12,11 +12,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.115"
+VERSION = "0.99.116"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.116", "29.12.2026", [
+        "Benachrichtigungen: Adresse und Token von ntfy gelten jetzt für alle Tools, die sich die Geräteliste teilen. Einmal in einem davon "
+        "eintragen genügt. Kanal und Auswahl bleiben je Tool, ein Haken nimmt den Pokédex davon aus. Ändern lässt sich der gemeinsame Zugang nur an "
+        "einem freigeschalteten Gerät, und eine neue Adresse verlangt auch das Token neu."]),
     ("0.99.115", "29.12.2026", [
         "Einstellungen, Benachrichtigungen: Die Haken reagieren nur noch auf Kästchen und Text, nicht mehr auf den leeren Rest der Zeile."]),
     ("0.99.114", "29.12.2026", [

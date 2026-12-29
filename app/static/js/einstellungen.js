@@ -276,7 +276,7 @@ async function settingsView() {
   einstZurueck(zustand);
   Zugang.kasten($("#zugang"));
   Bereich.verwaltung($("#gaststaende"));
-  meldenKlicks();
+  meldenKlicks(md);
   diag(false);                                          // laufenden Test oder letztes Ergebnis zeigen
   const saveSet = async () => {
     const uhr = uhrUtc($("#uhr").value);

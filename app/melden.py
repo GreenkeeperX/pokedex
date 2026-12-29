@@ -6,6 +6,9 @@
 - Was nicht ankommt, gilt nicht als gemeldet und geht in der nächsten Runde wieder hinaus. Ein gescheiterter Versand steht in den
   Einstellungen, nicht im Fehlerregister: Sonst meldete die Meldung sich selbst.
 - Alles steht in melden.json im Datenordner, auch das Token; es ist weder in der Sicherung noch in den Spieldaten zum Herunterladen.
+- Ist der Ordner der gemeinsamen Geräteliste eingehängt, gelten Adresse und Token für alle Tools (0.99.116, `ntfy.zugang_lesen`); melden.json
+  hält dann nur die Kopie für den Fall, dass der Ordner fehlt. Mit „eigen“ nimmt der Pokédex seine eigenen. Den gemeinsamen Zugang ändert
+  nur ein freigeschaltetes Gerät, auch bei ausgeschaltetem Gast-Modus: Wer die Adresse ändert, bekommt die Nachrichten aller Tools.
 """
 import os
 import sys
@@ -13,7 +16,7 @@ import threading
 import zoneinfo
 from datetime import datetime, timedelta, timezone
 
-from . import abruf, db, fehler, ntfy, sources, statuskarte, store, wiederherstellung
+from . import abruf, db, fehler, ntfy, sources, statuskarte, store, wiederherstellung, zugang
 
 DATEI = "melden.json"
 ERST_S = 600                # nach dem Start: erst nach der täglichen Sicherung und dem Beginn eines fälligen Abgleichs (abruf.BOOT_WAIT_S) das erste Mal nachsehen
@@ -34,7 +37,35 @@ _nur_hier = {}              # Stand, der sich nicht speichern ließ: Bei voller 
 
 def _lesen():
     d = store.load_json(DATEI, {})
-    return {**SCHALTER, "server": "", "kanal": "", "token": "", "adresse": "", "zone": "", "gemeldet": [], "letzte": None, **d, **_nur_hier}
+    s = {**SCHALTER, "server": "", "kanal": "", "token": "", "adresse": "", "zone": "", "gemeldet": [], "letzte": None, "eigen": False, **d, **_nur_hier}
+    da = ntfy.zugang_lesen(_ordner()) if _ordner() and not s["eigen"] else None
+    if da and "eigen" not in d and s["server"] and any(s[k] != da[k] for k in da):
+        s["eigen"] = True                               # hier eingetragen, bevor es den gemeinsamen gab: Nichts Funktionierendes springt um
+    elif da:
+        s.update(da)
+    return s
+
+
+def _ordner():
+    """Ordner der gemeinsamen Geräteliste oder "" (app/zugang.py liegt unverändert in mehreren Tools, deshalb der Griff hinein)."""
+    return zugang._gem["ordner"]
+
+
+def beim_start():
+    """Nach `zugang.verbinden`: die eigene Kopie auffrischen. Fehlt der gemeinsame Zugang, kommt der eigene hinein, aber nur bei
+    eingeschaltetem Gast-Modus; sonst könnte ihn jeder im Heimnetz eingetragen haben. Dann teilt ihn das nächste Speichern an einem
+    freigeschalteten Gerät."""
+    s = _lesen()
+    if not _ordner() or s["eigen"]:
+        return
+    try:
+        if ntfy.zugang_lesen(_ordner()):
+            _merken(eigen=False, server=s["server"], token=s["token"])
+        elif s["server"] and zugang.wer("").an:
+            ntfy.zugang_schreiben(_ordner(), s["server"], s["token"])
+            _merken(eigen=False)
+    except (OSError, ValueError) as e:
+        print(f"Benachrichtigung: Zugang zu ntfy nicht abgeglichen ({e})", file=sys.stderr, flush=True)
 
 
 def _merken(**werte):
@@ -56,7 +87,7 @@ def _merken_stand(**werte):
 def zeigen():
     """Für die Einstellungen; das Token verlässt den Server nicht mehr."""
     s = _lesen()
-    return {**{k: s[k] for k in (*SCHALTER, "server", "kanal", "adresse", "letzte")}, "token": bool(s["token"])}
+    return {**{k: s[k] for k in (*SCHALTER, "server", "kanal", "adresse", "letzte", "eigen")}, "token": bool(s["token"]), "gemeinsam": bool(_ordner())}
 
 
 def _zone(name):
@@ -67,9 +98,18 @@ def _zone(name):
     return str(name)
 
 
-def einstellen(body):
-    """Schalter (SCHALTER), server, kanal, token (leer: bleibt), token_weg, adresse (des Pokédex, zum Antippen), zone (des Browsers)."""
-    alt, neu = _lesen(), {}
+def einstellen(body, geraet=False):
+    """Schalter (SCHALTER), server, kanal, token (leer: bleibt), token_weg, adresse (des Pokédex, zum Antippen), zone (des Browsers),
+    eigen (Adresse und Token nicht mit den anderen Tools teilen). geraet: Fragt ein freigeschaltetes Gerät?"""
+    alt, neu, ordner = _lesen(), {}, _ordner()
+    eigen = body.get("eigen", alt["eigen"])
+    if not isinstance(eigen, bool):
+        raise ValueError("eigen: ja oder nein")
+    da = ntfy.zugang_lesen(ordner) if ordner and not eigen else None
+    if da and alt["eigen"]:                             # zurück zum gemeinsamen Zugang: Was im Formular steht, war der eigene
+        body = {k: v for k, v in body.items() if k not in ("server", "token", "token_weg")}
+        alt.update(da)
+        neu.update(da)
     for k in SCHALTER:
         if k in body:
             if not isinstance(body[k], bool):
@@ -82,10 +122,27 @@ def einstellen(body):
         neu["token"] = ntfy.token(body["token"])
     elif body.get("token_weg") is True:
         neu["token"] = ""
+    elif alt["token"] and neu.get("server") and neu["server"] != alt["server"]:
+        raise ValueError("Neue Adresse von ntfy: bitte auch das Token neu eintragen")     # sonst ginge das gespeicherte an eine fremde Adresse
+    if da and not neu.get("server", da["server"]):
+        raise ValueError("Die Adresse gilt für alle Tools. Zum Abschalten hier den Haken „Benachrichtigungen einschalten“ entfernen")
     if neu.get("an", alt["an"]) and not all(neu.get(k, alt[k]) for k in ("server", "kanal")):
         raise ValueError("Zum Einschalten fehlen Server oder Kanal")
     if neu.get("an", alt["an"]) and not any(neu.get(k, alt[k]) for k in ARTEN):
         raise ValueError("Nichts zum Melden ausgewählt")
+    if ordner:
+        soll = {k: neu.get(k, alt[k]) for k in ("server", "token")}
+        teilen = not eigen and bool(soll["server"]) and soll != da
+        if teilen and geraet:
+            try:
+                ntfy.zugang_schreiben(ordner, soll["server"], soll["token"])
+            except OSError as e:
+                raise ValueError(f"Der gemeinsame Ordner ist nicht beschreibbar ({e.strerror})") from None
+        elif teilen and (alt["eigen"] or any(soll[k] != alt[k] for k in soll)):
+            raise ValueError("Adresse und Token gelten für alle Tools; ändern lassen sie sich nur an einem freigeschalteten Gerät (Kasten „Gast-Modus“). "
+                             "Oder setze den Haken „Eigene Adresse und eigenes Token“")
+        if eigen or soll["server"] and (geraet or not teilen):      # sonst bleibt offen, ob ein eigener Zugang geteilt wird (_lesen)
+            neu.update(soll, eigen=eigen)
     _merken(**neu)
     return zeigen()
 

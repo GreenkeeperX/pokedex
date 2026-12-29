@@ -522,7 +522,8 @@ Leitsatz: lieber melden als raten. Ein Fehler darf nicht aussehen wie „keine D
   Abgleichs, wartet auf dieselbe Zählung. Beim Neuzeichnen während eines Abgleichs merkt sich die Seite offene Kästen,
   Scrollstand und Protokollstand (`einstZustand`, `einstZurueck`, 0.99.51).
 - Benachrichtigungen (`meldenBox`, `/api/melden`): Marke „an“, „kommen nicht an“ (letzter Versand gescheitert) oder grau „aus“. „Was gemeldet wird“ hat einen Haken je Art
-  (`MELDEN_ARTEN`, auf dem Server `melden.ARTEN`), klickbar nur auf Kästchen und Text. Speichern schickt die Zeitzone des Browsers mit (Nachtruhe). Das gespeicherte Token liefert der Server nie zurück, nur ob es eines gibt. Ergebnis
+  (`MELDEN_ARTEN`, auf dem Server `melden.ARTEN`), klickbar nur auf Kästchen und Text. Speichern schickt die Zeitzone des Browsers mit (Nachtruhe). Mit gemeinsamer Geräteliste (`gemeinsam`) gibt es den Haken
+  „Eigene Adresse und eigenes Token“ (`eigen`), und „Token löschen“ fragt nach, weil es für alle Tools gilt. Das gespeicherte Token liefert der Server nie zurück, nur ob es eines gibt. Ergebnis
   oder Grund steht unter dem Formular (`#meldmsg`). Regeln: `docs/benachrichtigungen.md`.
 - Fehler: die Liste des Servers (`/api/fehler`), eingeklappt, mit Anzahl; „leeren“ ruft `/api/fehler/leeren`.
 - „Zu erledigen“: „Auftrag kopieren“ (`/api/aufgabe`), „Antwort einlesen“ mit Vorschau (`/api/antwort`, erst mit `dry`),

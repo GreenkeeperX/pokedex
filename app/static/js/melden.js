@@ -18,6 +18,8 @@ function meldenBox(m) {
       ${feld("server", "Adresse von ntfy", m.server, ` placeholder="https://ntfy.beispiel.de" inputmode="url"`)}
       ${feld("kanal", "Kanal", m.kanal || "pokedex", ` maxlength="64"`)}
       ${feld("token", "Token", "", ` type="password" placeholder="${m.token ? "gespeichert, zum Ändern neu eintragen" : "tk_…"}"`)}
+      ${m.gemeinsam ? haken("eigen", `Eigene Adresse und eigenes Token nur für den Pokédex. ${m.eigen ? "Ohne Haken gilt der gemeinsame Zugang aller Tools" : "Ohne Haken gelten beide für alle Tools"}${
+        S.meta?.zugang?.gemeinsam ? "" : "; ändern lassen sie sich dann nur an einem freigeschalteten Gerät"}.`) : ""}
       ${feld("adresse", "Adresse des Pokédex", m.adresse || location.origin, ` inputmode="url" data-tip="Öffnet sich, wenn du eine Nachricht antippst"`)}
       <div class="md-h md-arten" role="group" aria-label="Was gemeldet wird"><b>Was gemeldet wird</b>${MELDEN_ARTEN.map(([k, text]) => haken(k, text)).join("")}</div>
       ${haken("nacht", "Nachts still, 22 bis 8 Uhr; was ansteht, kommt am Morgen")}
@@ -28,7 +30,7 @@ function meldenBox(m) {
     ${l ? `<p class="hint">Zuletzt ${esc(deTime(l.am))}: „${esc(l.titel)}“ ${l.fehler ? `<b class="errc">nicht angekommen.</b> ${esc(l.fehler)}` : "an ntfy übergeben"}</p>` : ""}</div>`;
 }
 /* nach dem Zeichnen der Einstellungen */
-function meldenKlicks() {
+function meldenKlicks(m) {
   const form = $("#meldform");
   if (!form) return;
   const zeige = (art, text) => { const el = $("#meldmsg"); if (el) el.innerHTML = `<div class="note ${art}">${esc(text)}</div>`; };
@@ -46,8 +48,12 @@ function meldenKlicks() {
     e.preventDefault();
     const f = form.elements, body = {zone: Intl.DateTimeFormat().resolvedOptions().timeZone || ""}, test = !!e.submitter?.dataset.test;
     for (const k of ["an", ...MELDEN_ARTEN.map(([k]) => k), "nacht"]) body[k] = f.namedItem(k).checked;
+    if (f.namedItem("eigen")) body.eigen = f.namedItem("eigen").checked;
     for (const k of ["server", "kanal", "token", "adresse"]) body[k] = f.namedItem(k).value.trim();
     los(body, test, test ? "Gespeichert, Testnachricht an ntfy übergeben." : "Gespeichert.");
   });
-  $("#meldtoken")?.addEventListener("click", () => los({token_weg: true}, false, "Token gelöscht."));
+  $("#meldtoken")?.addEventListener("click", async () => {
+    if (!m?.gemeinsam || m.eigen || await ask("Token für alle Tools löschen?", "Es gilt auch für die anderen Tools. Verlangt dein ntfy-Server eines, kommen dort dann auch keine Nachrichten mehr an.", "Löschen", true))
+      los({token_weg: true}, false, "Token gelöscht.");
+  });
 }

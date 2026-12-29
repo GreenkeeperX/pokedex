@@ -1259,6 +1259,9 @@ class Handler(BaseHTTPRequestHandler):
         antwort, self._cookie = zugang.anfrage(body, w, self.client_address[0], self.headers.get("Host") or "")
         return antwort
 
+    def _melden(self, w, body):
+        return melden.einstellen(body, geraet=bool(w.geraet))
+
     def _stand(self, w, body):
         if w.admin:
             return bereich.verwalten(body)
@@ -1311,7 +1314,7 @@ class Handler(BaseHTTPRequestHandler):
         "/api/waechter/erledigt": waechter.erledigen,
         "/api/wiederherstellung": lambda b: wiederherstellung.pruefen(),
         "/api/leistung": leistung.messen,
-        "/api/melden/einstellen": melden.einstellen,
+        "/api/melden/einstellen": _melden,
         "/api/melden/test": melden.test,
         "/api/kacheln/umwandeln": abruf.tile_upload,
     }
@@ -1320,7 +1323,7 @@ class Handler(BaseHTTPRequestHandler):
     # Wege, die den Port dieses Servers brauchen (der Leistungstest fragt sich selbst über 127.0.0.1); nie aus der Anfrage
     MIT_PORT = {"/api/leistung"}
     # Wege, die die Anfrage selbst brauchen (Adresse, Cookie, wer fragt)
-    MIT_ANFRAGE = {"/api/zugang", "/api/bereich"}
+    MIT_ANFRAGE = {"/api/zugang", "/api/bereich", "/api/melden/einstellen"}
 
     def do_POST(self):
         path = urllib.parse.urlsplit(self.path).path
@@ -1387,6 +1390,7 @@ def main():
         abruf.start_stock()           # Kartenkacheln im Hintergrund vervollständigen
     print(f"Pokédex {sources.VERSION} läuft auf Port {port}", flush=True)
     print(zugang.start_text(), flush=True)
+    melden.beim_start()               # erst jetzt ist der gemeinsame Ordner verbunden
     srv.serve_forever()
 
 
