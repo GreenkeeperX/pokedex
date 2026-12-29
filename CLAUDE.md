@@ -76,7 +76,7 @@ Welche Prüfungen einen Browser oder Spieldaten brauchen, steht in [Tests](docs/
 - `app/kontensicherung.py`: tägliche Sicherungen der Konten in `sicherung/konten/` und ihr Weg zurück (gerufen von `app/bereich.py`)
 - `app/statuskarte.py`: Statuskarte der Einstellungen (Gesamtstatus und Gründe, ohne Netz; Regeln in `docs/abrufe.md`) und `gesund()` für `/healthz`;
   ein neuer Dienst im Hintergrund gehört in `dienste_starten` (`app/server.py`)
-- `app/ntfy.py` (nur Versand, unverändert aus der Kaufzentrale, gemeinsamer Baustein) und `app/melden.py` (was der Pokédex wann meldet: Störungen,
+- `app/ntfy.py` (Versand und gemeinsamer Zugang, unverändert aus der Kaufzentrale, gemeinsamer Baustein) und `app/melden.py` (was der Pokédex wann meldet: Störungen,
   Einstellungen in `melden.json`); Regeln in `docs/benachrichtigungen.md`
 - `app/jagd.py`: Shiny-Jagd (Quoten aus `extra/shiny_quoten.json`, Wahrscheinlichkeit, Zähler in user.db); Formel in `docs/formeln.md`
 - `app/nuzlocke.py`: Nuzlocke-Läufe (Regeln, erste Begegnung je Gebiet, Levelgrenze; Läufe in user.db); Regeln in `docs/formeln.md`

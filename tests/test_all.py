@@ -5710,7 +5710,7 @@ class MeldenHttp(HttpMitDaten):
 
     def test_einstellen(self):
         self.assertEqual(self.json("/api/melden"), {"an": False, **dict.fromkeys(melden.ARTEN, True), "nacht": True, "server": "", "kanal": "", "adresse": "",
-                                                    "letzte": None, "token": False})
+                                                    "letzte": None, "token": False, "eigen": False, "gemeinsam": False})
         self.json("/api/melden/test", {}, status=400)
         for falsch in ({"an": True}, {"an": 1}, {"server": "ntfy.example"}, {"server": "ftp://ntfy.example"}, {"server": "http://ich:du@ntfy.example"},
                        {"kanal": "mit Leerzeichen"}, {"token": "falsch"}, {"zone": "Nirgendwo/Ort"}, {"zone": "../../etc"}):
@@ -5729,6 +5729,136 @@ class MeldenHttp(HttpMitDaten):
         self.assertFalse(self.json("/api/melden/einstellen", {"token_weg": True})["token"])
         n.status = 403
         self.assertIn("Token", self.json("/api/melden/test", {}, status=400)["error"])
+
+
+@unittest.skipUnless(zugang.fcntl, "braucht fcntl (Linux, macOS)")
+class MeldenGemeinsam(HttpMitDaten):
+    """0.99.116: Adresse und Token von ntfy einmal für alle Tools, im Ordner der gemeinsamen Geräteliste."""
+    A, B = {"server": "http://ntfy.example", "token": "tk_a"}, {"server": "http://andere.example", "token": "tk_b"}
+
+    def setUp(self):
+        super().setUp()
+        self.ordner = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.ordner, True)
+        vorher = dict(zugang._gem)
+        self.addCleanup(lambda: zugang._gem.update(vorher))
+
+    def start(self, ordner=None):
+        """Neustart des Dienstes, mit oder ohne ("") eingehängten Ordner."""
+        with mock.patch.dict(os.environ, {"GERAETE_DIR": self.ordner if ordner is None else ordner}), contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(io.StringIO()):
+            zugang.start_text()
+            melden.beim_start()
+
+    def gilt(self):
+        s = melden._lesen()
+        return {k: s[k] for k in ("server", "token")}
+
+    def da(self):
+        return ntfy.zugang_lesen(self.ordner)
+
+    def geraet(self, ausschalten=True):
+        """Ein freigeschaltetes Gerät; der Gast-Modus ist danach wieder aus."""
+        def ruf(**rumpf):
+            code, kopf, body = self.post("/api/zugang", rumpf, **({"Cookie": cookie} if cookie else {}))
+            self.assertEqual(code, 200, body)
+            return kopf.get("Set-Cookie", "").split(";")[0] or cookie
+        cookie = ""
+        cookie = ruf(aktion="einschalten", code=zugang.startcode(), name="PC")
+        return ruf(aktion="ausschalten") if ausschalten else cookie
+
+    def stelle(self, status, cookie="", **rumpf):
+        code, _, body = self.post("/api/melden/einstellen", rumpf, **({"Cookie": cookie} if cookie else {}))
+        self.assertEqual(code, status, body)
+        return json.loads(body)
+
+    def test_nur_ein_freigeschaltetes_geraet(self):
+        """Auch bei ausgeschaltetem Gast-Modus ändert nicht jeder Browser im Heimnetz den Zugang aller Tools."""
+        self.start()
+        self.assertIn("freigeschalteten Gerät", self.stelle(400, **self.A)["error"])
+        self.assertEqual((self.da(), self.gilt()["server"]), (None, ""))
+        pc = self.geraet()
+        r = self.stelle(200, pc, an=True, kanal="pokedex", **self.A)
+        self.assertEqual((r["gemeinsam"], r["eigen"], r["token"]), (True, False, True))
+        self.assertEqual(self.da(), self.A)
+        self.assertEqual(os.stat(os.path.join(self.ordner, ntfy.DATEI)).st_mode & 0o777, 0o600)
+        for body in (self.B, {"token": "tk_c"}, {"token_weg": True}):
+            self.assertIn("freigeschalteten Gerät", self.stelle(400, **body)["error"])
+        # was nur den Pokédex angeht, ändert weiter jeder; die Oberfläche schickt die Adresse immer mit
+        self.assertFalse(self.stelle(200, server=self.A["server"], token="", nacht=False, eigen=False)["nacht"])
+        self.assertTrue(self.stelle(200, eigen=True, **self.B)["eigen"])
+        self.assertEqual((self.gilt(), self.da()), (self.B, self.A))
+        self.stelle(200, server=self.B["server"], eigen=False)              # Haken weg: wieder der gemeinsame
+        self.assertEqual((self.gilt(), self.da()), (self.A, self.A))
+        self.stelle(200, pc, **self.B)
+        self.assertEqual(self.da(), self.B)
+
+    def test_token_nicht_mit_fremder_adresse_abgreifen(self):
+        self.start()
+        pc = self.geraet()
+        self.stelle(200, pc, **self.A)
+        for body in ({"server": "http://fremd.example"}, {"server": "http://fremd.example", "eigen": True}, {"server": ""}):
+            self.stelle(400, pc, **body)
+        self.assertEqual((self.da(), self.gilt()), (self.A, self.A))
+        self.start("")                                                      # ebenso ohne den Ordner
+        self.stelle(400, server="http://fremd.example")
+        self.stelle(200, server="")
+        self.stelle(400, server="http://fremd.example")
+
+    def test_vorhandener_zugang_kommt_in_den_ordner(self):
+        melden.einstellen({**self.A, "kanal": "dex", "an": True})           # eingetragen, bevor es den Ordner gab
+        self.start()
+        self.assertEqual((self.da(), self.gilt()), (None, self.A))          # Gast-Modus aus: Jeder könnte es gewesen sein
+        self.stelle(200, server=self.A["server"], nacht=False, eigen=False)
+        self.assertIsNone(self.da())
+        self.geraet(ausschalten=False)
+        self.start()
+        self.assertEqual((self.da(), self.gilt()), (self.A, self.A))
+        ntfy.zugang_schreiben(self.ordner, self.B["server"], self.B["token"])       # in einem anderen Tool geändert: gilt sofort
+        self.assertEqual(self.gilt(), self.B)
+        self.start()
+        self.start("")                                                      # Volume fehlt: die letzte Kopie
+        s = melden.zeigen()
+        self.assertEqual((self.gilt(), s["eigen"], s["gemeinsam"], s["kanal"], s["an"]), (self.B, False, False, "dex", True))
+
+    def test_in_einem_anderen_tool_eingetragen(self):
+        ntfy.zugang_schreiben(self.ordner, self.A["server"], self.A["token"])
+        self.start()
+        self.assertEqual(self.gilt(), self.A)
+        self.assertNotIn("tk_a", self.get("/api/melden")[2].decode())
+        self.stelle(200, an=True, kanal="pokedex")
+        self.assertEqual(self.da(), self.A)
+
+    def test_abweichender_eigener_zugang_bleibt(self):
+        for neustart in (True, False):                                      # der gemeinsame war beim Start schon da oder kam erst danach
+            store.save_json(melden.DATEI, {})
+            if os.path.exists(os.path.join(self.ordner, ntfy.DATEI)):
+                os.remove(os.path.join(self.ordner, ntfy.DATEI))
+            self.start("")
+            melden.einstellen(self.B)
+            self.start()
+            ntfy.zugang_schreiben(self.ordner, self.A["server"], self.A["token"])
+            if neustart:
+                self.start()
+            self.assertEqual((self.gilt(), self.da(), melden.zeigen()["eigen"]), (self.B, self.A, True))
+            self.stelle(200, server=self.B["server"], eigen=True, nacht=False)
+            self.assertEqual((self.gilt(), self.da()), (self.B, self.A))
+            self.stelle(200, server=self.B["server"], eigen=False)
+            self.assertEqual(self.gilt(), self.A)
+
+    def test_beschaedigt_oder_nicht_beschreibbar(self):
+        self.start()
+        pc = self.geraet()
+        self.stelle(200, pc, **self.A)
+        for text in ("{kaputt", "[]", '{"server": 5}', '{"server": "http://x.example", "token": "falsch"}'):
+            with open(os.path.join(self.ordner, ntfy.DATEI), "w", encoding="utf-8") as f:
+                f.write(text)
+            self.assertEqual(self.gilt(), self.A, text)                     # die eigene Kopie
+        self.stelle(200, pc, server=self.A["server"])                       # das nächste Speichern am Gerät stellt ihn wieder her
+        self.assertEqual(self.da(), self.A)
+        with mock.patch.object(ntfy, "zugang_schreiben", side_effect=OSError(30, "nur lesbar")):
+            self.assertIn("nicht beschreibbar", self.stelle(400, pc, **self.B)["error"])
+        self.assertEqual((self.gilt(), self.da()), (self.A, self.A))
 
 
 class Wiederherstellung(TempData):

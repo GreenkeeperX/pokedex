@@ -1,10 +1,16 @@
 """Eine Nachricht an einen ntfy-Server schicken. Kennt nichts von der Kaufzentrale und lässt sich so in die Schwesterprojekte übernehmen.
 
 Gesendet wird als JSON an die Wurzel des Servers (https://docs.ntfy.sh/publish/#publish-as-json), damit Umlaute im Titel ankommen.
-Weiterleitungen und Proxys gelten nicht: Das Token geht nur an die eingetragene Adresse."""
+Weiterleitungen und Proxys gelten nicht: Das Token geht nur an die eingetragene Adresse.
+
+Zugang für alle Tools (seit 29.12.2026, freiwillig): Adresse und Token liegen im Ordner der gemeinsamen Geräteliste in ntfy.json. Schreiben darf
+sie nur ein freigeschaltetes Gerät oder ein Betreiber mit Passwort, nie ein beliebiger Browser im Heimnetz, auch nicht bei ausgeschaltetem
+Gast-Modus: Wer die Adresse ändert, bekommt die Nachrichten aller Tools. Kanal und Auswahl bleiben bei jedem Tool."""
 import http.client
 import json
+import os
 import re
+import threading
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -50,6 +56,34 @@ def token(text):
     if not re.fullmatch(r"tk_[A-Za-z0-9]{1,100}", text):
         raise ValueError("Das Token beginnt mit tk_")
     return text
+
+
+DATEI = "ntfy.json"
+
+
+def zugang_lesen(ordner):
+    """{"server", "token"} aus dem gemeinsamen Ordner; None, wenn dort nichts Brauchbares steht."""
+    try:
+        with open(os.path.join(ordner, DATEI), encoding="utf-8") as f:
+            d = json.load(f)
+        return {"server": adresse(d["server"]), "token": token(d["token"]) if d.get("token") else ""}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None
+
+
+def zugang_schreiben(ordner, server, schluessel):
+    """OSError, wenn der Ordner nicht beschreibbar ist. Lesen kann die Datei nur der Benutzer der Container."""
+    tmp = os.path.join(ordner, f"{DATEI}.{os.getpid()}.{threading.get_ident()}.tmp")
+    try:
+        with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
+            json.dump({"server": adresse(server), "token": token(schluessel) if schluessel else ""}, f)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, os.path.join(ordner, DATEI))
+    except BaseException:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        raise
 
 
 def _kurz(text):
