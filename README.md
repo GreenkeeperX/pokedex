@@ -74,6 +74,7 @@ Im Vergleich **Die größten Gruppen** blendet ein zweiter Klick auf die Säule 
   Pokopia empfangen nichts aus HOME). Lücken je Box, freie Plätze im Premium-Plan und „Wo gehört … hin?“ mit Box, Reihe und Spalte. Markieren per
   Klick, Ziehen über mehrere Plätze, „alle an/aus“ je Box oder „Alle gestrichelten übernehmen“, mit „Rückgängig“.
   Übertragen aus den Boxen eines Spiels mit eigener Auswahl (Klick, Ziehen, je Box ⇄, alle markierten) nach HOME oder in ein anderes Spiel.
+  Ein Punkt in der Ecke zeigt, was in Champions antreten kann (abschaltbar), mit der Zahl der Plätze und wie viele davon markiert sind.
   Welche Formen HOME lagert, mit Quellen in `docs/formeln.md`.
 - **Hover-Karten** auch in den HOME-Boxen und im Living-Dex-Planer, unter dem Wertediagramm mit dem, was in der Ansicht
   zählt (Platz und Stand, Editionen mit Weg).

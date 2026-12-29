@@ -1394,6 +1394,8 @@ class Selbsttest(HttpMitDaten):
                          "team": {"ids": [3, 12], "spiel": "champions", "details": [{"attacken": [minidb.ATTACKE["nachtklaue"][0]]}, {}]},
                          "klick": '[data-cv="gegen"]', "danach": ["Je Zelle die stärkste der häufigsten Attacken", "Erdstoß"],
                          "sieht_nicht": ["Doppelkampf:", "Flächenattacken"]})
+        # 0.99.110: HOME-Boxen mit Punkt „spielbar in Champions“, abschaltbar
+        schritte.append({"spiel": "pokemon-home", "ansicht": "#home", "sieht": ["Plätzen belegt", "spielbar in"], "klick": "[data-hkampf]", "danach": ["spielbar in"]})
         # 0.99.109: Auswahlhilfe: ein Tipp auf einen häufigen Gegner bringt Vorschlag und Duelle
         schritte.append({"spiel": "champions", "ansicht": "#kampf", "sieht": ["Teamvorschau", "Welche 3 von deinen", "oben in der Teamvorschau antippen"], "neu": True,
                          "team": {"ids": [3, 12], "spiel": "champions", "details": [{"attacken": [minidb.ATTACKE["nachtklaue"][0]]}, {}]},

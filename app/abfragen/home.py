@@ -52,6 +52,20 @@ def _marken(tabelle):
     return out
 
 
+def spielbar_im_kampf(D, spiel):
+    """(Kampfspiel, {Art: [Form]}): was aus spiel über HOME in das Kampfspiel (Spielprofil `kampf`) kommt und dort im Kader steht, ohne Mega-
+    und Kampfformen. (None, {}), wenn es keins gibt, spiel es selbst ist oder nichts abgibt."""
+    ziel = next((x for x in D.games if spiele.profil(x["kennung"])["kampf"]), None)
+    out = {}
+    for i in D.in_game.get(ziel["id"], ()) if ziel else ():
+        f = D.forms.get(i)
+        if f and f["relevant"] and not f["kampfform"] and not f["mega"] and spiele.home_weg(spiel, ziel["kennung"], f["art"]):
+            out.setdefault(f["art"], []).append(f)
+    for formen in out.values():
+        formen.sort(key=lambda f: (not f["standard"], f["id"]))
+    return (ziel, out) if out else (None, {})
+
+
 def einteilen(plaetze, groesse):
     """Plätze der Reihe nach in Boxen: [{nr, plaetze}] (die letzte Box kann kürzer sein)."""
     return [{"nr": i // groesse + 1, "plaetze": plaetze[i:i + groesse]} for i in range(0, len(plaetze), groesse)]
@@ -60,9 +74,11 @@ def einteilen(plaetze, groesse):
 def home_boxen(p):
     """{spiel, spiel_name, in_home, anderswo, modus, modi: [{id, name}], shiny, box, spalten, plaene: {basis, premium},
     eintraege, belegt, fehlt, frei, boxen_noetig, boxen: [{nr, von, bis, belegt, fehlt, plaetze: [{id, art, nr, name, typen,
-    platz, reihe, spalte, hat, in, marken}]}], fraglich: [{id, art, name, hat}], ausgenommen}. p: spiel (Kennung, sonst HOME), modus
+    platz, reihe, spalte, hat, in, marken, kampf}]}], fraglich: [{id, art, name, hat}], ausgenommen}. p: spiel (Kennung, sonst HOME), modus
     (arten, formen), shiny (1). frei: Plätze des Premium-Plans, die nach der vollen Living Dex bleiben. in: Namen der Spiele
     (auch HOME), in denen ein leerer Platz gefangen ist (mit shiny: schillernd); anderswo: ids dieser Plätze. nr, von, bis:
+    kampfspiel: {name, spielbar, vorhanden} oder None; kampf je Platz: Namen der Formen, die im Kampfspiel antreten können (spielbar_im_kampf),
+    vorhanden zählt Plätze, von denen eine solche Form markiert ist.
     Nummer im Spiel (in HOME die Nationaldex-Nummer). marken: die markierten Formen des Platzes (Arten: alle der Art)."""
     D = data()
     if not D:
@@ -131,11 +147,14 @@ def home_boxen(p):
     # 0.99.34: Schillernd übertragen ändert nichts am Schillern; nur wo es im Spiel nie schillernd gibt (Shiny-Sperre „nie“,
     # Bulbapedia zählt Tausch und Übertragen schon als „~“), kommt auch kein schillerndes hin
     gesperrt = set(shiny_locks(spiel)["nie"]) if shiny and spiel != HOME else set()
-    plaetze = []
+    ziel, kader = spielbar_im_kampf(D, spiel)
+    vorhanden, plaetze = 0, []
     for n, (f, hat, wo) in enumerate(liste):
         r = n % spiele.HOME_BOX
+        kann = [x for x in kader.get(f["art"], []) if modus == "arten" or x["id"] == f["id"]]
+        vorhanden += any(x["id"] in marken for x in kann)
         plaetze.append({"id": f["id"], "art": f["art"], "name": f["name"], "typen": form_types(D, f, gen),
-                        "nr": nummer.get(f["id"]) or f["art"],
+                        "nr": nummer.get(f["id"]) or f["art"], "kampf": [x["name"] for x in kann],
                         "platz": n + 1, "reihe": r // 6 + 1, "spalte": r % 6 + 1, "hat": hat,
                         "in": [] if hat or f["id"] in gesperrt else spiele_von(wo),
                         "marken": ([f["id"]] if hat else []) if modus == "formen" else marken_je_art.get(f["art"], [])})
@@ -151,6 +170,7 @@ def home_boxen(p):
              if k != HOME and spiele.profil(k)["home"] in spiele.HOME_UEBER]
     return {"spiel": spiel, "spiel_name": namen[spiel], "in_home": spiel == HOME, "ueber": ueber,
             "empfaengt": spiel == HOME or spiele.profil(spiel)["home"] in ("beide", "rein"), "modus": modus,
+            "kampfspiel": {"name": ziel["name"], "spielbar": sum(bool(x["kampf"]) for x in plaetze), "vorhanden": vorhanden} if ziel else None,
             "anderswo": [x["id"] for x in plaetze if not x["hat"] and x["in"]], "modi": [{"id": k, "name": v} for k, v in MODI], "shiny": shiny,
             "box": spiele.HOME_BOX, "spalten": 6, "plaene": dict(spiele.HOME_PLAETZE), "eintraege": len(plaetze),
             "belegt": belegt, "fehlt": len(plaetze) - belegt, "frei": max(0, premium - len(plaetze)),

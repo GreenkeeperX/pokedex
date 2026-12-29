@@ -746,7 +746,7 @@ document.addEventListener("keydown", (e) => {
    was im Spiel markiert ist, gestrichelt, was nur in anderen Spielen (oder HOME) markiert ist, grau, was fehlt. Die
    Einteilung und woher ein Pokémon kommt (in) rechnet der Server (app/abfragen/home.py). Markieren: Klick oder Ziehen über
    mehrere Plätze, je Box alle an oder aus, alle gestrichelten übernehmen; die letzte Sammelaktion lässt sich zurücknehmen. */
-const HOMEV = {modus: store.get("homeModus", "arten"), shiny: store.get("homeShiny", false), luecken: store.get("homeLuecken", false), such: "", verlauf: [],
+const HOMEV = {modus: store.get("homeModus", "arten"), shiny: store.get("homeShiny", false), luecken: store.get("homeLuecken", false), kampf: store.get("homeKampf", true), such: "", verlauf: [],
   xmodus: false, xsel: new Set(), xstand: ""};   // 0.95.0: Auswahl zum Übertragen (Plätze), gilt für ein Spiel, eine Ansicht
 /* 0.93.0: Übertragen aus den Boxen eines Spiels, wie „Sammlung übertragen“ im Pokémon-Reiter (/api/uebertragen). Seit 0.95.0
    mit eigener Auswahl: „Auswählen“ schaltet Klick und Ziehen auf Auswählen um (nur markierte Plätze), ⇄ je Box wählt deren
@@ -770,8 +770,11 @@ async function homeUebertragen(d, ids) {
 function homePlatz(x, d) {
   const wo = `Box ${Math.ceil(x.platz / d.box)}, Reihe ${x.reihe}, Spalte ${x.spalte}`;
   const marke = d.shiny ? "schillernd" : "gefangen";
+  // 0.99.110: im Kader des Kampfspiels; steht dort nur eine andere Form der Art, sagt die Karte, welche
+  const kampf = HOMEV.kampf && d.kampfspiel && x.kampf.length
+    ? `in ${d.kampfspiel.name} spielbar${x.kampf.includes(x.name) && x.kampf.length === 1 ? "" : `: ${x.kampf.join(", ")}`}` : "";
   const tip = `${x.name} · Nr. ${x.nr} · ${wo}` + (x.hat ? ` · ${marke} in ${d.spiel_name}` : x.in.length
-    ? ` · fehlt; ${marke} in ${x.in.join(", ")}` : " · fehlt");
+    ? ` · fehlt; ${marke} in ${x.in.join(", ")}` : " · fehlt") + (kampf && ` · ${kampf}`);
   // 0.99.10: Hover-Karte wie in der Liste; darunter, was hier zählt: Platz, Stand in diesem Spiel und wo du es sonst hast
   // 0.99.11: Platz, was ein Klick tut, woher übertragbar (Spiele mit ihren Editionsfarben)
   const nie = d.shiny && shinyLock(x.id) === "nie";
@@ -779,9 +782,9 @@ function homePlatz(x, d) {
     `Klick: ${x.hat ? (d.shiny ? "nicht mehr gefangen" : `nicht mehr ${marke}`) : `als ${marke} markieren`}`;
   const ueber = d.ueberVon ||= new Map(d.ueber.map((u) => [u.spiel, u.weg]));
   const info = `${esc(wo)} · Nr. ${esc(String(x.nr))}<br><span class="hint">${klick}</span>` +
-    (!x.hat && x.in.length ? `<br>aus ${x.in.map((n) => livingDexSpielFarbig(n) + (ueber.has(n) ? ` (${esc(ueber.get(n))})` : "")).join(", ")} übertragbar` : "");
+    (!x.hat && x.in.length ? `<br>aus ${x.in.map((n) => livingDexSpielFarbig(n) + (ueber.has(n) ? ` (${esc(ueber.get(n))})` : "")).join(", ")} übertragbar` : "") + (kampf && `<br>${esc(kampf)}`);
   const xon = HOMEV.xmodus && HOMEV.xsel.has(x.id);
-  return `<button type="button" class="hp${x.hat ? " hat" : ""}${nie ? " nie" : ""}${x.in.length ? " woanders" : ""}${xon ? " xon" : ""}" data-hid="${x.id}" data-hat="${x.hat ? 1 : 0}"
+  return `<button type="button" class="hp${x.hat ? " hat" : ""}${nie ? " nie" : ""}${x.in.length ? " woanders" : ""}${xon ? " xon" : ""}${kampf ? " kampf" : ""}" data-hid="${x.id}" data-hat="${x.hat ? 1 : 0}"
     data-name="${esc(x.name)}" data-wo="${esc(wo)}" data-hc="${x.id}" data-hc-html="${esc(info)}"${d.shiny ? " data-hc-shiny" : ""} aria-label="${esc(tip)}" aria-pressed="${HOMEV.xmodus ? xon : x.hat}">${img(x.id, "", false, d.shiny)}</button>`;
 }
 /* 0.96.0: Rückgängig über mehrere Schritte. Jede Änderung in den Boxen (Klick, Ziehen, alle an/aus, gestrichelte übernehmen,
@@ -870,11 +873,12 @@ async function homeView() {
       <select data-hmodus data-tip="Arten: ein Platz je Art. Mit Formen: ein Platz je Form${inHome ? ", die HOME lagert" : " im Spiel"}">${d.modi.map((m) => `<option value="${esc(m.id)}"${m.id === d.modus ? " selected" : ""}>${esc(m.name)}</option>`).join("")}</select>
       <label class="hint" data-tip="${ohneShiny ? (S.shinyGen1 ? "In Generation I gibt es keine schillernden Pokémon." : `In ${esc(gameName())} gibt es keine schillernden Pokémon.`) : "Belegt ist ein Platz erst mit der Marke „schillernd“. Abwählen heißt dann nicht gefangen; was es im Spiel nie schillernd gibt, ist gesperrt."}"><input type="checkbox" data-hshiny${d.shiny ? " checked" : ""}${ohneShiny ? " disabled" : ""}> Shiny</label>
       <label class="hint"><input type="checkbox" data-hluecken${HOMEV.luecken ? " checked" : ""}> nur Boxen mit Lücken</label>
+      ${d.kampfspiel ? `<label class="hint" data-tip="Markiert, was in ${esc(d.kampfspiel.name)} antreten kann, also dort im Kader steht. Für einzelne Formen ist nicht belegt, ob HOME sie dorthin lässt"><input type="checkbox" data-hkampf${HOMEV.kampf ? " checked" : ""}> spielbar in ${esc(d.kampfspiel.name)}</label>` : ""}
       <input id="hq" list="hql" placeholder="Wo gehört … hin?" value="${esc(HOMEV.such)}" autocomplete="off"><datalist id="hql">${namen.map((n) => `<option value="${esc(n)}">`).join("")}</datalist>
       <span class="hint grow" id="hwo"></span></div>
     <div class="bar hlegende"><span class="hint"><span class="hl hat"></span> ${marke} in ${esc(d.spiel_name)}</span>
       ${d.empfaengt ? `<span class="hint" data-tip="Gestrichelt nur, wenn es aus diesem Spiel über HOME hierher kommt"><span class="hl woanders"></span> anderswo ${marke}, übertragbar</span>`
-        : `<span class="hint">${esc(d.spiel_name)} empfängt keine Pokémon aus HOME</span>`}<span class="hint"><span class="hl"></span> fehlt</span><span class="grow"></span>
+        : `<span class="hint">${esc(d.spiel_name)} empfängt keine Pokémon aus HOME</span>`}<span class="hint"><span class="hl"></span> fehlt</span>${d.kampfspiel && HOMEV.kampf ? `<span class="hint"><span class="hl kampf"></span> spielbar in ${esc(d.kampfspiel.name)}: ${d.kampfspiel.spielbar}, davon ${d.kampfspiel.vorhanden} ${marke}</span>` : ""}<span class="grow"></span>
       ${d.anderswo.length ? `<button type="button" class="btn small" data-handerswo data-tip="Alle gestrichelten Plätze in ${esc(d.spiel_name)} als ${marke} markieren">Alle gestrichelten übernehmen (${d.anderswo.length})</button>` : ""}
 </div>
     ${d.belegt && PROFIL(d.spiel).home !== "nein" ? `<div class="bar hxfer"><button type="button" class="btn small${HOMEV.xmodus ? " on" : ""}" data-hxmodus aria-pressed="${HOMEV.xmodus}"
@@ -909,6 +913,7 @@ async function homeView() {
   $("[data-hmodus]", main).addEventListener("change", (e) => { HOMEV.modus = e.target.value; store.set("homeModus", HOMEV.modus); homeView(); });
   $("[data-hshiny]", main).addEventListener("change", (e) => { HOMEV.shiny = e.target.checked; store.set("homeShiny", HOMEV.shiny); homeView(); });
   $("[data-hluecken]", main).addEventListener("change", (e) => { HOMEV.luecken = e.target.checked; store.set("homeLuecken", HOMEV.luecken); homeView(); });
+  $("[data-hkampf]", main)?.addEventListener("change", (e) => { HOMEV.kampf = e.target.checked; store.set("homeKampf", HOMEV.kampf); homeView(); });
   $("[data-hzurueck]", main)?.addEventListener("click", homeRueckgaengig);
   const ziel = $("#hxto", main);
   if (ziel) {
