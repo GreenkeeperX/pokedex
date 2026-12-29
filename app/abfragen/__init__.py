@@ -66,5 +66,6 @@ from .teams import (slot_details, _members, improvements, foreign_moves, team_vi
 from .tausch import GRUPPEN, HIER, AUS, _eintrag, _fundorte, _erreichbar, tauschliste, _nr, _text
 from .home import MODI, _FRAGLICH, lagerbar, _marken, einteilen, home_boxen
 from .eikette import DITTO, TIEFE, ALTERNATIVEN, _arten, _saetze, eikette
-from .kampf import (smogon_view, team_doubles, team_singles, _kampf_mitglieder, effort_view, stats_view, effort_team, damage_matrix, damage_view,
+from .kampf import (_mega_steine, haeufigstes_set, _set_text, _statistik, _mit_sets, damage_gegen,
+    smogon_view, team_doubles, team_singles, _kampf_mitglieder, effort_view, stats_view, effort_team, damage_matrix, damage_view,
     _calc_steps, _calc_names)

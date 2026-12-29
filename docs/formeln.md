@@ -375,6 +375,25 @@ Import rechnet sie um und sagt es. Eine Terakristallisierung gibt es in Champion
 Schaden: sonst wie Generation 9. `@smogon/calc` 0.12.0 rechnet Champions getrennt (`mechanics/champions`); 80 Vergleichsfälle daraus
 stehen in `tests/schaden_referenz.json` und stimmen Wert für Wert. Eigene Messungen im Spiel gibt es hier nicht.
 
+### Häufigstes Set der Gegner (0.99.107)
+
+Im Schadensrechner von Champions verteidigen und greifen die Gegner mit ihrem häufigsten Set an (`haeufigstes_set` in
+`app/abfragen/kampf.py`), gelesen aus der Nutzungsstatistik von Smogon (`docs/abrufe.md`):
+
+- Punkte und Wesen: die häufigste Verteilung. Smogon zählt beides zusammen („Impish:32/0/32/0/2/0“, Reihenfolge KP, Angriff,
+  Verteidigung, Spezial-Angriff, Spezial-Verteidigung, Initiative; in Champions sind es Statuspunkte).
+- Item, Fähigkeit, Attacken: je das häufigste, von Smogon einzeln gezählt. Das Set ist also zusammengesetzt; der Anteil von
+  Verteilung und Item steht beim Darüberfahren in der Tabelle „häufige Gegner“.
+- Mega-Form: wenn das häufigste Item der Mega-Stein der Art ist (`requiredItem` in `pokedex.ts` von Showdown, Spalte `item` in
+  `sd_pokemon`). Dann gelten Basiswerte, Typen und Fähigkeit der Mega-Form.
+- Ohne Eintrag in der Statistik: ohne Punkte, neutrales Wesen. Das eigene Team verteidigt immer mit seinen eingetragenen Werten.
+- „Gegner greifen an“: je Gegner die Attacke seines Sets (die häufigsten, die Smogon nennt) mit dem größten Schaden gegen das Mitglied.
+
+Vergleich: Block `sets` in `tests/schaden_referenz.json`, 60 Fälle aus `@smogon/calc` 0.12.0 mit ganzer Punkteverteilung und Wesen auf
+beiden Seiten, Wert für Wert gleich.
+
+Offen (so umgesetzt): Beeren, die Schaden halbieren, und Luftballon zählen nicht; die Mega-Entwicklung gilt vom ersten Treffer an.
+
 ## Champions: Attacken
 
 Quelle ist der Mod von Pokémon Showdown,

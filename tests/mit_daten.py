@@ -762,6 +762,51 @@ class Welt(MitMiniDatenbank):
                          [("einzelformat", 5), ("doppelformat", 3), ("doppelformat", 3)])
         self.ohne_fehler()
 
+    def test_champions_gegen_haeufige_sets(self):
+        """0.99.107: Verteidiger mit Punkten, Wesen, Item und Mega-Form aus der Nutzungsstatistik."""
+        store.save_json("smogon_einzel.json", minidb.NUTZUNG)
+        rows = {r["id"]: r for r in abfragen.smogon_view("champions", "einzel")["rows"]}
+        s = rows[3]["set"]
+        self.assertEqual((s["form"], s["name"], s["typen"]), (10001, "Mega-Dornwald", [TYP["Pflanze"], TYP["Unlicht"]]))
+        self.assertIn("2 KP / 32 SpA / 32 Init, Blattamulett", s["text"])
+        self.assertEqual((rows[5]["set"]["form"], rows[12]["set"]), (5, None))
+        self.assertIsNone(abfragen.smogon_view("scarlet-violet", "einzel")["rows"][0]["set"])                # nur, wo Punkte zählen
+        erd = minidb.ATTACKE["erdstoss"][0]
+        kw = {"spiel": "champions", "art": "einzel", "ids": [10], "slot": 0, "attacke": erd, "details": [{"sp": [0, 32, 0, 0, 0, 0]}], "flaeche": False}
+        r = lambda ids, **k: abfragen.damage_view({**kw, "verteidiger": ids, "vert": "set", **k})["rows"]
+        dorn, loh, ur = r([3, 5, 12])
+        werte = {3: minidb.FORMEN[0][8], 5: minidb.ART[5][6]}
+        self.assertEqual((dorn["id"], dorn["form"], dorn["name"], dorn["kp"], dorn["verteidigung"]), (3, 10001, "Mega-Dornwald", werte[3][0] + 2 + 75, werte[3][2] + 20))
+        wesen = abfragen.kampf._paste_names(abfragen.data())["nat_mod"][abfragen.haeufigstes_set(abfragen.data(), store.load_json("smogon_einzel.json", {})["pokemon"][1])["wesen"]]
+        self.assertEqual((loh["kp"], loh["verteidigung"]), (werte[5][0] + 32 + 75, (werte[5][2] + 32 + 20) * (11 if wesen[0] == 2 else 10) // 10))
+        self.assertIn("32 Punkte", loh["d_info"])
+        self.assertEqual((ur["set"], ur["id"]), ("", 12))                                                       # ohne Set: ohne Punkte
+        self.assertEqual(ur["kp"], minidb.ART[12][6][0] + 75)
+        self.assertEqual(r([10001])[0]["kp"], dorn["kp"])                                                        # als Mega-Form gewählt: dasselbe Set
+        # das eigene Team rechnet mit seinen eingetragenen Punkten, nicht mit dem häufigsten Set
+        self.assertEqual([x["kp"] for x in r([5, 5], verteidiger_details=[{"sp": [10, 0, 0, 0, 0, 0]}, {}])], [werte[5][0] + 85, werte[5][0] + 75])
+        # in anderen Spielen gibt es keine Punkte: wie „nicht investiert“
+        sv = lambda vert: abfragen.damage_view({**kw, "spiel": "scarlet-violet", "verteidiger": [5], "vert": vert})["rows"]
+        self.assertEqual(sv("set"), sv("0"))
+        self.ohne_fehler()
+
+    def test_champions_gegner_greifen_an(self):
+        """0.99.107: die Gegenrichtung nimmt je Gegner die stärkste der häufigsten Attacken seines Sets."""
+        store.save_json("smogon_einzel.json", minidb.NUTZUNG)
+        body = {"spiel": "champions", "art": "einzel", "ids": [5, 9], "details": [{"sp": [32, 0, 0, 0, 0, 0]}, {}], "verteidiger": [3, 5, 12], "flaeche": False}
+        g = abfragen.damage_gegen(body)
+        self.assertEqual([x["name"] for x in g["gegner"]], ["Mega-Dornwald", "Lohrax", "Urdrache"])
+        self.assertEqual([(m["id"], [bool(z) for z in m["zellen"]]) for m in g["rows"]], [(5, [True, True, False]), (9, [True, True, False])])
+        z = g["rows"][0]["zellen"][0]
+        self.assertEqual((z["kp"], z["name"]), (minidb.ART[5][6][0] + 32 + 75, "Lohrax"))
+        # dieselbe Zahl wie einzeln gerechnet, und keine andere Attacke des Sets trifft härter
+        s = abfragen.haeufigstes_set(abfragen.data(), store.load_json("smogon_einzel.json", {})["pokemon"][0])
+        einzeln = [abfragen.damage_view({"spiel": "champions", "ids": [s["form"]], "details": [s], "slot": 0, "attacke": a, "verteidiger": [5], "vert": "set",
+                                         "verteidiger_details": [{"sp": [32, 0, 0, 0, 0, 0]}], "flaeche": False}).get("rows") for a in s["attacken"]]
+        self.assertEqual(z["max"], max(x[0]["max"] for x in einzeln if x))
+        self.assertEqual(abfragen.damage_gegen({**body, "spiel": "scarlet-violet"}), {"rows": [], "gegner": []})
+        self.ohne_fehler()
+
     def test_champions_nach_showdown(self):
         """0.99.103: Lernlisten, erlaubte Formen, geänderte Attacken und Items von Champions aus dem Mod von Showdown."""
         z = minidb.zahlen()
@@ -1255,6 +1300,7 @@ class Selbsttest(HttpMitDaten):
         stopp = mock.patch.object(ld, "LIVINGDEX_WAHLEN", leer)
         stopp.start()
         self.addCleanup(stopp.stop)
+        store.save_json("smogon_einzel.json", minidb.NUTZUNG)
 
     def plan(self):
         schritte = []
@@ -1312,7 +1358,11 @@ class Selbsttest(HttpMitDaten):
                          "sieht": ["Punkte statt EVs", "Punkte am Ziel zusammen 0 von 66"], "sieht_nicht": ["Level wie unten", "252"]})
         schritte.append({"spiel": "champions", "ansicht": "#team", "sieht": ["in der Zeile „EVs:“"], "sieht_nicht": ["EVs/IVs"]})
         # 0.99.101: Reiter Kampf: ohne Wahl Einzel
-        schritte.append({"spiel": "champions", "ansicht": "#kampf", "sieht": ["Einzelkampf-Bewertung", "Einzelkämpfe in Champions"],
+        # 0.99.107: häufige Gegner mit ihrem Set und der Mega-Form; der Schadensrechner nimmt das Set von selbst
+        schritte.append({"spiel": "champions", "ansicht": "#kampf", "sieht": ["Einzelkampf-Bewertung", "Einzelkämpfe in Champions", "Mega-Dornwald", "32 SpA / 32 Init, Blattamulett",
+                                                                              "häufigstes Set", "Gegner greifen an", "kein Set bekannt"],
+                         "team": {"ids": [3, 12], "spiel": "champions", "details": [{"attacken": [minidb.ATTACKE["nachtklaue"][0]]}, {}]},
+                         "klick": '[data-cv="gegen"]', "danach": ["Je Zelle die stärkste der häufigsten Attacken", "Erdstoß"],
                          "sieht_nicht": ["Doppelkampf:", "Flächenattacken"]})
         # 0.99.103: Formen und Lernlisten nach Showdown, auch wo die PokéAPI nachhängt
         schritte.append({"spiel": "champions", "ansicht": "#pokemon", "sieht": ["Donnrik", "Urdrache", "Dornwald"], "sieht_nicht": ["Zappel"]})

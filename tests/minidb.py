@@ -312,6 +312,17 @@ ITEM = {i[1]: i for i in ITEMS}
 FAEHIGKEIT = {k: n + 1 for n, (k, _) in enumerate(FAEHIGKEITEN)}
 
 
+def _nutzung(name, item, verteilung, *attacken):
+    return {"name": name, "anteil": 40.0, "attacken": [[a, 80.0] for a in attacken], "items": [[item, 50.0]] if item else [], "faehigkeiten": [], "tera": [],
+            "partner": [["Lohrax", 20.0]], "verteilungen": [[verteilung, 10.0]] if verteilung else []}
+
+
+# Nutzungsstatistik wie nach smogon.digest: Dornwald mit seinem Mega-Stein, Lohrax defensiv, Urdrache ohne Verteilung
+NUTZUNG = {"fassung": 2, "format": "einzelformat", "monat": "2026-11", "grenze": 1630, "kaempfe": 9, "pokemon": [
+    _nutzung("Dornwald", "blattamulett", "Modest:2/0/0/32/0/32", "nachtklaue", "blattschlag", "schlummerpollen"),
+    _nutzung("Lohrax", "kraeutersaft", "Bold:32/0/32/0/2/0", "erdstoss"), _nutzung("Urdrache", "", "")]}
+
+
 def englisch(kennung):
     """Der englische Name eines Eintrags der Welt: aus der Kennung („poke-ball“ → „Poke Ball“). So heißt er auch bei Showdown."""
     return kennung.replace("-", " ").title()
@@ -525,7 +536,7 @@ def sd_texts():
     """Dateien von Pokémon Showdown für dieselbe Welt: pokedex.ts, moves.ts und der Mod der Generation 5."""
     dex = []
     for pid, ident, typen, werte, faeh, forme in ([(a[0], a[1], a[5], a[6], a[7], ()) for a in ARTEN]
-                                                  + [(f[2], f[1], f[7], f[8], f[9], (("baseSpecies", json.dumps(ART[f[2]][1].title())),
+                                                  + [(f[2], f[1], f[7], f[8], f[9], (*((("requiredItem", '"Blattamulett"'),) if f[3] == "mega" else ()), ("baseSpecies", json.dumps(ART[f[2]][1].title())),
                                                                                      ("forme", json.dumps(f[3].title())))) for f in FORMEN]):
         bs = dict(zip(importer.SD_STATS, werte))
         bs.update(SD_ANDERS_ART.get(ident, {}))

@@ -188,7 +188,7 @@ def _smogon(st, log, at):
         old = store.load_json(datei, {})
         if not got:
             log(f"Smogon, {art.capitalize()}: kein passendes Format gefunden")
-        elif old.get("monat") == month and old.get("format") == got[0] and old.get("grenze") == got[1]:
+        elif old.get("fassung") == smogon.FASSUNG and old.get("monat") == month and old.get("format") == got[0] and old.get("grenze") == got[1]:
             log(f"Smogon: {got[0]} ({month}) unverändert")
         else:
             body = src.get(f"{smogon.INDEX}{month}/chaos/{got[0]}-{got[1]}.json")

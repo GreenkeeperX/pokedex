@@ -12,11 +12,16 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.106"
+VERSION = "0.99.107"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.107", "29.12.2026", [
+        "Champions, Schadensrechner: Die Gegner rechnen jetzt mit ihrem häufigsten Set aus der Nutzungsstatistik: Punkte, Wesen, Item, Fähigkeit und "
+        "Mega-Form. Abschalten mit der Auswahl „Gegner“. Dein eigenes Team verteidigt mit den eingetragenen Punkten.",
+        "Neue Ansicht „Gegner greifen an“: welcher Gegner welches deiner Pokémon mit welcher Attacke wie hart trifft.",
+        "Häufige Gegner: Set unter dem Namen; „Gefahr für“ und „Antwort“ zählen die Typen der Mega-Form. Nach dem Update einmal abgleichen."]),
     ("0.99.106", "29.12.2026", [
         "Champions: Attacken mit eigenen Regeln beschreibt der Pokédex jetzt richtig, etwa Pökelsalz (1/16 statt 1/8 der KP je Runde), Zugabe, "
         "Mogelhieb und Unheilsklauen. Fähigkeiten mit anderer Wirkung nennen sie auf der Detailseite unter „In diesem Spiel“.",

@@ -20,7 +20,7 @@ import sqlite3
 
 from . import altissimo, bulbapedia, companion, fehler, pokemongo, pokewiki, serebii, shiny, showdown, spiele
 
-VERSION = "46"                 # erhöhen, wenn sich die aufbereiteten Tabellen ändern: dann baut der nächste Abgleich neu
+VERSION = "47"                 # erhöhen, wenn sich die aufbereiteten Tabellen ändern: dann baut der nächste Abgleich neu
 DE, EN = 6, 9
 _INT = re.compile(r"-?\d+")
 
@@ -489,9 +489,10 @@ def _derive_attacke(con, sd_moves, kurz_extra=None):
 
 
 def _sd_tables(con, sd_dex, sd_moves):
-    con.execute("CREATE TABLE sd_pokemon (id TEXT PRIMARY KEY, num INTEGER, name TEXT, typen TEXT, werte TEXT)")
-    con.executemany("INSERT INTO sd_pokemon VALUES (?, ?, ?, ?, ?)",
-                    [(k, v.get("num"), v.get("name"), json.dumps(v.get("types") or []), json.dumps(v.get("baseStats") or {}))
+    con.execute("CREATE TABLE sd_pokemon (id TEXT PRIMARY KEY, num INTEGER, name TEXT, typen TEXT, werte TEXT, item TEXT)")
+    con.executemany("INSERT INTO sd_pokemon VALUES (?, ?, ?, ?, ?, ?)",
+                    [(k, v.get("num"), v.get("name"), json.dumps(v.get("types") or []), json.dumps(v.get("baseStats") or {}),
+                      v.get("requiredItem"))                       # Mega-Stein, Tafel … der Form
                      for k, v in sd_dex.items()])
     con.execute("CREATE TABLE sd_attacke (id TEXT PRIMARY KEY, num INTEGER, name TEXT, typ TEXT, staerke INTEGER, genauigkeit INTEGER, "
                 "ap INTEGER, prio INTEGER, klasse TEXT)")

@@ -84,6 +84,7 @@
         await warte(20);
         await beruhigt(plan.grenze);
       }
+      if (s.team) new win.Function("t", "S.team = normTeam(t)")(s.team);        // Schadensrechner (0.99.107): ohne Team bleibt er leer
       if (win.location.hash !== s.ansicht) win.location.hash = s.ansicht;
       await warte(20);
       if (!await beruhigt(plan.grenze)) melde(`${jetzt}: nach ${plan.grenze} ms noch nicht fertig`);
@@ -93,6 +94,13 @@
       const stop = main.querySelector(".note.stop");
       if (stop) melde(`${jetzt}: Fehler in der Ansicht: ${stop.textContent.trim().slice(0, 200)}`);
       if (win.location.hash !== s.ansicht && !s.wechselt) melde(`${jetzt}: Ansicht wurde zu ${win.location.hash}`);
+      if (s.klick) {                                    // ein Knopf der Ansicht, danach muss main.textContent s.danach enthalten
+        main.querySelector(s.klick)?.click();
+        await warte(20);
+        await beruhigt(plan.grenze);
+        const da = main.textContent, ohne = s.danach.filter((x) => !da.includes(x));
+        if (ohne.length) melde(`${jetzt}: nach dem Klick auf ${s.klick} fehlt ${ohne.map((x) => `„${x}“`).join(", ")}`);
+      }
       const fehlt = (s.sieht || []).filter((x) => !text.includes(x));
       if (fehlt.length) melde(`${jetzt}: es fehlt ${fehlt.map((x) => `„${x}“`).join(", ")}; da steht: ${text.replace(/\s+/g, " ").trim().slice(0, 160)}`);
       for (const x of s.sieht_nicht || []) if (text.includes(x)) melde(`${jetzt}: „${x}“ steht da, sollte aber nicht`);
