@@ -12,11 +12,17 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.107"
+VERSION = "0.99.108"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.108", "29.12.2026", [
+        "Champions, Reiter Kampf: Oben steht, welches Regelwerk gilt, bis wann und welche Saison läuft. Stammen die häufigen Gegner noch aus dem "
+        "vorigen Regelwerk, sagt es ein Hinweis.",
+        "Kampftagebuch: Es merkt sich Einzel oder Doppel und welche deiner Pokémon gekämpft haben. Es zeigt die Bilanz je Kampfart und Saison, "
+        "je eingesetztem Pokémon und je Auswahl. Ältere Einträge bleiben und stehen unter „Einzel und Doppel“.",
+        "Der Abgleich meldet, wenn ein Regelwerk abgelaufen ist oder Smogon schon ein neueres führt."]),
     ("0.99.107", "29.12.2026", [
         "Champions, Schadensrechner: Die Gegner rechnen jetzt mit ihrem häufigsten Set aus der Nutzungsstatistik: Punkte, Wesen, Item, Fähigkeit und "
         "Mega-Form. Abschalten mit der Auswahl „Gegner“. Dein eigenes Team verteidigt mit den eingetragenen Punkten.",

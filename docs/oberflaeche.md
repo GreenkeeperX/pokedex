@@ -440,7 +440,8 @@ Leitsatz: lieber melden als raten. Ein Fehler darf nicht aussehen wie „keine D
   `kampfart`, ohne Wahl Einzel): Bewertung aus `/api/team/einzel` oder `/api/team/doppel`, `calcBox`
   (Schadensrechner, `/api/schaden`, Einstellungen in `calc`, Gegner aus Smogon, Team oder eigene; Vorgabe `vert` = `set`, häufigstes Set,
   bis zur ersten eigenen Wahl (`sets`); „Gegner greifen an“ über `/api/schaden/gegen`), `logBox`
-  (Kampftagebuch, `/api/kampftagebuch`, Auswahl `LOGPICK`), `usageBox` (Tabelle aus `/api/smogon` mit `art`, Anzahl `usageN`),
+  (Kampftagebuch, `/api/kampftagebuch`, Gegner `LOGPICK`, eingesetzt `LOGTEAM`, Filter `logAlle` und `logSaison`), `regelBox` (Regelwerk und
+  Saison, `/api/regelwerk`), `usageBox` (Tabelle aus `/api/smogon` mit `art`, Anzahl `usageN`),
   „Gefahr für“ und „Antwort“ über die Typtabelle (mit Set: Typen seiner Form), „Top 6 als Gegner“ setzt `S.foes`.
 
 ### Raids und Aufträge

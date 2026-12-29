@@ -419,12 +419,12 @@ Verglichen wird ein Schnappschuss mit dem des vorigen Abgleichs:
 | neue Attacken in GO; Attacken ohne Attacke der PokéAPI | `go_attacke` | Wirkung prüfen; Zuordnung in `pokemongo.ATTACKE` |
 | mehr veröffentlichte Arten in GO | `pokemon-go.json` (`arten`) | nur zur Kenntnis |
 | Regel bei Showdown neu oder geändert (Champions) | Tabelle `extra`, `mod_regeln_offen` | Programmtext lesen, `extra/champions_regeln.json` anpassen |
+| Regelwerk abgelaufen, Smogon führt ein neueres, oder die angenommene Saison läuft über 35 Tage (Champions) | `extra/regelwerke.json`, Name des Formats in `smogon.json` und `smogon_einzel.json` | Regelwerk und Saisons eintragen |
 | Rangliste einer Liga fehlt | `pokemon-go.json` (`rang`) | Abruf prüfen |
 | eine Zahl fällt unter 90 % des vorigen Stands | Formen (PokéAPI, GO), Arten in GO, Einträge je Rangliste | Format der Quelle prüfen |
 
 Beim ersten Lauf ohne vorigen Stand meldet er nur, was für sich gilt (Spiel ohne Profil, Attacke ohne Namen). Nicht
-geprüft: neue Editionen in der Living Form Dex (die meldet schon der Abruf als Fehler), neue Formate bei Showdown und
-Smogon, neue Cups in GO. Die Grenze von 90 % ist angenommen.
+geprüft: neue Editionen in der Living Form Dex (die meldet schon der Abruf als Fehler), neue Formate bei Showdown, neue Cups in GO. Die Grenze von 90 % ist angenommen.
 
 ## Wiederherstellungstest
 
