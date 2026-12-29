@@ -12,11 +12,16 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.112"
+VERSION = "0.99.113"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.113", "29.12.2026", [
+        "Schadensrechner: „Statusstufen“ von −6 bis +6 für dein Team und die Gegner, je Wert. So siehst du, was nach Schwerttanz, Drachentanz oder "
+        "Bedroher noch trifft, auch in der Übersicht und wenn die Gegner angreifen. Volltreffer, Unkenntnis und Attacken wie Sanctoklinge übergehen sie wie im Spiel.",
+        "Berichtigt: Body Press rechnet mit der eigenen Verteidigung, Schmarotzer mit dem Angriff des Ziels, Psychoschock, Psychostoß und Mystoschwert gegen die "
+        "Verteidigung. In Generation 4 stimmt die Rundung bei Zielen mit zwei Typen."]),
     ("0.99.112", "29.12.2026", [
         "Champions, Kampftagebuch: Jeder neue Kampf mit vollzähliger Auswahl merkt sich, wie die Teamvorschau sie bewertet hätte und was ihr bester "
         "Vorschlag war. Ab 30 solchen Kämpfen sagt das Tagebuch, ob die Wertung taugt: ob du mit höherer Wertung wirklich öfter gewinnst.",

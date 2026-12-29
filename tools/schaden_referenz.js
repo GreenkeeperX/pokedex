@@ -169,4 +169,45 @@ out.sets = [];
       d_basis: stats6(sd.baseStats), d_typen: sd.types.map((t) => TYPE_ID[t]), a_sp: ap, a_wesen: WESEN[aw], d_sp: dp, d_wesen: WESEN[dw], kp: res.defender.maxHP(), werte: res.damage});
   }
 }
+// Block „stufen“ (0.99.113): Statusstufen auf beiden Seiten, dazu Attacken mit anderen Werten (Body Press, Schmarotzer, Psychoschock …),
+// Unkenntnis und Volltreffer. Eigener Startwert, damit die Blöcke oben gleich bleiben.
+seed = 20261230;
+out.stufen = [];
+{
+  const W = ["hp", "atk", "def", "spa", "spd", "spe"], WESEN = {Hardy: [0, 0], Adamant: [1, 3], Modest: [3, 1], Impish: [2, 3], Calm: [4, 1], Lonely: [1, 2], Hasty: [5, 2]};
+  const BESONDERS = ["Body Press", "Foul Play", "Psyshock", "Psystrike", "Secret Sword", "Sacred Sword", "Chip Away", "Darkest Lariat", "Nihil Light"];
+  const evs = (p) => Object.fromEntries(W.map((k, i) => [k, p[i]]));
+  for (const g of [1, 2, 3, 4, 5, 6, 7, 8, 9, 0]) {
+    const gen = Generations.get(g), champ = g === 0, alt = g === 1 || g === 2;
+    const species = [...gen.species].filter((s) => !SKIP.test(s.name) && s.baseStats.hp > 1).map((s) => s.name).sort();
+    const gut = (m) => { const x = gen.moves.get(id(m)); return x && x.basePower > 1; };
+    const moves = MOVES.filter(gut), besonders = BESONDERS.filter(gut);
+    const invest = () => W.map(() => champ ? pick([0, 32, Math.floor(rnd() * 33)]) : pick([0, 252, 4 * Math.floor(rnd() * 64)]));
+    const hoch = () => pick([-6, -5, -4, -3, -2, -1, -1, 0, 1, 1, 2, 2, 3, 4, 5, 6]);
+    let n = 0, tries = 0;
+    while (n < (champ ? 60 : 30) && tries++ < 6000) {
+      const an = pick(species), dn = pick(species), mn = besonders.length && rnd() < 0.5 ? pick(besonders) : pick(moves), md = gen.moves.get(id(mn));
+      const aw = alt ? "Hardy" : pick(Object.keys(WESEN)), dw = alt ? "Hardy" : pick(Object.keys(WESEN)), level = champ ? 50 : pick([50, 100]);
+      const ap = alt ? null : invest(), dp = alt ? null : invest();
+      const ast = W.map((_, i) => i && i < 5 ? hoch() : 0), dst = W.map((_, i) => i && i < 5 ? hoch() : 0);
+      if (g === 1) { ast[4] = ast[3]; dst[3] = dst[4]; }               // ein Spezial-Wert
+      const aAb = g >= 4 && rnd() < 0.12 ? "Unaware" : "Inner Focus", dAb = g >= 4 && rnd() < 0.12 ? "Unaware" : "Inner Focus", crit = rnd() < 0.3;
+      const special = md.category === "Special" || (g >= 1 && g <= 3 && ["Fire", "Water", "Grass", "Electric", "Psychic", "Ice", "Dragon", "Dark"].includes(md.type));
+      const item = g >= 3 && !special && rnd() < 0.2 ? "Choice Band" : "";
+      if ((aAb !== "Inner Focus" || dAb !== "Inner Focus") && !gen.abilities.get(id("Unaware"))) continue;
+      let res;
+      try {
+        res = calculate(gen, new Pokemon(gen, an, {level, nature: aw, ability: aAb, item: item || undefined, evs: ap ? evs(ap) : undefined, boosts: evs(ast)}),
+          new Pokemon(gen, dn, {level, nature: dw, ability: dAb, evs: dp ? evs(dp) : undefined, boosts: evs(dst)}), new Move(gen, mn, {isCrit: crit}));
+      } catch (e) { continue; }
+      if (!Array.isArray(res.damage) || Array.isArray(res.damage[0]) || res.damage[0] === 0) continue;
+      const sa = gen.species.get(id(an)), sd = gen.species.get(id(dn));
+      out.stufen.push({gen: g || 9, champions: champ, attacke: key(mn), typ: TYPE_ID[md.type], staerke: md.basePower, klasse: special ? 3 : 2, level, a_basis: stats6(sa.baseStats),
+        a_typen: sa.types.map((t) => TYPE_ID[t]), d_basis: stats6(sd.baseStats), d_typen: sd.types.map((t) => TYPE_ID[t]), a_inv: ap, d_inv: dp, a_wesen: WESEN[aw], d_wesen: WESEN[dw],
+        a_stufen: ast, d_stufen: dst, faehigkeit: aAb === "Unaware" ? "unaware" : "", faehigkeit_vert: dAb === "Unaware" ? "unaware" : "", item: item ? key(item) : "", krit: crit,
+        kp: res.defender.maxHP(), werte: res.damage});
+      n++;
+    }
+  }
+}
 process.stdout.write(JSON.stringify(out).replace(/\{"gen"/g, "\n{\"gen\"") + "\n");

@@ -4457,6 +4457,47 @@ class Rechnen(unittest.TestCase):
             self.assertEqual((r["werte"], r["kp"]), (c["werte"], c["kp"]), f"Fall {i}: {c}")
         self.assertEqual((len(self.ref["sets"]), wesen), (60, {0.9, 1.0, 1.1}))
 
+    def test_vergleichswerte_stufen(self):
+        """0.99.113: Statusstufen beider Seiten in jeder Generation, Unkenntnis, Volltreffer und Attacken, die mit anderen Werten rechnen."""
+        from app import schaden
+        nat = lambda w, i: 1.1 if w[0] == i else 0.9 if w[1] == i else 1.0
+        gesehen, wirkt = {}, set()
+        for i, c in enumerate(self.ref["stufen"]):
+            g, ch = c["gen"], self.charts[c["gen"]]
+            ai, di, vom_ziel = schaden.stellen(c["attacke"], c["klasse"], g)
+            roh = ((c["d_stufen"] if vom_ziel else c["a_stufen"])[ai], c["d_stufen"][di])
+            wirk = schaden.wirksam(*roh, crit=c["krit"], gen=g, attacke=c["attacke"], a_ability=c["faehigkeit"], d_ability=c["faehigkeit_vert"])
+            kw = {"crit": c["krit"], "d_level": c["level"]}
+            if g <= 2:
+                rechne = lambda st: schaden.calc_old(g, c["level"], c["staerke"], c["klasse"], c["typ"], c["a_basis"], c["a_typen"], c["d_basis"], c["d_typen"], ch,
+                                                     d_inv=(1, 1), stufen=st, **kw)
+            else:
+                ev = schaden.sp_ev if c["champions"] else int
+                eff = schaden.effect(ch, c["typ"], c["d_typen"])
+                m = schaden.modifiers(c["klasse"], c["staerke"], self.key[c["typ"]], eff, c["faehigkeit"], c["item"], "", g)
+                an = schaden.stat(c["d_basis"][1], c["level"], 31, ev(c["d_inv"][1]), nat(c["d_wesen"], 1)) if vom_ziel else None
+                rechne = lambda st: schaden.calc(c["level"], c["staerke"], c["klasse"], c["typ"], c["a_basis"], c["a_typen"], c["d_basis"], c["d_typen"], ch,
+                                                 a_ev=ev(c["a_inv"][ai]), a_nat=nat(c["a_wesen"], ai), d_ev=(ev(c["d_inv"][0]), ev(c["d_inv"][di])), a_stat=an,
+                                                 d_nat=nat(c["d_wesen"], di), crit_mult=2.0 if g <= 5 else 1.5, mods=m, gen=g, stufen=st, ai=ai, di=di, **kw)
+            r = rechne(wirk)
+            self.assertEqual((r["werte"], r["kp"]), (c["werte"], c["kp"]), f"Fall {i}: {c}")
+            gesehen[g, c["champions"]] = gesehen.get((g, c["champions"]), 0) + 1
+            if rechne((0, 0))["werte"] != r["werte"]:
+                wirkt |= {(g, c["champions"]), c["attacke"]}
+        self.assertEqual(gesehen, {**{(g, False): 30 for g in range(1, 10)}, (9, True): 60})
+        self.assertEqual({*gesehen, "body-press", "foul-play", "psyshock"} - wirkt, set())
+
+    def test_stufen_die_zaehlen(self):
+        from app import schaden
+        self.assertEqual([schaden.mit_stufe(100, n) for n in (-6, -2, -1, 0, 1, 2, 6)], [25, 50, 66, 100, 150, 200, 400])
+        self.assertEqual([schaden.mit_stufe(300, n, 2) for n in (-6, -1, 1, 6)], [75, 198, 450, 999])
+        self.assertEqual([schaden.wirksam(-1, 2, crit=k) for k in (False, True)], [(-1, 2), (0, 0)])
+        self.assertEqual(schaden.wirksam(2, -1, crit=True), (2, -1))                                     # was dem Angreifer hilft, bleibt
+        self.assertEqual([schaden.wirksam(a, 1, crit=True, gen=2) for a in (1, 2)], [(0, 0), (2, 1)])
+        self.assertEqual(schaden.wirksam(6, -6, crit=True, gen=1), (0, 0))
+        self.assertEqual((schaden.wirksam(2, 2, d_ability="unaware"), schaden.wirksam(2, 2, a_ability="unaware"), schaden.wirksam(2, 2, attacke="sacred-sword")),
+                         ((0, 2), (2, 0), (2, 0)))
+
     def test_faehigkeiten_aendern_den_typ(self):
         from app import schaden
         self.assertEqual(schaden.haut_typ("aerilate", "return", "normal", 9), "flying")

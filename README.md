@@ -110,7 +110,8 @@ Im Vergleich **Die größten Gruppen** blendet ein zweiter Klick auf die Säule 
   zeigt nur die Typen des Teams und dazu Verteidigung und Angriff je Mitglied.
 - **Schadensrechner** (Reiter Team, alle Spiele): eine Attacke gegen die Gegner aus „Gegen Gegner“, das
   eigene Team oder eine eigene Auswahl, mit Level beider Seiten; „Übersicht“ zeigt jedes Mitglied gegen jeden Gegner.
-  Item und Fähigkeit des Mitglieds zählen, wo sie immer wirken, dazu Sonne oder Regen; Generation 1 und 2 mit eigener Formel,
+  Item und Fähigkeit des Mitglieds zählen, wo sie immer wirken, dazu Sonne oder Regen und Statusstufen von −6 bis +6 je Wert für beide Seiten
+  (nicht in Legenden: Arceus); Generation 1 und 2 mit eigener Formel,
   Legenden: Arceus mit Effort Levels, Let's Go mit AVs. Gegen das eigene Team zählen dessen Items (Offensivweste, Evolith, Fokusgurt).
   Jede Zeile zeigt im Tooltip den Rechenweg: Werte, Grundschaden-Formel mit Zahlen, Faktoren der Reihe nach, Ergebnis.
   Auch Werte-Diagramm und Effort Levels erklären jeden Wert im Tooltip (Anteile, Summe, Formel), ebenso Fangchance und

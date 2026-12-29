@@ -247,6 +247,21 @@ async function logBox() {
 /* Schadensrechner: eine gewählte Attacke eines Team-Platzes gegen Gegner. Champions (Reiter Kampf, Level 50): die
    häufigsten aus der Nutzungsstatistik; sonst (Reiter Team, alle Generationen): die Gegner aus „Gegen Gegner“ mit Level.
    Dazu immer das eigene Team oder eine eigene Auswahl */
+/* Schadensrechner (0.99.113): Statusstufen −6 bis +6 beider Seiten, je sechs Zahlen in der Folge der Statuswerte; KP und Initiative zählen nicht.
+   Gespeichert nach Seite (ich, er), geschickt nach Rolle (a greift an, v verteidigt). */
+const STUFE = (n) => n > 0 ? "+" + n : n < 0 ? "−" + -n : "0";
+const STUFENTIP = {1: "Zum Beispiel Schwerttanz +2, Drachentanz +1; Bedroher senkt den Angriff des Gegners um 1", 2: "Zum Beispiel Eisenabwehr +2, Protzer +1; Nahkampf senkt die eigene um 1",
+  3: "Zum Beispiel Ränkeschmied +2, Gedankengut +1; Draco Meteor senkt den eigenen um 2", 4: "Zum Beispiel Amnesie +2, Gedankengut +1; Nahkampf senkt die eigene um 1"};
+const stufenVon = (o, seite) => [0, 1, 2, 3, 4, 5].map((i) => +((o.stufen || {})[seite] || [])[i] || 0);
+function stufenBox(o) {
+  const werte = [1, 2, 3, 4];
+  const aktiv = (s) => { const st = stufenVon(o, s); return werte.filter((i) => st[i]).map((i) => `${STAT[i]} ${STUFE(st[i])}`).join(", "); };
+  const text = [["ich", "dein Team"], ["er", "Gegner"]].filter(([s]) => aktiv(s)).map(([s, n]) => `${n}: ${aktiv(s)}`).join(" · ");
+  const zeile = (s, n) => `<div class="bar cstufen"><b>${n}</b>${werte.map((i) => `<label data-tip="${STUFENTIP[i]}">${STAT[i]} <select data-stufe="${s}" data-i="${i}" aria-label="${n}, ${STAT[i]}">${[6, 5, 4, 3, 2, 1, 0, -1, -2, -3, -4, -5, -6].map((v) =>
+    `<option value="${v}"${stufenVon(o, s)[i] === v ? " selected" : ""}>${STUFE(v)}</option>`).join("")}</select></label>`).join("")}</div>`;
+  return `<details id="cstufen"${o.stufenAuf ? " open" : ""}><summary>Statusstufen <span class="hint">${text ? esc(text) : "keine"}</span></summary>${zeile("ich", "Dein Team")}${zeile("er", "Gegner")}
+    ${text ? `<button id="cstufenweg">alle auf 0</button>` : ""}</details>`;
+}
 async function calcBox() {
   const CH = () => BATTLE() ? "<h2>Schadensrechner</h2>" : "";
   const rid = RID, el = () => $("#calc"), t = S.team;
@@ -286,7 +301,8 @@ async function calcBox() {
   }
   const body = {spiel: S.game, art: EINZEL() ? "einzel" : "doppel", ids: t.ids, details: t.details, verteidiger: foes, verteidiger_details: o.gegen === "team" ? t.details : o.gegen === "foes" && foeTrainer() ? foes.map((id) => ({level: foeMember(id)?.lvl || ""})) : null,
     vert: o.vert, krit: o.krit ? 1 : "", flaeche: doppel ? (o.flaeche === "auto" ? null : o.flaeche === "ja") : false, tera_vert: o.tera && tera ? +o.tera : null,
-    level: champ ? "" : o.level, level_vert: champ ? "" : o.lvv, wetter: o.wetter || ""};
+    level: champ ? "" : o.level, level_vert: champ ? "" : o.lvv, wetter: o.wetter || "",
+    stufen: {a: stufenVon(o, o.ansicht === "gegen" ? "er" : "ich"), v: stufenVon(o, o.ansicht === "gegen" ? "ich" : "er")}};
   const r = await api("/api/schaden", {...body, slot: o.slot, attacke: o.move});
   if (rid !== RID || !el()) return;
   if (r.hinweis) { el().innerHTML = `${CH()}<p class="hint">${esc(r.hinweis)}</p>`; return; }
@@ -299,7 +315,7 @@ async function calcBox() {
   const toneOf = (x) => x.min_pct >= 100 ? (gegen ? "stop" : "go") : x.max_pct >= 100 ? "warn" : x.max_pct >= 50 ? "mid" : "low";
   const ko = (x) => !x.sicher ? "keine Wirkung" : x.sicher === 1 ? "sicher K.O." : x.moeglich === 1 ? `K.O. mit Glück, sonst ${x.sicher} Treffer` : x.sicher === x.moeglich ? `${x.sicher} Treffer` : `${x.moeglich}–${x.sicher} Treffer`;
   const cls = (x) => x.sicher === 1 ? "go" : x.moeglich === 1 ? "warn" : x.sicher === 0 || !x.sicher ? "stop" : "";
-  const old = r.gen <= 2, inc = (r.eingerechnet || []).length ? `Eingerechnet: ${esc(r.eingerechnet.join(", "))}. ` : "";
+  const old = r.gen <= 2, inc = !gegen && (r.eingerechnet || []).length ? `Eingerechnet: ${esc(r.eingerechnet.join(", "))}. ` : "";
   const rest = old ? `${inc}Bis Generation 2: volle DVs und Stat Exp, Zufall 217 bis 255 von 255${r.gen === 1 ? ", ein Spezial-Wert für Angriff und Verteidigung" : ""}.`
     : r.art === "la" ? `Werte nach Effort Levels (deine von der Detailseite); ohne Kraft- und Tempostil; Zufall 85 bis 100 %.`
     : r.art === "lgpe" ? `Werte mit IV 31 und AVs (deine von der Detailseite), ohne Freundschafts-Bonus; Zufall 85 bis 100 %.`
@@ -319,8 +335,9 @@ async function calcBox() {
       ${doppel ? `<label data-tip="Flächenattacken treffen im Doppel beide Gegner mit 75 % Stärke">Fläche <select id="cfl">${[["auto", "nach Attacke"], ["ja", "ja"], ["nein", "nein"]].map(([k, n]) => `<option value="${k}"${o.flaeche === k ? " selected" : ""}>${n}</option>`).join("")}</select></label>` : ""}
       ${r.gen >= 2 ? `<label data-tip="Sonne: Feuer ×1,5, Wasser ×0,5; Regen umgekehrt">Wetter <select id="cwet">${[["", "keins"], ["sonne", "Sonne"], ["regen", "Regen"]].map(([k, n]) => `<option value="${k}"${(o.wetter || "") === k ? " selected" : ""}>${n}</option>`).join("")}</select></label>` : ""}
       <label data-tip="Volltreffer: ${r.gen === 1 ? "das Level zählt doppelt" : r.krit === 2 ? "× 2 (bis Generation 5)" : "× 1,5"}"><input type="checkbox" id="ckrit"${o.krit ? " checked" : ""}> Volltreffer</label></div>
+    ${r.art === "la" ? "" : stufenBox(o)}
     ${gegen ? `<p class="hint">Je Zelle die stärkste der häufigsten Attacken des Gegners gegen dein Mitglied, Schaden in Prozent seiner KP (größter Wurf); rot: sicher K.O., gelb: K.O. mit Glück. Gegner mit ihrem häufigsten Set, dein Team mit eingetragenen Punkten und Wesen (sonst ohne). ${rest}</p>` : all ? `<p class="hint">Je Zelle die stärkste gewählte Attacke des Mitglieds gegen den Gegner, Schaden in Prozent seiner KP (größter Wurf, Einzelheiten beim Darüberfahren); grün: sicher K.O., gelb: K.O. mit Glück. Level ${r.level}${r.level_vert !== r.level ? `, Gegner Level ${r.level_vert}` : ""}. ${rest}</p>` : `<p class="hint">${esc(r.angreifer)}: ${esc(r.attacke)} ${tchip(r.typ)} ${r.klasse === 2 ? "physisch" : "speziell"}, Stärke ${r.staerke}${r.stab > 1 ? `, <span data-tip="Eigentyp-Bonus: Attacke vom eigenen Typ ×1,5${r.stab === 2 ? "; Tera-Typ gleich eigenem Typ: ×2" : ""}">Eigentyp ×${fl(r.stab)}</span>` : `, <span data-tip="Kein eigener Typ: ohne Eigentyp-Bonus (sonst ×1,5)">ohne Eigentyp-Bonus</span>`}, Level ${r.level},
-      ${old ? "volle DVs und Stat Exp" : r.art === "la" ? `Effort Level ${r.el}` : r.art === "lgpe" ? `${r.av} AVs` : SP() ? (r.sp == null ? "Angriff voll investiert (32 Punkte)" : `${r.sp} Punkte`) : r.ev == null ? "Angriff voll investiert (252 EVs)" : `${r.ev} EVs`}${r.wesen > 1 ? ", Wesen +10 %" : r.wesen < 1 ? ", Wesen −10 %" : ""}${r.tera ? `, Tera ${tname(r.tera)}` : ""}${r.flaeche ? ", als Flächenattacke (× 0,75)" : ""}${r.level_vert !== r.level ? `; Gegner Level ${r.level_vert}` : ""}.
+      ${r.angriff_aus === "ziel" ? "mit dem Angriff des Ziels" : old ? "volle DVs und Stat Exp" : r.art === "la" ? `Effort Level ${r.el}` : r.art === "lgpe" ? `${r.av} AVs` : SP() ? (r.sp == null ? `${r.angriff_aus ? "Verteidigung" : "Angriff"} voll investiert (32 Punkte)` : `${r.sp} Punkte`) : r.ev == null ? `${r.angriff_aus ? "Verteidigung" : "Angriff"} voll investiert (252 EVs)` : `${r.ev} EVs`}${r.angriff_aus === "ziel" ? "" : r.wesen > 1 ? ", Wesen +10 %" : r.wesen < 1 ? ", Wesen −10 %" : ""}${r.tera ? `, Tera ${tname(r.tera)}` : ""}${r.flaeche ? ", als Flächenattacke (× 0,75)" : ""}${r.level_vert !== r.level ? `; Gegner Level ${r.level_vert}` : ""}.
       ${rest}</p>`}
     ${o.gegen === "eigene" ? `<div class="bar logpick">${own.map((id) => `<span class="chip on" data-act="calcfoe" data-id="${id}" data-tip="Entfernen">${img(id, "sm")}${esc(ROWS[id]?.name || "#" + id)} ✕</span>`).join("")}
       <div class="ac"><input id="cfoeq" type="search" placeholder="Gegner hinzufügen" style="width:200px"></div></div>` : ""}
@@ -347,6 +364,13 @@ async function calcBox() {
   $("#clv")?.addEventListener("change", (e) => set("level", e.target.value));
   $("#clvv")?.addEventListener("change", (e) => set("lvv", e.target.value));
   $("#ckrit").addEventListener("change", (e) => set("krit", e.target.checked));
+  $("#cstufen")?.addEventListener("toggle", (e) => { if (!!o.stufenAuf !== e.target.open) { o.stufenAuf = e.target.open; store.set(ck, o); } });
+  $$("[data-stufe]", el()).forEach((s) => s.addEventListener("change", () => {
+    const st = {ich: stufenVon(o, "ich"), er: stufenVon(o, "er")};
+    st[s.dataset.stufe][+s.dataset.i] = +s.value;
+    set("stufen", st);
+  }));
+  $("#cstufenweg")?.addEventListener("click", () => set("stufen", null));
   $("#cwet")?.addEventListener("change", (e) => set("wetter", e.target.value));
 }
 async function speedView() {
