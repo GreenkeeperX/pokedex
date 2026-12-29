@@ -153,8 +153,7 @@ async function usageBox() {
 }
 /* Auswahlhilfe (/api/team/auswahl, app/auswahl.py): die sechs des Gegners antippen, der Server vergleicht jedes Duell und schlägt drei (Doppel:
    vier) vor. Die Gegner (LOGPICK) und die Auswahl (LOGTEAM) nimmt das Kampftagebuch danach mit; beide überstehen das Neuladen der Seite */
-const kampfMerken = () => { store.set("kampfwahl", [LOGPICK, LOGTEAM]); return logBox(); };
-const kampfWahl = () => Promise.all([kampfMerken(), vorschauBox()]);
+const kampfWahl = () => { store.set("kampfwahl", [LOGPICK, LOGTEAM]); return Promise.all([logBox(), vorschauBox()]); };
 const duellTip = (m, g, z) => {
   const seite = (wer, x) => `<div>${esc(wer)}: ${x ? `<b>${esc(x.attacke)}</b> ${String(x.min_pct).replace(".", ",")}–${String(x.max_pct).replace(".", ",")} %, ${x.treffer ? `K.O. nach etwa ${x.treffer} ${x.treffer === 1 ? "Treffer" : "Treffern"}` : "kein K.O. in 6 Treffern"}` : "keine wirksame Attacke"}</div>`;
   return `<div class="tt">${esc(m.name)} gegen ${esc(g.name)}</div>${seite(m.name, z.ich)}${seite(g.name, z.er)}<div class="muted">Initiative ${m.init} zu ${g.init}${g.set ? ` · ${esc(g.set)}` : ""}</div>`;
@@ -165,9 +164,10 @@ async function vorschauBox() {
   const need = LOGPICK.filter((id) => !ROWS[id]?.name);
   if (need.length) (await Promise.all(need.map((id) => api(`/api/pokemon/${id}?` + qs({spiel: S.game})).catch(teil("Namen der Gegner", null)))))
     .forEach((d) => { if (d) ROWS[d.id] = Object.assign(ROWS[d.id] || {}, {id: d.id, name: d.name, typen: d.typen}); });
-  const wahl = LOGPICK.join(), r = LOGPICK.length && t.ids.length
-    ? await api("/api/team/auswahl", {spiel: S.game, art: EINZEL() ? "einzel" : "doppel", ids: t.ids, details: t.details, gegner: LOGPICK}).catch(teil("Auswahlhilfe", null)) : null;
-  if (rid !== RID || !el() || wahl !== LOGPICK.join()) return;       // inzwischen weiter getippt: die neuere Antwort zählt
+  LOGTEAM = LOGTEAM.filter((id) => t.ids.includes(id)).slice(0, max);
+  const wahl = [...LOGPICK, 0, ...LOGTEAM].join(), r = LOGPICK.length && t.ids.length
+    ? await api("/api/team/auswahl", {spiel: S.game, art: EINZEL() ? "einzel" : "doppel", ids: t.ids, details: t.details, gegner: LOGPICK, eingesetzt: LOGTEAM}).catch(teil("Auswahlhilfe", null)) : null;
+  if (rid !== RID || !el() || wahl !== [...LOGPICK, 0, ...LOGTEAM].join()) return;       // inzwischen weiter getippt: die neuere Antwort zählt
   const nm = (id) => esc(ROWS[id]?.name || "#" + id), quick = (S.usageIds || []).slice(0, 30).filter((id) => !LOGPICK.includes(id));
   const zelle = (m, g, z) => { const ton = z.wert > 0 ? "go" : z.wert < 0 ? "stop" : "warn";
     return `<td class="c ${ton}" ${tipRef(duellTip(m, g, z))}><b>${z.ich?.treffer || "–"} : ${z.er?.treffer || "–"}</b><div class="hint">${z.tempo > 0 ? "schneller" : z.tempo < 0 ? "langsamer" : "gleich schnell"}</div></td>`; };
@@ -181,6 +181,7 @@ async function vorschauBox() {
     ${!t.ids.length ? `<p class="hint">Dein Team ist leer.</p>` : r?.vorschlaege.length ? `<div class="vorschlaege">${r.vorschlaege.map((v, i) => `<div class="vs${i ? "" : " best"}"><div class="bar"><b class="num" data-tip="0 bis 100: wie gut die Gruppe die Duelle gewinnt. 50 ist ausgeglichen. Eine Faustregel, keine Siegchance">${v.wertung}</b>
         ${v.ids.map((id) => `<span data-hc="${id}">${img(id, "sm")}</span>`).join("")}<span class="grow">${v.namen.map(esc).join(", ")}</span><button class="small${i ? "" : " primary"}" data-act="logwahl" data-ids="${v.ids.join()}">übernehmen</button></div>
         <div class="hint">${gegen(v)}${v.offen.length ? `${gegen(v) ? " · " : ""}<b>ohne gute Antwort auf ${v.offen.map(esc).join(", ")}</b>` : ""}</div></div>`).join("")}</div>
+      ${r.eigene ? `<p>Deine Auswahl: <b class="num">${r.eigene.wertung}</b>${r.eigene.offen.length ? ` <span class="hint">ohne gute Antwort auf ${r.eigene.offen.map(esc).join(", ")}</span>` : ""}</p>` : ""}
       <div class="scroll"><table class="rows dmgx" id="duelle" data-rowpin="0"><thead><tr><th></th>${r.gegner.map((g, k) => `<th class="c" data-c="${k + 1}" data-pc="${k + 1}" data-hc="${g.id}">${img(g.id, "sm")}<div>${esc(g.name)}</div></th>`).join("")}</tr></thead>
       <tbody>${r.team.map((m, i) => `<tr data-r="${i}"><th class="nw r" data-pr="${i}" data-c="0" data-hc="${m.id}">${img(m.id, "sm")} ${esc(m.name)}</th>${m.zellen.map((z, k) => zelle(m, r.gegner[k], z).replace("<td ", `<td data-c="${k + 1}" `)).join("")}</tr>`).join("")}</tbody></table></div>
       <p class="hint">Je Zelle: Treffer, die dein Pokémon braucht, zu Treffern, die der Gegner braucht („–“: mehr als sechs). Grün: Duell gewonnen, rot: verloren. Höchstens eine Mega-Entwicklung je Vorschlag.
@@ -189,6 +190,17 @@ async function vorschauBox() {
         Statusattacken, Aufbau, Prioritätsattacken und Auswechseln zählen nicht.</p>` : ""}`;
   if ($("#logq")) autocomplete($("#logq"), (x) => { if (LOGPICK.length < 6 && !LOGPICK.includes(x.id)) LOGPICK.push(x.id); kampfWahl(); });
   if ($("#duelle")) crossTable($("#duelle"), DPIN);
+}
+/* Taugt die Faustregel der Teamvorschau? (auswahl.pruefe): Siege bei hoher und niedriger Wertung, mit und ohne Vorschlag */
+const URTEIL = {hilft: "Die Wertung hilft: Mit höherer Wertung hast du deutlich öfter gewonnen.", schadet: "Die Wertung führt in die Irre: Mit höherer Wertung hast du seltener gewonnen.",
+  offen: "Noch kein klarer Unterschied: Das kann Zufall sein."};
+function regelProbe(f) {
+  if (!f) return "";
+  const q = (x) => x.kaempfe ? `<b>${x.siege} von ${x.kaempfe}</b> gewonnen (${Math.round(x.siege / x.kaempfe * 100)} %)` : "noch kein Kampf";
+  return `<h3 data-tip="Jeder Kampf mit vollzähliger Auswahl speichert, wie die Teamvorschau sie bewertet hätte">Taugt die Wertung der Teamvorschau?</h3>
+    <p>${f.urteil === "wenig" ? `Noch zu früh für ein Urteil: ${f.kaempfe} von ${f.noetig} Kämpfen.` : URTEIL[f.urteil]}</p>
+    <table class="rows logprobe"><tbody><tr><th>Wertung über ${f.grenze}</th><td>${q(f.oben)}</td></tr><tr><th>Wertung bis ${f.grenze}</th><td>${q(f.unten)}</td></tr>
+      <tr><th>besten Vorschlag gespielt</th><td>${q(f.gefolgt)}</td></tr><tr><th>anders gewählt</th><td>${q(f.anders)}</td></tr></tbody></table>`;
 }
 /* Kampftagebuch: Ergebnis, Gegner, eingesetzte Pokémon und Notiz je Kampf, mit Bilanz je Kampfart und Saison */
 let [LOGPICK, LOGTEAM] = store.get("kampfwahl", [[], []]);
@@ -222,10 +234,11 @@ async function logBox() {
     ${L.auswahl.length ? `<h3>Deine Auswahl</h3><div class="logfoes">${L.auswahl.map((g) => `<span class="lf ${ton(g)}">${g.ids.map((id) => `<span data-hc="${id}">${img(id, "sm")}</span>`).join("")}<span class="hint">${zahl(g)}</span></span>`).join("")}</div>` : ""}
     ${L.eigene.length ? `<h3>Eingesetzte Pokémon</h3><div class="logfoes">${L.eigene.map(mon).join("")}</div>` : ""}
     ${L.gegner.length ? `<h3>Häufigste Gegner</h3><div class="logfoes">${L.gegner.map(mon).join("")}</div>` : ""}
+    ${regelProbe(L.faustregel)}
     ${L.rows.length ? `<details${store.get("logOpen", false) ? " open" : ""} id="logall"><summary>Alle Kämpfe</summary><table class="rows logrows"><tbody>${L.rows.map((r) => `<tr>
       <td class="nw hint">${esc(tagDe(r.at))}${r.saison ? `<br>${esc(r.saison)}${r.kampfart ? ` · ${r.kampfart === "einzel" ? "Einzel" : "Doppel"}` : ""}` : ""}</td><td class="${r.ergebnis === "sieg" ? "go" : "stop"}">${r.ergebnis === "sieg" ? "Sieg" : "Niederlage"}</td>
       <td class="nw">${r.eingesetzt.map((id) => `<span data-hc="${id}">${img(id, "sm")}</span>`).join("")}</td><td class="hint">gegen</td>
-      <td>${r.gegner.map((id) => `<span data-hc="${id}">${img(id, "sm")}</span>`).join("")}</td><td class="hint">${esc(r.notiz || "")}</td>
+      <td>${r.gegner.map((id) => `<span data-hc="${id}">${img(id, "sm")}</span>`).join("")}</td><td class="nw hint">${r.vorschlag ? `<span data-tip="Wertung deiner Auswahl; der beste Vorschlag hatte ${r.vorschlag.beste}">Wertung ${r.vorschlag.wertung}${r.vorschlag.gefolgt ? ", wie vorgeschlagen" : ""}</span>` : ""}</td><td class="hint">${esc(r.notiz || "")}</td>
       <td><button class="small x" data-act="logdel" data-id="${r.id}" data-tip="Eintrag löschen">✕</button></td></tr>`).join("")}</tbody></table></details>` : ""}`;
   $("#logart").addEventListener("change", (e) => { store.set("logAlle", e.target.value === "alle"); logBox(); });
   $("#logsaison").addEventListener("change", (e) => { store.set("logSaison", e.target.value); logBox(); });

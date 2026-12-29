@@ -5187,6 +5187,32 @@ class Auswahl(unittest.TestCase):
         self.assertEqual((auswahl.waehle([], 3), auswahl.waehle([[]], 3)), ([], []))
 
 
+    def test_bewerte(self):
+        from app import auswahl
+        werte = [[1, -1, -1], [-1, 1, -1], [-1, -1, 1], [0.1, 0.1, 0.1]]
+        for v in auswahl.waehle(werte, 3, n=9):          # die eigene Wahl zählt genau wie ein Vorschlag
+            self.assertEqual({k: x for k, x in auswahl.bewerte(werte, v["slots"]).items() if k != "_s"}, v)
+
+    def test_fisher(self):
+        from app import auswahl
+        self.assertAlmostEqual(auswahl.fisher(3, 4, 1, 4), 17 / 70)                 # Fishers Teeprobe
+        self.assertAlmostEqual(auswahl.fisher(4, 4, 0, 4), 1 / 70)
+        self.assertAlmostEqual(auswahl.fisher(0, 4, 4, 4), 1.0)
+        self.assertEqual((auswahl.fisher(0, 5, 0, 5), auswahl.fisher(5, 5, 0, 0)), (1.0, 1.0))
+
+    def test_pruefe(self):
+        from app import auswahl
+        def urteil(oben, unten, n=15):
+            return auswahl.pruefe([(70, i < oben, True) for i in range(n)] + [(50, i < unten, False) for i in range(n)])
+        r = urteil(11, 6)
+        self.assertEqual(r, {"kaempfe": 30, "noetig": 30, "grenze": 50, "oben": {"kaempfe": 15, "siege": 11}, "unten": {"kaempfe": 15, "siege": 6},
+                             "gefolgt": {"kaempfe": 15, "siege": 11}, "anders": {"kaempfe": 15, "siege": 6}, "urteil": "hilft"})
+        self.assertEqual([urteil(*x)["urteil"] for x in ((10, 7), (6, 11), (15, 0), (8, 8))], ["offen", "schadet", "hilft", "offen"])
+        self.assertEqual(urteil(14, 0, 14)["urteil"], "wenig")                                          # 28 Kämpfe, noch so deutlich
+        self.assertEqual(auswahl.pruefe([(60, True, True)] * 30)["urteil"], "offen")                    # immer dieselbe Wertung: kein Vergleich
+        self.assertIsNone(auswahl.pruefe([]))
+
+
 class Regelwerke(TempData):
     """0.99.108: Regelwerke und Saisons aus extra/regelwerke.json, mit festen Zeitpunkten statt der Uhr."""
     AT = staticmethod(lambda t: datetime.fromisoformat(t + "+00:00"))

@@ -467,7 +467,16 @@ Punkte und die empfohlenen Attacken der Detailseite; die Ansicht nennt, bei wem.
 
 Beispiel: Beide brauchen zwei Treffer, das eigene ist schneller: (2 − 2 + 0,5) / 2 = 0,25. Einer gegen drei Treffer, langsamer: (3 − 1 − 0,5) / 3 = 0,5.
 
-Offen: Gewichte und Tempo-Vorsprung sind angenommen und nicht an Kampfergebnissen geprüft. Es zählen nicht: Genauigkeit, Statusattacken, Aufbau,
+**Prüfung an echten Kämpfen** (0.99.112, `auswahl.pruefe`): Jeder Eintrag im Kampftagebuch mit vollzähliger Auswahl speichert die Wertung der
+eingesetzten Gruppe und den besten Vorschlag (`kampf.vorschlag`), dazu die Fassung der Regel (`auswahl.STAND`; Einträge einer anderen Fassung zählen
+nicht mit). Geteilt wird am Median der Wertungen: „oben“ liegt darüber, „unten“ ist der Rest. Ab 30 Kämpfen gibt es ein Urteil mit dem exakten Test
+nach Fisher, einseitig: Wahrscheinlichkeit, dass „oben“ bei zufällig verteilten Siegen mindestens so viele hätte, Σ C(n, i) · C(m, s − i) / C(n + m, s)
+für i ab der Zahl der Siege oben (n, m: Kämpfe oben und unten, s: alle Siege). Höchstens 10 %: „hilft“; umgekehrt gerechnet höchstens 10 %: „führt in
+die Irre“; sonst „noch kein klarer Unterschied“. Vergleichswert: Fishers Teeprobe, 3 von 4 gegen 1 von 4, ergibt 17/70. Die Grenzen 30 und 10 % sind
+gewählt, nicht hergeleitet: Bei 30 Kämpfen fällt nur ein großer Unterschied auf (etwa 11 von 15 gegen 6 von 15).
+
+Offen: Gewichte und Tempo-Vorsprung sind angenommen und noch nicht an Kampfergebnissen geprüft. Wer meist den Vorschlag spielt, vergleicht nur ähnliche
+Wertungen; Stärke der Gegner und Übung gehen nicht ein. Es zählen nicht: Genauigkeit, Statusattacken, Aufbau,
 Priorität, Heilung, Auswechseln und im Doppel das Zusammenspiel. Alle sechs Gegner wiegen gleich, auch wenn nur drei oder vier kämpfen.
 
 ## Spiele ohne eigene Formel

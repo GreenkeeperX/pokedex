@@ -12,11 +12,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.111"
+VERSION = "0.99.112"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.112", "29.12.2026", [
+        "Champions, Kampftagebuch: Jeder neue Kampf mit vollzähliger Auswahl merkt sich, wie die Teamvorschau sie bewertet hätte und was ihr bester "
+        "Vorschlag war. Ab 30 solchen Kämpfen sagt das Tagebuch, ob die Wertung taugt: ob du mit höherer Wertung wirklich öfter gewinnst.",
+        "Teamvorschau: zeigt jetzt auch die Wertung deiner eigenen Auswahl."]),
     ("0.99.111", "29.12.2026", [
         "Champions, Reiter Team: „nur aus deiner Sammlung“ kennt jetzt auch deine Sammlung in Pokémon HOME. „Bestes Team suchen“, die Vorschläge für den "
         "nächsten Platz und „Aus deiner Sammlung“ nehmen alles dazu, was dort als gefangen markiert und in Champions spielbar ist, und zeigen „in HOME“ dahinter.",

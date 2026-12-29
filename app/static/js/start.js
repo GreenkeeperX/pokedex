@@ -101,9 +101,9 @@ document.addEventListener("click", async (e) => {
     else if (act === "trpick") pickTrainer(+b.dataset.id);
     else if (act === "logpick") { const id = +b.dataset.id, i = LOGPICK.indexOf(id); if (i >= 0) LOGPICK.splice(i, 1); else if (LOGPICK.length < 6) LOGPICK.push(id); kampfWahl(); }
     else if (act === "logleer") { LOGPICK = []; LOGTEAM = []; kampfWahl(); }
-    else if (act === "logwahl") { LOGTEAM = b.dataset.ids.split(",").map(Number); kampfMerken(); }
-    else if (act === "logadd") { await api("/api/kampftagebuch", {spiel: S.game, ergebnis: b.dataset.res, team: S.team.ids, gegner: LOGPICK, notiz: $("#lognote")?.value || "", kampfart: EINZEL() ? "einzel" : "doppel", eingesetzt: LOGTEAM}); $("#lognote").value = ""; LOGPICK = []; LOGTEAM = []; kampfWahl(); }
-    else if (act === "logteam") { const id = +b.dataset.id, i = LOGTEAM.indexOf(id); if (i >= 0) LOGTEAM.splice(i, 1); else if (LOGTEAM.length < LOGMAX()) LOGTEAM.push(id); kampfMerken(); }
+    else if (act === "logwahl") { LOGTEAM = b.dataset.ids.split(",").map(Number); kampfWahl(); }
+    else if (act === "logadd") { await api("/api/kampftagebuch", {spiel: S.game, ergebnis: b.dataset.res, team: S.team.ids, gegner: LOGPICK, notiz: $("#lognote")?.value || "", kampfart: EINZEL() ? "einzel" : "doppel", eingesetzt: LOGTEAM, details: S.team.details}); $("#lognote").value = ""; LOGPICK = []; LOGTEAM = []; kampfWahl(); }
+    else if (act === "logteam") { const id = +b.dataset.id, i = LOGTEAM.indexOf(id); if (i >= 0) LOGTEAM.splice(i, 1); else if (LOGTEAM.length < LOGMAX()) LOGTEAM.push(id); kampfWahl(); }
     else if (act === "logdel") { await api("/api/kampftagebuch/loeschen", {id: +b.dataset.id}); logBox(); }
     else if (act === "usagefoes") { S.foes = [...(S.usageTop || [])]; store.set("foes", S.foes); location.hash = "team"; }
     else if (act === "mvadd" || act === "mvdel" || act === "mvtake") {
