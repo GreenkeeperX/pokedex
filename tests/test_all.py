@@ -25,7 +25,7 @@ from pathlib import Path
 from unittest import mock
 
 from app import abfragen, abruf, attacken, aufgaben, db, fehler, importer, server, showdown, sources, spiele, statuskarte, store, team, typen, wiederherstellung
-from app import altissimo, bereich, jagd, kontensicherung, leistung, livingformdex, melden, ntfy, pokemongo, waechter, zugang
+from app import altissimo, bereich, jagd, kontensicherung, leistung, livingformdex, melden, ntfy, pokemongo, regelwerk, waechter, zugang
 from app.typen import BODEN, DRACHE, EIS, ELEKTRO, FEE, FEUER, FLUG, GEIST, KAMPF, NORMAL, PFLANZE, PSYCHO, STAHL, UNLICHT, WASSER
 from tests.basis import HttpMitDaten, HttpTest, TempData, app_quellen, im_paket, oberflaeche_js
 from tests import minidb
@@ -3152,6 +3152,40 @@ rect 0 0 9 9 [[Außerhalb]]"""
         server.restore(dump)
         self.assertEqual(server.battle_log("champions")["kaempfe"], 2)
 
+    def test_kampftagebuch_je_kampfart_und_saison(self):
+        """0.99.108: Kampfart und eingesetzte Pokémon je Kampf; die Saison folgt aus dem Zeitpunkt."""
+        import sqlite3
+        con = sqlite3.connect(db.user_path())            # user.db von vor 0.99.108
+        con.execute("CREATE TABLE kampf (id INTEGER PRIMARY KEY, spiel TEXT, at TEXT, ergebnis TEXT, team TEXT, gegner TEXT, notiz TEXT)")
+        con.execute("INSERT INTO kampf (spiel, at, ergebnis, team, gegner, notiz) VALUES ('champions', '2026-10-01T10:00:00+00:00', 'sieg', '[1, 2]', '[9]', '')")
+        con.commit()
+        con.close()
+        db.migrate()
+        def kampf(at, ergebnis, art, *eingesetzt):
+            with mock.patch.object(server, "_now", lambda: at):
+                server.add_battle({"spiel": "champions", "ergebnis": ergebnis, "team": [1, 2, 3, 4], "gegner": [9], "kampfart": art, "eingesetzt": list(eingesetzt)})
+        kampf("2026-12-02T01:30:00+00:00", "sieg", "einzel", 3, 1, 2)
+        kampf("2026-12-02T02:30:00+00:00", "sieg", "einzel", 1, 2, 3)
+        kampf("2026-12-03T02:30:00+00:00", "niederlage", "einzel", 2, 1, 3)
+        kampf("2026-12-04T02:30:00+00:00", "niederlage", "doppel", 1, 2, 3, 4, 77)        # 77 ist nicht im Team
+        log = server.battle_log("champions")
+        self.assertEqual((log["kaempfe"], log["ohne_kampfart"], log["saisons"]), (5, 1, ["M-9", "M-8", "M-6"]))
+        self.assertEqual([(r["saison"], r["kampfart"], r["eingesetzt"]) for r in log["rows"]][-2:], [("M-8", "einzel", [3, 1, 2]), ("M-6", "", [])])
+        self.assertEqual(log["rows"][0]["eingesetzt"], [1, 2, 3, 4])
+        ein = server.battle_log("champions", "einzel")
+        self.assertEqual((ein["kaempfe"], ein["siege"], ein["auswahl"]), (3, 2, [{"ids": [1, 2, 3], "kaempfe": 3, "siege": 2}]))      # Reihenfolge egal
+        neun = server.battle_log("champions", "einzel", "M-9")
+        self.assertEqual((neun["kaempfe"], neun["siege"], neun["eigene"][0]["kaempfe"], neun["saisons"]), (2, 1, 2, ["M-9", "M-8", "M-6"]))
+        self.assertEqual(server.battle_log("champions", None, "M-1")["rows"], [])
+        dump = json.loads(json.dumps(server.export()))
+        server.restore(dump)
+        self.assertEqual([{k: v for k, v in r.items() if k != "id"} for r in server.battle_log("champions")["rows"]],
+                         [{k: v for k, v in r.items() if k != "id"} for r in log["rows"]])
+        for r in dump["kampftagebuch"]:                  # Sicherung von vor 0.99.108
+            del r["kampfart"], r["eingesetzt"]
+        server.restore(dump)
+        self.assertEqual(server.battle_log("champions")["ohne_kampfart"], 5)
+
     def test_alte_generationen(self):
         from app import abfragen
         self.assertTrue(abfragen.no_abilities({"kennung": "crystal", "gen": 2}))
@@ -5129,6 +5163,51 @@ class Statuskarte(TempData):
         self.assertEqual(k["fehler"]["anzahl"], 1)
 
 
+class Regelwerke(TempData):
+    """0.99.108: Regelwerke und Saisons aus extra/regelwerke.json, mit festen Zeitpunkten statt der Uhr."""
+    AT = staticmethod(lambda t: datetime.fromisoformat(t + "+00:00"))
+
+    def test_tabelle(self):
+        d = regelwerk.tabelle()
+        self.assertEqual(regelwerk.pruefe(d), [])
+        self.assertEqual({k for k in d if not spiele.profil(k)["kampf"]}, set())
+        kaputt = json.loads(json.dumps(d))
+        kaputt["champions"]["saisons"][3]["bis"] = "2026-08-04"
+        kaputt["champions"]["regelwerke"][0]["bis"] = "2026-01-01"
+        self.assertEqual(len(regelwerk.pruefe(kaputt)), 3)
+
+    def test_stand(self):
+        s = regelwerk.stand("champions", self.AT("2026-12-29T05:00:00"))
+        self.assertEqual((s["name"], s["bis"], s["tage"], s["abgelaufen"], s["saison"]["name"], s["saison"]["bis"]), ("M-D", "2027-03-03", 63, False, "M-9", "2027-01-06"))
+        wechsel = [regelwerk.stand("champions", self.AT(t))["name"] for t in ("2026-12-02T01:59:59", "2026-12-02T02:00:00")]
+        self.assertEqual(wechsel, ["M-C", "M-D"])
+        spaet = regelwerk.stand("champions", self.AT("2030-01-01T00:00:00"))
+        self.assertEqual((spaet["abgelaufen"], spaet["tage"], spaet["saison"]["angenommen"], spaet["saison"]["bis"]), (True, 0, True, ""))
+        self.assertIsNone(regelwerk.stand("emerald"))
+
+    def test_saison_eines_kampfs(self):
+        von = regelwerk.saison_von
+        self.assertEqual([von("champions", t) for t in ("2026-04-08T01:59:00+00:00", "2026-04-08T04:00:00+02:00", "2027-01-06T02:00:00+00:00", "", None, "2026-12-29")],
+                         ["", "M-1", "M-10", "", "", "M-9"])
+        self.assertEqual(von("emerald", "2026-12-29T00:00:00+00:00"), "")
+
+    def test_regelwerk_der_statistik(self):
+        self.assertEqual([regelwerk.aus_format(f) for f in ("gen9championsbssregmc", "gen9championsvgc2026regmd", "gen9championsvgc2026regmcbo3", "gen9championsou", "gen9vgc2026regi", None)],
+                         ["M-C", "M-D", "M-C", "", "", ""])
+
+    def test_hinweise(self):
+        h = lambda t, *f: [k for k, _ in regelwerk.hinweise(f, self.AT(t))]
+        self.assertEqual(h("2026-12-29T00:00:00", "gen9championsbssregmc", "gen9championsvgc2026regmd", None), [])
+        self.assertEqual(h("2027-01-20T00:00:00"), [])                                       # eine Saison weiter: noch angenommen
+        self.assertEqual(h("2027-02-20T00:00:00"), ["saison:champions:M-10"])
+        self.assertEqual(h("2027-03-03T02:00:00"), ["regelwerk:champions:M-D"])
+        self.assertEqual(h("2026-12-29T00:00:00", "gen9championsbssregme"), ["regelwerk:champions:M-D"])
+        store.save_json("smogon.json", {"format": "gen9championsvgc2026regme"})
+        with mock.patch.object(regelwerk, "_jetzt", lambda: self.AT("2026-12-29T00:00:00")):
+            self.assertEqual([x[0] for x in waechter.schnappschuss()["regelwerke"]], ["regelwerk:champions:M-D"])
+        self.assertEqual(list(dict(waechter.vergleichen({}, {"regelwerke": [["a", "b"]]}))), ["a"])
+
+
 class Waechter(TempData):
     """0.99.28: Der Wächter vergleicht nach jedem Abgleich, was die Quellen liefern, mit dem vorigen Stand und meldet
     nötige Anpassungen in der Statuskarte, bis sie als erledigt markiert sind."""
@@ -5153,7 +5232,7 @@ class Waechter(TempData):
         at = datetime(2026, 12, 8, 7, 0, tzinfo=timezone.utc)
         store.save_json(waechter.DATEI, {"stand": self.ALT})
         neu = dict(self.ALT, arten_max=1030)
-        with mock.patch.object(waechter, "schnappschuss", lambda: neu):
+        with mock.patch.object(waechter, "schnappschuss", lambda at=None: neu):
             self.assertEqual(waechter.pruefen(at), 1)
             self.assertEqual(waechter.pruefen(at), 0)                    # derselbe Befund nur einmal
         self.assertEqual([h["schluessel"] for h in waechter.offen()], ["arten:1030"])
@@ -5163,7 +5242,7 @@ class Waechter(TempData):
         self.assertTrue(any(g["text"].startswith("Anpassung nötig: 1 Hinweis") for g in karte["gruende"]))
         self.assertEqual(waechter.erledigen({"schluessel": "arten:1030"}), {"hinweise": []})
         self.assertEqual(statuskarte.karte(at)["waechter"], [])
-        with mock.patch.object(waechter, "schnappschuss", lambda: dict(neu, arten_max=1031)):
+        with mock.patch.object(waechter, "schnappschuss", lambda at=None: dict(neu, arten_max=1031)):
             waechter.pruefen(at)
         self.assertEqual(len(waechter.offen()), 1)
         self.assertEqual(waechter.erledigen({"alle": True}), {"hinweise": []})

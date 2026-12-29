@@ -1,0 +1,27 @@
+{
+  "champions": {
+    "quellen": [
+      "https://www.serebii.net/pokemonchampions/rankedbattle.shtml",
+      "https://bulbapedia.bulbagarden.net/wiki/Ranked_Battles_Seasons_in_Pok%C3%A9mon_Champions"
+    ],
+    "stand": "29.12.2026",
+    "wechsel": "02:00",
+    "regelwerke": [
+      {"name": "M-A", "von": "2026-04-08", "bis": "2026-06-17"},
+      {"name": "M-B", "von": "2026-06-17", "bis": "2026-09-09"},
+      {"name": "M-C", "von": "2026-09-09", "bis": "2026-12-02"},
+      {"name": "M-D", "von": "2026-12-02", "bis": "2027-03-03"}
+    ],
+    "saisons": [
+      {"name": "M-1", "von": "2026-04-08", "bis": "2026-05-13"},
+      {"name": "M-2", "von": "2026-05-13", "bis": "2026-06-17"},
+      {"name": "M-3", "von": "2026-06-17", "bis": "2026-07-08"},
+      {"name": "M-4", "von": "2026-07-08", "bis": "2026-08-05"},
+      {"name": "M-5", "von": "2026-08-05", "bis": "2026-09-09"},
+      {"name": "M-6", "von": "2026-09-09", "bis": "2026-10-07"},
+      {"name": "M-7", "von": "2026-10-07", "bis": "2026-11-04"},
+      {"name": "M-8", "von": "2026-11-04", "bis": "2026-12-02"},
+      {"name": "M-9", "von": "2026-12-02", "bis": "2027-01-06"}
+    ]
+  }
+}

@@ -9,7 +9,7 @@ stehen in docs/abrufe.md („Wächter“).
 import json
 from datetime import datetime, timezone
 
-from . import db, fehler, pokemongo, spiele, store
+from . import db, fehler, pokemongo, regelwerk, smogon, spiele, store
 
 DATEI = "waechter.json"      # {"stand": Schnappschuss, "hinweise": [{schluessel, text, seit, erledigt}]}
 RUECKGANG = 0.9              # weniger als 90 % des vorigen Stands: die Quelle liefert deutlich weniger
@@ -20,7 +20,7 @@ def _iso(t):
     return t.astimezone(timezone.utc).replace(microsecond=0).isoformat()
 
 
-def schnappschuss():
+def schnappschuss(at=None):
     """Was die Quellen gerade liefern: Spiele ohne Spielprofil, höchste Art und Zahl der Formen (PokéAPI), in GO
     veröffentlichte Arten, Formen, Attacken (Kennungen, dazu die ohne Attacke der PokéAPI) und Einträge je Rangliste."""
     snap = {}
@@ -49,6 +49,8 @@ def schnappschuss():
         snap["go_formen"] = len(go["formen"])
     if go.get("rang"):
         snap["go_ligen"] = {g: len(v) for g, v in go["rang"].items()}
+    formate = [(store.load_json(f, {}) or {}).get("format") for f in smogon.DATEIEN.values()]
+    snap["regelwerke"] = regelwerk.hinweise(formate, at)
     return snap
 
 
@@ -68,6 +70,7 @@ def vergleichen(alt, neu):
         out.append(("modregel:" + ",".join(regeln), f"{len(regeln)} {'Regel' if len(regeln) == 1 else 'Regeln'} bei Showdown neu oder geändert: "
                     + ", ".join(regeln[:8]) + (" …" if len(regeln) > 8 else "") + ". Programmtext lesen und extra/champions_regeln.json anpassen "
                     "(Text und Prüfsumme, docs/formeln.md)."))
+    out += [tuple(x) for x in neu.get("regelwerke", [])]
     if not alt:
         return out
     if (neu.get("arten_max") or 0) > (alt.get("arten_max") or 0):
@@ -98,7 +101,7 @@ def pruefen(at=None):
     der neuen Hinweise zurück."""
     at = at or datetime.now(timezone.utc)
     daten = store.load_json(DATEI, {}) or {}
-    neu = schnappschuss()
+    neu = schnappschuss(at)
     hinweise = [h for h in daten.get("hinweise") or [] if isinstance(h, dict)]
     bekannt = {h["schluessel"] for h in hinweise}
     dazu = [{"schluessel": k, "text": t, "seit": _iso(at), "erledigt": False}

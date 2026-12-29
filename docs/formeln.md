@@ -375,6 +375,18 @@ Import rechnet sie um und sagt es. Eine Terakristallisierung gibt es in Champion
 Schaden: sonst wie Generation 9. `@smogon/calc` 0.12.0 rechnet Champions getrennt (`mechanics/champions`); 80 Vergleichsfälle daraus
 stehen in `tests/schaden_referenz.json` und stimmen Wert für Wert. Eigene Messungen im Spiel gibt es hier nicht.
 
+### Regelwerke und Saisons (0.99.108)
+
+`extra/regelwerke.json`, gerechnet in `app/regelwerk.py`. Tage nach [Serebii](https://www.serebii.net/pokemonchampions/rankedbattle.shtml)
+(Regelwerke M-A bis M-D, Saisons M-1 bis M-9, abgerufen 29.12.2026), Uhrzeit nach
+[Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Ranked_Battles_Seasons_in_Pok%C3%A9mon_Champions): Beginn 02:00 UTC, Ende 01:59 UTC. Dort
+beginnt nur M-2 um 04:00 UTC; gerechnet wird auch sie ab 02:00.
+
+- Das Kampftagebuch speichert den Zeitpunkt, nicht die Saison; sie wird beim Lesen abgeleitet.
+- Offen (angenommen): Nach der letzten eingetragenen Saison läuft die mit der nächsten Nummer. Dauert sie länger als 35 Tage, die bisher
+  längste Saison, meldet es der Wächter.
+- Das Regelwerk der Nutzungsstatistik steht im Namen des Formats (`…regmc` = M-C).
+
 ### Häufigstes Set der Gegner (0.99.107)
 
 Im Schadensrechner von Champions verteidigen und greifen die Gegner mit ihrem häufigsten Set an (`haeufigstes_set` in

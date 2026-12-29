@@ -61,6 +61,7 @@ async function battleView() {
   main.innerHTML = `<div class="box"><div class="bar"><b>Kampf in</b> <select class="gamesel"></select>
       <span class="seg"><button class="${ein ? "on" : ""}" data-kampfart="einzel" data-tip="Eins gegen eins, drei aus sechs">Einzel</button><button class="${ein ? "" : "on"}" data-kampfart="doppel" data-tip="Zwei gegen zwei, vier aus sechs (Turniere, VGC)">Doppel</button></span>
       <a class="btn" href="#team">Team bearbeiten</a><a class="btn" href="#initiative">Initiative-Liste</a></div>
+      <div id="regel"></div>
       <p class="hint">${ein ? "Einzelkampf" : "Doppelkampf"}-Bewertung des aktuellen Teams (${t.ids.length} Pokémon) mit den gewählten Attacken: Rollen, ${ein ? "Angriffsarten" : "Flächenattacken"} und
         Tempo. Attacken wählst du je Platz auf der Detailseite oder übernimmst sie als Team-Text im Reiter Team.</p>
       <details class="dblhelp"${store.get("dblHelp", true) ? " open" : ""}><summary>Kurz erklärt: ${ein ? "Einzelkämpfe" : "Doppelkämpfe"} in Champions</summary>
@@ -71,6 +72,7 @@ async function battleView() {
     <div class="box" id="usage"><h2>Häufige Gegner</h2><p class="hint">Lädt …</p></div>`;
   header();
   $$("[data-kampfart]").forEach((b) => b.addEventListener("click", () => { store.set("kampfart", b.dataset.kampfart); route(); }));
+  regelBox();
   usageBox().then(() => { calcBox(); logBox(); });
   $("details.dblhelp").addEventListener("toggle", (e) => store.set("dblHelp", e.target.open));
   if (!t.ids.length) { $("#dbl").innerHTML = `<p class="hint">Das Team ist leer.</p>`; return; }
@@ -99,6 +101,16 @@ async function battleView() {
     <div><h3>Flächenattacken</h3><p>${spread}</p>${partner}
       ${tempo}</div></div>`;
 }
+const tagDe = (t) => String(t || "").slice(0, 10).split("-").reverse().join(".");
+/* Regelwerk und Saison mit Ablaufdatum (/api/regelwerk, gepflegt in extra/regelwerke.json) */
+async function regelBox() {
+  const rid = RID, r = await api("/api/regelwerk?" + qs({spiel: S.game})).catch(teil("Regelwerk", {}));
+  const el = $("#regel");
+  if (rid !== RID || !el || !r.name) return;
+  const s = r.saison, tip = `Regelwerk ab ${tagDe(r.von)}, Wechsel um 2 Uhr UTC. Gepflegt am ${r.stand} nach Serebii und Bulbapedia`;
+  el.innerHTML = r.abgelaufen ? `<div class="note warn" data-tip="${esc(tip)}">Regelwerk <b>${esc(r.name)}</b> endete am ${tagDe(r.bis)}. Das nächste kennt der Pokédex noch nicht; Pokémon und Items können sich geändert haben.</div>`
+    : `<p class="hint" data-tip="${esc(tip)}">Regelwerk <b>${esc(r.name)}</b>, gültig bis ${tagDe(r.bis)} (${r.tage < 1 ? "endet heute" : r.tage === 1 ? "noch 1 Tag" : `noch ${r.tage} Tage`})${s ? ` · Saison <b>${esc(s.name)}</b>${s.angenommen ? ` seit ${tagDe(s.von)}, Ende noch nicht bekannt` : ` bis ${tagDe(s.bis)}`}` : ""}</p>`;
+}
 /* Häufige Gegner aus der Nutzungsstatistik von Smogon, je Kampfart (beim Abgleich geholt) */
 async function usageBox() {
   const rid = RID, el = () => $("#usage");
@@ -124,6 +136,7 @@ async function usageBox() {
       <span class="hint grow" data-tip="Nutzungsstatistik von Smogon (Pokémon Showdown) für ${esc(u.format)}, Kämpfe ab Wertung ${u.grenze}">${esc(u.format)} · ${esc(u.monat)} · ${Number(u.kaempfe || 0).toLocaleString("de-DE")} Kämpfe</span>
       <button data-act="usagefoes" data-tip="Die sechs häufigsten als Gegner in „Gegen Gegner“ im Reiter Team">Top 6 als Gegner</button>
       <label class="hint">zeigen <select id="usagen">${[10, 20, 40, 60].map((v) => `<option${v === n ? " selected" : ""}>${v}</option>`).join("")}</select></label></div>
+    ${u.aktuell ? `<div class="note info">Diese Zahlen stammen noch aus Regelwerk <b>${esc(u.regelwerk)}</b>. Für <b>${esc(u.aktuell)}</b> hat Smogon noch keine Statistik veröffentlicht; der Abgleich holt sie, sobald es sie gibt.</div>` : ""}
     <p class="hint">So spielen andere das Format: Anteil der Teams mit dem Pokémon, dazu die häufigsten Attacken, Items, Fähigkeiten und Tera-Typen.
       „Gefahr für“: Mitglieder, die ein Eigentyp des Gegners sehr effektiv trifft. „Antwort“: Mitglieder, die ihn selbst sehr effektiv treffen.</p>
     <div class="scroll sticky"><table class="rows sort usage"><thead><tr>${thc("#")}${th("Pokémon")}${thc("Anteil", "Anteil der Teams mit diesem Pokémon")}${th("Attacken", "", true)}${th("Item", "", true)}${th("Fähigkeit", "", true)}${team.length ? th("Gefahr für", "", true) + th("Antwort", "", true) : ""}</tr></thead>
@@ -137,34 +150,49 @@ async function usageBox() {
   S.usageTop = u.rows.filter((r) => r.id).slice(0, 6).map((r) => r.id);
   S.usageIds = u.rows.filter((r) => r.id).map((r) => r.id);
 }
-/* Kampftagebuch: Ergebnis, Gegner und Notiz je Kampf, mit Bilanz und den häufigsten Gegnern */
-let LOGPICK = [];
+/* Kampftagebuch: Ergebnis, Gegner, eingesetzte Pokémon und Notiz je Kampf, mit Bilanz je Kampfart und Saison */
+let LOGPICK = [], LOGTEAM = [];
+const LOGMAX = () => EINZEL() ? 3 : 4;            // so viele kämpfen von den sechs
 async function logBox() {
   const rid = RID, el = () => $("#log");
-  const L = await api("/api/kampftagebuch?" + qs({spiel: S.game}));
+  const art = EINZEL() ? "einzel" : "doppel", alle = store.get("logAlle", false), saison = store.get("logSaison", "");
+  const L = await api("/api/kampftagebuch?" + qs({spiel: S.game, kampfart: alle ? "" : art, saison}));
+  LOGTEAM = LOGTEAM.filter((id) => S.team.ids.includes(id)).slice(0, LOGMAX());
   if (rid !== RID || !el()) return;
-  const need = [...new Set([...L.rows.flatMap((r) => [...r.gegner, ...r.team]), ...LOGPICK])].filter((id) => !ROWS[id]?.name);
+  const need = [...new Set([...L.rows.flatMap((r) => [...r.gegner, ...r.eingesetzt]), ...L.eigene.map((x) => x.id), ...LOGPICK, ...S.team.ids])].filter((id) => !ROWS[id]?.name);
   if (need.length) (await Promise.all(need.slice(0, 40).map((id) => api(`/api/pokemon/${id}?` + qs({spiel: S.game})).catch(teil("Namen im Kampftagebuch", null)))))
     .forEach((d) => { if (d) ROWS[d.id] = Object.assign(ROWS[d.id] || {}, {id: d.id, name: d.name, typen: d.typen}); });
   if (rid !== RID || !el()) return;
   const nm = (id) => esc(ROWS[id]?.name || "#" + id);
+  const zahl = (g) => `${g.kaempfe} ${g.kaempfe === 1 ? "Kampf" : "Kämpfe"}, ${g.siege} ${g.siege === 1 ? "Sieg" : "Siege"}`, ton = (g) => g.siege * 2 < g.kaempfe ? "stop" : "go";
+  const mon = (g) => `<span class="lf ${ton(g)}" data-hc="${g.id}">${img(g.id, "sm")}<span>${nm(g.id)}<br><span class="hint">${zahl(g)}</span></span></span>`;
+  const notiz = $("#lognote")?.value || "";         // bleibt beim Antippen stehen
   const quick = (S.usageIds || []).slice(0, 24);
   const pct = L.kaempfe ? Math.round(L.siege / L.kaempfe * 100) : 0;
   el().innerHTML = `<div class="bar"><h2 style="margin:0">Kampftagebuch</h2>
-      ${L.kaempfe ? `<span class="hint grow">${L.kaempfe} ${L.kaempfe === 1 ? "Kampf" : "Kämpfe"} · ${L.siege} ${L.siege === 1 ? "Sieg" : "Siege"}, ${L.kaempfe - L.siege} ${L.kaempfe - L.siege === 1 ? "Niederlage" : "Niederlagen"} (${pct} % gewonnen)</span>` : `<span class="hint grow">Noch kein Kampf eingetragen.</span>`}</div>
-    <p class="hint">Nach jedem Kampf: Gegner antippen (bis sechs), Ergebnis wählen. Das aktuelle Team wird mit gespeichert. So zeigt sich mit der Zeit, gegen wen es schwer wird.</p>
+      ${L.kaempfe ? `<span class="hint grow">${L.kaempfe} ${L.kaempfe === 1 ? "Kampf" : "Kämpfe"} · ${L.siege} ${L.siege === 1 ? "Sieg" : "Siege"}, ${L.kaempfe - L.siege} ${L.kaempfe - L.siege === 1 ? "Niederlage" : "Niederlagen"} (${pct} % gewonnen)</span>` : `<span class="hint grow">${L.saisons.length || L.ohne_kampfart ? "Kein Kampf in dieser Auswahl." : "Noch kein Kampf eingetragen."}</span>`}
+      <select id="logart" aria-label="Kampfart"><option value="">${EINZEL() ? "Einzel" : "Doppel"}</option><option value="alle"${alle ? " selected" : ""}>Einzel und Doppel</option></select>
+      <select id="logsaison" aria-label="Saison"><option value="">alle Saisons</option>${[...new Set([...L.saisons, saison])].filter(Boolean).map((x) => `<option value="${esc(x)}"${x === saison ? " selected" : ""}>Saison ${esc(x)}</option>`).join("")}</select></div>
+    ${!alle && L.ohne_kampfart ? `<p class="hint">${L.ohne_kampfart} ${L.ohne_kampfart === 1 ? "älterer Eintrag" : "ältere Einträge"} ohne Kampfart: zu sehen unter „Einzel und Doppel“.</p>` : ""}
+    <p class="hint">Nach jedem Kampf: Gegner antippen (bis sechs), die ${LOGMAX()} eigenen, die gekämpft haben, dann das Ergebnis. So zeigt sich mit der Zeit, gegen wen es schwer wird und welche Auswahl gewinnt.</p>
     <div class="logpick">${LOGPICK.length ? LOGPICK.map((id) => `<span class="chip on" data-act="logpick" data-id="${id}" data-hc="${id}" aria-label="Entfernen">${img(id, "sm")}${nm(id)} ✕</span>`).join("") : `<span class="hint">Gegner: noch keiner gewählt</span>`}</div>
     ${quick.length ? `<div class="logquick">${quick.filter((id) => !LOGPICK.includes(id)).map((id) => `<span class="chip" data-act="logpick" data-id="${id}" data-hc="${id}" aria-label="${nm(id)}">${img(id, "sm")}</span>`).join("")}</div>` : ""}
+    ${S.team.ids.length ? `<div class="logpick"><span class="hint">Eingesetzt (${LOGTEAM.length} von ${LOGMAX()}):</span>${S.team.ids.map((id) => `<span class="chip${LOGTEAM.includes(id) ? " on" : ""}" data-act="logteam" data-id="${id}" data-hc="${id}" role="button" aria-pressed="${LOGTEAM.includes(id)}">${img(id, "sm")}${nm(id)}</span>`).join("")}</div>` : ""}
     <div class="bar"><div class="ac"><input id="logq" type="search" placeholder="Anderen Gegner suchen" style="width:200px"></div>
-      <input id="lognote" type="text" placeholder="Notiz (optional)" class="grow" maxlength="500">
+      <input id="lognote" type="text" placeholder="Notiz (optional)" class="grow" maxlength="500" value="${esc(notiz)}">
       <button class="primary" data-act="logadd" data-res="sieg"${LOGPICK.length ? "" : " disabled"}>Sieg</button>
       <button data-act="logadd" data-res="niederlage"${LOGPICK.length ? "" : " disabled"}>Niederlage</button></div>
-    ${L.gegner.length ? `<h3>Häufigste Gegner</h3><div class="logfoes">${L.gegner.map((g) => `<span class="lf ${g.siege * 2 < g.kaempfe ? "stop" : "go"}" data-hc="${g.id}">${img(g.id, "sm")}<span>${nm(g.id)}<br><span class="hint">${g.kaempfe} ${g.kaempfe === 1 ? "Kampf" : "Kämpfe"}, ${g.siege} ${g.siege === 1 ? "Sieg" : "Siege"}</span></span></span>`).join("")}</div>` : ""}
+    ${L.auswahl.length ? `<h3>Deine Auswahl</h3><div class="logfoes">${L.auswahl.map((g) => `<span class="lf ${ton(g)}">${g.ids.map((id) => `<span data-hc="${id}">${img(id, "sm")}</span>`).join("")}<span class="hint">${zahl(g)}</span></span>`).join("")}</div>` : ""}
+    ${L.eigene.length ? `<h3>Eingesetzte Pokémon</h3><div class="logfoes">${L.eigene.map(mon).join("")}</div>` : ""}
+    ${L.gegner.length ? `<h3>Häufigste Gegner</h3><div class="logfoes">${L.gegner.map(mon).join("")}</div>` : ""}
     ${L.rows.length ? `<details${store.get("logOpen", false) ? " open" : ""} id="logall"><summary>Alle Kämpfe</summary><table class="rows logrows"><tbody>${L.rows.map((r) => `<tr>
-      <td class="nw hint">${esc(r.at.slice(0, 10).split("-").reverse().join("."))}</td><td class="${r.ergebnis === "sieg" ? "go" : "stop"}">${r.ergebnis === "sieg" ? "Sieg" : "Niederlage"}</td>
+      <td class="nw hint">${esc(tagDe(r.at))}${r.saison ? `<br>${esc(r.saison)}${r.kampfart ? ` · ${r.kampfart === "einzel" ? "Einzel" : "Doppel"}` : ""}` : ""}</td><td class="${r.ergebnis === "sieg" ? "go" : "stop"}">${r.ergebnis === "sieg" ? "Sieg" : "Niederlage"}</td>
+      <td class="nw">${r.eingesetzt.map((id) => `<span data-hc="${id}">${img(id, "sm")}</span>`).join("")}</td><td class="hint">gegen</td>
       <td>${r.gegner.map((id) => `<span data-hc="${id}">${img(id, "sm")}</span>`).join("")}</td><td class="hint">${esc(r.notiz || "")}</td>
       <td><button class="small x" data-act="logdel" data-id="${r.id}" data-tip="Eintrag löschen">✕</button></td></tr>`).join("")}</tbody></table></details>` : ""}`;
   autocomplete($("#logq"), (r) => { if (LOGPICK.length < 6 && !LOGPICK.includes(r.id)) LOGPICK.push(r.id); logBox(); });
+  $("#logart").addEventListener("change", (e) => { store.set("logAlle", e.target.value === "alle"); logBox(); });
+  $("#logsaison").addEventListener("change", (e) => { store.set("logSaison", e.target.value); logBox(); });
   $("#logall")?.addEventListener("toggle", (e) => store.set("logOpen", e.target.open));
 }
 /* Schadensrechner: eine gewählte Attacke eines Team-Platzes gegen Gegner. Champions (Reiter Kampf, Level 50): die

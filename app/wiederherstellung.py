@@ -25,7 +25,7 @@ DATEI = "wiederherstellung.json"
 ABSTAND = timedelta(days=30)        # „monatlich“: so lange nach dem letzten Test ist der nächste fällig
 ABSTAND_FEHLER = timedelta(days=1)  # nach einem gescheiterten Test schon am nächsten Tag (mit der nächsten Sicherung)
 # Spalten mit JSON-Text, die die Anwendung beim Lesen zerlegt (server.teams, server.export)
-JSON_SPALTEN = {"team": ("mitglieder", "fest", "gewichte", "details"), "kampf": ("team", "gegner")}
+JSON_SPALTEN = {"team": ("mitglieder", "fest", "gewichte", "details"), "kampf": ("team", "gegner", "eingesetzt")}
 NAMEN = {"team": ("Team", "Teams"), "favorit": ("Favorit", "Favoriten"), "gefangen": ("Gefangenes", "Gefangene"),
          "schillernd": ("Schillerndes", "Schillernde"), "alpha": ("Alpha", "Alphas"),
          "gefunden": ("Kartensymbol", "Kartensymbole"), "entscheidung": ("Entscheidung", "Entscheidungen"),

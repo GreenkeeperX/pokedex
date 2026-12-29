@@ -15,7 +15,7 @@ import urllib.parse
 import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import abfragen, abruf, altissimo, aufgaben, bereich, db, fehler, jagd, leistung, livingformdex, melden, nuzlocke, sources, spiele, statuskarte, store, waechter, wiederherstellung, zugang
+from . import abfragen, abruf, altissimo, aufgaben, bereich, db, fehler, jagd, leistung, livingformdex, melden, nuzlocke, regelwerk, smogon, sources, spiele, statuskarte, store, waechter, wiederherstellung, zugang
 
 STATIC = os.path.join(os.path.dirname(__file__), "static")
 LOCAL_SUFFIXES = (".home.arpa", ".local", ".lan", ".internal", ".localhost")
@@ -295,8 +295,9 @@ def export():
         out = {t: [dict(r) for r in con.execute(f"SELECT spiel, form, seit FROM {t} ORDER BY spiel, seit, form")] for t in MARKS}
         dec = [dict(r) for r in con.execute("SELECT art, schluessel, wert, at FROM entscheidung ORDER BY art, schluessel")]
         got = [dict(r) for r in con.execute("SELECT spiel, karte, objekt, seit FROM gefunden ORDER BY spiel, karte, seit")]
-        log = [dict(r, team=json.loads(r["team"] or "[]"), gegner=json.loads(r["gegner"] or "[]"))
-               for r in con.execute("SELECT spiel, at, ergebnis, team, gegner, notiz FROM kampf ORDER BY at, id")]
+        log = [dict(r, team=json.loads(r["team"] or "[]"), gegner=json.loads(r["gegner"] or "[]"), eingesetzt=json.loads(r["eingesetzt"] or "[]"),
+                    kampfart=r["kampfart"] or "")
+               for r in con.execute("SELECT spiel, at, ergebnis, team, gegner, notiz, kampfart, eingesetzt FROM kampf ORDER BY at, id")]
         hunts = [dict(r, optionen=json.loads(r["optionen"] or "{}")) for r in con.execute(
             "SELECT spiel, form, methode, optionen, pin, zaehler, angeheftet, start, geaendert, gefunden, notiz FROM jagd ORDER BY start, id")]
         laeufe = nuzlocke.sicherung(con)
@@ -338,7 +339,8 @@ def restore(body):
     for r in (body.get("kampftagebuch") or [])[:50000]:
         if isinstance(r, dict) and r.get("ergebnis") in ("sieg", "niederlage"):
             rows["kampf"].append((str(r.get("spiel") or "")[:60], str(r.get("at") or _now())[:40], r["ergebnis"],
-                                  json.dumps(_ids(r.get("team"))[:6]), json.dumps(_ids(r.get("gegner"))[:6]), str(r.get("notiz") or "")[:500]))
+                                  json.dumps(_ids(r.get("team"))[:6]), json.dumps(_ids(r.get("gegner"))[:6]), str(r.get("notiz") or "")[:500],
+                                  _kampfart(r), _eingesetzt(r)))
     for r in (body.get("jagden") or [])[:20000]:
         try:
             rows["jagd"].append((str(r.get("spiel") or "")[:60], int(r["form"]), str(r.get("methode") or "")[:40],
@@ -363,7 +365,7 @@ def restore(body):
             con.executemany(f"INSERT OR IGNORE INTO {table} (spiel, form, seit) VALUES (?, ?, ?)", rows[table])
         con.executemany("INSERT OR REPLACE INTO entscheidung VALUES (?, ?, ?, ?)", rows["entscheidung"])
         con.executemany("INSERT OR IGNORE INTO gefunden (spiel, karte, objekt, seit) VALUES (?, ?, ?, ?)", rows["gefunden"])
-        con.executemany("INSERT INTO kampf (spiel, at, ergebnis, team, gegner, notiz) VALUES (?, ?, ?, ?, ?, ?)", rows["kampf"])
+        con.executemany("INSERT INTO kampf (spiel, at, ergebnis, team, gegner, notiz, kampfart, eingesetzt) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", rows["kampf"])
         con.executemany("INSERT INTO jagd (spiel, form, methode, optionen, pin, zaehler, angeheftet, start, geaendert, gefunden, notiz) "
                         "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", rows["jagd"])
         con.executemany("INSERT INTO nuzlocke (spiel, name, modus, spieler, regeln, begegnungen, besiegt, status, start, geaendert, notiz) "
@@ -376,34 +378,63 @@ def restore(body):
             "jagden": len(rows["jagd"]), "nuzlocke": len(rows["nuzlocke"])}
 
 
-def battle_log(spiel=None):
-    """Kampftagebuch eines Spiels, neueste zuerst, mit Bilanz und den häufigsten Gegnern (mit Siegen gegen sie)."""
+def _kampfart(r):
+    return r.get("kampfart") if r.get("kampfart") in smogon.DATEIEN else ""
+
+
+def _eingesetzt(r):
+    """Die eingesetzten Pokémon als JSON, nur aus dem Team des Eintrags (höchstens sechs)."""
+    team = _ids(r.get("team"))[:6]
+    return json.dumps([i for i in _ids(r.get("eingesetzt")) if i in team])
+
+
+def _bilanz(rows, was, top=12):
+    """[{ids, kaempfe, siege}] je Schlüssel aus was(Eintrag), die häufigsten zuerst, bei Gleichstand die mit weniger Siegen."""
+    out = {}
+    for r in rows:
+        for k in was(r):
+            n, w = out.get(k, (0, 0))
+            out[k] = (n + 1, w + (r["ergebnis"] == "sieg"))
+    return sorted(((k, n, w) for k, (n, w) in out.items()), key=lambda x: (-x[1], x[2]))[:top]
+
+
+def battle_log(spiel=None, kampfart=None, saison=None):
+    """Kampftagebuch eines Spiels, neueste zuerst, mit Bilanz und den häufigsten Gegnern (mit Siegen gegen sie). kampfart (einzel, doppel) und
+    saison schränken alles ein. Dazu eigene: eingesetzte Pokémon, auswahl: gemeinsam eingesetzte, je mit Siegen; saisons: Saisons mit
+    Einträgen, neueste zuerst; ohne_kampfart: Einträge, die nur ohne Filter zählen."""
     con = db.user()
     try:
-        rows = [dict(r) for r in con.execute("SELECT id, spiel, at, ergebnis, team, gegner, notiz FROM kampf WHERE spiel = ? "
+        rows = [dict(r) for r in con.execute("SELECT id, spiel, at, ergebnis, team, gegner, notiz, kampfart, eingesetzt FROM kampf WHERE spiel = ? "
                                               "ORDER BY at DESC, id DESC", (str(spiel or ""),))]
     finally:
         con.close()
-    foes = {}
     for r in rows:
-        r["team"], r["gegner"] = json.loads(r["team"] or "[]"), json.loads(r["gegner"] or "[]")
-        for f in set(r["gegner"]):
-            n, w = foes.get(f, (0, 0))
-            foes[f] = (n + 1, w + (r["ergebnis"] == "sieg"))
-    top = sorted(foes.items(), key=lambda x: (-x[1][0], x[1][1]))[:12]
-    wins = sum(r["ergebnis"] == "sieg" for r in rows)
-    return {"rows": rows, "kaempfe": len(rows), "siege": wins, "gegner": [{"id": f, "kaempfe": n, "siege": w} for f, (n, w) in top]}
+        r.update({k: json.loads(r[k] or "[]") for k in ("team", "gegner", "eingesetzt")}, kampfart=r["kampfart"] or "",
+                 saison=regelwerk.saison_von(r["spiel"], r["at"]))
+    saisons = list(dict.fromkeys(r["saison"] for r in rows if r["saison"]))
+    ohne = sum(not r["kampfart"] for r in rows)
+    if kampfart in smogon.DATEIEN:
+        rows = [r for r in rows if r["kampfart"] == kampfart]
+    if saison:
+        rows = [r for r in rows if r["saison"] == saison]
+    je = lambda was: [{"id": k, "kaempfe": n, "siege": w} for k, n, w in _bilanz(rows, lambda r: set(r[was]))]
+    return {"rows": rows, "kaempfe": len(rows), "siege": sum(r["ergebnis"] == "sieg" for r in rows), "gegner": je("gegner"), "eigene": je("eingesetzt"),
+            "auswahl": [{"ids": list(k), "kaempfe": n, "siege": w}
+                        for k, n, w in _bilanz(rows, lambda r: [tuple(sorted(r["eingesetzt"]))] if len(r["eingesetzt"]) > 1 else [], 6)],
+            "saisons": saisons, "ohne_kampfart": ohne}
 
 
 def add_battle(body):
-    """Eintrag ins Kampftagebuch: spiel, ergebnis (sieg|niederlage), team und gegner (Form-IDs), notiz."""
+    """Eintrag ins Kampftagebuch: spiel, ergebnis (sieg|niederlage), team und gegner (Form-IDs), notiz, kampfart (einzel|doppel) und
+    eingesetzt (die Pokémon des Teams, die gekämpft haben)."""
     if body.get("ergebnis") not in ("sieg", "niederlage"):
         raise ValueError("ergebnis: sieg oder niederlage")
     con = db.user()
     try:
-        cur = con.execute("INSERT INTO kampf (spiel, at, ergebnis, team, gegner, notiz) VALUES (?, ?, ?, ?, ?, ?)",
+        cur = con.execute("INSERT INTO kampf (spiel, at, ergebnis, team, gegner, notiz, kampfart, eingesetzt) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                           (str(body.get("spiel") or "")[:60], _now(), body["ergebnis"], json.dumps(_ids(body.get("team"))[:6]),
-                           json.dumps(_ids(body.get("gegner"))[:6]), " ".join(str(body.get("notiz") or "").split())[:500]))
+                           json.dumps(_ids(body.get("gegner"))[:6]), " ".join(str(body.get("notiz") or "").split())[:500],
+                           _kampfart(body), _eingesetzt(body)))
         con.commit()
         return {"id": cur.lastrowid}
     finally:
@@ -757,7 +788,7 @@ FEHLER_KOPF = "X-Pokedex-Fehler"
 zugang.einrichten("Pokédex", "pokedex_geraet")
 GAST_FREI = frozenset("/api/" + w for w in (
     "zugang bereich meta stand neuigkeiten pokemon attacken items typen teams favoriten gefangen schillernd alpha gefunden shinysperre "
-    "smogon mapgenie fortschritt eikette home livingdex livingdex/sammlung tausch jagd nuzlocke fehlt gebiete sammeln tmorte raids "
+    "smogon regelwerk mapgenie fortschritt eikette home livingdex livingdex/sammlung tausch jagd nuzlocke fehlt gebiete sammeln tmorte raids "
     "go/team go/attacken go/aktuell pokopia/ditto pokopia/habitate pokopia/bewohner pokopia/challenges pokopia/wuensche trainer "
     "auftraege kampftagebuch").split())
 GAST_FREI_MUSTER = re.compile(r"/api/(karte/[a-z]{4,30}|pokemon/\d{1,6}(/attacken)?)")
@@ -1015,6 +1046,8 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/api/kacheln/umwandeln":
                 d = abruf.tile_convert_state(q.get("spiel", ""), q.get("karte", ""))
                 self._send(200 if d else 404, d or {"error": "keine Karte zum Umwandeln"})
+            elif path == "/api/regelwerk":
+                self._send(200, regelwerk.stand(q.get("spiel")) or {})
             elif path == "/api/smogon":
                 self._send(200, abfragen.smogon_view(q.get("spiel"), q.get("art")))
             elif path == "/api/mapgenie":
@@ -1151,7 +1184,7 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/api/auftraege":
                 self._send(200, abfragen.request_list(q))
             elif path == "/api/kampftagebuch":
-                self._send(200, battle_log(q.get("spiel")))
+                self._send(200, battle_log(q.get("spiel"), q.get("kampfart"), q.get("saison")))
             elif path == "/api/export":
                 day = _now()[:10]
                 if w.admin and q.get("stand"):       # der Stand eines Gastes, aus der Verwaltung (0.99.75)

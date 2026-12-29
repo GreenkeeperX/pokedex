@@ -48,6 +48,8 @@ USER_SCHEMA = (
 # Spalten, die später dazukamen: (Tabelle, Spalte, Typ). Alte Dateien bekommen sie beim Start
 USER_COLUMNS = (
     ("team", "details", "TEXT"),        # 0.2.0: Level und Attacken je Mitglied
+    ("kampf", "kampfart", "TEXT"),      # 0.99.108: einzel, doppel oder leer (ältere Einträge, andere Spiele)
+    ("kampf", "eingesetzt", "TEXT"),    # 0.99.108: die eingesetzten Pokémon des Teams (JSON) oder leer
 )
 
 

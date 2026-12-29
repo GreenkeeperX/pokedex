@@ -4,7 +4,7 @@ Teil des Pakets app.abfragen; alle Namen sind auch dort erreichbar.
 """
 import sqlite3
 
-from .. import attacken, db, fehler, importer, schaden, smogon, store, typen
+from .. import attacken, db, fehler, importer, regelwerk, schaden, smogon, store, typen
 
 from .basis import ability_of, data, form_stats, form_types, game_of, no_abilities, profil
 from .liste import _int, _ints
@@ -90,7 +90,8 @@ def _mit_sets(D, body):
 
 
 def smogon_view(spiel=None, art=None):
-    """Häufige Gegner aus der Nutzungsstatistik, mit IDs und deutschen Namen, soweit zuzuordnen. art: einzel oder doppel (sonst)."""
+    """Häufige Gegner aus der Nutzungsstatistik, mit IDs und deutschen Namen, soweit zuzuordnen. art: einzel oder doppel (sonst).
+    regelwerk: das der Statistik („M-C“) oder leer; aktuell: das heute gültige, wenn es ein anderes ist, sonst leer."""
     d = _statistik(art)
     D = data()
     if not d.get("pokemon") or not D:
@@ -124,7 +125,9 @@ def smogon_view(spiel=None, art=None):
                      "attacken": de("move", r.get("attacken", [])), "items": de("item", r.get("items", [])),
                      "faehigkeiten": de("abil", r.get("faehigkeiten", [])), "tera": de("typ", r.get("tera", [])),
                      "partner": [P["form"].get(key(x)) for x in r.get("partner", []) if P["form"].get(key(x))]})
-    return {"format": d.get("format", ""), "monat": d.get("monat", ""), "grenze": d.get("grenze", 0),
+    aus, heute = regelwerk.aus_format(d.get("format")), regelwerk.stand(g["kennung"]) if g else None
+    return {"regelwerk": aus, "aktuell": heute["name"] if heute and aus and heute["name"] != aus else "",
+            "format": d.get("format", ""), "monat": d.get("monat", ""), "grenze": d.get("grenze", 0),
             "kaempfe": d.get("kaempfe", 0), "rows": rows}
 
 

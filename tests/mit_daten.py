@@ -1360,7 +1360,7 @@ class Selbsttest(HttpMitDaten):
         # 0.99.101: Reiter Kampf: ohne Wahl Einzel
         # 0.99.107: häufige Gegner mit ihrem Set und der Mega-Form; der Schadensrechner nimmt das Set von selbst
         schritte.append({"spiel": "champions", "ansicht": "#kampf", "sieht": ["Einzelkampf-Bewertung", "Einzelkämpfe in Champions", "Mega-Dornwald", "32 SpA / 32 Init, Blattamulett",
-                                                                              "häufigstes Set", "Gegner greifen an", "kein Set bekannt"],
+                                                                              "häufigstes Set", "Gegner greifen an", "kein Set bekannt", "Regelwerk M-", "Eingesetzt (0 von 3)", "alle Saisons"],
                          "team": {"ids": [3, 12], "spiel": "champions", "details": [{"attacken": [minidb.ATTACKE["nachtklaue"][0]]}, {}]},
                          "klick": '[data-cv="gegen"]', "danach": ["Je Zelle die stärkste der häufigsten Attacken", "Erdstoß"],
                          "sieht_nicht": ["Doppelkampf:", "Flächenattacken"]})

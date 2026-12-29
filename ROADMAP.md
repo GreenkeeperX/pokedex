@@ -74,7 +74,7 @@ Team für die Ligen mit den Ranglisten von PvPoke) sind umgesetzt. Offen:
 | 7 · P1 · Grenznutzen und Kombinationssuche | Kombinationen für Solo-Erhalt, Basisspiele und DLC, Plattformfilter und Restarten verfügbar. Weitere Kaufziele für Formen, Preise und Transfernutzen bleiben offen. |
 | 8 · P1 · Kapazität und Max-Flow | Zuordnung und Engpässe für freie Plätze und Reserven je Spielstand verfügbar. Eine optionale HOME-Herkunft aus Pokémon GO sowie automatisch belegte Kapazitäten und Freischaltungen je Spiel stehen aus. Ungeklärte Kanten getrennt auswerten. |
 | 9 · P1 · Boxen- und Transferplan | Bestätigte Einzelwege über HOME und bekannte Sperren verfügbar. Weitere Herkunfts-, Port- und Dienstregeln belegen. Optional die Zuweisung nach Transferaufwand verbessern. Markenübernahme separat mit Vorschau und Bestätigung entwerfen. |
-| 10 · P1 · Champions | Vier Besuchsnachweise aus Z-A verfügbar. Die Formen im Spiel kommen seit 0.99.103 aus den Daten von Showdown. Eigene Regeln für Attacken, Fähigkeiten und Statusprobleme stehen in `extra/champions_regeln.json`. Offen: welche Formen aus HOME zu Besuch kommen dürfen, und Saisonregeln mit Stand. |
+| 10 · P1 · Champions | Vier Besuchsnachweise aus Z-A verfügbar. Die Formen im Spiel kommen seit 0.99.103 aus den Daten von Showdown. Eigene Regeln für Attacken, Fähigkeiten und Statusprobleme stehen in `extra/champions_regeln.json`. Offen: welche Formen aus HOME zu Besuch kommen dürfen. Regelwerke und Saisons stehen seit 0.99.108 in `extra/regelwerke.json`. |
 | 11 · P2 · Preise und Coupons | Manuelle Preisstände, fällige Kosten und Coupon-Berechtigung nachvollziehbar auswerten. Unbekannte Preise ausdrücklich ausweisen. |
 | 12 · Optional · eShop-Kompass | Lose Schnittstelle. Der Planer funktioniert eigenständig. |
 
@@ -169,8 +169,7 @@ Fundorte und Sammlung:
 
 Werte, Kampf und Attacken:
 
-- Champions, in dieser Reihenfolge (Entscheidung 29.12.2026): Regelwerk mit Ablaufdatum im Reiter Kampf; Kampftagebuch je Format und
-  Saison mit den eingesetzten Pokémon; Auswahlhilfe für die Teamvorschau; Marke „in Champions spielbar“ in den HOME-Boxen.
+- Champions, in dieser Reihenfolge (Entscheidung 29.12.2026): Auswahlhilfe für die Teamvorschau; Marke „in Champions spielbar“ in den HOME-Boxen.
 - Die Wertung der Attacken auf der Detailseite kennt Fähigkeiten, die Typ oder Stärke ändern, noch nicht; der Schadensrechner schon (0.99.106).
 - Let's Go: Freundschafts-Bonus der Werte (bis × 1,1), heute nicht eingerechnet (0.32.0).
 - Legenden: Arceus: Kraft- und Tempostil im Schadensrechner (0.32.0).

@@ -79,6 +79,7 @@ Welche Prüfungen einen Browser oder Spieldaten brauchen, steht in [Tests](docs/
   Einstellungen in `melden.json`); Regeln in `docs/benachrichtigungen.md`
 - `app/jagd.py`: Shiny-Jagd (Quoten aus `extra/shiny_quoten.json`, Wahrscheinlichkeit, Zähler in user.db); Formel in `docs/formeln.md`
 - `app/nuzlocke.py`: Nuzlocke-Läufe (Regeln, erste Begegnung je Gebiet, Levelgrenze; Läufe in user.db); Regeln in `docs/formeln.md`
+- `app/regelwerk.py`: Regelwerke und Saisons von Champions (aus `extra/regelwerke.json`, ohne Netz); welches gilt, bis wann, Saison eines Kampfs
 - `app/leistung.py`: Leistungstest auf Klick (eigene Schnittstelle über 127.0.0.1, ohne Netz, user.db unberührt)
 - `app/waechter.py`: Wächter „Neu in den Quellen“ nach jedem Abgleich (Hinweise „Anpassung nötig“ in der Statuskarte); Regeln in `docs/abrufe.md`
 - `app/wiederherstellung.py`: monatlicher Wiederherstellungstest der jüngsten Sicherung (temporärer Ordner, Produktivdaten unberührt)
@@ -106,8 +107,8 @@ Welche Prüfungen einen Browser oder Spieldaten brauchen, steht in [Tests](docs/
 - `app/static/`: Oberfläche (`index.html`, `style.css`, `js/*.js` in Teilen nach Reitern, Reihenfolge in `index.html`);
   siehe `docs/oberflaeche.md`
 - `extra/`: gepflegte Ergänzungen als JSON (`spielwissen.json`: Spielwissen für die Detailseite, `shiny_quoten.json`: Quoten
-  der Shiny-Jagd, `pokopia_ditto.json`: Dittos Attacken in Pokopia, `pokopia_beispiele.json`: Beispiel-Items für „Beliebige …“ in den
-  Habitaten; diese vier liest der Server direkt), `champions_regeln.json`: Regeln von Champions, die bei Showdown als Programmtext stehen
+  der Shiny-Jagd, `regelwerke.json`: Regelwerke und Saisons von Champions, `pokopia_ditto.json`: Dittos Attacken in Pokopia, `pokopia_beispiele.json`: Beispiel-Items für „Beliebige …“ in den
+  Habitaten; diese fünf liest der Server direkt), `champions_regeln.json`: Regeln von Champions, die bei Showdown als Programmtext stehen
   (liest der Importer)
 - `app/pokemongo.py`: Pokémon GO: veröffentlichte Arten, Formen mit GO-Werten, Attacken und WP (PvPoke), was gerade in Raids,
   Eiern, Forschung und Events steckt (ScrapedDuck), ohne Netz
