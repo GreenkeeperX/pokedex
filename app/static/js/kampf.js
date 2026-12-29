@@ -41,6 +41,9 @@ function speedCols(base, lv, gen) {
 /* ------------------------------------------------------------------ Kampf: Bewertung für Einzel und Doppel (nur Champions) */
 /* Gewählte Kampfart: steuert Bewertung, Kurzerklärung, häufige Gegner und Schadensrechner */
 const EINZEL = () => store.get("kampfart", "einzel") !== "doppel";
+/* Statusprobleme in Champions: data/mods/champions/conditions.ts von Showdown (docs/formeln.md) */
+const STATUS_HILFE = `<li><b>Statusprobleme</b> sind milder als in den Hauptspielen: Paralyse verhindert den Zug in 1 von 8 Fällen (sonst 1 von 4) und halbiert die Initiative wie gewohnt.
+            Schlaf kostet ein bis zwei Züge, meist zwei. Eis taut je Zug mit 25 % auf, spätestens im dritten.</li>`;
 const KAMPF_HILFE = {
   einzel: `<li><b>Einzelkampf:</b> Du meldest sechs Pokémon an, siehst in der Teamvorschau die sechs des Gegners und wählst drei aus. Es steht je ein Pokémon im Feld; alle kämpfen auf Level 50. Keine Art und kein Item darf doppelt im Team sein.</li>
           <li><b>Rollen:</b> Eingangsfallen (Tarnsteine) schaden dem Gegner bei jedem Einwechseln. Aufbau (Schwerttanz, Drachentanz) macht ein Pokémon stark genug, um mehrere zu besiegen. Hovern über eine Rolle erklärt sie.</li>
@@ -61,7 +64,7 @@ async function battleView() {
       <p class="hint">${ein ? "Einzelkampf" : "Doppelkampf"}-Bewertung des aktuellen Teams (${t.ids.length} Pokémon) mit den gewählten Attacken: Rollen, ${ein ? "Angriffsarten" : "Flächenattacken"} und
         Tempo. Attacken wählst du je Platz auf der Detailseite oder übernimmst sie als Team-Text im Reiter Team.</p>
       <details class="dblhelp"${store.get("dblHelp", true) ? " open" : ""}><summary>Kurz erklärt: ${ein ? "Einzelkämpfe" : "Doppelkämpfe"} in Champions</summary>
-        <ul>${KAMPF_HILFE[ein ? "einzel" : "doppel"]}</ul></details>
+        <ul>${KAMPF_HILFE[ein ? "einzel" : "doppel"]}${STATUS_HILFE}</ul></details>
       <div id="dbl"><p class="hint">Lädt …</p></div></div>
     <div class="box" id="calc"><h2>Schadensrechner</h2><p class="hint">Lädt …</p></div>
     <div class="box" id="log"><h2>Kampftagebuch</h2><p class="hint">Lädt …</p></div>
@@ -218,7 +221,7 @@ async function calcBox() {
   const rest = old ? `${inc}Bis Generation 2: volle DVs und Stat Exp, Zufall 217 bis 255 von 255${r.gen === 1 ? ", ein Spezial-Wert für Angriff und Verteidigung" : ""}.`
     : r.art === "la" ? `Werte nach Effort Levels (deine von der Detailseite); ohne Kraft- und Tempostil; Zufall 85 bis 100 %.`
     : r.art === "lgpe" ? `Werte mit IV 31 und AVs (deine von der Detailseite), ohne Freundschafts-Bonus; Zufall 85 bis 100 %.`
-    : `${inc}Ohne Felder und Fähigkeiten mit Bedingung (wenig KP, Kontakt …); Zufall 85 bis 100 %.`;
+    : `${inc}Ohne Felder und Fähigkeiten mit Bedingung (wenig KP, Statusproblem …); Zufall 85 bis 100 %.`;
   el().innerHTML = `${CH()}
     <div class="bar"><span class="seg"><button class="${o.ansicht === "alle" ? "" : "on"}" data-cv="eins" data-tip="Eine Attacke eines Mitglieds gegen alle Gegner, mit Balken und Treffern bis K.O.">eine Attacke</button><button class="${o.ansicht === "alle" ? "on" : ""}" data-cv="alle" data-tip="Jedes Mitglied gegen jeden Gegner mit seiner stärksten gewählten Attacke">Übersicht</button></span>
       ${o.ansicht === "alle" ? "" : `<span class="hint">Angreifer</span><span class="seg cslots">${t.ids.map((id, i) => dmg(i).length ? `<button class="${i === o.slot ? "on" : ""}" data-cslot="${i}" data-hc="${id}" data-slot="${i}" aria-label="${esc(ROWS[id]?.name || id)}">${img(id, "sm")}<span>${esc(ROWS[id]?.name || id)}</span></button>` : "").join("")}</span>

@@ -36,6 +36,13 @@ Sonderfälle, die das Review vom 13.11.2026 genannt hat, und was jetzt gilt:
 - **Fähigkeiten des Verteidigers** wirken dort, wo das Spiel sie einrechnet (`DEF_ABILITY_WHERE`): Speckschicht am
   Angriffswert (Gen. 4: an der Stärke), Hitzeschutz und Trockenheit an der Stärke (Hitzeschutz ab Gen. 9 am Angriffswert),
   Flauschigkeit am Schluss. Vorher zählten sie alle wie ein weiterer Typ.
+- **Fähigkeiten, die Attacken ändern** (0.99.106, alle in 4096steln an ihrer Stelle in der Kette): Zenithaut, Feenschicht, Frostschicht,
+  Elektrohaut und Drachenschicht machen aus Normal einen anderen Typ und erhöhen die Stärke × 4915 (Gen. 6: 5325) (`HAUT`); Attacken, die ihren
+  Typ selbst bestimmen, bleiben (`HAUT_NICHT`). Krallenwucht, Eisenfaust, Titankiefer, Megawumme, Scharfkantig und Punk Rock erhöhen die Stärke
+  nach Merkmal (`MERKMAL_FAEHIGKEIT`), Stahlprofi, Transistor, Flammenmähne und andere den Angriffswert nach Typ (`TYP_FAEHIGKEIT`).
+  Mega-Solarladung rechnet die eigenen Attacken wie bei Sonne. Beim Verteidiger zählen Flauschigkeit und Aura-Abwehr (Kontakt × ½) und
+  Filter, Felskern, Prismarüstung (sehr effektiv × ¾). Quelle: `data/abilities.ts` und die Mods der Generationen bei Showdown.
+- **Gefriertrockner** trifft Wasser immer sehr effektiv (`typen.fuer_attacke`).
 - **Wesen:** ganzzahlig × 110 / 100 oder × 90 / 100, abgerundet (`nature_amp`; so auch PKHeX, `NatureAmp.AmplifyStat`).
 - **Was es in einer Generation nicht gibt, wirkt nicht:** Leben-Orb, Expertengurt, Wahlglas, Anpassung und Techniker
   erst ab Generation 4.
@@ -44,7 +51,8 @@ Sonderfälle, die das Review vom 13.11.2026 genannt hat, und was jetzt gilt:
 `tools/schaden_referenz.js` (fester Startwert, ein neuer Lauf ergibt dieselbe Datei): Generation 1: 30, 2: 60, 3: 80,
 4: 100, 5: 60, 6 bis 8: je 40, 9: 100. Der Test vergleicht je Fall alle 16 Schadenswerte (bis Generation 2: 39) und die
 KP. Mit dem Stand 0.56.2 wichen bei Minimum oder Maximum ab: Generation 2: 6 von 60, Generation 3: 20 von 80,
-Generation 4: 11 von 100, Generation 5 bis 9: 15 von 280.
+Generation 4: 11 von 100, Generation 5 bis 9: 15 von 280. Der Block `faehigkeiten` (0.99.106) hat 200 weitere Fälle mit Fähigkeiten,
+davon 80 für Champions.
 
 Nicht eingerechnet (wie bisher): Statusprobleme, Statusstufen, Schilde, Felder, Fähigkeiten mit Bedingung. Das ist der
 geplante „erweiterte Modus“ des Schadensrechners.
@@ -364,7 +372,8 @@ Beispiel: Basis 130 mit 32 Punkten und steigerndem Wesen = 200, Basis 102 ohne P
 Der Text von Showdown führt die Punkte in der Zeile „EVs:“. Steht dort ein Wert über 32, sind es EVs aus einem anderen Spiel; der
 Import rechnet sie um und sagt es. Eine Terakristallisierung gibt es in Champions nicht (Showdown, `canTerastallize` im selben Mod).
 
-Offen: ob Champions den Schaden sonst genau wie Generation 9 rechnet, ist hier nicht mit eigenen Messungen belegt.
+Schaden: sonst wie Generation 9. `@smogon/calc` 0.12.0 rechnet Champions getrennt (`mechanics/champions`); 80 Vergleichsfälle daraus
+stehen in `tests/schaden_referenz.json` und stimmen Wert für Wert. Eigene Messungen im Spiel gibt es hier nicht.
 
 ## Champions: Attacken
 
@@ -377,8 +386,21 @@ AP: `scripts.ts` im selben Mod begrenzt den Grundwert auf 20 (`init`) und rechne
 und 20 werden 8, 12, 16 und 20; nicht steigerbare Attacken behalten ihren Wert. Weil das alle Attacken trifft, bekommen
 Attacken nur mit anderen AP keine Marke „Spielwert“.
 
-Offen: Änderungen, die bei Showdown als Programmtext stehen, übernimmt der Pokédex nicht (etwa Fluch, Zugabe, Pökelsalz mit
-weniger Schaden je Runde). Die Beschreibungstexte stammen aus den Hauptspielen.
+Was bei Showdown als Programmtext steht (Pökelsalz 1/16 statt 1/8 der KP, Zugabe, Fluch, Aussetzer …), lässt sich nicht einlesen. Diese Regeln
+sind von Hand gelesen und stehen als Kurz-Info in `extra/champions_regeln.json`, dazu geänderte und neue Fähigkeiten
+(`data/mods/champions/abilities.ts`) und Statusprobleme (`conditions.ts`). Die Beschreibungstexte stammen weiter aus den Hauptspielen; die Detailseite nennt bei
+Fähigkeiten die abweichende Regel unter „In diesem Spiel“.
+
+- Paralyse: der Zug fällt in 1/8 der Fälle aus (sonst 1/4). Schlaf: 1 Zug mit 1/3, 2 Züge mit 2/3 Wahrscheinlichkeit (sonst 1 bis 3). Eis: je Zug
+  25 % Chance aufzutauen (sonst 20 %), im dritten Zug sicher.
+- Name von „Special Order“ (Spezialqualität): [BisaFans](https://www.bisafans.de/spiele/spin-offs/champions/neue-faehigkeiten-mega-pokemon.php).
+
+**Prüfsummen.** Zu jeder gelesenen Regel steht unter `programm` die Prüfsumme ihres Eintrags bei Showdown (`showdown.programm`, ohne Kommentare und
+Leerraum), unter `gleich` die der Einträge, die nur anders programmiert sind und dasselbe bewirken. Kommt eine Regel dazu oder ändert
+sich eine, meldet der Wächter sie nach dem Abgleich (Kennungen aus `mod_regeln_offen`). Dann den Eintrag lesen, Text und Prüfsumme
+anpassen: `python3 -c "from app import showdown; print(showdown.programm(open('moves.ts').read()))"`.
+
+Offen: `scripts.ts` (Umlenken bei Heerashai und Nigiragi, Reihenfolge bei Bizarroraum) ist gelesen, aber ohne Prüfsumme.
 
 ## Einzelkampf-Bewertung (Champions)
 

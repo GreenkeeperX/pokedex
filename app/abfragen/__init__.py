@@ -58,7 +58,7 @@ from .pokopia import DITTO_DATEI, _DITTO_CACHE, BEISPIEL_DATEI, _BEISPIEL_CACHE,
 from .livingdex import (livingdex_sammlung, LIVINGDEX_UNGEKLAERT, LIVINGDEX_BELEGE, LIVINGDEX_WAHLEN, LIVINGDEX_FANGMETHODEN, _livingdex_lesen, _livingdex_fang,
     LIVINGDEX_STARTERORTE, LIVINGDEX_STARTERREGIONEN, LIVINGDEX_SPIELGESCHENKE, LIVINGDEX_LEVELFELDER, LIVINGDEX_FORMFELDER, _livingdex_belege, _livingdex_geschenke, _livingdex_wahlen,
     _livingdex_bedingungen, _livingdex_eventarchiv, _livingdex_export, _livingdex_nester, _livingdex_zuchteltern, _livingdex_levelregeln, _livingdex_nur_slot2, _livingdex_go, _livingdex_voraussetzung, laufende_aktionen, livingdex_katalog, _KATALOG, _katalog_stand, _katalog_neu)
-from .detailseite import (_evolutions, evo_text, _more, _extras, detail, WISSEN, _WISSEN, knowledge, _optik, _held,
+from .detailseite import (_evolutions, evo_text, _more, _extras, detail, _faehigkeit_regel, WISSEN, _WISSEN, knowledge, _optik, _held,
     _pokopia)
 from .teams import (slot_details, _members, improvements, foreign_moves, team_view, tera_effect, _pool, team_suggest,
     team_optimize, team_caught, NO_EGGS, WAYS, missing, _missing_home, _evolves_from, _between, _stage, _furthest, TRAINER_ROLLEN,

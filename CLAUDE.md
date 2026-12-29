@@ -107,7 +107,8 @@ Welche Prüfungen einen Browser oder Spieldaten brauchen, steht in [Tests](docs/
   siehe `docs/oberflaeche.md`
 - `extra/`: gepflegte Ergänzungen als JSON (`spielwissen.json`: Spielwissen für die Detailseite, `shiny_quoten.json`: Quoten
   der Shiny-Jagd, `pokopia_ditto.json`: Dittos Attacken in Pokopia, `pokopia_beispiele.json`: Beispiel-Items für „Beliebige …“ in den
-  Habitaten; diese vier liest der Server direkt)
+  Habitaten; diese vier liest der Server direkt), `champions_regeln.json`: Regeln von Champions, die bei Showdown als Programmtext stehen
+  (liest der Importer)
 - `app/pokemongo.py`: Pokémon GO: veröffentlichte Arten, Formen mit GO-Werten, Attacken und WP (PvPoke), was gerade in Raids,
   Eiern, Forschung und Events steckt (ScrapedDuck), ohne Netz
 - `app/mapgenie.py`: Karten von Map Genie lesen, eigene Punkte ausrichten und mit ihnen zu einer Datenbank zusammenführen

@@ -191,12 +191,14 @@ Fehlschlag). Was schon geholt war, bleibt: CSV-Texte im Zwischenspeicher, Bilder
 8. **Showdown-Mods** (mit Showdown): `data/mods/gen{1,2,4,5,6,7,8}/pokedex.ts` für frühere Basiswerte (Tabelle `werte_alt`,
    Generation 1 mit Spezial-Wert); fehlende Mods (404) fallen weg.
 9. **Champions** (mit Showdown, seit 0.99.103): `data/items.ts` und aus `data/mods/champions/` die Dateien `learnsets.ts`,
-   `formats-data.ts`, `moves.ts` und `items.ts` (`showdown.MOD_SPIELE`, `MOD_DATEIEN`). Der Mod steht auf dem laufenden Regelwerk, die
+   `formats-data.ts`, `moves.ts`, `items.ts`, `abilities.ts` und `conditions.ts` (`showdown.MOD_SPIELE`, `MOD_DATEIEN`). Der Mod steht auf dem laufenden Regelwerk, die
    PokéAPI hing am 28.12.2026 zwei Regelwerke zurück. Der Importer macht daraus:
    - Lernlisten: Showdown ersetzt die Liste der PokéAPI Form für Form (`_derive_mod_lernen`). Mega- und Kampfformen nehmen die Liste
      der Form, aus der sie entstehen. Was Showdown nicht führt, behält seine Liste.
    - Formen: Wer eine Lernliste hat, steht in `spiel_form`; die Nummer kommt weiter aus dem Dex der PokéAPI.
    - Attacken: AP und geänderte Werte in `attacke_spiel` (`_derive_mod_attacken`), Regeln in `docs/formeln.md`.
+   - Regeln als Programmtext (seit 0.99.106): Texte aus `extra/champions_regeln.json`; was dort fehlt oder sich geändert hat, steht in
+     `extra` unter `mod_regeln_offen` und wird ein Hinweis des Wächters (`docs/formeln.md`, „Champions: Attacken“).
    - Items: das Spiel in `item.spiele`, genau bei den erlaubten (`_derive_mod_items`).
 
    Kennungen ohne Gegenstück in der PokéAPI oder ohne Liste nennt das Protokoll des Abgleichs. Abweichende Schreibweisen stehen
@@ -415,6 +417,7 @@ Verglichen wird ein Schnappschuss mit dem des vorigen Abgleichs:
 | höchste Art größer als vorher | Tabelle `form` | Spielprofil, Planer, HOME-Boxen prüfen |
 | neue Attacken in GO; Attacken ohne Attacke der PokéAPI | `go_attacke` | Wirkung prüfen; Zuordnung in `pokemongo.ATTACKE` |
 | mehr veröffentlichte Arten in GO | `pokemon-go.json` (`arten`) | nur zur Kenntnis |
+| Regel bei Showdown neu oder geändert (Champions) | Tabelle `extra`, `mod_regeln_offen` | Programmtext lesen, `extra/champions_regeln.json` anpassen |
 | Rangliste einer Liga fehlt | `pokemon-go.json` (`rang`) | Abruf prüfen |
 | eine Zahl fällt unter 90 % des vorigen Stands | Formen (PokéAPI, GO), Arten in GO, Einträge je Rangliste | Format der Quelle prüfen |
 

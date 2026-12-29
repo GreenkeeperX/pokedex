@@ -20,7 +20,7 @@ import sqlite3
 
 from . import altissimo, bulbapedia, companion, fehler, pokemongo, pokewiki, serebii, shiny, showdown, spiele
 
-VERSION = "45"                 # erhöhen, wenn sich die aufbereiteten Tabellen ändern: dann baut der nächste Abgleich neu
+VERSION = "46"                 # erhöhen, wenn sich die aufbereiteten Tabellen ändern: dann baut der nächste Abgleich neu
 DE, EN = 6, 9
 _INT = re.compile(r"-?\d+")
 
@@ -172,6 +172,13 @@ def _derive_spiel_form(con, mods=()):
     con.executemany("INSERT OR IGNORE INTO spiel_form VALUES (?, ?, ?, ?, ?)", rows)
 
 
+def mega_name(art, ident, variante=None):
+    """Deutscher Name einer Mega-Form ohne deutschen Eintrag in der PokéAPI, gebildet wie die vorhandenen: „Mega-Glurak X“.
+    variante: Name der Grundform, wenn die Art mehrere hat („Mega-Nigiragi (Gebogene Form)“)."""
+    zusatz = ident.rsplit("-", 1)[-1]
+    return f"Mega-{art}" + (f" {zusatz.upper()}" if zusatz in ("x", "y", "z") else "") + (f" ({variante})" if variante else "")
+
+
 def _derive_form(con):
     """Formen mit eigenen Werten. Rein optische Formen und Formen, die sich nur im Aussehen unterscheiden
     (Gigadynamax, Pikachu mit Kappe), fallen weg: gleiche Typen, Werte und Fähigkeiten wie die Standardform."""
@@ -188,21 +195,27 @@ def _derive_form(con):
             stats.setdefault(pid, [0] * 6)[sid - 1] = val
     for pid, aid, hidden in con.execute("SELECT pokemon_id, ability_id, is_hidden FROM pokemon_abilities ORDER BY slot"):
         abil.setdefault(pid, []).append([aid, hidden])
+    ohne_name = set()   # Mega-Formen ohne deutschen Namen
     form = {}           # Standardform je Pokémon: Name, Formname, Einführung, Kampfform
-    fnames = {}
+    fnames, deutsch = {}, set()
     if _has(con, "pokemon_form_names"):
         for fid, lang, fn, pn in con.execute("SELECT pokemon_form_id, local_language_id, form_name, pokemon_name FROM pokemon_form_names "
                                              "WHERE local_language_id IN (?, ?)", (DE, EN)):
             if lang == DE or fid not in fnames:
                 fnames[fid] = (fn, pn)
+            if lang == DE and pn:
+                deutsch.add(fid)
     vg_gen = dict(con.execute("SELECT id, generation_id FROM version_groups"))
     if _has(con, "pokemon_forms"):
         for fid, pid, vg, battle, mega in con.execute(
                 "SELECT id, pokemon_id, introduced_in_version_group_id, is_battle_only, is_mega FROM pokemon_forms WHERE is_default = 1"):
             form[pid] = (fnames.get(fid, (None, None)), vg_gen.get(vg), battle, mega)
+            if mega and fid not in deutsch:
+                ohne_name.add(pid)
     rows = []
     pokemon = list(con.execute("SELECT id, identifier, species_id, is_default FROM pokemon ORDER BY id"))
     default = {sp: pid for pid, _, sp, d in pokemon if d}
+    ids = {ident: pid for pid, ident, _, _ in pokemon}
     for pid, ident, sp, is_def in pokemon:
         s = species.get(sp)
         if not s or pid not in types or pid not in stats:
@@ -213,6 +226,10 @@ def _derive_form(con):
         (fname, pname), fgen, battle, mega = form.get(pid, ((None, None), None, 0, 0))
         name = sname.get(sp) or s[1]
         if not is_def:
+            if pid in ohne_name and "-mega" in ident and sp in sname:
+                grund = ids.get(ident.split("-mega")[0])           # Grundform mit eigenem Namen: Nigiragi, Psiaugon, Magearna
+                mehrere = sum(x == sp and "-mega" in k and k[-2:] not in ("-x", "-y", "-z") for _, k, x, _ in pokemon) > 1
+                fname = pname = mega_name(name, ident, form[grund][0][0] if mehrere and grund in form else None)
             name = pname or (f"{name} ({fname})" if fname else f"{name} ({ident[len(s[1]) + 1:] or ident})")
         t = types[pid] + [None]
         rows.append((pid, sp, ident, name, fname if not is_def else None, t[0], t[1], *stats[pid], sum(stats[pid]),
@@ -241,12 +258,14 @@ SELF_TARGETS = (3, 4, 5, 7, 13, 15)        # Ziel der Attacke: Anwender oder eig
 UNUSABLE = "kann nicht eingesetzt werden"  # Beschreibung gestrichener Attacken in neueren Spielen
 
 
-def move_short(cat, ailment, ail_chance, stat_chance, changes, healing, drain, target, status):
+def move_short(cat, ailment, ail_chance, stat_chance, changes, healing, drain, target, status, flinch=0):
     """Kurz-Info wie „Verteidigung −1 (Gegner)“ oder „paralysiert (30 %)“; leer, wenn die Metadaten nichts hergeben.
     cat: Kategorie der PokéAPI (2 Werte ändern, 6 Schaden und Gegner senken, 7 Schaden und selbst erhöhen); changes: [(Wert, Stufen)]."""
     parts = []
     if ailment in AILMENT:
         parts.append(AILMENT[ailment] + (f" ({ail_chance} %)" if ail_chance and ail_chance < 100 else ""))
+    if flinch and flinch > 0:
+        parts.append("Gegner schreckt zurück" + (f" ({flinch} %)" if flinch < 100 else ""))
     if changes:
         self_side = cat == 7 or (cat not in (5, 6) and target in SELF_TARGETS)
         for up in (True, False):
@@ -339,9 +358,48 @@ def mod_kurz(kurz, neu, vorher):
     return " · ".join(t for t in teile if t)
 
 
-def _derive_mod_attacken(con, sd_texts):
+def _namen_ergaenzen(con, regeln):
+    """Deutsche Namen neuer Fähigkeiten aus extra/champions_regeln.json, solange die PokéAPI keinen führt."""
+    if not _has(con, "abilities") or not _has(con, "ability_names"):
+        return
+    for r in (regeln or {}).values():
+        for k, v in (r.get("faehigkeiten") or {}).items():
+            if v.get("name"):
+                con.execute("INSERT INTO ability_names (ability_id, local_language_id, name) SELECT id, ?, ? FROM abilities WHERE identifier = ? "
+                            "AND NOT EXISTS (SELECT 1 FROM ability_names n WHERE n.ability_id = abilities.id AND n.local_language_id = ?)", (DE, v["name"], k, DE))
+
+
+def _mod_regeln_offen(con, sd_texts, regeln):
+    """Regeln der Mods, die als Programmtext dastehen und die extra/champions_regeln.json nicht oder in einem anderen Stand kennt
+    (Prüfsumme): ["champions/moves/saltcure", …]. Attacken zählen nur, wenn sie im Spiel erlernbar sind, Fähigkeiten nur, wenn eine
+    Form im Spiel sie hat. Der Wächter macht daraus einen Hinweis."""
+    offen = []
+    for spiel, mod in showdown.MOD_SPIELE.items():
+        r = (regeln or {}).get(spiel) or {}
+        bekannt = {("moves", showdown.sd_id(k)): v.get("programm") for k, v in (r.get("attacken") or {}).items()}
+        bekannt.update({("abilities", showdown.sd_id(k)): v.get("programm") for k, v in (r.get("faehigkeiten") or {}).items()})
+        bekannt.update({("conditions", k): v.get("programm") for k, v in (r.get("status") or {}).items()})
+        bekannt.update({tuple(k.split("/", 1)): v for k, v in (r.get("gleich") or {}).items()})
+        im_spiel = {}
+        if _has(con, "pokemon_moves"):
+            im_spiel["moves"] = {showdown.sd_id(k) for (k,) in con.execute(
+                "SELECT DISTINCT a.kennung FROM attacke a JOIN pokemon_moves p ON p.move_id = a.id JOIN spiel s ON s.id = p.version_group_id "
+                "WHERE s.kennung = ?", (spiel,))}
+        if _has(con, "pokemon_abilities") and _has(con, "abilities"):
+            im_spiel["abilities"] = {showdown.sd_id(k) for (k,) in con.execute(
+                "SELECT DISTINCT b.identifier FROM abilities b JOIN pokemon_abilities p ON p.ability_id = b.id JOIN spiel_form f ON f.form = p.pokemon_id "
+                "JOIN spiel s ON s.id = f.spiel WHERE s.kennung = ?", (spiel,))}
+        for datei in showdown.MOD_REGELN:
+            for k, summe in sorted(showdown.programm(sd_texts.get(f"{mod}/{datei}")).items()):
+                if bekannt.get((datei, k)) != summe and k in im_spiel.get(datei, {k}):
+                    offen.append(f"{spiel}/{datei}/{k}")
+    return offen
+
+
+def _derive_mod_attacken(con, sd_texts, regeln=None):
     """Attackenwerte der Spiele mit eigenem Showdown-Mod nach attacke_spiel: für jede dort erlernbare Attacke die AP, dazu
     Stärke, Genauigkeit (0: trifft immer), Typ, Merkmale, Wertänderungen am Anwender und Kurz-Info, wo der Mod sie ändert.
+    regeln (extra/champions_regeln.json): gepflegte Kurz-Info, wo die Wirkung bei Showdown als Programmtext steht; sie geht vor.
     geaendert sagt, ob außer den AP etwas anders ist (die AP rechnet Champions für alle Attacken um). Gibt die Zahl der
     Attacken mit anderen Werten zurück."""
     n = 0
@@ -357,7 +415,8 @@ def _derive_mod_attacken(con, sd_texts):
                 continue
             neu = v["neu"]
             ap = showdown.MOD_AP[mod](v["pp"], v["fest"]) if mod in showdown.MOD_AP and v["pp"] else v["pp"]
-            kurz_neu = mod_kurz(kurz or "", neu, v["vorher"])
+            regel = (((regeln or {}).get(spiel) or {}).get("attacken") or {}).get(ident) or {}
+            kurz_neu = regel.get("text") or mod_kurz(kurz or "", neu, v["vorher"])
             zeile = {"staerke": neu.get("basePower"), "genauigkeit": 0 if neu.get("accuracy") is True else neu.get("accuracy"),
                      "typ": typen.get(str(neu.get("type")).lower()),
                      "merkmale": json.dumps(sorted(f for f in neu["flags"] if f in SD_FLAGS)) if "flags" in neu else None,
@@ -414,7 +473,7 @@ def _derive_attacke(con, sd_moves, kurz_extra=None):
         if mid >= 10000:            # Z- und Dyna-Attacken der Spieldaten-Sonderfälle
             continue
         m = meta.get(mid, (None,) * 10)
-        kurz = move_short(m[6], m[7], m[8], m[9], changes.get(mid), m[3], m[2], targets.get(mid), cls == 1) if m[6] is not None else ""
+        kurz = move_short(m[6], m[7], m[8], m[9], changes.get(mid), m[3], m[2], targets.get(mid), cls == 1, m[5]) if m[6] is not None else ""
         kurz = kurz or str(kurz_extra.get(ident) or "")        # gepflegt in extra/attacken_kurz.json, wo die Metadaten nichts hergeben
         sd = sd_moves.get(showdown.sd_id(ident), {})
         flags = sorted(f for f in (sd.get("flags") or {}) if f in SD_FLAGS)
@@ -1978,7 +2037,10 @@ def build(path, csvs, sd_texts=None, extra=None, strict=True, pkhex=None, spawns
         n_sets = _derive_moveset(con, sets)
         schritt("PokéWiki: Attacken und Items")
         n_wiki_moves, n_wiki_items = _derive_wiki(con, wiki)
-        n_mod_moves = _derive_mod_attacken(con, sd_texts)
+        regeln = (extra or {}).get("champions_regeln")
+        n_mod_moves = _derive_mod_attacken(con, sd_texts, regeln)
+        regeln_offen = _mod_regeln_offen(con, sd_texts, regeln)
+        _namen_ergaenzen(con, regeln)
         schritt("PokéWiki: Texte")
         n_texte, n_forschung, unbekannt = _derive_texts(con, wiki)
         schritt("Shiny-Sperren")
@@ -2008,7 +2070,7 @@ def build(path, csvs, sd_texts=None, extra=None, strict=True, pkhex=None, spawns
         n_go = _derive_go(con, go)
         schritt("Ergänzungen und Indizes")
         con.execute("CREATE TABLE extra (name TEXT PRIMARY KEY, inhalt TEXT)")
-        con.executemany("INSERT INTO extra VALUES (?, ?)", [(k, json.dumps(v, ensure_ascii=False)) for k, v in (extra or {}).items()])
+        con.executemany("INSERT INTO extra VALUES (?, ?)", [(k, json.dumps(v, ensure_ascii=False)) for k, v in {**(extra or {}), "mod_regeln_offen": regeln_offen}.items()])
         for sql in ("CREATE INDEX pm_pokemon ON pokemon_moves(pokemon_id, version_group_id)",
                     "CREATE INDEX pm_move ON pokemon_moves(move_id, version_group_id)"):
             con.execute(sql)
@@ -2025,7 +2087,7 @@ def build(path, csvs, sd_texts=None, extra=None, strict=True, pkhex=None, spawns
                  "species": con.execute("SELECT COUNT(DISTINCT art) FROM form").fetchone()[0],
                  "moves": con.execute("SELECT COUNT(*) FROM attacke").fetchone()[0],
                  "games": con.execute("SELECT COUNT(*) FROM spiel").fetchone()[0],
-                 "sd_pokemon": len(sd_dex), "sd_moves": len(sd_moves), "diff": n_check, "fundorte": n_fund, "raids": n_raid, "crypto": n_crypto, "fangraten": n_fangrate, "spawns": n_spawn, "items": n_item, "sets": n_sets, "werte_alt": n_alt, "mod_formen": n_mod, "mod_attacken": n_mod_moves, "mod_items": n_mod_items, "mod_offen": mod_offen, "wiki_attacken": n_wiki_moves, "wiki_items": n_wiki_items,
+                 "sd_pokemon": len(sd_dex), "sd_moves": len(sd_moves), "diff": n_check, "fundorte": n_fund, "raids": n_raid, "crypto": n_crypto, "fangraten": n_fangrate, "spawns": n_spawn, "items": n_item, "sets": n_sets, "werte_alt": n_alt, "mod_formen": n_mod, "mod_attacken": n_mod_moves, "mod_items": n_mod_items, "mod_offen": mod_offen, "mod_regeln_offen": regeln_offen, "wiki_attacken": n_wiki_moves, "wiki_items": n_wiki_items,
                  "kartenobjekte": n_obj, "lernen": n_lernen, "abklingzeiten": n_abkling, "pokopia": n_pokopia, "wiki_karte": n_wiki_karte, "orte": n_orte, "rezepte": n_rez, "go": n_go,
                  "texte": n_texte, "shinysperren": n_shiny, "forschung": n_forschung, "auftraege": n_auftrag, "missionen": n_mission, "blaubeer": n_blaubeer, "habitate": n_habitate, "bewohner": n_bewohner, "challenges": n_challenges, "wuensche": n_wuensche, "trainer": n_trainer, "kuerzel_unbekannt": unbekannt, "check": why}
     finally:

@@ -140,7 +140,8 @@ keine Anzeichen, über Events nicht ausgeschlossen). Deshalb `shiny` nein; komme
 
 ## Offen
 
-HOME (0.99.33): ob Pokémon aus Champions zurück nach HOME gehen, ist nicht belegt (bis dahin `rein`); welche Pokémon
+HOME (0.99.33): Besucher aus HOME kehren aus Champions zurück, dort rekrutierte Pokémon haben keinen Weg nach HOME (Quelle in
+`docs/livingdex.md`); deshalb bleibt `rein`: Champions ist keine Herkunft für HOME. Offen ist, welche Pokémon
 Legenden: Z-A aus HOME annimmt, ist nur über die Arten seines Pokédex begrenzt angenommen; Formen und Einzelregeln je Spiel
 (etwa Gigadynamax-Pokémon aus GO) prüft `home_weg` nicht.
 

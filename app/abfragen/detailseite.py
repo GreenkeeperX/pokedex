@@ -211,9 +211,11 @@ def detail(fid, p):
                 txt = con.execute("SELECT flavor_text FROM ability_flavor_text WHERE ability_id = ? AND language_id = 6 "
                                   "ORDER BY version_group_id DESC LIMIT 1", (aid,)).fetchone()
                 at = pick_text(D, text_rows(con, "faehigkeiten", aid), g)
-                abil.append({"name": n, "versteckt": bool(hidden),
-                             "text": joined(at) if at["texte"] else (" ".join(str(txt[0]).split()) if txt else ""),
-                             "text_aus": at["aus"], "text_quelle": at["quelle"], "wirkt": k in typen.ABILITY_DEFENSE})
+                text, quelle = joined(at) if at["texte"] else (" ".join(str(txt[0]).split()) if txt else ""), at["quelle"]
+                regel, neu = _faehigkeit_regel(con, g, k)
+                if not text and neu:
+                    text, quelle = neu, "Showdown"
+                abil.append({"name": n, "versteckt": bool(hidden), "text": text, "text_aus": at["aus"], "text_quelle": quelle, "regel": regel, "wirkt": k in typen.ABILITY_DEFENSE})
         siblings = [{"id": x["id"], "name": x["name"], "kampf": bool(x["kampfform"])} for x in D.forms.values()
                     if x["art"] == f["art"] and x["id"] != f["id"] and (x["relevant"] or x["standard"])]
         moves = ranked_moves(con, D, f, g, gen, _int(p.get("level")))
@@ -233,6 +235,17 @@ def detail(fid, p):
                     spielwissen=knowledge(con, g["kennung"] if g else "", fid))
     finally:
         con.close()
+
+
+def _faehigkeit_regel(con, g, kennung):
+    """(eigene Regel des Spiels, Beschreibung) einer Fähigkeit aus extra/champions_regeln.json, je leer ohne Eintrag. Die
+    Beschreibung haben Fähigkeiten, für die es sonst noch keinen deutschen Text gibt; sie gilt in jedem Spiel."""
+    r = con.execute("SELECT inhalt FROM extra WHERE name = 'champions_regeln'").fetchone()
+    alle = json.loads(r[0]) if r else {}
+    eintrag = lambda x: ((x or {}).get("faehigkeiten") or {}).get(kennung) or {}
+    hier = eintrag(alle.get(g["kennung"])) if g else {}
+    neu = next((e["text"] for e in map(eintrag, alle.values()) if e.get("neu")), "")
+    return "" if hier.get("neu") else hier.get("text", ""), neu
 
 
 WISSEN = os.path.join(os.path.dirname(__file__), "..", "..", "extra", "spielwissen.json")

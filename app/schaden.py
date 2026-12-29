@@ -173,6 +173,19 @@ MODS = {"huge-power": ("wert", 2.0, 2, "Angriff ×2", 3), "pure-power": ("wert",
 # Leben-Orb und Expertengurt: ab Generation 5 in 4096steln (5324 und 4915, seit 0.56.1), in Generation 4 × 1,3 und × 1,2
 # abgerundet und an anderer Stelle (rolls_gen4).
 ORB, BELT, TYP_ITEM = 5324, 4915, 4915
+# Fähigkeiten, die Attacken vom Typ Normal einen anderen Typ geben: Kennung → (Typ, ab Generation). Ihre Stärke steigt dabei
+# ab Generation 7 auf ×1,2 (4915 / 4096), in Generation 6 ×1,3 (5325 / 4096). HAUT_NICHT: Attacken, die ihren Typ selbst bestimmen.
+HAUT = {"pixilate": ("fairy", 6), "aerilate": ("flying", 6), "refrigerate": ("ice", 6), "galvanize": ("electric", 7), "dragonize": ("dragon", 9)}
+HAUT_NICHT = {"judgment", "multi-attack", "natural-gift", "revelation-dance", "techno-blast", "terrain-pulse", "weather-ball", "hidden-power", "struggle"}
+# Fähigkeiten, die den Angriffswert bei Attacken eines Typs erhöhen: Kennung → (Typ, Faktor in 4096steln, ab Generation)
+TYP_FAEHIGKEIT = {"fire-mane": ("fire", 6144, 9), "steelworker": ("steel", 6144, 7), "water-bubble": ("water", 8192, 7),
+                  "dragons-maw": ("dragon", 6144, 8), "transistor": ("electric", 5325, 8), "rocky-payload": ("rock", 6144, 9)}
+WETTER_FAEHIGKEIT = {"mega-sol": "sonne"}          # eigene Attacken wirken wie bei diesem Wetter, egal welches herrscht
+KONTAKT_HALB = {"aura-guard": 9, "fluffy": 7}      # Verteidiger: Kontaktattacken ×0,5 am Schluss, ab Generation
+SEHR_EFFEKTIV_DREIVIERTEL = {"filter": 4, "solid-rock": 4, "prism-armor": 7}     # Verteidiger: sehr effektive Attacken ×0,75 am Schluss
+# Fähigkeiten, die Attacken mit einem Merkmal verstärken: Kennung → (Merkmal, Faktor in 4096steln, ab Generation; gerechnet ab 5)
+MERKMAL_FAEHIGKEIT = {"tough-claws": ("contact", 5325, 6), "iron-fist": ("punch", 4915, 5), "strong-jaw": ("bite", 6144, 6),
+                      "mega-launcher": ("pulse", 6144, 6), "sharpness": ("slicing", 6144, 9), "punk-rock": ("sound", 5325, 8)}
 TECHNICIAN = "technician"            # Techniker: Stärke bis 60 ×1,5
 # Items, die einen Typ verstärken (×1,2, bis Generation 3 ×1,1): Kennung → Typ-Kennung
 TYPE_ITEMS = {"charcoal": "fire", "flame-plate": "fire", "mystic-water": "water", "splash-plate": "water",
@@ -194,7 +207,8 @@ DEF_ITEMS = {"assault-vest": (3, 1.5, "Sp.-Verteidigung ×1,5"), "eviolite": (0,
 WEATHER = {"sonne": {"fire": 1.5, "water": 0.5}, "regen": {"water": 1.5, "fire": 0.5}}
 # Fähigkeiten des Verteidigers, die einen Typ abschwächen oder verstärken (typen.ABILITY_DEFENSE): wo das Spiel den
 # Faktor einrechnet. "at" = Angriffswert, "bp" = Stärke, "ende" = am Schluss. Hitzeschutz: Stärke bis Generation 8, dann Angriff.
-DEF_ABILITY_WHERE = {"thick-fat": "at", "water-bubble": "at", "purifying-salt": "at", "heatproof": "bp", "dry-skin": "bp", "fluffy": "ende"}
+DEF_ABILITY_WHERE = {"thick-fat": "at", "water-bubble": "at", "purifying-salt": "at", "heatproof": "bp", "dry-skin": "bp", "fluffy": "ende",
+                     "aura-guard": "ende", "filter": "ende", "solid-rock": "ende", "prism-armor": "ende"}
 
 
 def type_item(item, move_type, gen):
@@ -207,12 +221,34 @@ def type_item(item, move_type, gen):
     return 1.2
 
 
-def modifiers(cls, power, move_type, eff, ability=None, item=None, weather="", gen=9):
+def haut_typ(ability, kennung, move_type, gen, tera=False):
+    """Neuer Typ (Kennung) einer Attacke durch eine Fähigkeit wie Zenithaut, sonst None. tera: der Anwender ist terakristallisiert
+    (dann bestimmt der Tera-Ausbruch seinen Typ selbst)."""
+    h = HAUT.get(ability or "")
+    if not h or gen < h[1] or move_type != "normal" or kennung in HAUT_NICHT or (kennung == "tera-blast" and tera):
+        return None
+    return h[0]
+
+
+def vert_faktor(ability, move_type, eff, gen, kontakt=False):
+    """Faktor aus der Fähigkeit des Verteidigers für diese Attacke (typen.ABILITY_DEFENSE, KONTAKT_HALB, SEHR_EFFEKTIV_DREIVIERTEL);
+    wo er wirkt, sagt DEF_ABILITY_WHERE. move_type: Typ-ID; eff: Wirkung der Typen."""
+    from . import typen
+    f = typen.ABILITY_DEFENSE.get(ability or "", {}).get(move_type, 1.0)
+    if kontakt and gen >= KONTAKT_HALB.get(ability or "", 99):
+        f *= 0.5
+    if eff > 1 and gen >= SEHR_EFFEKTIV_DREIVIERTEL.get(ability or "", 99):
+        f *= 0.75
+    return f
+
+
+def modifiers(cls, power, move_type, eff, ability=None, item=None, weather="", gen=9, haut=False, merkmale=()):
     """Faktoren aus Fähigkeit, Item und Wetter: {"wert", "staerke", "stab", "ende", "wetter", "texte"} für die Anzeige,
     dazu was die Rechnung braucht: "faehigkeit", "item" (nur wenn sie wirken), "typ_item" (Faktor), "techniker".
-    move_type als Kennung (fire …); Fähigkeiten ab Generation 3, Items ab 2, Wetter ab 2; jedes erst ab seiner Generation."""
+    dazu "staerke_faehigkeit" und "typ_faehigkeit" (4096stel). haut: die Fähigkeit hat den Typ der Attacke geändert (haut_typ), move_type ist
+    schon der neue. move_type als Kennung (fire …); Fähigkeiten ab Generation 3, Items ab 2, Wetter ab 2; jedes erst ab seiner Generation."""
     out = {"wert": 1.0, "staerke": 1.0, "stab": None, "ende": 1.0, "wetter": 1.0, "texte": [],
-           "faehigkeit": "", "item": "", "typ_item": 1.0, "techniker": False}
+           "faehigkeit": "", "item": "", "typ_item": 1.0, "techniker": False, "staerke_faehigkeit": 4096, "typ_faehigkeit": 4096}
     for kind, k in (("faehigkeit", ability if gen >= 3 else None), ("item", item)):
         m = MODS.get(k or "")
         if m and gen >= m[4] and m[2] in (0, cls) and not (m[0] == "ende" and k == "expert-belt" and eff <= 1):
@@ -226,16 +262,32 @@ def modifiers(cls, power, move_type, eff, ability=None, item=None, weather="", g
         out["staerke"] *= 1.5
         out["techniker"] = True
         out["texte"].append(("faehigkeit", ability, "Stärke ×1,5"))
+    komma = lambda x: f"{x:.2g}".replace(".", ",")
+    if haut:
+        out["staerke_faehigkeit"] = 5325 if gen == 6 else 4915
+        out["staerke"] *= out["staerke_faehigkeit"] / 4096
+        out["texte"].append(("faehigkeit", ability, f"ändert den Typ, Stärke ×{komma(out['staerke_faehigkeit'] / 4096)}"))
+    mf = MERKMAL_FAEHIGKEIT.get(ability or "")
+    if mf and gen >= mf[2] and mf[0] in (merkmale or ()):
+        out["staerke_faehigkeit"] = mf[1]
+        out["staerke"] *= mf[1] / 4096
+        out["texte"].append(("faehigkeit", ability, f"Stärke ×{komma(mf[1] / 4096)}"))
+    tf = TYP_FAEHIGKEIT.get(ability or "")
+    if tf and gen >= tf[2] and move_type == tf[0]:
+        out["typ_faehigkeit"] = 6144 if ability == "transistor" and gen == 8 else tf[1]      # Transistor: in Generation 8 noch ×1,5
+        out["wert"] *= out["typ_faehigkeit"] / 4096
+        out["texte"].append(("faehigkeit", ability, f"Angriffswert ×{komma(out['typ_faehigkeit'] / 4096)}"))
     f = type_item(item, move_type, gen)
     if f != 1.0:
         out["typ_item"] = f
         out["wert" if gen == 3 else "staerke"] *= f
         was = "Angriff" if gen == 3 else "Stärke" if gen >= 4 else "Schaden"
         out["texte"].append(("item", item, f"{was} ×{str(f).replace('.', ',')}"))
-    w = (WEATHER.get(weather) or {}).get(move_type)
+    eigen = WETTER_FAEHIGKEIT.get(ability or "") if gen >= 9 else None
+    w = (WEATHER.get(eigen or weather) or {}).get(move_type)
     if w:
         out["wetter"] = w
-        out["texte"].append(("wetter", weather, f"×{str(w).replace('.', ',')}"))
+        out["texte"].append(("faehigkeit", ability, f"wie bei Sonne ×{komma(w)}") if eigen else ("wetter", weather, f"×{komma(w)}"))
     return out
 
 
@@ -348,8 +400,8 @@ def calc(level, power, cls, move_type, a_base, a_types, d_base, d_types, ch, a_t
         formel = ["⌊⌊(2 × Level / 5 + 2) × Stärke × Angriff / 50⌋ / Verteidigung⌋",
                   f"⌊⌊{k} × {bp} × {atk} / 50⌋ / {dfn}⌋"]
     else:
-        bpm = [6144 if mods.get("techniker") else 4096, TYP_ITEM if ti != 1.0 else 4096]
-        atm = [8192 if huge else 4096, 6144 if choice or ab == "gorilla-tactics" else 4096]
+        bpm = [6144 if mods.get("techniker") else 4096, mods.get("staerke_faehigkeit", 4096), TYP_ITEM if ti != 1.0 else 4096]
+        atm = [8192 if huge else 4096, mods.get("typ_faehigkeit", 4096), 6144 if choice or ab == "gorilla-tactics" else 4096]
         fin = [ORB if item == "life-orb" else 4096, BELT if belt and eff > 1 else 4096]
         if where:
             w = "at" if d_ability == "heatproof" and gen >= 9 else where

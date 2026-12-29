@@ -1422,6 +1422,8 @@ rect 50 60 70 80 [[Konikoni City]]
         self.assertEqual(f(5, 6, 0, 0, [(2, 2)], 0, 0, 10, True), "verwirrt · Angriff +2 (Gegner)")     # Angeberei
         self.assertEqual(f(3, 0, 0, 0, None, 50, 0, 7, True), "heilt 50 % der KP")
         self.assertEqual(f(0, 0, 0, 0, None, 0, 0, 10, False), "")
+        self.assertEqual(f(0, 0, 0, 0, None, 0, 0, 10, False, 30), "Gegner schreckt zurück (30 %)")    # Eisenschädel
+        self.assertEqual(f(4, 4, 10, 0, None, 0, 0, 10, False, 10), "verbrennt (10 %) · Gegner schreckt zurück (10 %)")
         # Beschreibung: der neueste Text, aber nicht „kann nicht eingesetzt werden“, wenn es einen älteren gibt
         con = sqlite3.connect(":memory:")
         importer.import_csv(con, "moves", "id,identifier,generation_id,type_id,power,pp,accuracy,priority,target_id,damage_class_id,effect_id\n"
@@ -1496,6 +1498,46 @@ rect 50 60 70 80 [[Konikoni City]]
         self.assertEqual(importer.mod_kurz(kurz, {"boosts": {"spe": -2}}, {"boosts": {"spe": -1}}), "vergiftet · Initiative −2 (Gegner)")
         self.assertEqual(importer.mod_kurz("friert ein (10 %)", {"chance": 0}, {"chance": 10}), "")
         self.assertEqual(importer.mod_kurz(kurz, {"chance": 20}, {}), kurz)          # nichts Eindeutiges: bleibt
+
+    def test_champions_regeln(self):
+        """0.99.106: Regeln, die bei Showdown als Programmtext stehen: Prüfsumme, gepflegter Text, Hinweis bei Änderungen."""
+        eintrag = "\ta: {\n\t\tinherit: true,\n\t\tonHit() {\n\t\t\treturn %s;%s\n\t\t},\n\t},\n\tb: {\n\t\tbasePower: 50,\n\t},\n"
+        a = showdown.programm(eintrag % ("1", ""))
+        self.assertEqual(list(a), ["a"])                                              # nur Zahlen: kein Programmtext
+        self.assertEqual(a, showdown.programm(eintrag % ("1", " // Kommentar")))
+        self.assertNotEqual(a, showdown.programm(eintrag % ("2", "")))
+        con = sqlite3.connect(":memory:")
+        texte = {"champions/conditions": eintrag % ("1", "")}
+        regeln = lambda summe: {"champions": {"status": {"a": {"programm": summe}}}}
+        self.assertEqual(importer._mod_regeln_offen(con, texte, regeln(a["a"])), [])
+        self.assertEqual(importer._mod_regeln_offen(con, texte, regeln("alt")), ["champions/conditions/a"])
+        self.assertEqual(importer._mod_regeln_offen(con, texte, None), ["champions/conditions/a"])
+        hinweis = dict(waechter.vergleichen({}, {"mod_regeln": ["champions/conditions/a"]}))
+        self.assertIn("1 Regel bei Showdown neu oder geändert", hinweis["modregel:champions/conditions/a"])
+        # die gepflegte Datei: jeder Eintrag mit Text, Kennungen mit Bindestrich wie in der PokéAPI
+        with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "extra", "champions_regeln.json"), encoding="utf-8") as f:
+            r = json.load(f)["champions"]
+        for teil in ("attacken", "faehigkeiten"):
+            for k, v in r[teil].items():
+                self.assertRegex(k, r"^[a-z0-9-]+$")
+                self.assertTrue(v["text"].strip(), k)
+        self.assertEqual(set(r["status"]), {"par", "slp", "frz"})
+        self.assertIn("1/16", r["attacken"]["salt-cure"]["text"])
+        self.assertEqual([importer.mega_name("Raichu", "raichu-mega-x"), importer.mega_name("Meganie", "meganium-mega"),
+                          importer.mega_name("Psiaugon", "meowstic-male-mega", "Männlich")], ["Mega-Raichu X", "Mega-Meganie", "Mega-Psiaugon (Männlich)"])
+        # neue Fähigkeit ohne deutschen Namen: der gepflegte, ein vorhandener bleibt
+        con.executescript("CREATE TABLE abilities (id, identifier); CREATE TABLE ability_names (ability_id, local_language_id, name);"
+                          "INSERT INTO abilities VALUES (1, 'neu'), (2, 'alt'); INSERT INTO ability_names VALUES (2, 6, 'Bleibt');")
+        importer._namen_ergaenzen(con, {"champions": {"faehigkeiten": {"neu": {"name": "Neu"}, "alt": {"name": "Anders"}}}})
+        self.assertEqual(con.execute("SELECT * FROM ability_names ORDER BY 1").fetchall(), [(1, 6, "Neu"), (2, 6, "Bleibt")])
+        # Detailseite: Regel des Spiels neben dem Text der Hauptspiele, Beschreibung neuer Fähigkeiten in jedem Spiel
+        from app.abfragen import detailseite
+        con.execute("CREATE TABLE extra (name, inhalt)")
+        self.assertEqual(detailseite._faehigkeit_regel(con, {"kennung": "champions"}, "healer"), ("", ""))
+        con.execute("INSERT INTO extra VALUES ('champions_regeln', ?)", (json.dumps({"champions": r}),))
+        self.assertIn("50 %", detailseite._faehigkeit_regel(con, {"kennung": "champions"}, "healer")[0])
+        self.assertEqual(detailseite._faehigkeit_regel(con, {"kennung": "scarlet-violet"}, "healer"), ("", ""))
+        self.assertEqual([detailseite._faehigkeit_regel(con, g, "dragonize")[1][:12] for g in ({"kennung": "champions"}, None)], ["Attacken vom"] * 2)
 
     def test_showdown(self):
         text = ("export const Moves = {\n\thyperbeam: {\n\t\tnum: 63,\n\t\taccuracy: 90,\n\t\tbasePower: 150,\n\t\tcategory: \"Special\",\n"
@@ -4327,6 +4369,44 @@ class Rechnen(unittest.TestCase):
         for g in (2, 3, 4):
             self.assertGreaterEqual(count[g], 20, f"Generation {g}: mindestens 20 Vergleichswerte")
         self.assertEqual(sorted(count), list(range(1, 10)))
+
+    def rechne_mit_faehigkeit(self, c, ab, vert):
+        """Ein Fall des Blocks „faehigkeiten“, zusammengesetzt wie in abfragen.damage_view."""
+        from app import schaden
+        g, typ, key = c["gen"], c["typ"], self.key[c["typ"]]
+        haut = schaden.haut_typ(ab, c["attacke"], key, g)
+        if haut:
+            typ, key = self.ref["typen"][haut.capitalize()], haut
+        ch = typen.fuer_attacke(self.charts[g], c["attacke"], typ)
+        eff = schaden.effect(ch, typ, c["d_typen"])
+        m = schaden.modifiers(c["klasse"], c["staerke"], key, eff, ab, c["item"], c["wetter"], g, haut=bool(haut), merkmale=c["merkmale"])
+        ev = schaden.sp_ev if c["champions"] else int
+        return schaden.calc(c["level"], c["staerke"], c["klasse"], typ, c["a_basis"], c["a_typen"], c["d_basis"], c["d_typen"], ch,
+                            a_ev=ev(c["a_ev"]), a_nat=c["wesen"], d_ev=tuple(ev(x) for x in c["d_ev"]), crit=c["krit"], mods=m,
+                            d_mod=schaden.vert_faktor(vert, typ, eff, g, "contact" in c["merkmale"]), gen=g, d_ability=vert)
+
+    def test_vergleichswerte_faehigkeiten(self):
+        """0.99.106: Fähigkeiten, die Typ, Stärke, Angriffswert oder Schaden ändern, dazu Gefriertrockner und Champions."""
+        wirkt = set()
+        for i, c in enumerate(self.ref["faehigkeiten"]):
+            r = self.rechne_mit_faehigkeit(c, c["faehigkeit"], c["faehigkeit_vert"])
+            self.assertEqual((r["werte"], r["kp"]), (c["werte"], c["kp"]), f"Fall {i}: {c}")
+            wirkt |= {ab for ab, r2 in ((c["faehigkeit"], self.rechne_mit_faehigkeit(c, "", c["faehigkeit_vert"])),
+                                        (c["faehigkeit_vert"], self.rechne_mit_faehigkeit(c, c["faehigkeit"], ""))) if r2["werte"] != r["werte"]}
+        self.assertEqual({"pixilate", "aerilate", "refrigerate", "galvanize", "dragonize", "fire-mane", "mega-sol", "tough-claws", "iron-fist", "sharpness",
+                          "aura-guard", "fluffy", "filter", "solid-rock", "transistor", "dragons-maw"} - wirkt, set())
+        self.assertTrue(any(c["champions"] and c["attacke"] == "freeze-dry" and WASSER in c["d_typen"] for c in self.ref["faehigkeiten"]))
+
+    def test_faehigkeiten_aendern_den_typ(self):
+        from app import schaden
+        self.assertEqual(schaden.haut_typ("aerilate", "return", "normal", 9), "flying")
+        self.assertIsNone(schaden.haut_typ("aerilate", "return", "normal", 5))              # erst ab Generation 6
+        self.assertIsNone(schaden.haut_typ("aerilate", "weather-ball", "normal", 9))        # bestimmt seinen Typ selbst
+        self.assertIsNone(schaden.haut_typ("aerilate", "surf", "water", 9))
+        self.assertEqual([schaden.haut_typ("pixilate", "tera-blast", "normal", 9, t) for t in (False, True)], ["fairy", None])
+        self.assertEqual(schaden.modifiers(2, 100, "flying", 1.0, "aerilate", haut=True)["texte"], [("faehigkeit", "aerilate", "ändert den Typ, Stärke ×1,2")])
+        self.assertEqual([schaden.vert_faktor("eelevate", t, 1.0, 9) for t in (BODEN, FLUG)], [0, 1.0])                # Emporwindung: schwebt
+        self.assertEqual(schaden.modifiers(3, 90, "water", 1.0, "mega-sol", weather="regen")["wetter"], 0.5)     # die eigene Sonne geht vor
 
     def test_vergleichswerte_decken_die_sonderfaelle(self):
         """Die Datei muss die Fälle enthalten, um die es ging; sonst prüft der Test oben sie nicht."""

@@ -35,6 +35,11 @@ def schnappschuss():
                                               if k not in pokemongo.FAEHIGKEIT)
             except Exception as err:        # ältere Datenbank ohne GO-Tabellen
                 fehler.melden(err)
+            try:
+                r = con.execute("SELECT inhalt FROM extra WHERE name = 'mod_regeln_offen'").fetchone()
+                snap["mod_regeln"] = json.loads(r[0]) if r else []
+            except Exception as err:        # Datenbank ohne Tabelle extra
+                fehler.melden(err)
         finally:
             con.close()
     go = store.load_json(pokemongo.DATEI, {}) or {}
@@ -58,6 +63,11 @@ def vergleichen(alt, neu):
     if ohne:
         out.append(("goname:" + ",".join(ohne), f"{len(ohne)} GO-Attacken ohne Attacke der PokéAPI (kein deutscher Name): "
                     + ", ".join(ohne[:8]) + (" …" if len(ohne) > 8 else "") + ". Zuordnung in pokemongo.ATTACKE ergänzen (eine Fähigkeit: pokemongo.FAEHIGKEIT)."))
+    regeln = neu.get("mod_regeln", [])
+    if regeln:
+        out.append(("modregel:" + ",".join(regeln), f"{len(regeln)} {'Regel' if len(regeln) == 1 else 'Regeln'} bei Showdown neu oder geändert: "
+                    + ", ".join(regeln[:8]) + (" …" if len(regeln) > 8 else "") + ". Programmtext lesen und extra/champions_regeln.json anpassen "
+                    "(Text und Prüfsumme, docs/formeln.md)."))
     if not alt:
         return out
     if (neu.get("arten_max") or 0) > (alt.get("arten_max") or 0):
