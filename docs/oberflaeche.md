@@ -388,6 +388,8 @@ Leitsatz: lieber melden als raten. Ein Fehler darf nicht aussehen wie „keine D
   ausgeblendet), „Alle gestrichelten übernehmen“ und jedes Übertragen. Ein Schritt merkt sich (`homeStand`), welche der
   betroffenen Formen schillernd oder Alpha waren (sie fallen mit „gefangen“ weg) und welche „schillernd“ neu gefangen
   setzte. Im Auswahlmodus wählt Ziehen den Bereich vom ersten bis zum aktuellen Platz.
+  Seit 0.99.110 Punkt „spielbar in Champions“ (`.hp.kampf`, `kampf` je Platz, Zahlen in `kampfspiel`; Schalter `[data-hkampf]`, gemerkt in
+  `homeKampf`, anfangs an). Ohne Weg über HOME ins Kampfspiel und in dessen eigenen Boxen fehlen Punkt und Schalter.
 - `livingDexView` (`#home/planer`, `GET /api/livingdex`): Editionen nach Generation, lokaler Besitzstatus, optionale
   DLCs, Artenliste mit Statusfilter und Sortierung. „Solo-Erhalt je Edition“ zeigt positive Belege für Fänge,
   Spielgeschenke, mehrere Starter-Durchläufe, reguläre Raids und unterstützte Entwicklungs- und Zuchtwege.

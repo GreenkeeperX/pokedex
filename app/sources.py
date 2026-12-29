@@ -12,11 +12,14 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.109"
+VERSION = "0.99.110"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.110", "29.12.2026", [
+        "HOME-Boxen: Ein Punkt in der Ecke zeigt, was in Champions antreten kann. Die Legende zählt, wie viele Plätze das sind und wie viele davon du "
+        "schon markiert hast. Kann nur eine andere Form der Art antreten, nennt die Hover-Karte sie. Abschaltbar über „spielbar in Champions“."]),
     ("0.99.109", "29.12.2026", [
         "Champions, Reiter Kampf: neue Auswahlhilfe für die Teamvorschau. Du tippst die sechs des Gegners an und bekommst drei Vorschläge, welche drei "
         "(im Doppel vier) von deinen am besten passen, dazu eine Tabelle mit jedem Duell. „Übernehmen“ trägt die Auswahl ins Kampftagebuch ein.",

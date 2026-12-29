@@ -290,8 +290,14 @@ Umgesetzt in `app/abfragen/home.py`, Werte in `app/spiele.py` (`HOME_BOX`, `HOME
 - **Einteilung:** nach der Nummer im Nationaldex; mit Formen folgen die Formen einer Art ihrer Standardform. Box, Reihe
   und Spalte: Platz *n* (ab 0) liegt in Box ⌊*n*/30⌋ + 1, Reihe ⌊(*n* mod 30)/6⌋ + 1, Spalte (*n* mod 30) mod 6 + 1.
 
+- **Spielbar im Kampfspiel** (0.99.110, `spielbar_im_kampf`): eine Form mit Punkt steht im Kader von Champions (Showdown, `formats-data` des
+  Champions-Mods, siehe `docs/abrufe.md`), und vom Spiel der Boxen führt ein Weg über HOME dorthin (`spiele.home_weg`). Bei „Arten“ genügt eine
+  Form der Art; „davon markiert“ zählt nur Plätze, von denen eine Form aus dem Kader markiert ist. Mega-Formen zählen nicht (sie entstehen
+  im Kampf), Vorentwicklungen nur, wenn sie selbst im Kader stehen. Das Kampfspiel ist das Spiel mit `kampf` im Spielprofil.
+
 Offen (so umgesetzt, aber nicht belegt):
 
+- **Besuch in Champions je Form:** Der Kader sagt, was dort antritt, nicht, welche Form HOME als Besuch zulässt. Bisher keine Liste dazu.
 - **30 je Box, 6 Spalten:** Einteilung der Projektansicht. Die offiziellen Tabellen oben bestätigen die Gesamtplätze.
 - **Liste nicht lagerbarer Formen:** Die Seite von Serebii war nur bis Nr. 740 lesbar. `HOME_FRAGLICH` führt Formen,
   bei denen offen ist, ob HOME sie als eigene Form lagert: Herrscher-Formen, Partner-Pikachu und -Evoli, Unendynamax,

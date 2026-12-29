@@ -6978,6 +6978,32 @@ class HomeBoxen(HttpMitDaten):
         self.assertEqual(self.json("/api/home?shiny=1")["belegt"], 1)    # gefangen allein ist nicht schillernd
         self.assertEqual(self.json("/api/home")["belegt"], 2)
 
+    def test_spielbar_im_kampfspiel(self):
+        """0.99.110: Punkt „spielbar in Champions“: Kader des Kampfspiels, ohne Mega, mit dem Namen der Form, die antreten kann."""
+        self._marke("gefangen", self.HOME, 3, 7)
+        D = abfragen.data()
+        champions = D.game_by["champions"]
+        plaetze = lambda d: {p["id"]: p["kampf"] for b in d["boxen"] for p in b["plaetze"] if p["kampf"]}
+        d = self.json("/api/home")
+        self.assertEqual(plaetze(d), {3: ["Dornwald"], 9: ["Donnrik"], 12: ["Urdrache"]})
+        self.assertEqual(d["kampfspiel"], {"name": champions["name"], "spielbar": 3, "vorhanden": 1})
+        self.assertEqual(self.json("/api/home?shiny=1")["kampfspiel"]["vorhanden"], 0)
+        # nur die Hisui-Form einer Art im Kader: der Platz der Art nennt sie, und erst ihre eigene Marke zählt als vorhanden
+        kader = {**D.in_game[champions["id"]], 10002: next(iter(D.in_game[champions["id"]].values()))}
+        with mock.patch.dict(D.in_game, {champions["id"]: kader}):
+            d = self.json("/api/home")
+            self.assertEqual((plaetze(d)[7], d["kampfspiel"]["spielbar"], d["kampfspiel"]["vorhanden"]), (["Hisui-Flutor"], 4, 1))
+            self._marke("gefangen", self.HOME, 10002)
+            self.assertEqual(self.json("/api/home")["kampfspiel"]["vorhanden"], 2)
+            f = self.json("/api/home?modus=formen")
+            self.assertEqual((sorted(plaetze(f)), f["kampfspiel"]["vorhanden"]), ([3, 9, 12, 10002], 2))
+        c = self.json("/api/home?spiel=champions")                   # im Kampfspiel selbst sagt die Marke nichts
+        self.assertEqual((c["kampfspiel"], plaetze(c)), (None, {}))
+        for g in D.games:                                            # Spiele ohne Weg über HOME dorthin: keine Marke
+            weg = any(spiele.home_weg(g["kennung"], "champions", a) for a in (3, 7, 9, 12))
+            if not weg:
+                self.assertEqual(abfragen.spielbar_im_kampf(D, g["kennung"]), (None, {}), g["kennung"])
+
     def test_im_spiel(self):
         """0.91.0: Boxen des gewählten Spiels: sein Pokédex mit Nummer im Spiel, Marken des Spiels, anderswo auch HOME."""
         D = abfragen.data()
