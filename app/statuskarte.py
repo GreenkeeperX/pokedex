@@ -3,6 +3,8 @@
 Ohne Netz und ohne den Datenordner zu zählen (das macht /api/speicher erst beim Aufklappen des Speicherplatzes). Der
 Gesamtstatus ist die schlechteste Stufe der Gründe: „ok“ (alles in Ordnung), „eingeschraenkt“ (Einschränkungen) oder
 „fehler“ (Fehler vorhanden). Welche Lage welche Stufe ergibt, steht in karte() und in docs/abrufe.md („Statuskarte“).
+
+Daneben gesund() für /healthz: arbeitet das Programm noch? Das ist eine andere Frage als „läuft alles, wie es soll?“.
 """
 import os
 import resource
@@ -18,6 +20,17 @@ FREI_FEHLER = 500 * 1024 ** 2       # weniger: Fehler (Kacheln und eine neue Dat
 SICHERUNG_ALT = timedelta(days=2)   # die tägliche Sicherung ist älter: Einschränkung
 FEHLER_ZEILEN = 10                  # so viele Einträge des Fehlerregisters zeigt die Karte (alle stehen unter Fehler)
 LEISTUNG = "leistung.json"          # Ergebnisse des Leistungstests (app/leistung.py), das jüngste zuerst
+
+dienste = []                        # Fäden im Hintergrund, die laufen müssen, solange der Server läuft (trägt server.dienste_starten ein)
+
+
+def gesund():
+    """Für /healthz und den HEALTHCHECK des Containers: (gesund?, Grund). Billig, ohne Datenbank und Netz, und nur, was ein Neustart
+    beheben kann; alles andere steht in karte(). Der Grund ist für jeden lesbar: keine Pfade, keine Daten."""
+    if not os.path.isdir(db.data_dir()) or not os.access(db.data_dir(), os.W_OK | os.X_OK):
+        return False, "Datenordner nicht beschreibbar"
+    tot = [t.name for t in dienste if not t.is_alive()]
+    return not tot, f"Dienst läuft nicht mehr: {', '.join(tot)}" if tot else ""
 
 
 def _iso(t):

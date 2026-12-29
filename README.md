@@ -216,6 +216,16 @@ des Containers.
 
 Aufruf über IP-Adresse oder Namen im eigenen Netz. Für eine Domain `ALLOWED_HOSTS` setzen (siehe Compose-Datei).
 
+### Healthcheck
+
+Portainer zeigt „healthy“, solange das Programm arbeitet: Der Server antwortet, der Datenordner ist beschreibbar, und die Dienste im
+Hintergrund (Abgleich und Sicherung, Benachrichtigungen, Karten vorbereiten) laufen. Bei „unhealthy“ nennt `http://<server>:8789/healthz` den
+Grund, Einzelheiten stehen im Protokoll des Containers; danach den Container neu starten, von selbst tut Docker das nicht. Was ein
+Neustart nicht behebt (Quelle gesperrt, Abgleich mit Fehlern, wenig Platz), steht nur unter Einstellungen, „Status“.
+
+Die Prüfung steht im Image, der Stack braucht keinen `healthcheck`. Die Regeln gelten für alle Tools auf dem Server:
+[Betrieb im Container](https://github.com/GreenkeeperX/Bestpreis-Validator/blob/main/docs/betrieb.md).
+
 ### Benachrichtigungen
 
 Auf Wunsch meldet der Pokédex Störungen (Abgleich steht, Speicher fast voll, Sicherung veraltet und Ähnliches) über einen eigenen

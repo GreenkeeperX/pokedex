@@ -74,7 +74,8 @@ Welche Prüfungen einen Browser oder Spieldaten brauchen, steht in [Tests](docs/
 - `app/bereich.py`: eigene Stände der Gäste und Konten (nur Pokédex; anfangen, umschalten, Verfall, Obergrenze, Einladungen, Verwaltung). `db.user()` gibt den Stand, den
   der Server für die Anfrage gewählt hat (`db.waehle`); was für alle gilt, liest `db.user(gemeinsam=True)`
 - `app/kontensicherung.py`: tägliche Sicherungen der Konten in `sicherung/konten/` und ihr Weg zurück (gerufen von `app/bereich.py`)
-- `app/statuskarte.py`: Statuskarte der Einstellungen (Gesamtstatus und Gründe, ohne Netz); Regeln in `docs/abrufe.md`
+- `app/statuskarte.py`: Statuskarte der Einstellungen (Gesamtstatus und Gründe, ohne Netz; Regeln in `docs/abrufe.md`) und `gesund()` für `/healthz`;
+  ein neuer Dienst im Hintergrund gehört in `dienste_starten` (`app/server.py`)
 - `app/ntfy.py` (nur Versand, unverändert aus der Kaufzentrale, gemeinsamer Baustein) und `app/melden.py` (was der Pokédex wann meldet: Störungen,
   Einstellungen in `melden.json`); Regeln in `docs/benachrichtigungen.md`
 - `app/jagd.py`: Shiny-Jagd (Quoten aus `extra/shiny_quoten.json`, Wahrscheinlichkeit, Zähler in user.db); Formel in `docs/formeln.md`

@@ -5432,6 +5432,66 @@ class StatuskarteHttp(HttpTest):
         self.assertEqual(k["version"]["anwendung"], sources.VERSION)
 
 
+class Gesund(HttpTest):
+    """0.99.114: /healthz (HEALTHCHECK des Containers) wird rot, wenn das Programm nicht mehr arbeitet, und nennt den Grund."""
+
+    def dienst(self, name, laeuft=True):
+        halt = threading.Event()
+        t = threading.Thread(target=halt.wait, name=name, daemon=True)
+        t.start()
+        self.addCleanup(halt.set)
+        if not laeuft:
+            halt.set()
+            t.join()
+        return t
+
+    def test_antwort(self):
+        self.assertEqual(self.json("/healthz"), {"ok": True, "why": "", "version": sources.VERSION})
+        dienste = [self.dienst("Benachrichtigungen"), self.dienst("Abgleich und Sicherung", laeuft=False)]
+        with mock.patch.object(statuskarte, "dienste", dienste[:1]):
+            self.assertEqual(statuskarte.gesund(), (True, ""))
+        with mock.patch.object(statuskarte, "dienste", dienste):
+            self.assertEqual(self.json("/healthz", status=503),
+                             {"ok": False, "why": "Dienst läuft nicht mehr: Abgleich und Sicherung", "version": sources.VERSION})
+
+    def test_datenordner(self):
+        rot = (False, "Datenordner nicht beschreibbar")
+        with mock.patch.object(store, "DATA_DIR", os.path.join(self.dir, "fehlt")):
+            self.assertEqual(statuskarte.gesund(), rot)
+        with mock.patch.object(statuskarte.os, "access", return_value=False):       # nachgestellt: root darf immer schreiben
+            self.assertEqual(statuskarte.gesund(), rot)
+
+    def test_kein_neustart_fuer_stoerungen(self):
+        """Ein gescheiterter Abgleich und wenig Platz stehen auf der Statuskarte; der Container bleibt gesund."""
+        store.save_json("sync.json", {"ok": False, "started": "2026-11-19T02:30:00+00:00", "finished": "2026-11-19T02:40:00+00:00"})
+        with mock.patch.object(statuskarte.shutil, "disk_usage", lambda p: shutil._ntuple_diskusage(100, 99, 1)):
+            self.assertEqual(self.json("/api/statuskarte")["gesamt"], "fehler")
+            self.assertTrue(self.json("/healthz")["ok"])
+
+    def test_alle_dienste_eingetragen(self):
+        halt = threading.Event()
+        self.addCleanup(halt.set)
+        for auto, namen in (("1", ["Karten vorbereiten", "Benachrichtigungen", "Abgleich und Sicherung"]),
+                            ("0", ["Karten vorbereiten", "Benachrichtigungen"])):
+            with mock.patch.object(statuskarte, "dienste", []), mock.patch.dict(os.environ, AUTO_SYNC=auto), \
+                    mock.patch.object(server, "_warm_loop", halt.wait), mock.patch.object(server.melden, "schleife", halt.wait), \
+                    im_paket(abruf, "scheduler", halt.wait):
+                server.dienste_starten()
+                self.assertEqual([t.name for t in statuskarte.dienste], namen)
+                self.assertEqual(statuskarte.gesund(), (True, ""))
+
+    def test_port_an_einer_stelle(self):
+        wurzel = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(wurzel, "Dockerfile"), encoding="utf-8") as f:
+            docker = f.read()
+        with open(os.path.join(wurzel, "docker-compose.yml"), encoding="utf-8") as f:
+            stack = f.read()
+        port = re.search(r"\bPORT=(\d+)", docker).group(1)
+        self.assertIn('"http://127.0.0.1:${PORT}/healthz"', docker)
+        self.assertEqual(re.findall(r'"(\d+):(\d+)"', stack), [(port, port)])
+        self.assertNotIn("healthcheck", stack)
+
+
 class NtfyAttrappe:
     """Ein nachgebautes ntfy auf 127.0.0.1: merkt sich jede Nachricht, antwortet mit `status`."""
 
