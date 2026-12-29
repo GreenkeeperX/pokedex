@@ -340,7 +340,7 @@ def damage_gegen(body):
         best = {}
         for mid in s.get("attacken") or []:
             r = damage_view({"spiel": body.get("spiel"), "ids": [s["form"]], "details": [s], "slot": 0, "attacke": mid, "verteidiger": ids, "vert": "einzeln",
-                             "verteidiger_details": team, "krit": body.get("krit"), "flaeche": body.get("flaeche"), "wetter": body.get("wetter")})
+                             "verteidiger_details": team, "krit": body.get("krit"), "flaeche": body.get("flaeche"), "wetter": body.get("wetter"), "stufen": body.get("stufen")})
             for x in r.get("rows", []):
                 if x["platz"] not in best or x["max_pct"] > best[x["platz"]]["max_pct"]:
                     best[x["platz"]] = dict(x, attacke=r["attacke"], typ=r["typ"], level=r["level"])
@@ -434,7 +434,8 @@ def damage_view(body):
     """Schaden einer Attacke eines Team-Platzes (ids, details, slot, attacke) gegen Verteidiger (verteidiger: [Form-IDs]).
     Optionen: krit, flaeche (None = nach dem Ziel der Attacke, nur im Doppel), vert ("0", "kp", "kp_vert": Investition
     der Verteidiger; "set", nur Champions: je Verteidiger sein Set mit Punkten, Wesen, Item, Fähigkeit und Mega-Form, _mit_sets), tera_vert (Tera-Typ der Verteidiger), level (eigenes Level, sonst aus dem Platz oder 50),
-    level_vert (Level der Verteidiger, sonst wie der Angreifer), wetter ("sonne", "regen"). In Champions immer Level 50,
+    level_vert (Level der Verteidiger, sonst wie der Angreifer), wetter ("sonne", "regen"), stufen (Statusstufen {"a": sechs Zahlen des
+    Angreifers, "v": sechs der Verteidiger}, −6 bis +6 je Wert, nicht in Legenden: Arceus). In Champions immer Level 50,
     Statuspunkte (sp) statt EVs und IVs und keine Terakristallisierung.
     Fähigkeit und Item des Platzes zählen, wenn sie ohne Bedingung wirken (schaden.MODS); bei den Verteidigern die erste
     Fähigkeit, wenn sie die Typwirkung ändert. Generation 1 und 2: eigene Formel (schaden.calc_old)."""
@@ -456,13 +457,14 @@ def damage_view(body):
         d = _als_mega(D, f["id"], d)
         f = D.forms[d["form"]]
     mv = move_view(D, D.moves[_int(body.get("attacke"))], g)
+    kennung = D.moves[mv["id"]]["kennung"]
     pr = profil(g)
     champ = not g or pr["kampf"]             # Kampfspiel (und ohne Spiel): Level 50 fest
     level = 50 if champ else min(100, max(1, _int(body.get("level")) or _int(d.get("level")) or 50))
     d_level = level if champ else min(100, max(1, _int(body.get("level_vert")) or level))
     P = _paste_names(D) if _int(d.get("wesen")) else None
     mod = P["nat_mod"].get(_int(d["wesen"])) if P else None
-    ai = 1 if mv["klasse"] == 2 else 3
+    ai, di, vom_ziel = schaden.stellen(kennung, mv["klasse"], gen)
     nat = 1.1 if mod and mod[0] == ai else 0.9 if mod and mod[1] == ai else 1.0
     evs, ivs = d.get("evs"), d.get("ivs")
     a_ev = _int(evs[ai]) if isinstance(evs, list) and len(evs) == 6 else None
@@ -507,14 +509,20 @@ def damage_view(body):
     if art == "la":                        # kein Tera, keine Flächenregel der Doppelkämpfe; Wetter rechnen wir dort nicht ein
         tera = d_tera = None
         spread, wetter = False, ""
-    kennung = D.moves[mv["id"]]["kennung"]
     haut = schaden.haut_typ(a_abil, kennung, tkey, gen, bool(tera))       # Zenithaut, Drachenschicht …: Normal wird zu einem anderen Typ
     neu_typ = next((i for i, k in D.type_key.items() if k == haut), None) if haut else None
     if neu_typ:
         mv, tkey = dict(mv, typ=neu_typ), haut
     ch = typen.fuer_attacke(ch, kennung, mv["typ"])
     kontakt = "contact" in (mv.get("merkmale") or ())
+    stufen = body.get("stufen") if isinstance(body.get("stufen"), dict) and art != "la" else {}
+    st_a, st_v = ([max(-6, min(6, _int(x) or 0)) for x in s] if isinstance(s, list) and len(s) == 6 else [0] * 6 for s in (stufen.get("a"), stufen.get("v")))
     rows, used = [], []
+    for wann, text in ((ai == 2, "rechnet mit der eigenen Verteidigung"), (vom_ziel, "rechnet mit dem Angriff des Ziels"),
+                       (mv["klasse"] == 3 and di == 2, "trifft auf die Verteidigung statt der Sp.-Verteidigung"),
+                       (st_v[di] and kennung in schaden.OHNE_VERT_STUFEN, "übergeht die Statusstufen der Verteidigung")):
+        if wann:
+            used.append(("attacke", mv["name"], text))
     vdet = body.get("verteidiger_details") if isinstance(body.get("verteidiger_details"), list) else []
     d_level0 = d_level
     for k, vid in enumerate(_ints(body.get("verteidiger"))[:60]):
@@ -528,25 +536,36 @@ def damage_view(body):
         d_nat, d_ab = 1.0, ability_of(D, v, g)
         if einzeln:
             v = D.forms.get(_int(vd.get("form"))) or v
-            di, vsp = 2 if mv["klasse"] == 2 else 4, six(vd.get("sp"), 0)
+            vsp = six(vd.get("sp"), 0)
             inv = tuple(schaden.sp_ev(min(schaden.SP_MAX, vsp[i])) for i in (0, di))
             vmod = _paste_names(D)["nat_mod"].get(_int(vd.get("wesen"))) if _int(vd.get("wesen")) else None
             d_nat = 1.1 if vmod and vmod[0] == di else 0.9 if vmod and vmod[1] == di else 1.0
             d_ab = D.abilities.get(_int(vd.get("faehigkeit")), (None,))[0] or ability_of(D, v, g)
         v_types = form_types(D, v, gen)
+        vb = form_stats(D, v, gen)[0]
+        an, an_info = None, ""                   # Schmarotzer: der Angriffswert kommt vom Verteidiger
+        if vom_ziel:
+            an_ev = schaden.sp_ev(min(schaden.SP_MAX, vsp[1])) if einzeln else 0
+            an_nat = (1.1 if vmod and vmod[0] == 1 else 0.9 if vmod and vmod[1] == 1 else 1.0) if einzeln else 1.0
+            an = schaden.stat_lgpe(vb[1], d_level, 31, 0) if art == "lgpe" else schaden.stat(vb[1], d_level, 31, an_ev, an_nat)
+            an_info = f"vom Ziel: Basis {vb[1]}, Level {d_level}, " + (f"{schaden.ev_sp(an_ev)} Punkte" if punkte else "ohne Investition")
+            an_info += f", Wesen ×{an_nat:g}".replace(".", ",") if an_nat != 1.0 else ""
+        roh = ((st_v if vom_ziel else st_a)[ai], st_v[di])
+        wirk = schaden.wirksam(*roh, crit=bool(body.get("krit")), gen=gen, attacke=kennung, a_ability=a_abil, d_ability=d_ab or "")
+        for ab, i, text in ((d_ab, 0, "Statusstufen des Angriffswerts zählen nicht"), (a_abil, 1, "Statusstufen des Ziels zählen nicht")):
+            if ab == "unaware" and roh[i] and ("faehigkeit", ab, text) not in used:
+                used.append(("faehigkeit", ab, text))
         if gen <= 2:
             exp = schaden.EXP_MAX                                    # bis Generation 2: volle DVs und Stat Exp
             m = schaden.modifiers(mv["klasse"], mv["staerke"], tkey, 1.0, None,
                                   a_item if gen == 2 and a_item in schaden.TYPE_ITEMS_GEN2 else None, wetter, gen)
             r = schaden.calc_old(gen, level, mv["staerke"], mv["klasse"], mv["typ"], form_stats(D, f, gen)[0], a_types,
                                  form_stats(D, v, gen)[0], v_types, ch, crit=bool(body.get("krit")),
-                                 d_inv=(inv[0] > 0, inv[1] > 0), d_level=d_level, a_exp=exp, item=m["staerke"], weather=m["wetter"])
+                                 d_inv=(inv[0] > 0, inv[1] > 0), d_level=d_level, a_exp=exp, item=m["staerke"], weather=m["wetter"], stufen=wirk)
         else:
             eff = schaden.effect(ch, mv["typ"], [d_tera] if d_tera else v_types)
             m = schaden.modifiers(mv["klasse"], mv["staerke"], tkey, eff, a_abil, a_item, wetter, gen, haut=bool(neu_typ), merkmale=mv.get("merkmale"))
             if art:                            # eigene Werte-Formel: Werte vorab, Fähigkeiten und Items gibt es nicht
-                di = 2 if mv["klasse"] == 2 else 4
-                vb = form_stats(D, v, gen)[0]
                 if art == "la":
                     a_stat = effort.stat(a_base[ai], level, a_el[ai], ai, nat)
                     sv = (effort.stat(vb[di], d_level, 10 if inv[1] else 0, di), effort.stat(vb[0], d_level, 10 if inv[0] else 0, 0))
@@ -555,7 +574,7 @@ def damage_view(body):
                     sv = (schaden.stat_lgpe(vb[di], d_level, 31, 200 if inv[1] else 0), schaden.stat_lgpe(vb[0], d_level, 31, 200 if inv[0] else 0, hp=True))
             dm = schaden.vert_faktor(d_ab, mv["typ"], eff, gen, kontakt)
             di_ = schaden.DEF_ITEMS.get(v_item)
-            d_mult = di_[1] if di_ and di_[0] in (0, mv["klasse"]) and gen >= 4 and (v_item != "eviolite" or not v["endstufe"]) else 1.0
+            d_mult = di_[1] if di_ and di_[0] in (0, 2 if di == 2 else 3) and gen >= 4 and (v_item != "eviolite" or not v["endstufe"]) else 1.0
             if art == "la":                    # 0.57.0: eigene Schadensformel, Eigentyp ×1,25, Wirkung 2,5 und 0,4
                 r = schaden.calc_la(level, mv["staerke"], mv["klasse"], mv["typ"], a_types, ch, v_types, a_stat, sv,
                                     crit=bool(body.get("krit")))
@@ -563,14 +582,14 @@ def damage_view(body):
                 r = schaden.calc(level, mv["staerke"], mv["klasse"], mv["typ"], a_base, a_types, form_stats(D, v, gen)[0], v_types, ch,
                                  a_tera=tera, d_tera=d_tera, a_ev=EV_ALL if art else a_ev, a_iv=a_iv, a_nat=nat, d_ev=inv, d_nat=d_nat, spread=spread,
                                  crit=bool(body.get("krit")), crit_mult=2.0 if gen <= 5 else 1.5, d_level=d_level, mods=m, d_mod=dm,
-                                 d_stats=sv if art else None, a_stat=a_stat if art else None, d_mult=d_mult, gen=gen, d_ability=d_ab,
+                                 d_stats=sv if art else None, a_stat=an or (a_stat if art else None), stufen=wirk, ai=ai, di=di, d_mult=d_mult, gen=gen, d_ability=d_ab,
                                  tera_min=not mv.get("mehrfach") and (mv.get("prio") or 0) <= 0)
             if d_mult != 1.0:
                 r["item_vert"] = f"{names['item_de'].get(v_item, v_item)}: {di_[2]}"
             if dm != 1.0:
                 r["faehigkeit_vert"] = names["abil"].get(d_ab, d_ab)
-        r.update(_calc_steps(gen, art, mv, m, r, level, d_level, a_base, ai, a_iv, a_ev, a_el, a_av, nat, v, form_stats(D, v, gen)[0],
-                             inv, spread, bool(body.get("krit")), schaden.WETTER_FAEHIGKEIT.get(a_abil) or wetter, r.get("item_vert"), (a_sp,) if punkte else None, d_nat))
+        r.update(_calc_steps(gen, art, mv, m, r, level, d_level, a_base, ai, a_iv, a_ev, a_el, a_av, nat, di, vb,
+                             inv, spread, bool(body.get("krit")), schaden.WETTER_FAEHIGKEIT.get(a_abil) or wetter, r.get("item_vert"), (a_sp,) if punkte else None, d_nat, an_info, roh, wirk))
         if v_item == "focus-sash" and gen >= 4 and r.get("sicher") == 1:
             r["item_vert"], r["sicher"] = names["item_de"].get(v_item, v_item) + ": übersteht den ersten Treffer aus vollen KP mit 1 KP", 2
             r["moeglich"] = 2
@@ -580,19 +599,21 @@ def damage_view(body):
         if einzeln:
             r["set"], r["form"] = vd.get("set", ""), v["id"]
         rows.append(dict(r, id=vid, platz=k, name=v["name"]))
-    label = {"faehigkeit": lambda k: names["abil"].get(k, k), "item": lambda k: names["item_de"].get(k, k),
+    label = {"attacke": lambda k: k, "faehigkeit": lambda k: names["abil"].get(k, k), "item": lambda k: names["item_de"].get(k, k),
              "wetter": lambda k: {"sonne": "Sonne", "regen": "Regen"}.get(k, k)}
     return {"angreifer": f["name"], "attacke": mv["name"], "typ": mv["typ"], "klasse": mv["klasse"], "staerke": mv["staerke"],
             "stab": (schaden.LA_STAB if mv["typ"] in a_types else 1.0) if art == "la" else schaden.stab_of(mv["typ"], a_types, tera, a_abil == "adaptability" and gen >= 4) if gen >= 4 else (1.5 if mv["typ"] in a_types else 1.0), "level": level, "level_vert": d_level, "flaeche": spread, "tera": tera, "wesen": nat, "ev": None if punkte else a_ev, "sp": a_sp, "gen": gen,
             "krit": 1.5 if art == "la" else 2.0 if gen <= 5 else 1.5, "rows": rows, "wetter": wetter, "art": art,
+            "angriff_aus": "ziel" if vom_ziel else "vert" if ai == 2 else "",
             "el": a_el[ai] if art == "la" else None, "av": a_av[ai] if art == "lgpe" else None,
             "eingerechnet": [f"{label[kind](k)}: {txt}" for kind, k, txt in used]}
 
 
-def _calc_steps(gen, art, mv, m, r, level, d_level, a_base, ai, a_iv, a_ev, a_el, a_av, nat, v, vb, inv, spread, crit, wetter, d_item, sp=None, d_nat=1.0):
+def _calc_steps(gen, art, mv, m, r, level, d_level, a_base, ai, a_iv, a_ev, a_el, a_av, nat, di, vb, inv, spread, crit, wetter, d_item, sp=None, d_nat=1.0,
+                an_info="", roh=(0, 0), wirk=(0, 0)):
     """Rechenweg einer Zeile für den Tooltip: woraus Angriff und Verteidigung bestehen, die Faktoren der Reihe nach.
-    sp: in Champions (Statuspunkte des Angriffs oder None für voll investiert,), sonst None."""
-    di = (2 if mv["klasse"] == 2 else 4) if not (gen == 1 and mv["klasse"] != 2) else 3
+    sp: in Champions (Statuspunkte des Angriffs oder None für voll investiert,), sonst None.
+    an_info: Herkunft des Angriffswerts, wenn er vom Ziel kommt; roh, wirk: gewählte und zählende Statusstufen."""
     fl = lambda x: f"{x:g}".replace(".", ",")
     if gen <= 2:
         a_info, d_extra = f"Basis {a_base[ai]}, Level {level}, DV 15, volle Stat Exp", "DV 15, " + ("volle Stat Exp" if inv[1] else "ohne Stat Exp")
@@ -606,11 +627,18 @@ def _calc_steps(gen, art, mv, m, r, level, d_level, a_base, ai, a_iv, a_ev, a_el
     else:
         a_info = f"Basis {a_base[ai]}, Level {level}, IV {a_iv}, {schaden.EV_MAX if a_ev is None else a_ev} EV"
         d_extra = f"IV 31, {inv[1]} EV"
-    if nat != 1.0 and gen >= 3:
+    a_info = an_info or ("eigene Verteidigung: " if ai == 2 else "") + a_info
+    if nat != 1.0 and gen >= 3 and not an_info:
         a_info += f", Wesen ×{fl(nat)}"
     if m.get("wert", 1.0) != 1.0:
         a_info += f", ×{fl(m['wert'])} durch Item oder Fähigkeit"
-    d_info = f"Basis {vb[di]}, Level {d_level}, {d_extra}" + (f"; {d_item}" if d_item else "")
+    def stufe(i):
+        if not roh[i]:
+            return ""
+        txt = f", Stufe {roh[i]:+d}".replace("-", "−")
+        return txt + (f" (×{schaden.mit_stufe(100, wirk[i], gen) / 100:.2f})".replace(".", ",").replace("0)", ")").replace(",0)", ")") if wirk[i] else " zählt nicht")
+    a_info += stufe(0)
+    d_info = f"Basis {vb[di]}, Level {d_level}, {d_extra}{stufe(1)}" + (f"; {d_item}" if d_item else "")
     fx = []
     if gen <= 2:
         if m.get("staerke", 1.0) != 1.0:

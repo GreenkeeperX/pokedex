@@ -730,6 +730,51 @@ class Welt(MitMiniDatenbank):
         self.assertEqual(abfragen.stats_view({"spiel": "legends-arceus", "id": 14})["rows"], [])
         self.ohne_fehler()
 
+    def test_schaden_mit_statusstufen(self):
+        """0.99.113: Stufen je Wert und Rolle in allen drei Ansichten; Attacken, die mit anderen Werten rechnen."""
+        erd, D = minidb.ATTACKE["erdstoss"][0], abfragen.data()
+        kw = {"spiel": "champions", "ids": [10], "details": [{"attacken": [erd], "sp": [0, 32, 16, 0, 0, 0]}], "slot": 0, "attacke": erd, "verteidiger": [5], "flaeche": False}
+        r = lambda a=(), v=(), **k: abfragen.damage_view({**kw, **k, "stufen": {"a": [0, *a] + [0] * (5 - len(a)), "v": [0, *v] + [0] * (5 - len(v))}})
+        z = lambda *a, **k: r(*a, **k)["rows"][0]
+        ohne = abfragen.damage_view(kw)["rows"][0]
+        self.assertEqual(z(), ohne)
+        self.assertEqual((z([2])["angriff"], z([-1])["angriff"], z([], [0, 1])["verteidigung"]), (ohne["angriff"] * 2, ohne["angriff"] * 2 // 3, ohne["verteidigung"] * 3 // 2))
+        self.assertEqual(z([0, 0, 6, 0], [6, 0, 6, 6])["werte"], ohne["werte"])                      # andere Werte ändern nichts
+        self.assertIn("Stufe +1 (×1,5)", z([1])["a_info"])
+        self.assertIn("Stufe −1 (×0,66)", z([], [0, -1])["d_info"])
+        krit = z([-2], krit=1)
+        self.assertEqual(krit["werte"], z(krit=1)["werte"])
+        self.assertIn("Stufe −2 zählt nicht", krit["a_info"])
+        self.assertEqual(abfragen.damage_view({**kw, "stufen": {"a": "x", "v": [1]}})["rows"][0], ohne)     # Unsinn zählt nicht
+        self.assertEqual(z([99])["angriff"], ohne["angriff"] * 4)
+        # Übersicht und Gegenrichtung
+        st = {"a": [0, 2, 0, 0, 0, 0], "v": [0] * 6}
+        self.assertEqual(abfragen.damage_matrix({**kw, "stufen": st})["rows"][0]["zellen"][0]["werte"], z([2])["werte"])
+        store.save_json("smogon_einzel.json", minidb.NUTZUNG)
+        g = lambda **k: abfragen.damage_gegen({"spiel": "champions", "art": "einzel", "ids": [5], "details": [{}], "verteidiger": [3], "flaeche": False, **k})["rows"][0]["zellen"][0]
+        self.assertGreater(g(stufen={"a": [0, 2, 0, 2, 0, 0], "v": [0] * 6})["max"], g()["max"])
+        # Legenden: Arceus hat eigene Stufen, hier nicht eingerechnet
+        la = {"spiel": "legends-arceus", "ids": [14], "slot": 0, "attacke": 1, "verteidiger": [8], "details": [{"attacken": [1]}]}
+        self.assertEqual(abfragen.damage_view({**la, "stufen": st})["rows"], abfragen.damage_view(la)["rows"])
+        # Body Press, Schmarotzer, Psychoschock und Sanctoklinge: dieselbe Attacke unter anderer Kennung
+        als = lambda k, **m: mock.patch.dict(D.moves[erd], kennung=k, **m)
+        b, form = minidb.ART[10][6], minidb.ART[5][6]
+        self.assertEqual(r()["angriff_aus"], "")
+        with als("body-press"):
+            x = r([6, 2])
+            self.assertEqual((x["angriff_aus"], x["sp"], x["rows"][0]["angriff"]), ("vert", 16, (b[2] + 36) * 2))
+            self.assertTrue(x["rows"][0]["a_info"].startswith("eigene Verteidigung: "))
+            self.assertIn("rechnet mit der eigenen Verteidigung", x["eingerechnet"][0])
+        with als("foul-play"):
+            x = r([6], [2], vert="set", verteidiger_details=[{"sp": [0, 10, 0, 0, 0, 0]}])
+            self.assertEqual((x["angriff_aus"], x["rows"][0]["angriff"]), ("ziel", (form[1] + 30) * 2))
+            self.assertIn("vom Ziel: ", x["rows"][0]["a_info"])
+        with als("sacred-sword"):
+            x = r([], [0, 6])
+            self.assertEqual(x["rows"][0]["werte"], ohne["werte"])
+            self.assertIn("übergeht die Statusstufen", x["eingerechnet"][0])
+        self.ohne_fehler()
+
     def test_champions_rechnet_mit_statuspunkten(self):
         erd = minidb.ATTACKE["erdstoss"][0]
         # Werte: immer Level 50, IV 31; Urdrache mit Angriff 150 und 32 Punkten: 150 + 32 + 20
@@ -1447,7 +1492,7 @@ class Selbsttest(HttpMitDaten):
         # 0.99.101: Reiter Kampf: ohne Wahl Einzel
         # 0.99.107: häufige Gegner mit ihrem Set und der Mega-Form; der Schadensrechner nimmt das Set von selbst
         schritte.append({"spiel": "champions", "ansicht": "#kampf", "sieht": ["Einzelkampf-Bewertung", "Einzelkämpfe in Champions", "Mega-Dornwald", "32 SpA / 32 Init, Blattamulett",
-                                                                              "häufigstes Set", "Gegner greifen an", "kein Set bekannt", "Regelwerk M-", "Eingesetzt (0 von 3)", "alle Saisons"],
+                                                                              "häufigstes Set", "Gegner greifen an", "Statusstufen keine", "kein Set bekannt", "Regelwerk M-", "Eingesetzt (0 von 3)", "alle Saisons"],
                          "team": {"ids": [3, 12], "spiel": "champions", "details": [{"attacken": [minidb.ATTACKE["nachtklaue"][0]]}, {}]},
                          "klick": '[data-cv="gegen"]', "danach": ["Je Zelle die stärkste der häufigsten Attacken", "Erdstoß"],
                          "sieht_nicht": ["Doppelkampf:", "Flächenattacken"]})

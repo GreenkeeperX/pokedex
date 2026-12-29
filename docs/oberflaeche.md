@@ -292,7 +292,8 @@ Leitsatz: lieber melden als raten. Ein Fehler darf nicht aussehen wie „keine D
   Server, Zeichen `HOMECHIP`). Der Filter im Reiter Pokémon bleibt bei den Marken des Spiels, weil von dort übertragen wird.
 - Gegner und Trainer als Gegner; Schadensrechner `calcBox` im Reiter Team (`#calcbox`, `calcT`, Gegner aus `S.foes`,
   Team, Favoriten des Spiels `favs` oder eigene, Level beider Seiten), eigene Gegner `calcFoes:<Spiel>`; Ansicht
-  „Übersicht“ über `/api/schaden/uebersicht` (`.dmgx`). Balken `.dbar` (kleinster Wurf kräftig, größter blass).
+  „Übersicht“ über `/api/schaden/uebersicht` (`.dmgx`). Statusstufen (`stufenBox`, 0.99.113): gespeichert je Seite (`stufen`: `ich`, `er`), geschickt je
+  Rolle (`a` greift an, `v` verteidigt; bei „Gegner greifen an“ vertauscht). Balken `.dbar` (kleinster Wurf kräftig, größter blass).
 
 ### Typen
 

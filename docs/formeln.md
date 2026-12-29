@@ -54,7 +54,33 @@ KP. Mit dem Stand 0.56.2 wichen bei Minimum oder Maximum ab: Generation 2: 6 von
 Generation 4: 11 von 100, Generation 5 bis 9: 15 von 280. Der Block `faehigkeiten` (0.99.106) hat 200 weitere Fälle mit Fähigkeiten,
 davon 80 für Champions.
 
-Nicht eingerechnet (wie bisher): Statusprobleme, Statusstufen, Schilde, Felder, Fähigkeiten mit Bedingung. Das ist der
+### Statusstufen (0.99.113)
+
+    ab Gen. 3:  Wert × (2 + n) / 2  für n ≥ 0,   Wert × 2 / (2 − n)  für n < 0,   abgerundet
+    Gen. 1, 2:  Wert × (25, 28, 33, 40, 50, 66, 100, 150, 200, 250, 300, 350, 400) / 100,   abgerundet, 1 bis 999
+
+Quelle: `@smogon/calc` 0.12.0, `mechanics/util.ts` (`getModifiedStat`) und die Funktionen für Angriff und Verteidigung je Generation. `schaden.mit_stufe`,
+`schaden.wirksam`, `schaden.stellen`.
+
+- **An welcher Stelle:** ab Generation 4 am Statuswert, vor Item und Fähigkeit; in Generation 3 am Angriffswert erst danach.
+- **Volltreffer** übergehen ab Generation 3, was dem Angreifer schadet (seine gesenkten und die erhöhten Werte des Ziels). Generation 1: alle Stufen.
+  Generation 2: beide, wenn die Stufe des Angriffs nicht höher ist als die der Verteidigung.
+- **Unkenntnis** übergeht die Stufen des Gegners. **Sanctoklinge, Zermürben, Dark Lariat, Tilgungslicht** übergehen die der Verteidigung.
+- **Andere Werte:** Body Press nimmt die eigene Verteidigung (samt Stufe), Schmarotzer den Angriff des Ziels (samt dessen Stufe, Punkten und Wesen),
+  Psychoschock, Psychostoß und Mystoschwert treffen auf die Verteidigung. Vorher rechneten alle fünf wie jede andere Attacke ihrer Klasse.
+- **Zwei Typen in Generation 4:** Der Vergleich zeigte, dass die Reihenfolge der Typtabelle (`GEN3_ORDER`) auch dort gilt; sie ändert das Abrunden,
+  wenn sich ×2 und ×½ aufheben.
+
+Der Block `stufen` der Vergleichsdatei hat 330 Fälle: je 30 für Generation 1 bis 9 und 60 für Champions, mit Stufen auf beiden Seiten, Volltreffern,
+Unkenntnis, Wahlband und den Attacken oben.
+
+Offen (so umgesetzt, aber nicht belegt oder nicht eingerechnet):
+
+- **Legenden: Z-A** rechnet Statusstufen wie die Hauptreihe; eine Quelle dafür gibt es hier nicht.
+- **Kraftvorrat, Überheblichkeit und Strafattacke** werden mit den Stufen stärker; die Stärke bleibt hier die der Attacke.
+- **Wankelmut** verdoppelt in Generation 4 die Stufen beim Rechnen; hier zählt die gewählte Stufe.
+
+Nicht eingerechnet (wie bisher): Statusprobleme, Schilde, Felder, Fähigkeiten mit Bedingung. Das ist der
 geplante „erweiterte Modus“ des Schadensrechners.
 
 ## Legenden: Arceus

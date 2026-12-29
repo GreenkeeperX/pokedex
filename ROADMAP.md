@@ -82,9 +82,10 @@ Team für die Ligen mit den Ranglisten von PvPoke) sind umgesetzt. Offen:
 
 Erwünscht, aber erst nach den Funktionen oben und dann neu zu ordnen.
 
-- **Erweiterter Schadensrechner**, einfache Bedienung bleibt Standard: Statusstufen, Wetter, Felder, Schilde und
+- **Erweiterter Schadensrechner**, einfache Bedienung bleibt Standard: Felder, Schilde und
   Schadensreduktionen, Doppelkämpfe mit mehreren Beteiligten; nur, was es im Spiel gibt, nichts doppelt. Dazu
-  Fähigkeiten mit Bedingung.
+  Fähigkeiten mit Bedingung und Attacken, deren Stärke von den Statusstufen abhängt (Kraftvorrat, Überheblichkeit, Strafattacke). Moveset-Vorschläge
+  werten Body Press und Schmarotzer noch mit dem eigenen Angriff.
 - **Kompetitive Sets und Nutzungsstatistiken**, nicht nur Smogon: Nutzung, redaktionelle Empfehlung und veröffentlichte
   Beispielteams getrennt; nach dem Abgleich offline; Qualität und Aktualität prüfen.
 - **Ereignisse und Geheimgeschenke**: Verteilungen je Spiel mit Zeitraum, Belohnung, abgeholt, verpasst, laufend;

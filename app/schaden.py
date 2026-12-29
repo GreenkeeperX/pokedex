@@ -82,8 +82,8 @@ def rolls(level, power, atk, dfn, spread=False, crit=False, stab=1.0, eff=1.0, c
     return out
 
 
-# Reihenfolge der Typen in Generation 3: Das Spiel prüft die Typtabelle in dieser Folge, bei zwei Typen des Ziels zählt
-# also der hier frühere zuerst (das ändert das Abrunden). Typ-IDs der PokéAPI.
+# Reihenfolge der Typen in Generation 3 und 4 (dort seit 0.99.113): Das Spiel prüft die Typtabelle in dieser Folge, bei
+# zwei Typen des Ziels zählt also der hier frühere zuerst (das ändert das Abrunden). Typ-IDs der PokéAPI.
 GEN3_ORDER = (1, 10, 11, 13, 12, 15, 2, 4, 5, 3, 14, 7, 6, 8, 16, 17, 9)
 
 
@@ -109,7 +109,7 @@ def rolls_gen3(level, power, atk, dfn, effs=(1.0,), phys=True, spread=False, cri
 
 def rolls_gen4(level, power, atk, dfn, effs=(1.0,), spread=False, crit=False, stab=1.0, weather=1.0, orb=False, belt=False):
     """Generation 4: erst durch 50, dann durch die Verteidigung; Fläche × ¾, Wetter, + 2, Volltreffer × 2, Leben-Orb
-    × 1,3; dann je Zufallswert Eigentyp (1,5 oder mit Anpassung 2), Typ 1, Typ 2, Expertengurt × 1,2. power mit Typ-Item
+    × 1,3; dann je Zufallswert Eigentyp (1,5 oder mit Anpassung 2), Typ 1, Typ 2 (effs in der Folge von GEN3_ORDER), Expertengurt × 1,2. power mit Typ-Item
     und Techniker (power_gen4)."""
     if not power or any(e == 0 for e in effs):
         return [0] * 16
@@ -326,9 +326,48 @@ def _result(rs, hp, eff, st, atk, dfn, grund, power, formel):
             "staerke": power, "werte": rs, "formel": formel}
 
 
+# Attacken, die nicht mit den üblichen Werten rechnen (Quelle: docs/formeln.md, „Statusstufen“)
+EIGENE_VERT = {"body-press"}                                  # Body Press: eigene Verteidigung statt Angriff
+ANGRIFF_DES_ZIELS = {"foul-play"}                             # Schmarotzer: Angriff des Ziels samt dessen Stufen
+GEGEN_VERT = {"psyshock", "psystrike", "secret-sword"}        # speziell, aber gegen die Verteidigung
+OHNE_VERT_STUFEN = {"sacred-sword", "chip-away", "darkest-lariat", "nihil-light"}     # Stufen der Verteidigung zählen nicht
+STUFEN_ALT = (25, 28, 33, 40, 50, 66, 100, 150, 200, 250, 300, 350, 400)              # Generation 1 und 2, in Hundertsteln
+
+
+def stellen(attacke, cls, gen=9):
+    """Welche Werte eine Attacke nimmt: (Stelle des Angriffswerts, Stelle der Verteidigung, kommt der Angriffswert vom Ziel?)."""
+    ai, di = (1, 2) if cls == 2 else (3, 4)
+    if gen == 1 and cls != 2:
+        ai = di = 3
+    return 2 if attacke in EIGENE_VERT else ai, 2 if attacke in GEGEN_VERT else di, attacke in ANGRIFF_DES_ZIELS
+
+
+def mit_stufe(wert, n, gen=9):
+    """Statuswert mit Statusstufe n (−6 bis +6), abgerundet; bis Generation 2 mit eigener Tabelle und höchstens 999."""
+    if not n:
+        return wert
+    if gen <= 2:
+        return min(999, max(1, wert * STUFEN_ALT[n + 6] // 100))
+    return wert * (2 + n) // 2 if n > 0 else wert * 2 // (2 - n)
+
+
+def wirksam(sa, sv, crit=False, gen=9, attacke="", a_ability="", d_ability=""):
+    """Die Stufen (Angriffswert, Verteidigung), die zählen. Unkenntnis übergeht die des Gegners. Ein Volltreffer übergeht ab Generation 3,
+    was dem Angreifer schadet, in Generation 1 alles, in Generation 2 beide, wenn der Angriff nicht höher steht als die Verteidigung."""
+    if d_ability == "unaware":
+        sa = 0
+    if a_ability == "unaware" or attacke in OHNE_VERT_STUFEN:
+        sv = 0
+    if crit and gen >= 3:
+        sa, sv = max(0, sa), min(0, sv)
+    elif crit and (gen == 1 or sa <= sv):
+        sa = sv = 0
+    return sa, sv
+
+
 def calc(level, power, cls, move_type, a_base, a_types, d_base, d_types, ch, a_tera=None, d_tera=None, a_ev=None,
          a_iv=31, a_nat=1.0, d_ev=(0, 0), d_nat=1.0, spread=False, crit=False, crit_mult=1.5, d_level=None, mods=None, d_mod=1.0,
-         d_stats=None, a_stat=None, d_mult=1.0, gen=9, d_ability=None, tera_min=True):
+         d_stats=None, a_stat=None, d_mult=1.0, gen=9, d_ability=None, tera_min=True, stufen=(0, 0), ai=None, di=None):
     """Ein Treffer ab Generation 3: {min, max, kp, min_pct, max_pct, sicher, moeglich, eff, stab, werte, formel}.
     a_base/d_base: sechs Basiswerte; cls 2 = physisch (Angriff gegen Verteidigung), 3 = speziell.
     a_ev: Investition in den Angriffswert (None = voll); d_ev: (KP, Verteidigungswert); d_level: Level des Verteidigers
@@ -336,16 +375,20 @@ def calc(level, power, cls, move_type, a_base, a_types, d_base, d_types, ch, a_t
     d_ability: ihre Kennung (bestimmt, wo der Faktor wirkt; ohne Kennung zählt er zur Typwirkung);
     d_stats: (Verteidigung, KP) des Verteidigers, a_stat: Angriffswert, fertig gerechnet (Spiele mit eigener Werte-Formel);
     gen: Generation des Spiels (3, 4 oder ab 5: je eigene Reihenfolge); tera_min: Attacken des Tera-Typs unter Stärke 60
-    zählen mit 60 (Generation 9; der Aufrufer schaltet es für Mehrfach-Treffer und Attacken mit Erstschlag ab)."""
+    zählen mit 60 (Generation 9; der Aufrufer schaltet es für Mehrfach-Treffer und Attacken mit Erstschlag ab);
+    stufen: Statusstufen (Angriffswert, Verteidigung), die zählen (wirksam()); ai, di: andere Stellen der Werte (stellen())."""
     from . import typen
     d_level = d_level or level
     mods = mods or {}
-    ai, di = (1, 2) if cls == 2 else (3, 4)
+    ai, di = ai or (1 if cls == 2 else 3), di or (2 if cls == 2 else 4)
     raw = a_stat if a_stat else stat(a_base[ai], level, a_iv, EV_MAX if a_ev is None else a_ev, a_nat)
     dfn = stat(d_base[di], d_level, 31, d_ev[1], d_nat)
     hp = stat(d_base[0], d_level, 31, d_ev[0], hp=True)
     if d_stats:
         dfn, hp = d_stats
+    dfn = max(1, mit_stufe(dfn, stufen[1]))
+    if gen >= 4:
+        raw = max(1, mit_stufe(raw, stufen[0]))   # in Generation 3 erst nach Item und Fähigkeit
     if d_mult != 1.0:
         dfn = math.floor(dfn * d_mult)            # Item des Verteidigers (Offensivweste, Evolith)
     ab, item = mods.get("faehigkeit", ""), mods.get("item", "")
@@ -364,6 +407,9 @@ def calc(level, power, cls, move_type, a_base, a_types, d_base, d_types, ch, a_t
     belt = item == "expert-belt"
     weather = mods.get("wetter", 1.0)
     k = 2 * level // 5 + 2
+    if gen <= 4 and len(types) == len(effs):
+        order = {t: i for i, t in enumerate(GEN3_ORDER)}
+        effs = [e for _, e in sorted(zip(types, effs), key=lambda te: order.get(te[0], 99))]
     if gen <= 3:
         atk = raw * 2 if huge else raw
         if ti != 1.0:
@@ -374,10 +420,8 @@ def calc(level, power, cls, move_type, a_base, a_types, d_base, d_types, ch, a_t
             atk = math.floor(atk * d_mod)                     # Speckschicht halbiert in Generation 3 den Angriffswert
         if ab == "hustle":
             atk = atk * 3 // 2
+        atk = max(1, mit_stufe(atk, stufen[0]))
         st = 1.5 if move_type in a_types else 1.0
-        order = {t: i for i, t in enumerate(GEN3_ORDER)}
-        if len(types) == len(effs):
-            effs = [e for _, e in sorted(zip(types, effs), key=lambda te: order.get(te[0], 99))]
         rs = rolls_gen3(level, power, atk, dfn, effs, cls == 2, spread, crit, st > 1, weather)
         grund = _base(level, power, atk, dfn) if power else 0             # das „+ 2“ kommt erst nach dem Wetter
         formel = ["⌊⌊(2 × Level / 5 + 2) × Stärke × Angriff / Verteidigung⌋ / 50⌋",
@@ -485,15 +529,15 @@ def rolls_old(gen, level, power, atk, dfn, crit=False, stab=1.0, effs=(1.0,), it
 
 
 def calc_old(gen, level, power, cls, move_type, a_base, a_types, d_base, d_types, ch, crit=False, d_inv=(0, 0),
-             d_level=None, a_exp=EXP_MAX, a_dv=DV_MAX, item=1.0, weather=1.0):
+             d_level=None, a_exp=EXP_MAX, a_dv=DV_MAX, item=1.0, weather=1.0, stufen=(0, 0)):
     """Ein Treffer in Generation 1 oder 2, Rückgabe wie calc. Basiswerte wie in der Generation (in Generation 1 Spezial an
-    Stelle 3 und 4). d_inv: Stat Exp der Verteidiger in (KP, Verteidigung), 0 oder voll; DVs immer 15."""
+    Stelle 3 und 4). d_inv: Stat Exp der Verteidiger in (KP, Verteidigung), 0 oder voll; DVs immer 15. stufen wie bei calc."""
     d_level = d_level or level
     ai, di = (1, 2) if cls == 2 else (3, 4)
     if gen == 1 and cls != 2:
         ai = di = 3
-    atk = stat_old(a_base[ai], level, a_dv, a_exp)
-    dfn = stat_old(d_base[di], d_level, DV_MAX, EXP_MAX if d_inv[1] else 0)
+    atk = mit_stufe(stat_old(a_base[ai], level, a_dv, a_exp), stufen[0], gen)
+    dfn = mit_stufe(stat_old(d_base[di], d_level, DV_MAX, EXP_MAX if d_inv[1] else 0), stufen[1], gen)
     hp = stat_old(d_base[0], d_level, DV_MAX, EXP_MAX if d_inv[0] else 0, hp=True)
     st = 1.5 if move_type in a_types else 1.0
     effs = [(ch.get(move_type) or {}).get(t, 1.0) for t in d_types]
