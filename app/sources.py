@@ -12,11 +12,15 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.113"
+VERSION = "0.99.114"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.114", "29.12.2026", [
+        "Betrieb: Portainer zeigt den Container jetzt als „unhealthy“, wenn der Datenordner nicht beschreibbar oder ein Dienst im Hintergrund "
+        "abgestürzt ist. Den Grund nennt die Seite /healthz. Bisher blieb die Anzeige grün, solange der Server antwortete. "
+        "Am Stack ändert sich nichts."]),
     ("0.99.113", "29.12.2026", [
         "Schadensrechner: „Statusstufen“ von −6 bis +6 für dein Team und die Gegner, je Wert. So siehst du, was nach Schwerttanz, Drachentanz oder "
         "Bedroher noch trifft, auch in der Übersicht und wenn die Gegner angreifen. Volltreffer, Unkenntnis und Attacken wie Sanctoklinge übergehen sie wie im Spiel.",

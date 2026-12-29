@@ -1145,7 +1145,8 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/anmelden":
                 self._send(200, zugang.SEITE, "text/html; charset=utf-8")
             elif path == "/healthz":
-                self._send(200, {"ok": True, "version": sources.VERSION})
+                ok, grund = statuskarte.gesund()
+                self._send(200 if ok else 503, {"ok": ok, "why": grund, "version": sources.VERSION})
             elif path == "/api/meta":
                 self._send(200, meta(w, self._bereich))
             elif path == "/api/zugang":
@@ -1363,6 +1364,17 @@ class Handler(BaseHTTPRequestHandler):
         self._send(500, {"error": f"Interner Fehler ({type(e).__name__}), Einzelheiten im Protokoll des Containers"})
 
 
+def dienste_starten():
+    """Die Dienste im Hintergrund. Endet einer, meldet /healthz es mit seinem Namen (statuskarte.gesund). Nicht dabei ist, was von
+    selbst fertig wird: das Vorladen der Spieldaten und der Kachelvorrat."""
+    ziele = [(_warm_loop, "Karten vorbereiten"), (melden.schleife, "Benachrichtigungen")]
+    if os.environ.get("AUTO_SYNC", "1") != "0":
+        ziele.append((abruf.scheduler, "Abgleich und Sicherung"))
+    statuskarte.dienste[:] = [threading.Thread(target=z, daemon=True, name=name) for z, name in ziele]
+    for t in statuskarte.dienste:
+        t.start()
+
+
 def main():
     db.migrate()
     bereich.nachziehen()
@@ -1370,10 +1382,8 @@ def main():
     srv = ThreadingHTTPServer(("0.0.0.0", port), Handler)
     # Spieldaten gleich in den Speicher laden, damit die erste Anfrage nach einem Update nicht wartet
     threading.Thread(target=abfragen.data, daemon=True, name="vorladen").start()
-    threading.Thread(target=_warm_loop, daemon=True, name="karten-warm").start()
-    threading.Thread(target=melden.schleife, daemon=True, name="melden").start()
+    dienste_starten()
     if os.environ.get("AUTO_SYNC", "1") != "0":
-        threading.Thread(target=abruf.scheduler, daemon=True, name="zeitplan").start()
         abruf.start_stock()           # Kartenkacheln im Hintergrund vervollständigen
     print(f"Pokédex {sources.VERSION} läuft auf Port {port}", flush=True)
     print(zugang.start_text(), flush=True)

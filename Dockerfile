@@ -11,5 +11,7 @@ ENV DATA_DIR=/data PORT=8789 PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 VOLUME /data
 EXPOSE 8789
 USER 10001:10001
-HEALTHCHECK --interval=60s --timeout=5s --start-period=20s CMD wget -qO- http://127.0.0.1:8789/healthz >/dev/null || exit 1
+# Was /healthz prüft und was nicht: README, „Healthcheck“. wget aus BusyBox ist im Image
+HEALTHCHECK --interval=60s --timeout=5s --start-period=30s --retries=3 \
+    CMD wget -q -T 4 -O /dev/null "http://127.0.0.1:${PORT}/healthz" || exit 1
 CMD ["python", "-m", "app.server"]
