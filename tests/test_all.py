@@ -5163,6 +5163,30 @@ class Statuskarte(TempData):
         self.assertEqual(k["fehler"]["anzahl"], 1)
 
 
+class Auswahl(unittest.TestCase):
+    """0.99.109: die Faustregel der Auswahlhilfe (docs/formeln.md)."""
+
+    def test_duell(self):
+        from app import auswahl
+        self.assertEqual([auswahl.treffer(p) for p in (0, 100, 99.9, 50, 17, 16.6)], [None, 1, 2, 2, 6, None])
+        self.assertEqual([auswahl.duell(*x) for x in ((2, 2, 1), (1, 3, -1), (2, 2, 0), (None, None, 1), (3, 1, -1), (1, None, 1))],
+                         [0.25, 0.5, 0.0, 0.0, -0.833, 0.929])
+        for a in (None, 1, 2, 3, 6):                     # von der anderen Seite gesehen dreht sich nur das Vorzeichen
+            for b in (None, 1, 2, 5):
+                self.assertEqual(auswahl.duell(a, b, 1), -auswahl.duell(b, a, -1))
+
+    def test_waehle(self):
+        from app import auswahl
+        werte = [[1, -1, -1], [-1, 1, -1], [-1, -1, 1], [0.1, 0.1, 0.1]]
+        v = auswahl.waehle(werte, 3)
+        self.assertEqual((v[0]["slots"], v[0]["antworten"], v[0]["offen"]), ([0, 1, 3], [0, 1, 3], []))
+        self.assertEqual(auswahl.waehle(werte, 3, mega={0, 1})[0]["slots"], [0, 2, 3])                   # nur eine Mega-Entwicklung je Kampf
+        self.assertEqual(len(auswahl.waehle(werte, 3, mega={0, 1, 2, 3})), 3)                            # geht es nicht anders, dann doch
+        self.assertEqual(auswahl.waehle([[1.0], [1.0], [1.0]], 3)[0]["wertung"], 100)
+        self.assertEqual(auswahl.waehle([[-1.0], [-1.0]], 3), [{"slots": [0, 1], "wertung": 0, "antworten": [0], "offen": [0]}])
+        self.assertEqual((auswahl.waehle([], 3), auswahl.waehle([[]], 3)), ([], []))
+
+
 class Regelwerke(TempData):
     """0.99.108: Regelwerke und Saisons aus extra/regelwerke.json, mit festen Zeitpunkten statt der Uhr."""
     AT = staticmethod(lambda t: datetime.fromisoformat(t + "+00:00"))

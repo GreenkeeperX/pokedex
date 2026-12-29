@@ -726,5 +726,5 @@ main.addEventListener("change", (e) => {
 main.addEventListener("toggle", (e) => { const el = e.target; if (el.dataset?.nzauf) store.set(el.dataset.nzauf, el.open); }, true);
 
 /* ------------------------------------------------------------------ Typtabelle */
-const PIN = {r: null, c: null}, MPIN = {r: null, c: null}, VPIN = {r: null, c: null}, APIN = {r: null, c: null}, IPIN = {r: null, c: null}, XPIN = {r: null, c: null};
+const PIN = {r: null, c: null}, MPIN = {r: null, c: null}, VPIN = {r: null, c: null}, APIN = {r: null, c: null}, IPIN = {r: null, c: null}, XPIN = {r: null, c: null}, DPIN = {r: null, c: null};
 let MSORT = {k: "", dir: ""};

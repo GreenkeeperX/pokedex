@@ -1,0 +1,50 @@
+"""Auswahlhilfe für die Teamvorschau (0.99.109): welche drei (Doppel: vier) des Teams gegen die sechs des Gegners. Ohne Datenbank.
+
+Eine eigene Faustregel, keine Siegchance; Herleitung und Offenes in docs/formeln.md („Auswahlhilfe“). Je Paar zählt das Duell:
+wie viele Treffer das eigene Pokémon mit seiner besten Attacke braucht, wie viele der Gegner, und wer zuerst angreift.
+"""
+from itertools import combinations
+from math import ceil
+
+GROESSE = {"einzel": 3, "doppel": 4}
+TREFFER_MAX = 6          # mehr Treffer entscheiden kein Duell mehr
+TEMPO = 0.5              # Vorsprung des Schnelleren in Treffern
+BESTE, ZWEITE = 0.7, 0.3 # Gewicht der besten und der zweitbesten Antwort auf einen Gegner
+
+
+def treffer(prozent):
+    """Treffer bis zum K.O. bei durchschnittlichem Schaden in Prozent der KP; None: über TREFFER_MAX oder keine Wirkung."""
+    n = ceil(100 / prozent) if prozent > 0 else TREFFER_MAX + 1
+    return n if n <= TREFFER_MAX else None
+
+
+def duell(ich, er, tempo):
+    """Wert eines Duells von −1 (verloren) bis 1 (gewonnen). ich, er: Treffer bis zum K.O. (None: gar nicht), tempo: 1, wenn das eigene
+    Pokémon schneller ist, −1 wenn langsamer, 0 bei Gleichstand. Können beide nichts ausrichten, ist es offen (0)."""
+    if ich is None and er is None:
+        return 0.0
+    a, b = ich or TREFFER_MAX + 1, er or TREFFER_MAX + 1
+    return round(max(-1.0, min(1.0, (b - a + TEMPO * tempo) / max(a, b))), 3)
+
+
+def waehle(werte, groesse, mega=(), n=3):
+    """Die n besten Gruppen: [{slots, wertung, antworten, offen}]. werte: je Mitglied die Duelle gegen jeden Gegner; mega: Mitglieder mit
+    Mega-Entwicklung, davon höchstens eins je Gruppe, solange es solche Gruppen gibt. wertung: 0 bis 100. antworten: je Gegner der
+    Platz mit dem besten Duell; offen: Gegner, gegen die keiner der Gruppe das Duell gewinnt."""
+    if not werte or not werte[0]:
+        return []
+    gruppen = list(combinations(range(len(werte)), min(groesse, len(werte))))
+    gruppen = [g for g in gruppen if sum(i in mega for i in g) <= 1] or gruppen
+    out = []
+    for g in gruppen:
+        summe, antworten, offen = 0.0, [], []
+        for k in range(len(werte[0])):
+            reihe = sorted(g, key=lambda i: -werte[i][k])
+            beste, zweite = werte[reihe[0]][k], werte[reihe[1]][k] if len(reihe) > 1 else werte[reihe[0]][k]
+            summe += BESTE * beste + ZWEITE * zweite
+            antworten.append(reihe[0])
+            if beste <= 0:
+                offen.append(k)
+        out.append({"slots": list(g), "wertung": round(50 + 50 * summe / len(werte[0])), "antworten": antworten, "offen": offen, "_s": summe})
+    out.sort(key=lambda x: (-x["_s"], x["slots"]))
+    return [{k: v for k, v in x.items() if k != "_s"} for x in out[:n]]

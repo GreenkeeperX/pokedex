@@ -8,7 +8,7 @@ from .. import attacken, db, fehler, importer, regelwerk, schaden, smogon, store
 
 from .basis import ability_of, data, form_stats, form_types, game_of, no_abilities, profil
 from .liste import _int, _ints
-from .lernen import learnset, move_view
+from .lernen import learnset, move_view, moves_of
 from .teams import _paste_names, slot_details
 
 
@@ -32,6 +32,15 @@ def _mega_steine(D):
     return D.mega_steine
 
 
+def _mega_form(D, fid, item):
+    """Die Mega-Form von fid, wenn item (ID) ihr Mega-Stein ist, sonst fid selbst. Hat die Art mehrere mit demselben Stein, zählt die zur Form."""
+    f, name = D.forms.get(fid), _paste_names(D)["item_en"].get(_int(item)) if _int(item) else None
+    if not f or f["mega"] or not name:
+        return fid
+    megas = _mega_steine(D).get((f["art"], importer._sd_key(name)), [])
+    return next((i for i in megas if D.forms[i]["kennung"].startswith(f["kennung"] + "-")), megas[0] if megas else fid)
+
+
 def haeufigstes_set(D, r):
     """Das häufigste Set eines Eintrags der Nutzungsstatistik (smogon.digest): {form, wesen, sp, item, faehigkeit, attacken, anteil}. Wesen und
     Punkte gehören zusammen (häufigste Verteilung), Item und Attacken zählt Smogon einzeln. Ist das häufigste Item der passende
@@ -42,9 +51,7 @@ def haeufigstes_set(D, r):
     if not f or not v or max(v[1]) > schaden.SP_MAX:
         return None
     item, i_pct = (r.get("items") or [[None, None]])[0]
-    megas = _mega_steine(D).get((f["art"], key(item or "")), [])
-    if megas and not f["mega"]:
-        f = next((D.forms[i] for i in megas if D.forms[i]["kennung"].startswith(f["kennung"] + "-")), D.forms[megas[0]])
+    f = D.forms[_mega_form(D, f["id"], P["item"].get(key(item or "")))]
     abil = (r.get("faehigkeiten") or [[None]])[0][0]
     return {"form": f["id"], "wesen": P["nat"].get(key(v[0])), "sp": v[1], "item": P["item"].get(key(item or "")),
             "faehigkeit": next((a for a, h in f["faehigkeiten"] if not h), None) if f["mega"] else P["abil"].get(key(abil or "")),
@@ -63,27 +70,43 @@ def _statistik(art):
     return store.load_json(smogon.DATEIEN["einzel" if art == "einzel" else "doppel"], {})
 
 
+def _als_mega(D, fid, d):
+    """Angaben d eines Platzes mit der Form, in der er kämpft: mit Mega-Stein die Mega-Form und ihre Fähigkeit."""
+    form = _mega_form(D, fid, d.get("item"))
+    return dict(d, form=form, faehigkeit=None) if form != fid else dict(d, form=fid)
+
+
+def _zeilen(D, art):
+    """{Form: Eintrag} der Nutzungsstatistik einer Kampfart; bei doppelten Einträgen zählt der häufigere."""
+    P, key = _paste_names(D), importer._sd_key
+    return {P["form"].get(key(r["name"])): r for r in reversed(_statistik(art).get("pokemon") or [])}
+
+
+def _set_von(D, fid, zeilen):
+    """Das häufigste Set einer Form aus zeilen oder None. Ist sie eine Mega-Form ohne eigenen Eintrag, gilt der ihrer Art, wenn er
+    ihren Mega-Stein trägt."""
+    f, r = D.forms.get(fid), zeilen.get(fid)
+    if r or not f or not f["mega"]:
+        return haeufigstes_set(D, r) if r else None
+    s = next((haeufigstes_set(D, x) for i, x in zeilen.items() if i in D.forms and D.forms[i]["art"] == f["art"]), None)
+    return s if s and s["form"] == fid else None
+
+
 def _mit_sets(D, body):
     """body einer Schadensrechnung mit vert "set": jeder Verteidiger bekommt in verteidiger_details sein Set: mit verteidiger_details (eigenes Team)
     das eingetragene, sonst das häufigste der Nutzungsstatistik (art: einzel, sonst doppel). Ohne Punkte oder Eintrag: nicht investiert."""
     g = game_of(D, body.get("spiel"))[0]
     if not g or profil(g)["werte"] != "sp":
         return dict(body, vert="0")
-    P, key = _paste_names(D), importer._sd_key
     ids = _ints(body.get("verteidiger"))
     vd = body.get("verteidiger_details") if isinstance(body.get("verteidiger_details"), list) else None
-    zeilen = {P["form"].get(key(r["name"])): r for r in reversed(_statistik(body.get("art")).get("pokemon") or [])}
-    out = []
+    zeilen, out = _zeilen(D, body.get("art")), []
     for k, vid in enumerate(ids):
         if vd is not None:
             d = vd[k] if k < len(vd) and isinstance(vd[k], dict) else {}
-            out.append(dict({"sp": [0] * 6}, **{n: x for n, x in d.items() if x and n != "form"}, set=_set_text(D, d)))
+            out.append(dict({"sp": [0] * 6}, **{n: x for n, x in _als_mega(D, vid, d).items() if x}, set=_set_text(D, d)))
             continue
-        f, r = D.forms.get(vid), zeilen.get(vid)
-        if not r and f and f["mega"]:                  # als Mega-Form gewählt: der Eintrag der Art gilt, wenn er ihren Mega-Stein trägt
-            r = next((x for i, x in zeilen.items() if i in D.forms and D.forms[i]["art"] == f["art"]), None)
-            r = r if r and (haeufigstes_set(D, r) or {}).get("form") == vid else None
-        s = haeufigstes_set(D, r) if r else None
+        s = _set_von(D, vid, zeilen)
         out.append(dict(s, set=_set_text(D, s)) if s else {"sp": [0] * 6, "set": ""})
     return dict(body, vert="einzeln", verteidiger_details=out)
 
@@ -327,6 +350,81 @@ def damage_gegen(body):
                      for i, fid in enumerate(ids) if fid in D.forms], "gegner": namen}
 
 
+def _kaempfer(D, g, fid, d, zeilen):
+    """Angaben eines Pokémon für die Auswahlhilfe: d, wo etwas fehlt das häufigste Set und zuletzt die empfohlenen Attacken der Detailseite.
+    Dazu init (mit Wahlschal) und angenommen: was nicht eingetragen war (punkte, attacken)."""
+    s, d, fehlt = _set_von(D, fid, zeilen) or {}, dict(d), []
+    if not d.get("sp"):
+        fehlt.append("punkte")
+        d.update(sp=s.get("sp") or [0] * 6, wesen=d.get("wesen") or s.get("wesen"))
+    if not d.get("item") and s.get("item") and fehlt:
+        d["item"] = s["item"]
+    d = _als_mega(D, fid, d)
+    schaden_von = lambda ids: [i for i in ids if i in D.moves and D.moves[i]["klasse"] in (2, 3)]
+    if not schaden_von(d.get("attacken") or []):
+        fehlt.append("attacken")
+        d["attacken"] = schaden_von(s.get("attacken") or []) or [m["id"] for m in (moves_of(fid, {"spiel": g["kennung"]}) or {}).get("moveset", [])]
+    P, f = _paste_names(D), D.forms[d["form"]]
+    mod = P["nat_mod"].get(_int(d.get("wesen"))) if _int(d.get("wesen")) else None
+    nat = 1.1 if mod and mod[0] == 5 else 0.9 if mod and mod[1] == 5 else 1.0
+    init = schaden.stat(form_stats(D, f, game_of(D, g["kennung"])[1])[0][5], 50, 31, schaden.sp_ev(min(schaden.SP_MAX, d["sp"][5])), nat)
+    schal = _calc_names(D)["items"].get(_int(d.get("item")), ("",))[0] == "choice-scarf"
+    return dict(d, attacken=schaden_von(d["attacken"])[:smogon.KEEP], init=init * 3 // 2 if schal else init, angenommen=fehlt, set=_set_text(D, d))
+
+
+def team_auswahl(body):
+    """Auswahlhilfe für die Teamvorschau (app/auswahl.py): body spiel, art (einzel, doppel), ids, details, gegner (Form-IDs, höchstens sechs).
+    {groesse, gegner: [{id, form, name, set, init, angenommen}], team: [{slot, id, name, init, angenommen, zellen: [{wert, tempo, ich, er}]}],
+    vorschlaege: [{ids, namen, wertung, antworten: [Name je Gegner], offen: [Namen]}]}. ich und er: {attacke, min_pct, max_pct, treffer} der
+    besten Attacke oder None. Nur in Spielen mit Statuspunkten, sonst leer."""
+    from .. import auswahl
+    leer = {"groesse": 0, "gegner": [], "team": [], "vorschlaege": []}
+    D = data()
+    g = game_of(D, body.get("spiel"))[0] if D else None
+    if not g or profil(g)["werte"] != "sp":
+        return leer
+    art = "doppel" if body.get("art") == "doppel" else "einzel"
+    zeilen = _zeilen(D, art)
+    ids = _ints(body.get("ids"))[:6]
+    plaetze = [(n, i, d) for n, (i, d) in enumerate(zip(ids, slot_details(body.get("details"), ids))) if i in D.forms]
+    team = [_kaempfer(D, g, i, d, zeilen) for _, i, d in plaetze]
+    foes = [i for i in dict.fromkeys(_ints(body.get("gegner"))) if i in D.forms][:6]
+    gegen = [_kaempfer(D, g, i, {}, zeilen) for i in foes]
+    if not team or not gegen:
+        return dict(leer, groesse=auswahl.GROESSE[art])
+
+    def beste(seite, andere):
+        """Je Kämpfer die Attacke mit dem größten durchschnittlichen Schaden gegen jeden der anderen Seite."""
+        out = []
+        for a in seite:
+            zeile = [None] * len(andere)
+            for mid in a["attacken"]:
+                r = damage_view({"spiel": g["kennung"], "ids": [a["form"]], "details": [a], "slot": 0, "attacke": mid, "verteidiger": [x["form"] for x in andere],
+                                 "vert": "einzeln", "verteidiger_details": andere, "flaeche": False if art == "einzel" else None})
+                for x in r.get("rows", []):
+                    mittel = (x["min_pct"] + x["max_pct"]) / 2
+                    if mittel > 0 and (zeile[x["platz"]] is None or mittel > zeile[x["platz"]]["mittel"]):
+                        zeile[x["platz"]] = {"attacke": r["attacke"], "min_pct": x["min_pct"], "max_pct": x["max_pct"], "treffer": auswahl.treffer(mittel), "mittel": mittel}
+            out.append([{k: v for k, v in z.items() if k != "mittel"} if z else None for z in zeile])
+        return out
+    ich, er = beste(team, gegen), beste(gegen, team)
+    name = lambda x: D.forms[x["form"]]["name"]
+    zellen = []
+    for i, m in enumerate(team):
+        zellen.append([])
+        for k, v in enumerate(gegen):
+            a, b, tempo = ich[i][k], er[k][i], (m["init"] > v["init"]) - (m["init"] < v["init"])
+            zellen[i].append({"wert": auswahl.duell(a and a["treffer"], b and b["treffer"], tempo), "tempo": tempo, "ich": a, "er": b})
+    gruppen = auswahl.waehle([[z["wert"] for z in zeile] for zeile in zellen], auswahl.GROESSE[art],
+                             {i for i, m in enumerate(team) if D.forms[m["form"]]["mega"]})
+    return {"groesse": auswahl.GROESSE[art],
+            "gegner": [{"id": i, "form": v["form"], "name": name(v), "set": v["set"], "init": v["init"], "angenommen": "attacken" in v["angenommen"] and i not in zeilen}
+                       for i, v in zip(foes, gegen)],
+            "team": [{"slot": n, "id": i, "name": name(m), "init": m["init"], "angenommen": m["angenommen"], "zellen": z} for (n, i, _), m, z in zip(plaetze, team, zellen)],
+            "vorschlaege": [{"ids": [plaetze[s][1] for s in x["slots"]], "namen": [name(team[s]) for s in x["slots"]], "wertung": x["wertung"],
+                             "antworten": [name(team[s]) for s in x["antworten"]], "offen": [name(gegen[k]) for k in x["offen"]]} for x in gruppen]}
+
+
 def damage_view(body):
     """Schaden einer Attacke eines Team-Platzes (ids, details, slot, attacke) gegen Verteidiger (verteidiger: [Form-IDs]).
     Optionen: krit, flaeche (None = nach dem Ziel der Attacke, nur im Doppel), vert ("0", "kp", "kp_vert": Investition
@@ -349,6 +447,9 @@ def damage_view(body):
     if slot >= len(ids) or ids[slot] not in D.forms or _int(body.get("attacke")) not in D.moves:
         return {"rows": []}
     f, d = D.forms[ids[slot]], per[slot]
+    if profil(g)["werte"] == "sp":                   # mit Mega-Stein greift die Mega-Form an
+        d = _als_mega(D, f["id"], d)
+        f = D.forms[d["form"]]
     mv = move_view(D, D.moves[_int(body.get("attacke"))], g)
     pr = profil(g)
     champ = not g or pr["kampf"]             # Kampfspiel (und ohne Spiel): Level 50 fest

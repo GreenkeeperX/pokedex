@@ -12,11 +12,16 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.108"
+VERSION = "0.99.109"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.109", "29.12.2026", [
+        "Champions, Reiter Kampf: neue Auswahlhilfe für die Teamvorschau. Du tippst die sechs des Gegners an und bekommst drei Vorschläge, welche drei "
+        "(im Doppel vier) von deinen am besten passen, dazu eine Tabelle mit jedem Duell. „Übernehmen“ trägt die Auswahl ins Kampftagebuch ein.",
+        "Die angetippten Gegner bleiben stehen, auch wenn die Seite während des Kampfs neu lädt.",
+        "Schadensrechner in Champions: Trägt eins deiner Pokémon seinen Mega-Stein, rechnet er mit der Mega-Form."]),
     ("0.99.108", "29.12.2026", [
         "Champions, Reiter Kampf: Oben steht, welches Regelwerk gilt, bis wann und welche Saison läuft. Stammen die häufigen Gegner noch aus dem "
         "vorigen Regelwerk, sagt es ein Hinweis.",

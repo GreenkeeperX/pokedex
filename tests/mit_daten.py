@@ -807,6 +807,36 @@ class Welt(MitMiniDatenbank):
         self.assertEqual(abfragen.damage_gegen({**body, "spiel": "scarlet-violet"}), {"rows": [], "gegner": []})
         self.ohne_fehler()
 
+    def test_champions_auswahlhilfe(self):
+        """0.99.109: Vorschläge für die Teamvorschau aus denselben Zahlen wie der Schadensrechner."""
+        store.save_json("smogon_einzel.json", minidb.NUTZUNG)
+        nacht = minidb.ATTACKE["nachtklaue"][0]
+        stein = minidb.ITEM["blattamulett"][0]
+        body = {"spiel": "champions", "art": "einzel", "ids": [3, 5, 9, 12], "gegner": [5, 12, 5],
+                "details": [{"attacken": [nacht], "sp": [0, 32, 0, 0, 0, 32], "item": stein}, {}, {}, {}]}
+        r = abfragen.team_auswahl(body)
+        self.assertEqual((r["groesse"], [g["id"] for g in r["gegner"]], len(r["team"])), (3, [5, 12], 4))         # doppelt gewählt zählt einmal
+        self.assertEqual((r["team"][0]["name"], r["team"][0]["angenommen"], r["team"][1]["angenommen"]), ("Mega-Dornwald", [], ["punkte", "attacken"]))
+        self.assertEqual([g["angenommen"] for g in r["gegner"]], [False, False])
+        self.assertTrue(all(len(v["ids"]) == 3 and len(v["antworten"]) == 2 for v in r["vorschlaege"]))
+        self.assertEqual(len(r["vorschlaege"]), 3)
+        s = [v["wertung"] for v in r["vorschlaege"]]
+        self.assertEqual(s, sorted(s, reverse=True))
+        # dieselbe Zahl wie der Schadensrechner; mit Mega-Stein greift die Mega-Form an
+        z = r["team"][0]["zellen"][0]
+        d = abfragen.damage_view({"spiel": "champions", "art": "einzel", "ids": [3], "details": body["details"][:1], "slot": 0, "attacke": nacht, "verteidiger": [5],
+                                  "vert": "set", "flaeche": False})
+        self.assertEqual((z["ich"]["min_pct"], z["ich"]["max_pct"]), (d["rows"][0]["min_pct"], d["rows"][0]["max_pct"]))
+        self.assertEqual(d["rows"][0]["angriff"], minidb.FORMEN[0][8][1] + 32 + 20)
+        self.assertEqual(abfragen.team_auswahl({**body, "art": "doppel"})["groesse"], 4)
+        self.assertEqual(abfragen.team_auswahl({**body, "gegner": []})["vorschlaege"], [])
+        self.assertEqual(abfragen.team_auswahl({**body, "spiel": "scarlet-violet"})["groesse"], 0)
+        # Gegner ohne Eintrag in der Statistik: ohne Punkte, mit empfohlenen Attacken, und die Antwort sagt es
+        fremd = abfragen.team_auswahl({**body, "gegner": [9]})
+        self.assertTrue(fremd["gegner"][0]["angenommen"])
+        self.assertTrue(fremd["team"][0]["zellen"][0]["er"])
+        self.ohne_fehler()
+
     def test_champions_nach_showdown(self):
         """0.99.103: Lernlisten, erlaubte Formen, geänderte Attacken und Items von Champions aus dem Mod von Showdown."""
         z = minidb.zahlen()
@@ -1364,6 +1394,10 @@ class Selbsttest(HttpMitDaten):
                          "team": {"ids": [3, 12], "spiel": "champions", "details": [{"attacken": [minidb.ATTACKE["nachtklaue"][0]]}, {}]},
                          "klick": '[data-cv="gegen"]', "danach": ["Je Zelle die stärkste der häufigsten Attacken", "Erdstoß"],
                          "sieht_nicht": ["Doppelkampf:", "Flächenattacken"]})
+        # 0.99.109: Auswahlhilfe: ein Tipp auf einen häufigen Gegner bringt Vorschlag und Duelle
+        schritte.append({"spiel": "champions", "ansicht": "#kampf", "sieht": ["Teamvorschau", "Welche 3 von deinen", "oben in der Teamvorschau antippen"], "neu": True,
+                         "team": {"ids": [3, 12], "spiel": "champions", "details": [{"attacken": [minidb.ATTACKE["nachtklaue"][0]]}, {}]},
+                         "klick": '#vorschau [data-act="logpick"]', "danach": ["übernehmen", "Höchstens eine Mega-Entwicklung", "Gegner leeren", "Nicht alles eingetragen bei"]})
         # 0.99.103: Formen und Lernlisten nach Showdown, auch wo die PokéAPI nachhängt
         schritte.append({"spiel": "champions", "ansicht": "#pokemon", "sieht": ["Donnrik", "Urdrache", "Dornwald"], "sieht_nicht": ["Zappel"]})
         schritte.append({"spiel": "champions", "ansicht": "#pokemon/10001", "sieht": ["Nachtklaue", "Training"], "sieht_nicht": ["ohne Lernliste"]})
