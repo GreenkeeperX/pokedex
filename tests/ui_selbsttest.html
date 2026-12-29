@@ -86,6 +86,7 @@
       }
       if (s.team) new win.Function("t", "S.team = normTeam(t)")(s.team);        // Schadensrechner (0.99.107): ohne Team bleibt er leer
       if (win.location.hash !== s.ansicht) win.location.hash = s.ansicht;
+      else if (s.neu) new win.Function("route()")();                              // dieselbe Ansicht noch einmal, mit anderem Team
       await warte(20);
       if (!await beruhigt(plan.grenze)) melde(`${jetzt}: nach ${plan.grenze} ms noch nicht fertig`);
       const main = doc.getElementById("main"), text = main.textContent;

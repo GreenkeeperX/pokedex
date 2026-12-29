@@ -68,12 +68,13 @@ async function battleView() {
         <ul>${KAMPF_HILFE[ein ? "einzel" : "doppel"]}${STATUS_HILFE}</ul></details>
       <div id="dbl"><p class="hint">Lädt …</p></div></div>
     <div class="box" id="calc"><h2>Schadensrechner</h2><p class="hint">Lädt …</p></div>
+    <div class="box" id="vorschau"><h2>Teamvorschau</h2><p class="hint">Lädt …</p></div>
     <div class="box" id="log"><h2>Kampftagebuch</h2><p class="hint">Lädt …</p></div>
     <div class="box" id="usage"><h2>Häufige Gegner</h2><p class="hint">Lädt …</p></div>`;
   header();
   $$("[data-kampfart]").forEach((b) => b.addEventListener("click", () => { store.set("kampfart", b.dataset.kampfart); route(); }));
   regelBox();
-  usageBox().then(() => { calcBox(); logBox(); });
+  usageBox().then(() => { calcBox(); vorschauBox(); logBox(); });
   $("details.dblhelp").addEventListener("toggle", (e) => store.set("dblHelp", e.target.open));
   if (!t.ids.length) { $("#dbl").innerHTML = `<p class="hint">Das Team ist leer.</p>`; return; }
   const r = await api(ein ? "/api/team/einzel" : "/api/team/doppel", {spiel: S.game, ids: t.ids, details: t.details});
@@ -150,8 +151,47 @@ async function usageBox() {
   S.usageTop = u.rows.filter((r) => r.id).slice(0, 6).map((r) => r.id);
   S.usageIds = u.rows.filter((r) => r.id).map((r) => r.id);
 }
+/* Auswahlhilfe (/api/team/auswahl, app/auswahl.py): die sechs des Gegners antippen, der Server vergleicht jedes Duell und schlägt drei (Doppel:
+   vier) vor. Die Gegner (LOGPICK) und die Auswahl (LOGTEAM) nimmt das Kampftagebuch danach mit; beide überstehen das Neuladen der Seite */
+const kampfMerken = () => { store.set("kampfwahl", [LOGPICK, LOGTEAM]); return logBox(); };
+const kampfWahl = () => Promise.all([kampfMerken(), vorschauBox()]);
+const duellTip = (m, g, z) => {
+  const seite = (wer, x) => `<div>${esc(wer)}: ${x ? `<b>${esc(x.attacke)}</b> ${String(x.min_pct).replace(".", ",")}–${String(x.max_pct).replace(".", ",")} %, ${x.treffer ? `K.O. nach etwa ${x.treffer} ${x.treffer === 1 ? "Treffer" : "Treffern"}` : "kein K.O. in 6 Treffern"}` : "keine wirksame Attacke"}</div>`;
+  return `<div class="tt">${esc(m.name)} gegen ${esc(g.name)}</div>${seite(m.name, z.ich)}${seite(g.name, z.er)}<div class="muted">Initiative ${m.init} zu ${g.init}${g.set ? ` · ${esc(g.set)}` : ""}</div>`;
+};
+async function vorschauBox() {
+  const rid = RID, el = () => $("#vorschau"), t = S.team, max = LOGMAX();
+  if (!el()) return;
+  const need = LOGPICK.filter((id) => !ROWS[id]?.name);
+  if (need.length) (await Promise.all(need.map((id) => api(`/api/pokemon/${id}?` + qs({spiel: S.game})).catch(teil("Namen der Gegner", null)))))
+    .forEach((d) => { if (d) ROWS[d.id] = Object.assign(ROWS[d.id] || {}, {id: d.id, name: d.name, typen: d.typen}); });
+  const wahl = LOGPICK.join(), r = LOGPICK.length && t.ids.length
+    ? await api("/api/team/auswahl", {spiel: S.game, art: EINZEL() ? "einzel" : "doppel", ids: t.ids, details: t.details, gegner: LOGPICK}).catch(teil("Auswahlhilfe", null)) : null;
+  if (rid !== RID || !el() || wahl !== LOGPICK.join()) return;       // inzwischen weiter getippt: die neuere Antwort zählt
+  const nm = (id) => esc(ROWS[id]?.name || "#" + id), quick = (S.usageIds || []).slice(0, 30).filter((id) => !LOGPICK.includes(id));
+  const zelle = (m, g, z) => { const ton = z.wert > 0 ? "go" : z.wert < 0 ? "stop" : "warn";
+    return `<td class="c ${ton}" ${tipRef(duellTip(m, g, z))}><b>${z.ich?.treffer || "–"} : ${z.er?.treffer || "–"}</b><div class="hint">${z.tempo > 0 ? "schneller" : z.tempo < 0 ? "langsamer" : "gleich schnell"}</div></td>`; };
+  const gegen = (v) => [...new Set(v.antworten)].map((n) => `${esc(n)} gegen ${r.gegner.filter((g, k) => v.antworten[k] === n && !v.offen.includes(g.name)).map((g) => esc(g.name)).join(", ")}`).filter((x) => !x.endsWith("gegen ")).join(" · ");
+  const annahme = (r?.team || []).filter((m) => m.angenommen.length), fremd = (r?.gegner || []).filter((g) => g.angenommen);
+  el().innerHTML = `<div class="bar"><h2 style="margin:0">Teamvorschau</h2><span class="hint grow">Tippe die sechs des Gegners an: Welche ${max} von deinen passen am besten dagegen?</span>
+      ${LOGPICK.length ? `<button data-act="logleer">Gegner leeren</button>` : ""}</div>
+    <div class="logpick">${LOGPICK.length ? LOGPICK.map((id) => `<span class="chip on" data-act="logpick" data-id="${id}" data-hc="${id}" aria-label="Entfernen">${img(id, "sm")}${nm(id)} ✕</span>`).join("") : `<span class="hint">Gegner: noch keiner gewählt</span>`}</div>
+    ${LOGPICK.length < 6 ? `${quick.length ? `<div class="logquick">${quick.map((id) => `<span class="chip" data-act="logpick" data-id="${id}" data-hc="${id}" aria-label="${nm(id)}">${img(id, "sm")}</span>`).join("")}</div>` : ""}
+    <div class="bar"><div class="ac"><input id="logq" type="search" placeholder="Anderen Gegner suchen" style="width:200px"></div></div>` : ""}
+    ${!t.ids.length ? `<p class="hint">Dein Team ist leer.</p>` : r?.vorschlaege.length ? `<div class="vorschlaege">${r.vorschlaege.map((v, i) => `<div class="vs${i ? "" : " best"}"><div class="bar"><b class="num" data-tip="0 bis 100: wie gut die Gruppe die Duelle gewinnt. 50 ist ausgeglichen. Eine Faustregel, keine Siegchance">${v.wertung}</b>
+        ${v.ids.map((id) => `<span data-hc="${id}">${img(id, "sm")}</span>`).join("")}<span class="grow">${v.namen.map(esc).join(", ")}</span><button class="small${i ? "" : " primary"}" data-act="logwahl" data-ids="${v.ids.join()}">übernehmen</button></div>
+        <div class="hint">${gegen(v)}${v.offen.length ? `${gegen(v) ? " · " : ""}<b>ohne gute Antwort auf ${v.offen.map(esc).join(", ")}</b>` : ""}</div></div>`).join("")}</div>
+      <div class="scroll"><table class="rows dmgx" id="duelle" data-rowpin="0"><thead><tr><th></th>${r.gegner.map((g, k) => `<th class="c" data-c="${k + 1}" data-pc="${k + 1}" data-hc="${g.id}">${img(g.id, "sm")}<div>${esc(g.name)}</div></th>`).join("")}</tr></thead>
+      <tbody>${r.team.map((m, i) => `<tr data-r="${i}"><th class="nw r" data-pr="${i}" data-c="0" data-hc="${m.id}">${img(m.id, "sm")} ${esc(m.name)}</th>${m.zellen.map((z, k) => zelle(m, r.gegner[k], z).replace("<td ", `<td data-c="${k + 1}" `)).join("")}</tr>`).join("")}</tbody></table></div>
+      <p class="hint">Je Zelle: Treffer, die dein Pokémon braucht, zu Treffern, die der Gegner braucht („–“: mehr als sechs). Grün: Duell gewonnen, rot: verloren. Höchstens eine Mega-Entwicklung je Vorschlag.
+        ${annahme.length ? `Nicht alles eingetragen bei ${annahme.map((m) => esc(m.name)).join(", ")}: dort zählen das häufigste Set oder empfohlene Attacken.` : ""}
+        ${fremd.length ? `Kein Set bekannt für ${fremd.map((g) => esc(g.name)).join(", ")}: ohne Punkte, mit empfohlenen Attacken.` : ""}
+        Statusattacken, Aufbau, Prioritätsattacken und Auswechseln zählen nicht.</p>` : ""}`;
+  if ($("#logq")) autocomplete($("#logq"), (x) => { if (LOGPICK.length < 6 && !LOGPICK.includes(x.id)) LOGPICK.push(x.id); kampfWahl(); });
+  if ($("#duelle")) crossTable($("#duelle"), DPIN);
+}
 /* Kampftagebuch: Ergebnis, Gegner, eingesetzte Pokémon und Notiz je Kampf, mit Bilanz je Kampfart und Saison */
-let LOGPICK = [], LOGTEAM = [];
+let [LOGPICK, LOGTEAM] = store.get("kampfwahl", [[], []]);
 const LOGMAX = () => EINZEL() ? 3 : 4;            // so viele kämpfen von den sechs
 async function logBox() {
   const rid = RID, el = () => $("#log");
@@ -167,19 +207,16 @@ async function logBox() {
   const zahl = (g) => `${g.kaempfe} ${g.kaempfe === 1 ? "Kampf" : "Kämpfe"}, ${g.siege} ${g.siege === 1 ? "Sieg" : "Siege"}`, ton = (g) => g.siege * 2 < g.kaempfe ? "stop" : "go";
   const mon = (g) => `<span class="lf ${ton(g)}" data-hc="${g.id}">${img(g.id, "sm")}<span>${nm(g.id)}<br><span class="hint">${zahl(g)}</span></span></span>`;
   const notiz = $("#lognote")?.value || "";         // bleibt beim Antippen stehen
-  const quick = (S.usageIds || []).slice(0, 24);
   const pct = L.kaempfe ? Math.round(L.siege / L.kaempfe * 100) : 0;
   el().innerHTML = `<div class="bar"><h2 style="margin:0">Kampftagebuch</h2>
       ${L.kaempfe ? `<span class="hint grow">${L.kaempfe} ${L.kaempfe === 1 ? "Kampf" : "Kämpfe"} · ${L.siege} ${L.siege === 1 ? "Sieg" : "Siege"}, ${L.kaempfe - L.siege} ${L.kaempfe - L.siege === 1 ? "Niederlage" : "Niederlagen"} (${pct} % gewonnen)</span>` : `<span class="hint grow">${L.saisons.length || L.ohne_kampfart ? "Kein Kampf in dieser Auswahl." : "Noch kein Kampf eingetragen."}</span>`}
       <select id="logart" aria-label="Kampfart"><option value="">${EINZEL() ? "Einzel" : "Doppel"}</option><option value="alle"${alle ? " selected" : ""}>Einzel und Doppel</option></select>
       <select id="logsaison" aria-label="Saison"><option value="">alle Saisons</option>${[...new Set([...L.saisons, saison])].filter(Boolean).map((x) => `<option value="${esc(x)}"${x === saison ? " selected" : ""}>Saison ${esc(x)}</option>`).join("")}</select></div>
     ${!alle && L.ohne_kampfart ? `<p class="hint">${L.ohne_kampfart} ${L.ohne_kampfart === 1 ? "älterer Eintrag" : "ältere Einträge"} ohne Kampfart: zu sehen unter „Einzel und Doppel“.</p>` : ""}
-    <p class="hint">Nach jedem Kampf: Gegner antippen (bis sechs), die ${LOGMAX()} eigenen, die gekämpft haben, dann das Ergebnis. So zeigt sich mit der Zeit, gegen wen es schwer wird und welche Auswahl gewinnt.</p>
-    <div class="logpick">${LOGPICK.length ? LOGPICK.map((id) => `<span class="chip on" data-act="logpick" data-id="${id}" data-hc="${id}" aria-label="Entfernen">${img(id, "sm")}${nm(id)} ✕</span>`).join("") : `<span class="hint">Gegner: noch keiner gewählt</span>`}</div>
-    ${quick.length ? `<div class="logquick">${quick.filter((id) => !LOGPICK.includes(id)).map((id) => `<span class="chip" data-act="logpick" data-id="${id}" data-hc="${id}" aria-label="${nm(id)}">${img(id, "sm")}</span>`).join("")}</div>` : ""}
+    <p class="hint">Nach jedem Kampf: die Gegner aus der Teamvorschau (bis sechs), die ${LOGMAX()} eigenen, die gekämpft haben, dann das Ergebnis. So zeigt sich mit der Zeit, gegen wen es schwer wird und welche Auswahl gewinnt.</p>
+    <div class="logpick">${LOGPICK.length ? LOGPICK.map((id) => `<span class="chip on" data-act="logpick" data-id="${id}" data-hc="${id}" aria-label="Entfernen">${img(id, "sm")}${nm(id)} ✕</span>`).join("") : `<span class="hint">Gegner: oben in der Teamvorschau antippen</span>`}</div>
     ${S.team.ids.length ? `<div class="logpick"><span class="hint">Eingesetzt (${LOGTEAM.length} von ${LOGMAX()}):</span>${S.team.ids.map((id) => `<span class="chip${LOGTEAM.includes(id) ? " on" : ""}" data-act="logteam" data-id="${id}" data-hc="${id}" role="button" aria-pressed="${LOGTEAM.includes(id)}">${img(id, "sm")}${nm(id)}</span>`).join("")}</div>` : ""}
-    <div class="bar"><div class="ac"><input id="logq" type="search" placeholder="Anderen Gegner suchen" style="width:200px"></div>
-      <input id="lognote" type="text" placeholder="Notiz (optional)" class="grow" maxlength="500" value="${esc(notiz)}">
+    <div class="bar"><input id="lognote" type="text" placeholder="Notiz (optional)" class="grow" maxlength="500" value="${esc(notiz)}">
       <button class="primary" data-act="logadd" data-res="sieg"${LOGPICK.length ? "" : " disabled"}>Sieg</button>
       <button data-act="logadd" data-res="niederlage"${LOGPICK.length ? "" : " disabled"}>Niederlage</button></div>
     ${L.auswahl.length ? `<h3>Deine Auswahl</h3><div class="logfoes">${L.auswahl.map((g) => `<span class="lf ${ton(g)}">${g.ids.map((id) => `<span data-hc="${id}">${img(id, "sm")}</span>`).join("")}<span class="hint">${zahl(g)}</span></span>`).join("")}</div>` : ""}
@@ -190,7 +227,6 @@ async function logBox() {
       <td class="nw">${r.eingesetzt.map((id) => `<span data-hc="${id}">${img(id, "sm")}</span>`).join("")}</td><td class="hint">gegen</td>
       <td>${r.gegner.map((id) => `<span data-hc="${id}">${img(id, "sm")}</span>`).join("")}</td><td class="hint">${esc(r.notiz || "")}</td>
       <td><button class="small x" data-act="logdel" data-id="${r.id}" data-tip="Eintrag löschen">✕</button></td></tr>`).join("")}</tbody></table></details>` : ""}`;
-  autocomplete($("#logq"), (r) => { if (LOGPICK.length < 6 && !LOGPICK.includes(r.id)) LOGPICK.push(r.id); logBox(); });
   $("#logart").addEventListener("change", (e) => { store.set("logAlle", e.target.value === "alle"); logBox(); });
   $("#logsaison").addEventListener("change", (e) => { store.set("logSaison", e.target.value); logBox(); });
   $("#logall")?.addEventListener("toggle", (e) => store.set("logOpen", e.target.open));

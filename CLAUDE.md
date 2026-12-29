@@ -127,7 +127,7 @@ Welche Prüfungen einen Browser oder Spieldaten brauchen, steht in [Tests](docs/
 - `app/pokewiki.py`: Antworten der MediaWiki-API des PokéWiki zerlegen und Werte aus dem Wikitext holen, ohne Netz
 - `app/altissimo.py`, `app/companion.py`: Kartensymbole von Legenden: Arceus (Altissimo: Bäume, Erz, Kisten, Rezepte;
   PLA Companion: Schnellreise und Lager), ohne Netz
-- `app/paste.py` (Showdown-Textformat lesen und schreiben), `app/doppel.py` und `app/einzel.py` (Bewertung für Doppel- und Einzelkampf), `app/aufgaben.py`
+- `app/paste.py` (Showdown-Textformat lesen und schreiben), `app/doppel.py` und `app/einzel.py` (Bewertung für Doppel- und Einzelkampf), `app/auswahl.py` (Auswahlhilfe für die Teamvorschau), `app/aufgaben.py`
   (Auftrag und Antwort zu „Zu erledigen“): ohne Datenbank
 - `tests/test_all.py`: Tests ohne Netz (ein Aufruf für alles); mit `POKEAPI_DB=/pfad/pokeapi.db` auch gegen eine gebaute
   Datenbank. Was in der CI läuft und was nur lokal: `docs/tests.md`

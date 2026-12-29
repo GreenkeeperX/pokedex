@@ -169,7 +169,7 @@ Fundorte und Sammlung:
 
 Werte, Kampf und Attacken:
 
-- Champions, in dieser Reihenfolge (Entscheidung 29.12.2026): Auswahlhilfe für die Teamvorschau; Marke „in Champions spielbar“ in den HOME-Boxen.
+- Champions (Entscheidung 29.12.2026): Marke „in Champions spielbar“ in den HOME-Boxen.
 - Die Wertung der Attacken auf der Detailseite kennt Fähigkeiten, die Typ oder Stärke ändern, noch nicht; der Schadensrechner schon (0.99.106).
 - Let's Go: Freundschafts-Bonus der Werte (bis × 1,1), heute nicht eingerechnet (0.32.0).
 - Legenden: Arceus: Kraft- und Tempostil im Schadensrechner (0.32.0).

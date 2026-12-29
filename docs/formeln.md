@@ -399,6 +399,7 @@ Im Schadensrechner von Champions verteidigen und greifen die Gegner mit ihrem h�
 - Mega-Form: wenn das häufigste Item der Mega-Stein der Art ist (`requiredItem` in `pokedex.ts` von Showdown, Spalte `item` in
   `sd_pokemon`). Dann gelten Basiswerte, Typen und Fähigkeit der Mega-Form.
 - Ohne Eintrag in der Statistik: ohne Punkte, neutrales Wesen. Das eigene Team verteidigt immer mit seinen eingetragenen Werten.
+- Trägt ein eigenes Pokémon seinen Mega-Stein, gilt auch bei ihm die Mega-Form, im Angriff und in der Verteidigung (0.99.109).
 - „Gegner greifen an“: je Gegner die Attacke seines Sets (die häufigsten, die Smogon nennt) mit dem größten Schaden gegen das Mitglied.
 
 Vergleich: Block `sets` in `tests/schaden_referenz.json`, 60 Fälle aus `@smogon/calc` 0.12.0 mit ganzer Punkteverteilung und Wesen auf
@@ -442,6 +443,26 @@ und sagt nichts über die Siegchance. Rahmen (sechs melden, drei auswählen, Lev
 Showdown, `flatrules` in `data/mods/champions/rulesets.ts`.
 
 Offen: Rollen und Gewichte sind nicht an Kampfergebnissen geprüft.
+
+## Auswahlhilfe für die Teamvorschau (Champions, 0.99.109)
+
+`app/auswahl.py` (Regel) und `team_auswahl` in `app/abfragen/kampf.py` (Daten). Eine eigene Faustregel, keine Siegchance.
+
+1. Je Paar aus eigenem Pokémon und Gegner zählt die Attacke mit dem größten durchschnittlichen Schaden (Mitte aus kleinstem und größtem
+   Wurf, Schadensrechner oben). Treffer bis zum K.O. = ⌈100 / Schaden in %⌉; über sechs zählt als „gar nicht“.
+2. Wert des Duells = (Treffer des Gegners − eigene Treffer ± 0,5) / der größere der beiden, höchstens 1, mindestens −1. „Gar nicht“ zählt als sieben. + 0,5,
+   wenn das eigene Pokémon schneller ist, − 0,5, wenn langsamer. Können beide nichts ausrichten: 0. Initiative mit Punkten, Wesen und Wahlschal.
+3. Eine Gruppe (Einzel drei, Doppel vier) bekommt je Gegner 0,7 × ihr bestes Duell + 0,3 × ihr zweitbestes; der Durchschnitt über alle
+   Gegner, auf 0 bis 100 gebracht, ist die Wertung. 50 heißt ausgeglichen.
+4. Mega-Entwicklung geht einmal je Kampf: Gruppen mit zwei Mega-Formen kommen nur vor, wenn es keine anderen gibt.
+
+Gegner rechnen mit ihrem häufigsten Set. Fehlen beim eigenen Pokémon Punkte oder Attacken, gelten dafür das häufigste Set, sonst null
+Punkte und die empfohlenen Attacken der Detailseite; die Ansicht nennt, bei wem.
+
+Beispiel: Beide brauchen zwei Treffer, das eigene ist schneller: (2 − 2 + 0,5) / 2 = 0,25. Einer gegen drei Treffer, langsamer: (3 − 1 − 0,5) / 3 = 0,5.
+
+Offen: Gewichte und Tempo-Vorsprung sind angenommen und nicht an Kampfergebnissen geprüft. Es zählen nicht: Genauigkeit, Statusattacken, Aufbau,
+Priorität, Heilung, Auswechseln und im Doppel das Zusammenspiel. Alle sechs Gegner wiegen gleich, auch wenn nur drei oder vier kämpfen.
 
 ## Spiele ohne eigene Formel
 

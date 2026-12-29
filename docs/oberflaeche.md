@@ -441,7 +441,7 @@ Leitsatz: lieber melden als raten. Ein Fehler darf nicht aussehen wie „keine D
   (Schadensrechner, `/api/schaden`, Einstellungen in `calc`, Gegner aus Smogon, Team oder eigene; Vorgabe `vert` = `set`, häufigstes Set,
   bis zur ersten eigenen Wahl (`sets`); „Gegner greifen an“ über `/api/schaden/gegen`), `logBox`
   (Kampftagebuch, `/api/kampftagebuch`, Gegner `LOGPICK`, eingesetzt `LOGTEAM`, Filter `logAlle` und `logSaison`), `regelBox` (Regelwerk und
-  Saison, `/api/regelwerk`), `usageBox` (Tabelle aus `/api/smogon` mit `art`, Anzahl `usageN`),
+  Saison, `/api/regelwerk`), `vorschauBox` (Auswahlhilfe, `/api/team/auswahl`; wählt `LOGPICK`, „übernehmen“ setzt `LOGTEAM`, beide in `kampfwahl`), `usageBox` (Tabelle aus `/api/smogon` mit `art`, Anzahl `usageN`),
   „Gefahr für“ und „Antwort“ über die Typtabelle (mit Set: Typen seiner Form), „Top 6 als Gegner“ setzt `S.foes`.
 
 ### Raids und Aufträge
