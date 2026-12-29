@@ -29,7 +29,8 @@ je Reiter zum Nachschlagen.
 | `kampf.js` | Vergleich, Initiative-Liste, Kampf (Champions), Schadensrechner |
 | `pokopia.js` | Pokopia (Items: `items.js` mit `d.eigene`; Detailseite: `dorfDetail` in `detail.js` mit Habitaten und Bewohner-Angaben statt Fundorten, 0.99.54): Reiter Attacken mit den Attacken, die Ditto von Pokémon lernt (`dittoView`, Karten seit 0.99.53), Reiter Team als Dorf mit den Habitaten (`dorfView`) und den Bewohnern (`bewohnerView`) und den Challenges (`challengeView`, Marke Karte „challenge“) und den Wünschen (`wunschView`, Marke Karte „wunsch“; Umschalter `dorfSicht` im Speicher), Reiter Typen als Talente (`talentView`, aus `chartView`) |
 | `einstellungen.js` | Einstellungen, Abgleich, Sicherung, Seite untersuchen, Verbindungstest |
-| `melden.js` | Kasten „Benachrichtigungen“ der Einstellungen (`meldenBox`, `meldenKlicks`) |
+| `meldeform.js` | Formular der Karte „Benachrichtigungen“ mit Maßen und Absenden; gemeinsamer Baustein aller Tools (0.99.117) |
+| `melden.js` | Kasten „Benachrichtigungen“ der Einstellungen (`meldenBox`, `meldenKlicks`); was gemeldet wird |
 | `start.js` | Klicks und Start (ruft als einziger Teil `refreshMeta()` beim Laden) |
 
 Die Teile sind an Abschnittsgrenzen geschnitten; deshalb steht hier und da etwas nicht beim Reiter (die Merker der
@@ -523,8 +524,8 @@ Leitsatz: lieber melden als raten. Ein Fehler darf nicht aussehen wie „keine D
   Scrollstand und Protokollstand (`einstZustand`, `einstZurueck`, 0.99.51).
 - Benachrichtigungen (`meldenBox`, `/api/melden`): Marke „an“, „kommen nicht an“ (letzter Versand gescheitert) oder grau „aus“. „Was gemeldet wird“ hat einen Haken je Art
   (`MELDEN_ARTEN`, auf dem Server `melden.ARTEN`), klickbar nur auf Kästchen und Text. Speichern schickt die Zeitzone des Browsers mit (Nachtruhe). Mit gemeinsamer Geräteliste (`gemeinsam`) gibt es den Haken
-  „Eigene Adresse und eigenes Token“ (`eigen`), und „Token löschen“ fragt nach, weil es für alle Tools gilt. Das gespeicherte Token liefert der Server nie zurück, nur ob es eines gibt. Ergebnis
-  oder Grund steht unter dem Formular (`#meldmsg`). Regeln: `docs/benachrichtigungen.md`.
+  „Eigene Adresse und eigenes Token“ (`eigen`), und „Token löschen“, ein Haken, nennt „für alle Tools“. Aufbau und Maße stehen in `meldeform.js`, nicht in `style.css`: vier Felder in einer Reihe, bei wenig Platz zwei und zwei, am Handy untereinander. Das gespeicherte Token liefert der Server nie zurück, nur ob es eines gibt. Lehnt der Server
+  etwas ab, steht der Grund neben den Knöpfen (`.mf-err`), das Ergebnis unter dem Formular (`#meldmsg`). Regeln: `docs/benachrichtigungen.md`.
 - Fehler: die Liste des Servers (`/api/fehler`), eingeklappt, mit Anzahl; „leeren“ ruft `/api/fehler/leeren`.
 - „Zu erledigen“: „Auftrag kopieren“ (`/api/aufgabe`), „Antwort einlesen“ mit Vorschau (`/api/antwort`, erst mit `dry`),
   „herunterladen“ als CSV.

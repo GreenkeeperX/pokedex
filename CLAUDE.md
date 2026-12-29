@@ -78,6 +78,7 @@ Welche Prüfungen einen Browser oder Spieldaten brauchen, steht in [Tests](docs/
   ein neuer Dienst im Hintergrund gehört in `dienste_starten` (`app/server.py`)
 - `app/ntfy.py` (Versand und gemeinsamer Zugang, unverändert aus der Kaufzentrale, gemeinsamer Baustein) und `app/melden.py` (was der Pokédex wann meldet: Störungen,
   Einstellungen in `melden.json`); Regeln in `docs/benachrichtigungen.md`
+- `app/static/js/meldeform.js`: Formular der Karte „Benachrichtigungen“, gemeinsamer Baustein wie `zugang.js` (Stand im Kopf); was der Pokédex meldet, steht in `melden.js`
 - `app/jagd.py`: Shiny-Jagd (Quoten aus `extra/shiny_quoten.json`, Wahrscheinlichkeit, Zähler in user.db); Formel in `docs/formeln.md`
 - `app/nuzlocke.py`: Nuzlocke-Läufe (Regeln, erste Begegnung je Gebiet, Levelgrenze; Läufe in user.db); Regeln in `docs/formeln.md`
 - `app/regelwerk.py`: Regelwerke und Saisons von Champions (aus `extra/regelwerke.json`, ohne Netz); welches gilt, bis wann, Saison eines Kampfs
