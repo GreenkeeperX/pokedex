@@ -297,7 +297,7 @@ Umgesetzt in `app/abfragen/home.py`, Werte in `app/spiele.py` (`HOME_BOX`, `HOME
 
 Offen (so umgesetzt, aber nicht belegt):
 
-- **Besuch in Champions je Form:** Der Kader sagt, was dort antritt, nicht, welche Form HOME als Besuch zulässt. Bisher keine Liste dazu.
+- **Besuch in Champions je Form** (auch für die Teamsuche aus HOME, `aus_home`, 0.99.111)**:** Der Kader sagt, was dort antritt, nicht, welche Form HOME als Besuch zulässt. Bisher keine Liste dazu.
 - **30 je Box, 6 Spalten:** Einteilung der Projektansicht. Die offiziellen Tabellen oben bestätigen die Gesamtplätze.
 - **Liste nicht lagerbarer Formen:** Die Seite von Serebii war nur bis Nr. 740 lesbar. `HOME_FRAGLICH` führt Formen,
   bei denen offen ist, ob HOME sie als eigene Form lagert: Herrscher-Formen, Partner-Pikachu und -Evoli, Unendynamax,

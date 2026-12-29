@@ -9,6 +9,7 @@ from .. import attacken, db, fehler, importer, spiele, team, typen
 
 from .basis import HOME, _names, data, form_stats, form_types, game_of, member, no_abilities, profil, row
 from .fortschritt import vertreter
+from .home import aus_home
 from .liste import _int, _ints, candidates, own_marks
 from .karten import FIXED_METHODS, areas
 from .lernen import learn_game, learnset, move_view, ranked_moves
@@ -157,8 +158,14 @@ def tera_effect(D, ms, details, ch):
     return out
 
 
-def _pool(D, body, g, gen):
-    p = dict(body.get("filter") or {}, spiel=body.get("spiel"))
+def _aus_home(D, body):
+    """Was die Sammlung in HOME zum Filter „nur aus deiner Sammlung“ oder „nur schillernde“ beiträgt (home.aus_home), sonst leer."""
+    marke = {"gef": "gefangen", "schill": "schillernd"}.get((body.get("filter") or {}).get("nur"))
+    return aus_home(D, body.get("spiel"), marke) if marke else set()
+
+
+def _pool(D, body, g, gen, dazu=()):
+    p = dict(body.get("filter") or {}, spiel=body.get("spiel"), dazu=list(dazu))
     p.setdefault("formen", "relevant")
     _, _, found = candidates(D, p)
     return [member(D, f, g, gen) for f, _ in found]
@@ -171,10 +178,11 @@ def team_suggest(body):
     g, gen, ch = game_of(D, body.get("spiel"))
     ctx = team.Ctx(ch, _int(body.get("tempo")) or team.SPEED)
     ms = _members(D, body.get("ids"), g, gen, body.get("details"))
-    pool = _pool(D, body, g, gen)
+    dazu = _aus_home(D, body)
+    pool = _pool(D, body, g, gen, dazu)
     rows = team.suggest(ms, pool, ctx, body.get("gewichte"), n=12, tname=D.tname)
     species = {m["art"] for m in ms}
-    return {"rows": [dict(r, **row(D, D.forms[r["id"]], g, gen)) for r in rows],
+    return {"rows": [dict(r, **row(D, D.forms[r["id"]], g, gen), aus_home=r["id"] in dazu) for r in rows],
             "schon_im_team": sum(1 for c in pool if c["art"] in species)}
 
 
@@ -185,28 +193,31 @@ def team_optimize(body):
     g, gen, ch = game_of(D, body.get("spiel"))
     ctx = team.Ctx(ch, _int(body.get("tempo")) or team.SPEED)
     fixed = _members(D, body.get("fest"), g, gen)
-    pool = _pool(D, body, g, gen)
+    dazu = _aus_home(D, body)
+    pool = _pool(D, body, g, gen, dazu)
     best = team.optimize(pool, ctx, body.get("gewichte"), fixed=fixed)
     out = []
     for sc, ms in best:
         ev = team.evaluate(ms, ctx, body.get("gewichte"))
         out.append({"wertung": sc, "ids": [m["id"] for m in ms], "kriterien": ev["kriterien"], "offen": ev["offen"],
-                    "nicht_abgedeckt": ev["nicht_abgedeckt"], "mitglieder": [row(D, D.forms[m["id"]], g, gen) for m in ms]})
+                    "nicht_abgedeckt": ev["nicht_abgedeckt"], "mitglieder": [dict(row(D, D.forms[m["id"]], g, gen), aus_home=m["id"] in dazu) for m in ms]})
     return {"teams": out, "pool": len(pool)}
 
 
 def team_caught(body):
     """Empfehlungen aus den gefangenen Pokémon des Spiels: bessere Alternativen (Tausch mit einem Mitglied hebt die
-    Wertung jetzt) und langfristig mehr Potential (ein gefangenes Pokémon, dessen Endstufe das Team heben würde)."""
+    Wertung jetzt) und langfristig mehr Potential (ein gefangenes Pokémon, dessen Endstufe das Team heben würde). Im Kampfspiel zählt
+    mit, was in HOME gefangen und hier spielbar ist (aus_home: Anzahl, und je Alternative ja oder nein)."""
     D = data()
     if not D:
-        return {"alternativen": [], "potential": [], "gefangen": 0}
+        return {"alternativen": [], "potential": [], "gefangen": 0, "aus_home": 0}
     g, gen, ch = game_of(D, body.get("spiel"))
     ctx = team.Ctx(ch, _int(body.get("tempo")) or team.SPEED)
     ms = _members(D, body.get("ids"), g, gen, body.get("details"))
     w = body.get("gewichte")
     in_game = D.in_game.get(g["id"], {}) if g else None
-    caught = [D.forms[i] for i in sorted(own_marks("gefangen", body.get("spiel"))) if i in D.forms]
+    dazu = aus_home(D, body.get("spiel"))
+    caught = [D.forms[i] for i in sorted(own_marks("gefangen", body.get("spiel")) | dazu) if i in D.forms]
     base = team.evaluate(ms, ctx, w)["wertung"] if ms else 0.0
     ids = {m["id"] for m in ms}
 
@@ -238,7 +249,7 @@ def team_caught(body):
         gain, k = best_place(f)
         if gain >= 1:
             alt.append(dict(row(D, f, g, gen), plus=round(gain, 1), slot=ms[k]["slot"] if k is not None else None,
-                            statt=ms[k]["name"] if k is not None else ""))
+                            statt=ms[k]["name"] if k is not None else "", aus_home=f["id"] in dazu))
         if f["endstufe"] or not f.get("kette") or in_team.get(f["kette"], -1) >= st.get(f["art"], 0):
             continue
         # Endstufen, zu denen keine schon gefangene oder mitspielende weitere Stufe führt (gefangenes Kadabra: Abra fällt weg)
@@ -272,7 +283,7 @@ def team_caught(body):
     alt.sort(key=lambda r: -r["plus"])
     pot = _furthest(pot, D, {f["id"] for f in caught} | {r["id"] for r in alt[:8]})
     pot.sort(key=lambda r: -r["plus"])
-    return {"alternativen": alt[:8], "potential": pot[:8], "gefangen": len(caught), "wertung": base}
+    return {"alternativen": alt[:8], "potential": pot[:8], "gefangen": len(caught) - len(dazu), "aus_home": len(dazu), "wertung": base}
 
 
 NO_EGGS = 15                     # Ei-Gruppe „Unbekannt“: legendäre und manche besondere Pokémon schlüpfen nie

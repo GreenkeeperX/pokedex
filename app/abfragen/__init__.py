@@ -61,10 +61,10 @@ from .livingdex import (livingdex_sammlung, LIVINGDEX_UNGEKLAERT, LIVINGDEX_BELE
 from .detailseite import (_evolutions, evo_text, _more, _extras, detail, _faehigkeit_regel, WISSEN, _WISSEN, knowledge, _optik, _held,
     _pokopia)
 from .teams import (slot_details, _members, improvements, foreign_moves, team_view, tera_effect, _pool, team_suggest,
-    team_optimize, team_caught, NO_EGGS, WAYS, missing, _missing_home, _evolves_from, _between, _stage, _furthest, TRAINER_ROLLEN,
+    _aus_home, team_optimize, team_caught, NO_EGGS, WAYS, missing, _missing_home, _evolves_from, _between, _stage, _furthest, TRAINER_ROLLEN,
     trainer_list, _move_types, team_matchup, _paste_names, slot_info, _statuspunkte, paste_import, paste_export)
 from .tausch import GRUPPEN, HIER, AUS, _eintrag, _fundorte, _erreichbar, tauschliste, _nr, _text
-from .home import MODI, _FRAGLICH, lagerbar, _marken, einteilen, spielbar_im_kampf, home_boxen
+from .home import MODI, _FRAGLICH, lagerbar, _marken, einteilen, spielbar_im_kampf, aus_home, home_boxen
 from .eikette import DITTO, TIEFE, ALTERNATIVEN, _arten, _saetze, eikette
 from .kampf import (_als_mega, _kaempfer, _mega_form, _set_von, _zeilen, team_auswahl, _mega_steine, haeufigstes_set, _set_text, _statistik, _mit_sets, damage_gegen,
     smogon_view, team_doubles, team_singles, _kampf_mitglieder, effort_view, stats_view, effort_team, damage_matrix, damage_view,

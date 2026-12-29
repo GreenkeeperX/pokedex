@@ -807,6 +807,30 @@ class Welt(MitMiniDatenbank):
         self.assertEqual(abfragen.damage_gegen({**body, "spiel": "scarlet-violet"}), {"rows": [], "gegner": []})
         self.ohne_fehler()
 
+    def test_champions_sammlung_in_home(self):
+        """0.99.111: Im Kampfspiel zählt zur Sammlung, was in HOME gefangen und dort spielbar ist; sonst nirgends."""
+        spiel = {"spiel": "champions", "filter": {"nur": "gef"}}
+        self.assertEqual(abfragen.team_optimize(spiel)["pool"], 0)
+        server.set_mark("gefangen", {"spiel": "pokemon-home", "id": [3, 9, 1]})            # Keimling (1) steht nicht im Kader
+        server.set_mark("gefangen", {"spiel": "champions", "id": [9, 12]})
+        D = abfragen.data()
+        self.assertEqual(abfragen.aus_home(D, "champions"), {3})                             # Donnrik ist schon in Champions markiert
+        self.assertEqual((abfragen.aus_home(D, "scarlet-violet"), abfragen.aus_home(D, "pokemon-home"), abfragen.aus_home(D, None)), (set(), set(), set()))
+        r = abfragen.team_optimize(spiel)
+        self.assertEqual((r["pool"], {m["id"]: m["aus_home"] for m in r["teams"][0]["mitglieder"]}), (3, {3: True, 9: False, 12: False}))
+        v = abfragen.team_suggest(dict(spiel, ids=[9]))
+        self.assertEqual({x["id"]: x["aus_home"] for x in v["rows"]}, {3: True, 12: False})
+        c = abfragen.team_caught({"spiel": "champions", "ids": [9]})
+        self.assertEqual((c["gefangen"], c["aus_home"]), (2, 1))
+        self.assertTrue(all(x["aus_home"] == (x["id"] == 3) for x in c["alternativen"]))
+        # schillernd: nur die schillernde Marke in HOME; der Pokémon-Reiter (Übertragen) bleibt bei der Sammlung des Spiels
+        self.assertEqual(abfragen.team_optimize({"spiel": "champions", "filter": {"nur": "schill"}})["pool"], 0)
+        server.set_mark("schillernd", {"spiel": "pokemon-home", "id": [3]})
+        self.assertEqual(abfragen.team_optimize({"spiel": "champions", "filter": {"nur": "schill"}})["pool"], 1)
+        self.assertEqual(sorted(x["id"] for x in abfragen.search({"spiel": "champions", "nur": "gef"})["rows"]), [9, 12])
+        self.assertEqual(abfragen.team_optimize({"spiel": "scarlet-violet", "filter": {"nur": "gef"}})["pool"], 0)
+        self.ohne_fehler()
+
     def test_champions_auswahlhilfe(self):
         """0.99.109: Vorschläge für die Teamvorschau aus denselben Zahlen wie der Schadensrechner."""
         store.save_json("smogon_einzel.json", minidb.NUTZUNG)
@@ -1386,7 +1410,7 @@ class Selbsttest(HttpMitDaten):
         schritte.append({"spiel": "champions", "ansicht": "#initiative", "sieht": ["Alle auf Level 50", "32 Punkte"], "sieht_nicht": ["252", "0 IV"]})
         schritte.append({"spiel": "champions", "ansicht": f"#pokemon/{erwartete_liste('scarlet-violet')[0][0]}",
                          "sieht": ["Punkte statt EVs", "Punkte am Ziel zusammen 0 von 66"], "sieht_nicht": ["Level wie unten", "252"]})
-        schritte.append({"spiel": "champions", "ansicht": "#team", "sieht": ["in der Zeile „EVs:“"], "sieht_nicht": ["EVs/IVs"]})
+        schritte.append({"spiel": "champions", "ansicht": "#team", "sieht": ["in der Zeile „EVs:“", "was in Pokémon HOME liegt"], "sieht_nicht": ["EVs/IVs"]})
         # 0.99.101: Reiter Kampf: ohne Wahl Einzel
         # 0.99.107: häufige Gegner mit ihrem Set und der Mega-Form; der Schadensrechner nimmt das Set von selbst
         schritte.append({"spiel": "champions", "ansicht": "#kampf", "sieht": ["Einzelkampf-Bewertung", "Einzelkämpfe in Champions", "Mega-Dornwald", "32 SpA / 32 Init, Blattamulett",

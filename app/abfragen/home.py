@@ -66,6 +66,16 @@ def spielbar_im_kampf(D, spiel):
     return (ziel, out) if out else (None, {})
 
 
+def aus_home(D, spiel, marke="gefangen"):
+    """{Form}: in HOME markiert (gefangen oder schillernd), im Kampfspiel spiel spielbar und dort selbst noch nicht markiert. In allen anderen
+    Spielen leer: Nur ein Kampfspiel lebt davon, dass Pokémon aus HOME zu Besuch kommen."""
+    if not spiel or not spiele.profil(spiel)["kampf"]:
+        return set()
+    kader = spielbar_im_kampf(D, HOME)[1]
+    marken = _marken(marke)
+    return {f["id"] for formen in kader.values() for f in formen} & marken.get(HOME, set()) - marken.get(spiel, set())
+
+
 def einteilen(plaetze, groesse):
     """Plätze der Reihe nach in Boxen: [{nr, plaetze}] (die letzte Box kann kürzer sein)."""
     return [{"nr": i // groesse + 1, "plaetze": plaetze[i:i + groesse]} for i in range(0, len(plaetze), groesse)]

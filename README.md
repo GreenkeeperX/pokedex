@@ -75,6 +75,7 @@ Im Vergleich **Die größten Gruppen** blendet ein zweiter Klick auf die Säule 
   Klick, Ziehen über mehrere Plätze, „alle an/aus“ je Box oder „Alle gestrichelten übernehmen“, mit „Rückgängig“.
   Übertragen aus den Boxen eines Spiels mit eigener Auswahl (Klick, Ziehen, je Box ⇄, alle markierten) nach HOME oder in ein anderes Spiel.
   Ein Punkt in der Ecke zeigt, was in Champions antreten kann (abschaltbar), mit der Zahl der Plätze und wie viele davon markiert sind.
+  In Champions sucht der Reiter Team mit „nur aus deiner Sammlung“ auch in dem, was in HOME liegt.
   Welche Formen HOME lagert, mit Quellen in `docs/formeln.md`.
 - **Hover-Karten** auch in den HOME-Boxen und im Living-Dex-Planer, unter dem Wertediagramm mit dem, was in der Ansicht
   zählt (Platz und Stand, Editionen mit Weg).
@@ -130,7 +131,7 @@ Im Vergleich **Die größten Gruppen** blendet ein zweiter Klick auf die Säule 
   Rückenwind und Wahlschal; das eigene Team steht mit seinem Wert dazwischen.
 - **Kampf** (in Champions statt „Karte“, sonst über `#kampf`): Umschalter Einzel (drei aus sechs) und Doppel. Bewertung des Teams mit Rollen und Tempo,
   im Einzel mit Angriffsarten, im Doppel mit Flächenattacken und Gefahr für den Partner, dazu häufige Gegner aus der Nutzungsstatistik von Smogon, ein
-  Schadensrechner (Level 50, mit den Attackenwerten von Champions, gegen die häufigsten Gegner mit ihrem häufigsten Set samt Mega-Form, das eigene Team, die Favoriten oder eigene Gegner; umgekehrt auch, wie hart die Gegner das eigene Team treffen) eine Auswahlhilfe für die Teamvorschau (welche drei oder vier gegen die sechs des Gegners) und ein Kampftagebuch mit Bilanz je Kampfart, Saison und eingesetzten Pokémon. Oben stehen Regelwerk und Saison mit Ablaufdatum (gepflegt in `extra/regelwerke.json`). Werte in Champions: bis zu 32 Punkte je Wert, 66 zusammen, auf der Detailseite eintragen. In Champions heißt „gefangen“ „im Kader“.
+  Schadensrechner (Level 50, mit den Attackenwerten von Champions, gegen die häufigsten Gegner mit ihrem häufigsten Set samt Mega-Form, das eigene Team, die Favoriten oder eigene Gegner; umgekehrt auch, wie hart die Gegner das eigene Team treffen), eine Auswahlhilfe für die Teamvorschau (welche drei oder vier gegen die sechs des Gegners) und ein Kampftagebuch mit Bilanz je Kampfart, Saison und eingesetzten Pokémon. Oben stehen Regelwerk und Saison mit Ablaufdatum (gepflegt in `extra/regelwerke.json`). Werte in Champions: bis zu 32 Punkte je Wert, 66 zusammen, auf der Detailseite eintragen. In Champions heißt „gefangen“ „im Kader“.
 - **Raids** (Karmesin/Purpur): alle Tera-Raids aus den Spieldaten mit Tera-Typ, Attacken und Kontern aus dem eigenen Team.
 - **Pokémon GO** (als Spiel in der Auswahl): Pokédex der in GO erschienenen Pokémon (PvPoke), auf der Detailseite GO-Werte,
   höchste WP (Level 40, 50, 51), WP beim Fang aus Raids und Forschung, Kumpel-Distanz, Crypto und Sofort- und Lade-Attacken;
