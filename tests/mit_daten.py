@@ -861,6 +861,39 @@ class Welt(MitMiniDatenbank):
         self.assertTrue(fremd["team"][0]["zellen"][0]["er"])
         self.ohne_fehler()
 
+    def test_champions_tagebuch_mit_wertung(self):
+        """0.99.112: Der Server rechnet die Wertung der Teamvorschau beim Eintragen und prüft sie später an den Ergebnissen."""
+        store.save_json("smogon_einzel.json", minidb.NUTZUNG)
+        kampf = {"spiel": "champions", "ergebnis": "sieg", "team": [3, 5, 9, 12], "gegner": [5, 12], "kampfart": "einzel"}
+        soll = abfragen.team_auswahl({"spiel": "champions", "art": "einzel", "ids": kampf["team"], "gegner": [5, 12], "eingesetzt": [9, 3, 5]})
+        best = soll["vorschlaege"][0]
+        self.assertEqual(abfragen.team_auswahl({"spiel": "champions", "art": "einzel", "ids": kampf["team"], "gegner": [5, 12], "eingesetzt": best["ids"]})["eigene"],
+                         {"wertung": best["wertung"], "offen": best["offen"]})
+        server.add_battle(dict(kampf, eingesetzt=[9, 3, 5]))
+        server.add_battle(dict(kampf, eingesetzt=best["ids"][::-1], ergebnis="niederlage"))
+        for ohne in ({"eingesetzt": [3, 5]}, {"eingesetzt": [3, 5, 77]}, {"eingesetzt": [3, 5, 9], "kampfart": ""}, {"eingesetzt": [3, 5, 9], "gegner": []}):
+            server.add_battle(dict(kampf, **ohne))                     # nicht vollzählig, ohne Kampfart oder ohne Gegner: ohne Wertung
+        log = server.battle_log("champions")
+        self.assertEqual([r["vorschlag"] for r in log["rows"]], [None] * 4 + [
+            {"wertung": best["wertung"], "beste": best["wertung"], "gefolgt": True},
+            {"wertung": soll["eigene"]["wertung"], "beste": best["wertung"], "gefolgt": set(best["ids"]) == {3, 5, 9}}])
+        self.assertEqual((log["faustregel"]["kaempfe"], log["faustregel"]["urteil"]), (2, "wenig"))
+        dump = json.loads(json.dumps(server.export()))
+        server.restore(dump)
+        self.assertEqual([r["vorschlag"] for r in server.battle_log("champions")["rows"]], [r["vorschlag"] for r in log["rows"]])
+        dump["kampftagebuch"][0]["vorschlag"]["wertung"] = "viel"      # Unsinn in der Sicherung: Eintrag bleibt, Wertung fällt weg
+        del dump["kampftagebuch"][1]["vorschlag"]                      # Sicherung von vor 0.99.112
+        server.restore(dump)
+        self.assertEqual((server.battle_log("champions")["kaempfe"], server.battle_log("champions")["faustregel"]), (6, None))
+        # andere Fassung der Regel: zählt nicht mehr mit
+        server.restore(json.loads(json.dumps(dict(dump, kampftagebuch=[dict(kampf, eingesetzt=[3, 5, 9], vorschlag={"stand": 0, "wertung": 60, "beste": 70, "ids": [3, 5, 9]})]))))
+        self.assertIsNone(server.battle_log("champions")["rows"][0]["vorschlag"])
+        self.ohne_fehler()
+        # scheitert die Rechnung, steht der Kampf trotzdem da
+        with im_paket(abfragen, "team_auswahl", side_effect=ZeroDivisionError("Probe")):
+            server.add_battle(dict(kampf, eingesetzt=[3, 5, 9]))
+        self.assertEqual(server.battle_log("champions")["kaempfe"], 2)
+
     def test_champions_nach_showdown(self):
         """0.99.103: Lernlisten, erlaubte Formen, geänderte Attacken und Items von Champions aus dem Mod von Showdown."""
         z = minidb.zahlen()

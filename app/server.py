@@ -15,7 +15,7 @@ import urllib.parse
 import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import abfragen, abruf, altissimo, aufgaben, bereich, db, fehler, jagd, leistung, livingformdex, melden, nuzlocke, regelwerk, smogon, sources, spiele, statuskarte, store, waechter, wiederherstellung, zugang
+from . import abfragen, abruf, altissimo, aufgaben, auswahl, bereich, db, fehler, jagd, leistung, livingformdex, melden, nuzlocke, regelwerk, smogon, sources, spiele, statuskarte, store, waechter, wiederherstellung, zugang
 
 STATIC = os.path.join(os.path.dirname(__file__), "static")
 LOCAL_SUFFIXES = (".home.arpa", ".local", ".lan", ".internal", ".localhost")
@@ -296,8 +296,8 @@ def export():
         dec = [dict(r) for r in con.execute("SELECT art, schluessel, wert, at FROM entscheidung ORDER BY art, schluessel")]
         got = [dict(r) for r in con.execute("SELECT spiel, karte, objekt, seit FROM gefunden ORDER BY spiel, karte, seit")]
         log = [dict(r, team=json.loads(r["team"] or "[]"), gegner=json.loads(r["gegner"] or "[]"), eingesetzt=json.loads(r["eingesetzt"] or "[]"),
-                    kampfart=r["kampfart"] or "")
-               for r in con.execute("SELECT spiel, at, ergebnis, team, gegner, notiz, kampfart, eingesetzt FROM kampf ORDER BY at, id")]
+                    kampfart=r["kampfart"] or "", vorschlag=json.loads(r["vorschlag"] or "null"))
+               for r in con.execute("SELECT spiel, at, ergebnis, team, gegner, notiz, kampfart, eingesetzt, vorschlag FROM kampf ORDER BY at, id")]
         hunts = [dict(r, optionen=json.loads(r["optionen"] or "{}")) for r in con.execute(
             "SELECT spiel, form, methode, optionen, pin, zaehler, angeheftet, start, geaendert, gefunden, notiz FROM jagd ORDER BY start, id")]
         laeufe = nuzlocke.sicherung(con)
@@ -340,7 +340,7 @@ def restore(body):
         if isinstance(r, dict) and r.get("ergebnis") in ("sieg", "niederlage"):
             rows["kampf"].append((str(r.get("spiel") or "")[:60], str(r.get("at") or _now())[:40], r["ergebnis"],
                                   json.dumps(_ids(r.get("team"))[:6]), json.dumps(_ids(r.get("gegner"))[:6]), str(r.get("notiz") or "")[:500],
-                                  _kampfart(r), _eingesetzt(r)))
+                                  _kampfart(r), _eingesetzt(r), _vorschlag(r.get("vorschlag"))))
     for r in (body.get("jagden") or [])[:20000]:
         try:
             rows["jagd"].append((str(r.get("spiel") or "")[:60], int(r["form"]), str(r.get("methode") or "")[:40],
@@ -365,7 +365,7 @@ def restore(body):
             con.executemany(f"INSERT OR IGNORE INTO {table} (spiel, form, seit) VALUES (?, ?, ?)", rows[table])
         con.executemany("INSERT OR REPLACE INTO entscheidung VALUES (?, ?, ?, ?)", rows["entscheidung"])
         con.executemany("INSERT OR IGNORE INTO gefunden (spiel, karte, objekt, seit) VALUES (?, ?, ?, ?)", rows["gefunden"])
-        con.executemany("INSERT INTO kampf (spiel, at, ergebnis, team, gegner, notiz, kampfart, eingesetzt) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", rows["kampf"])
+        con.executemany("INSERT INTO kampf (spiel, at, ergebnis, team, gegner, notiz, kampfart, eingesetzt, vorschlag) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", rows["kampf"])
         con.executemany("INSERT INTO jagd (spiel, form, methode, optionen, pin, zaehler, angeheftet, start, geaendert, gefunden, notiz) "
                         "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", rows["jagd"])
         con.executemany("INSERT INTO nuzlocke (spiel, name, modus, spieler, regeln, begegnungen, besiegt, status, start, geaendert, notiz) "
@@ -388,6 +388,32 @@ def _eingesetzt(r):
     return json.dumps([i for i in _ids(r.get("eingesetzt")) if i in team])
 
 
+def _vorschlag(v):
+    """Wertung der Teamvorschau zu einem Kampf als JSON (stand der Regel, wertung der eingesetzten Gruppe, beste und ids des besten Vorschlags)
+    oder "", wenn etwas fehlt."""
+    zahl = lambda x: isinstance(x, int) and not isinstance(x, bool)
+    if not isinstance(v, dict) or not all(zahl(v.get(k)) for k in ("stand", "wertung", "beste")) or not all(0 <= v[k] <= 100 for k in ("wertung", "beste")):
+        return ""
+    return json.dumps({"stand": v["stand"], "wertung": v["wertung"], "beste": v["beste"], "ids": _ids(v.get("ids"))[:4]})
+
+
+def _vorschlag_von(body):
+    """Was die Teamvorschau zu diesem Kampf gesagt hätte, vom Server gerechnet (body wie add_battle, mit details); "" ohne vollzählige Auswahl.
+    Scheitert die Rechnung, steht der Kampf trotzdem im Tagebuch."""
+    if not _kampfart(body) or not body.get("eingesetzt") or not body.get("gegner"):
+        return ""
+    try:
+        r = abfragen.team_auswahl({"spiel": body.get("spiel"), "art": body["kampfart"], "ids": body.get("team"), "details": body.get("details"),
+                                   "gegner": body["gegner"], "eingesetzt": body["eingesetzt"]})
+    except Exception as err:
+        fehler.melden(err)
+        return ""
+    if not r["eigene"] or not r["vorschlaege"]:
+        return ""
+    best = r["vorschlaege"][0]
+    return _vorschlag({"stand": auswahl.STAND, "wertung": r["eigene"]["wertung"], "beste": best["wertung"], "ids": best["ids"]})
+
+
 def _bilanz(rows, was, top=12):
     """[{ids, kaempfe, siege}] je Schlüssel aus was(Eintrag), die häufigsten zuerst, bei Gleichstand die mit weniger Siegen."""
     out = {}
@@ -401,16 +427,19 @@ def _bilanz(rows, was, top=12):
 def battle_log(spiel=None, kampfart=None, saison=None):
     """Kampftagebuch eines Spiels, neueste zuerst, mit Bilanz und den häufigsten Gegnern (mit Siegen gegen sie). kampfart (einzel, doppel) und
     saison schränken alles ein. Dazu eigene: eingesetzte Pokémon, auswahl: gemeinsam eingesetzte, je mit Siegen; saisons: Saisons mit
-    Einträgen, neueste zuerst; ohne_kampfart: Einträge, die nur ohne Filter zählen."""
+    Einträgen, neueste zuerst; ohne_kampfart: Einträge, die nur ohne Filter zählen; faustregel: ob die Wertung der Teamvorschau taugt
+    (auswahl.pruefe, nur Einträge der heutigen Regel). vorschlag je Eintrag: {wertung, beste, gefolgt} oder None."""
     con = db.user()
     try:
-        rows = [dict(r) for r in con.execute("SELECT id, spiel, at, ergebnis, team, gegner, notiz, kampfart, eingesetzt FROM kampf WHERE spiel = ? "
+        rows = [dict(r) for r in con.execute("SELECT id, spiel, at, ergebnis, team, gegner, notiz, kampfart, eingesetzt, vorschlag FROM kampf WHERE spiel = ? "
                                               "ORDER BY at DESC, id DESC", (str(spiel or ""),))]
     finally:
         con.close()
     for r in rows:
         r.update({k: json.loads(r[k] or "[]") for k in ("team", "gegner", "eingesetzt")}, kampfart=r["kampfart"] or "",
                  saison=regelwerk.saison_von(r["spiel"], r["at"]))
+        v = json.loads(r["vorschlag"] or "null")
+        r["vorschlag"] = {"wertung": v["wertung"], "beste": v["beste"], "gefolgt": set(v["ids"]) == set(r["eingesetzt"])} if v and v["stand"] == auswahl.STAND else None
     saisons = list(dict.fromkeys(r["saison"] for r in rows if r["saison"]))
     ohne = sum(not r["kampfart"] for r in rows)
     if kampfart in smogon.DATEIEN:
@@ -421,20 +450,22 @@ def battle_log(spiel=None, kampfart=None, saison=None):
     return {"rows": rows, "kaempfe": len(rows), "siege": sum(r["ergebnis"] == "sieg" for r in rows), "gegner": je("gegner"), "eigene": je("eingesetzt"),
             "auswahl": [{"ids": list(k), "kaempfe": n, "siege": w}
                         for k, n, w in _bilanz(rows, lambda r: [tuple(sorted(r["eingesetzt"]))] if len(r["eingesetzt"]) > 1 else [], 6)],
+            "faustregel": auswahl.pruefe([(r["vorschlag"]["wertung"], r["ergebnis"] == "sieg", r["vorschlag"]["gefolgt"]) for r in rows if r["vorschlag"]]),
             "saisons": saisons, "ohne_kampfart": ohne}
 
 
 def add_battle(body):
     """Eintrag ins Kampftagebuch: spiel, ergebnis (sieg|niederlage), team und gegner (Form-IDs), notiz, kampfart (einzel|doppel) und
-    eingesetzt (die Pokémon des Teams, die gekämpft haben)."""
+    eingesetzt (die Pokémon des Teams, die gekämpft haben); mit details (Angaben je Platz) dazu die Wertung der Teamvorschau."""
     if body.get("ergebnis") not in ("sieg", "niederlage"):
         raise ValueError("ergebnis: sieg oder niederlage")
+    vorschlag = _vorschlag_von(body)
     con = db.user()
     try:
-        cur = con.execute("INSERT INTO kampf (spiel, at, ergebnis, team, gegner, notiz, kampfart, eingesetzt) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        cur = con.execute("INSERT INTO kampf (spiel, at, ergebnis, team, gegner, notiz, kampfart, eingesetzt, vorschlag) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                           (str(body.get("spiel") or "")[:60], _now(), body["ergebnis"], json.dumps(_ids(body.get("team"))[:6]),
                            json.dumps(_ids(body.get("gegner"))[:6]), " ".join(str(body.get("notiz") or "").split())[:500],
-                           _kampfart(body), _eingesetzt(body)))
+                           _kampfart(body), _eingesetzt(body), vorschlag))
         con.commit()
         return {"id": cur.lastrowid}
     finally:

@@ -373,12 +373,13 @@ def _kaempfer(D, g, fid, d, zeilen):
 
 
 def team_auswahl(body):
-    """Auswahlhilfe für die Teamvorschau (app/auswahl.py): body spiel, art (einzel, doppel), ids, details, gegner (Form-IDs, höchstens sechs).
+    """Auswahlhilfe für die Teamvorschau (app/auswahl.py): body spiel, art (einzel, doppel), ids, details, gegner (Form-IDs, höchstens sechs),
+    eingesetzt (Form-IDs der eigenen Wahl; vollzählig bewertet sie eigene: {wertung, offen}, sonst None).
     {groesse, gegner: [{id, form, name, set, init, angenommen}], team: [{slot, id, name, init, angenommen, zellen: [{wert, tempo, ich, er}]}],
-    vorschlaege: [{ids, namen, wertung, antworten: [Name je Gegner], offen: [Namen]}]}. ich und er: {attacke, min_pct, max_pct, treffer} der
+    eigene, vorschlaege: [{ids, namen, wertung, antworten: [Name je Gegner], offen: [Namen]}]}. ich und er: {attacke, min_pct, max_pct, treffer} der
     besten Attacke oder None. Nur in Spielen mit Statuspunkten, sonst leer."""
     from .. import auswahl
-    leer = {"groesse": 0, "gegner": [], "team": [], "vorschlaege": []}
+    leer = {"groesse": 0, "gegner": [], "team": [], "eigene": None, "vorschlaege": []}
     D = data()
     g = game_of(D, body.get("spiel"))[0] if D else None
     if not g or profil(g)["werte"] != "sp":
@@ -415,12 +416,16 @@ def team_auswahl(body):
         for k, v in enumerate(gegen):
             a, b, tempo = ich[i][k], er[k][i], (m["init"] > v["init"]) - (m["init"] < v["init"])
             zellen[i].append({"wert": auswahl.duell(a and a["treffer"], b and b["treffer"], tempo), "tempo": tempo, "ich": a, "er": b})
-    gruppen = auswahl.waehle([[z["wert"] for z in zeile] for zeile in zellen], auswahl.GROESSE[art],
+    werte = [[z["wert"] for z in zeile] for zeile in zellen]
+    wahl = [next((s for s, (_, i, _) in enumerate(plaetze) if i == x), None) for x in dict.fromkeys(_ints(body.get("eingesetzt")))]
+    eigene = auswahl.bewerte(werte, wahl) if None not in wahl and len(wahl) == min(auswahl.GROESSE[art], len(team)) else None
+    gruppen = auswahl.waehle(werte, auswahl.GROESSE[art],
                              {i for i, m in enumerate(team) if D.forms[m["form"]]["mega"]})
     return {"groesse": auswahl.GROESSE[art],
             "gegner": [{"id": i, "form": v["form"], "name": name(v), "set": v["set"], "init": v["init"], "angenommen": "attacken" in v["angenommen"] and i not in zeilen}
                        for i, v in zip(foes, gegen)],
             "team": [{"slot": n, "id": i, "name": name(m), "init": m["init"], "angenommen": m["angenommen"], "zellen": z} for (n, i, _), m, z in zip(plaetze, team, zellen)],
+            "eigene": {"wertung": eigene["wertung"], "offen": [name(gegen[k]) for k in eigene["offen"]]} if eigene else None,
             "vorschlaege": [{"ids": [plaetze[s][1] for s in x["slots"]], "namen": [name(team[s]) for s in x["slots"]], "wertung": x["wertung"],
                              "antworten": [name(team[s]) for s in x["antworten"]], "offen": [name(gegen[k]) for k in x["offen"]]} for x in gruppen]}
 

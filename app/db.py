@@ -50,6 +50,7 @@ USER_COLUMNS = (
     ("team", "details", "TEXT"),        # 0.2.0: Level und Attacken je Mitglied
     ("kampf", "kampfart", "TEXT"),      # 0.99.108: einzel, doppel oder leer (ältere Einträge, andere Spiele)
     ("kampf", "eingesetzt", "TEXT"),    # 0.99.108: die eingesetzten Pokémon des Teams (JSON) oder leer
+    ("kampf", "vorschlag", "TEXT"),     # 0.99.112: Wertung der Teamvorschau (JSON: stand, wertung, beste, ids) oder leer
 )
 
 
