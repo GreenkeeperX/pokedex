@@ -286,6 +286,13 @@ def damage_view(body):
     if art == "la":                        # kein Tera, keine Flächenregel der Doppelkämpfe; Wetter rechnen wir dort nicht ein
         tera = d_tera = None
         spread, wetter = False, ""
+    kennung = D.moves[mv["id"]]["kennung"]
+    haut = schaden.haut_typ(a_abil, kennung, tkey, gen, bool(tera))       # Zenithaut, Drachenschicht …: Normal wird zu einem anderen Typ
+    neu_typ = next((i for i, k in D.type_key.items() if k == haut), None) if haut else None
+    if neu_typ:
+        mv, tkey = dict(mv, typ=neu_typ), haut
+    ch = typen.fuer_attacke(ch, kennung, mv["typ"])
+    kontakt = "contact" in (mv.get("merkmale") or ())
     rows, used = [], []
     vdet = body.get("verteidiger_details") if isinstance(body.get("verteidiger_details"), list) else []
     d_level0 = d_level
@@ -307,7 +314,7 @@ def damage_view(body):
                                  d_inv=(inv[0] > 0, inv[1] > 0), d_level=d_level, a_exp=exp, item=m["staerke"], weather=m["wetter"])
         else:
             eff = schaden.effect(ch, mv["typ"], [d_tera] if d_tera else v_types)
-            m = schaden.modifiers(mv["klasse"], mv["staerke"], tkey, eff, a_abil, a_item, wetter, gen)
+            m = schaden.modifiers(mv["klasse"], mv["staerke"], tkey, eff, a_abil, a_item, wetter, gen, haut=bool(neu_typ), merkmale=mv.get("merkmale"))
             if art:                            # eigene Werte-Formel: Werte vorab, Fähigkeiten und Items gibt es nicht
                 di = 2 if mv["klasse"] == 2 else 4
                 vb = form_stats(D, v, gen)[0]
@@ -318,7 +325,7 @@ def damage_view(body):
                     a_stat = schaden.stat_lgpe(a_base[ai], level, 31, a_av[ai], nat)
                     sv = (schaden.stat_lgpe(vb[di], d_level, 31, 200 if inv[1] else 0), schaden.stat_lgpe(vb[0], d_level, 31, 200 if inv[0] else 0, hp=True))
             d_ab = ability_of(D, v, g)
-            dm = typen.ABILITY_DEFENSE.get(d_ab or "", {}).get(mv["typ"], 1.0)
+            dm = schaden.vert_faktor(d_ab, mv["typ"], eff, gen, kontakt)
             di_ = schaden.DEF_ITEMS.get(v_item)
             d_mult = di_[1] if di_ and di_[0] in (0, mv["klasse"]) and gen >= 4 and (v_item != "eviolite" or not v["endstufe"]) else 1.0
             if art == "la":                    # 0.57.0: eigene Schadensformel, Eigentyp ×1,25, Wirkung 2,5 und 0,4
@@ -335,7 +342,7 @@ def damage_view(body):
             if dm != 1.0:
                 r["faehigkeit_vert"] = D.abilities.get(next((a for a, h in v["faehigkeiten"] if not h), 0), ("", d_ab))[1]
         r.update(_calc_steps(gen, art, mv, m, r, level, d_level, a_base, ai, a_iv, a_ev, a_el, a_av, nat, v, form_stats(D, v, gen)[0],
-                             inv, spread, bool(body.get("krit")), wetter, r.get("item_vert"), (a_sp,) if punkte else None))
+                             inv, spread, bool(body.get("krit")), schaden.WETTER_FAEHIGKEIT.get(a_abil) or wetter, r.get("item_vert"), (a_sp,) if punkte else None))
         if v_item == "focus-sash" and gen >= 4 and r.get("sicher") == 1:
             r["item_vert"], r["sicher"] = names["item_de"].get(v_item, v_item) + ": übersteht den ersten Treffer aus vollen KP mit 1 KP", 2
             r["moeglich"] = 2

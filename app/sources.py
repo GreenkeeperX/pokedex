@@ -12,11 +12,19 @@ import urllib.parse
 import urllib.request
 import zlib
 
-VERSION = "0.99.105"
+VERSION = "0.99.106"
 
 # Was sich je Version ändert, für den Hinweis in der Oberfläche. Neueste zuerst; der erste Eintrag
 # muss VERSION sein (Test). Ausführlich steht es in Git (Commit und Pull Request); ROADMAP.md führt nur Geplantes.
 NEUIGKEITEN = [
+    ("0.99.106", "29.12.2026", [
+        "Champions: Attacken mit eigenen Regeln beschreibt der Pokédex jetzt richtig, etwa Pökelsalz (1/16 statt 1/8 der KP je Runde), Zugabe, "
+        "Mogelhieb und Unheilsklauen. Fähigkeiten mit anderer Wirkung nennen sie auf der Detailseite unter „In diesem Spiel“.",
+        "Schadensrechner: Fähigkeiten, die Attacken ändern, zählen mit, in allen Spielen ab ihrer Generation: Zenithaut (Mega-Brutalanda), "
+        "Krallenwucht (Mega-Metagross), Drachenschicht, Scharfkantig, Aura-Abwehr, Filter und andere. Gefriertrockner trifft Wasser sehr effektiv.",
+        "Neue Mega-Formen heißen deutsch (Mega-Meganie statt Mega Meganium), ihre neuen Fähigkeiten haben eine Beschreibung.",
+        "Kurz-Infos nennen, wie oft der Gegner zurückschreckt. „Kurz erklärt“ im Reiter Kampf beschreibt Paralyse, Schlaf und Eis in Champions.",
+        "Der Abgleich meldet, wenn sich eine dieser Regeln ändert. Nach dem Update einmal abgleichen."]),
     ("0.99.105", "28.12.2026", [
         "Benachrichtigungen kommen seltener: nur noch, was du sonst verpassen würdest oder was sich nicht von selbst erledigt. Sicherung "
         "älter als drei Tage, weniger als 1 GB frei, seit zwei Tagen kein gelungener Abgleich, eine Quelle seit einer Woche stumm, "

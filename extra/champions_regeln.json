@@ -1,0 +1,146 @@
+{
+  "champions": {
+    "quelle": "Pokémon Showdown, data/mods/champions",
+    "stand": "29.12.2026",
+    "attacken": {
+      "freeze-dry": {
+        "text": "sehr effektiv gegen Wasser; friert nicht ein"
+      },
+      "make-it-rain": {
+        "text": "Sp.-Angriff −2 (selbst)"
+      },
+      "salt-cure": {
+        "text": "Gegner verliert jede Runde 1/16 seiner KP, Wasser und Stahl 1/8",
+        "programm": "a3d2d58523a9"
+      },
+      "curse": {
+        "text": "Geist: halbe KP, Gegner verliert jede Runde 25 %; auf den Partner gezielt trifft es einen zufälligen Gegner; sonst Angriff, Verteidigung +1, Initiative −1",
+        "programm": "97017ff19c59"
+      },
+      "dire-claw": {
+        "text": "vergiftet, paralysiert oder schläfert ein (30 %)"
+      },
+      "disable": {
+        "text": "blockiert die letzte Attacke des Gegners",
+        "programm": "5f13e7ed3667"
+      },
+      "encore": {
+        "text": "Gegner wiederholt 3 Runden seine letzte Attacke, auch wenn er für diese Runde schon eine andere gewählt hat",
+        "programm": "bac79cab0b5f"
+      },
+      "fake-out": {
+        "text": "Gegner schreckt zurück; nur in der ersten Runde nach dem Einwechseln wählbar",
+        "programm": "ff958ee4a058"
+      },
+      "first-impression": {
+        "text": "nur in der ersten Runde nach dem Einwechseln wählbar",
+        "programm": "350c84f9bb36"
+      },
+      "last-resort": {
+        "text": "erst wählbar, wenn alle anderen eigenen Attacken eingesetzt sind",
+        "programm": "d45bac3172da"
+      },
+      "belch": {
+        "text": "immer wählbar; wirkt nur, wenn der Anwender schon eine Beere gegessen hat",
+        "programm": "6d91d02273ab"
+      },
+      "stuff-cheeks": {
+        "text": "isst die eigene Beere, Verteidigung +2 (selbst); immer wählbar, scheitert ohne Beere",
+        "programm": "6d91d02273ab"
+      },
+      "milk-drink": {
+        "text": "heilt 50 % der KP (selbst oder Partner)",
+        "programm": "95346be8fac2"
+      },
+      "no-retreat": {
+        "text": "Angriff, Verteidigung, Sp.-Angriff, Sp.-Verteidigung, Initiative +1 (selbst); danach kein Auswechseln",
+        "programm": "2064f526d327"
+      },
+      "order-up": {
+        "text": "mit Nigiragi im Maul je nach dessen Form Angriff, Verteidigung oder Initiative +1 (selbst), solange es nicht besiegt ist",
+        "programm": "260e18311374"
+      },
+      "rage-fist": {
+        "text": "Stärke +50 je erlittenem Treffer (bis 350); beim Auswechseln beginnt die Zählung neu"
+      }
+    },
+    "faehigkeiten": {
+      "healer": {
+        "text": "Heilt den Partner am Ende der Runde mit 50 % Wahrscheinlichkeit von Statusproblemen (sonst 30 %).",
+        "programm": "30885f8d6e80"
+      },
+      "toxic-boost": {
+        "text": "Verdoppelt bei Vergiftung die Stärke physischer Attacken (sonst ×1,5).",
+        "programm": "82047dc9142e"
+      },
+      "unseen-fist": {
+        "text": "Kontaktattacken treffen auch durch Schutzschild und ähnliche Attacken, richten dabei aber nur 1/4 des Schadens an (sonst vollen Schaden).",
+        "programm": "fc9777be74ac"
+      },
+      "run-away": {
+        "text": "Das Pokémon kann immer ausgewechselt werden, auch wenn eine Attacke oder Fähigkeit das verhindert.",
+        "programm": "5b8025d999a5"
+      },
+      "stalwart": {
+        "text": "Attacken lassen sich nicht umlenken und treffen auch durch einen Delegator.",
+        "programm": "5a5a013ad66f"
+      },
+      "commander": {
+        "text": "Attacken auf Nigiragi treffen Heerashai, solange es in dessen Maul sitzt."
+      },
+      "piercing-drill": {
+        "text": "Kontaktattacken treffen auch durch Schutzschild und ähnliche Attacken und richten dabei 1/4 des Schadens an.",
+        "neu": true
+      },
+      "dragonize": {
+        "text": "Attacken vom Typ Normal werden zu Attacken vom Typ Drache und sind 20 % stärker.",
+        "neu": true
+      },
+      "mega-sol": {
+        "text": "Die eigenen Attacken wirken wie bei Sonnenschein, auch bei anderem Wetter.",
+        "neu": true
+      },
+      "spicy-spray": {
+        "text": "Trifft ein Gegner das Pokémon mit einer Attacke, bekommt er eine Verbrennung.",
+        "neu": true
+      },
+      "eelevate": {
+        "text": "Das Pokémon schwebt: Boden-Attacken, Stachler, Giftspitzen und Klebenetz wirken nicht. Besiegt es ein Pokémon, steigt sein höchster Wert um 1.",
+        "neu": true
+      },
+      "fire-mane": {
+        "text": "Attacken vom Typ Feuer sind 50 % stärker.",
+        "neu": true
+      },
+      "aura-guard": {
+        "text": "Kontaktattacken richten nur den halben Schaden an.",
+        "neu": true
+      },
+      "special-order": {
+        "text": "Beim Einwechseln und bei der Mega-Entwicklung steigt der Sp.-Angriff um 1.",
+        "neu": true,
+        "name": "Spezialqualität"
+      }
+    },
+    "gleich": {
+      "abilities/angershell": "d437eae280e0",
+      "abilities/berserk": "765bbf352c62",
+      "abilities/emergencyexit": "50aba7f7a343",
+      "abilities/flashfire": "9ff29b0677b0",
+      "abilities/naturalcure": "cb3e6ab28ae3",
+      "abilities/regenerator": "730c0c64048e",
+      "abilities/wimpout": "ffd0512b3455"
+    },
+    "status": {
+      "par": {
+        "programm": "81965be80fbb"
+      },
+      "slp": {
+        "programm": "53059271881a"
+      },
+      "frz": {
+        "programm": "3fcccd7f0f90"
+      }
+    }
+  }
+}

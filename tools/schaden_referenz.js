@@ -100,4 +100,52 @@ for (const g of [1, 2, 3, 4, 5, 6, 7, 8, 9]) {
     n++;
   }
 }
+// Fähigkeiten, die der Pokédex seit 0.99.106 einrechnet, und Champions (dort „Generation 0“: Statuspunkte statt EVs, eigene
+// Rechnung in mechanics/champions). Eigener Block mit eigenem Startwert, damit die Fälle oben gleich bleiben.
+seed = 20261229;
+const FLAG = {contact: 1, punch: 1, bite: 1, sound: 1, pulse: 1, slicing: 1};
+const ANGRIFF = {6: ["Pixilate", "Aerilate", "Refrigerate", "Tough Claws", "Strong Jaw", "Mega Launcher", "Iron Fist"],
+  7: ["Galvanize", "Pixilate", "Steelworker", "Water Bubble", "Tough Claws"],
+  8: ["Transistor", "Dragon's Maw", "Punk Rock", "Aerilate", "Steelworker"],
+  9: ["Transistor", "Rocky Payload", "Sharpness", "Galvanize", "Punk Rock", "Aerilate"],
+  0: ["Aerilate", "Pixilate", "Dragonize", "Refrigerate", "Fire Mane", "Mega Sol", "Tough Claws", "Sharpness", "Iron Fist", "Huge Power", "Adaptability"]};
+const ABWEHR = {6: ["Filter", "Solid Rock"], 7: ["Fluffy", "Prism Armor"], 8: ["Fluffy", "Filter"], 9: ["Fluffy", "Solid Rock"], 0: ["Aura Guard", "Filter", "Solid Rock", "Thick Fat"]};
+const MEHR = MOVES.concat(["Freeze-Dry", "Freeze-Dry", "Hyper Voice", "Double-Edge", "Thunder Fang", "Fire Fang", "Ice Fang", "Bullet Punch", "Mach Punch", "Aura Sphere",
+  "Night Slash", "Leaf Blade", "Boomburst", "Overdrive", "Stone Edge", "Flash Cannon", "Heat Wave", "Tackle"]);
+const NORMAL = ["Normal"], GEZIELT = {Pixilate: NORMAL, Aerilate: NORMAL, Refrigerate: NORMAL, Galvanize: NORMAL, Dragonize: NORMAL, Steelworker: ["Steel"],
+  "Fire Mane": ["Fire"], "Mega Sol": ["Fire", "Water"], "Water Bubble": ["Water"], Transistor: ["Electric"], "Dragon's Maw": ["Dragon"], "Rocky Payload": ["Rock"]};
+out.faehigkeiten = [];
+for (const g of [6, 7, 8, 9, 0]) {
+  const gen = Generations.get(g), champ = g === 0;
+  const species = [...gen.species].filter((s) => !SKIP.test(s.name) && s.baseStats.hp > 1).map((s) => s.name).sort();
+  const moves = MEHR.filter((m) => { const x = gen.moves.get(id(m)); return x && x.basePower > 1; });
+  let n = 0, tries = 0;
+  while (n < (champ ? 80 : 30) && tries++ < 8000) {
+    const ability = pick(ANGRIFF[g]), dAbility = rnd() < 0.35 ? pick(ABWEHR[g]) : "Inner Focus";
+    const passend = moves.filter((m) => (GEZIELT[ability] || [gen.moves.get(id(m)).type]).includes(gen.moves.get(id(m)).type));
+    const an = pick(species), dn = pick(species), mn = pick(passend), md = gen.moves.get(id(mn));
+    const special = md.category === "Special";
+    const nature = pick([special ? "Modest" : "Adamant", "Hardy"]), level = champ ? 50 : pick([50, 100]);
+    const aEv = champ ? pick([32, 0, Math.floor(rnd() * 33)]) : pick([252, 0]);
+    const inv = pick([[0, 0], [champ ? 32 : 252, 0], [champ ? 32 : 252, champ ? 32 : 252]]);
+    const item = rnd() < 0.3 ? pick(["Life Orb", "Expert Belt", "Choice Band", "Choice Specs"]) : "";
+    if ((item && !gen.items.get(id(item))) || !gen.abilities.get(id(ability))) continue;
+    const weather = rnd() < 0.3 ? pick(["Sun", "Rain"]) : "", crit = rnd() < 0.15;
+    let A, D, res;
+    const wirkt = (ab) => { try { return calculate(gen, new Pokemon(gen, an, {level, nature, ability: ab, item: item || undefined, evs: {[special ? "spa" : "atk"]: aEv}}),
+      new Pokemon(gen, dn, {level, nature: "Hardy", ability: dAbility, evs: {hp: inv[0], [special ? "spd" : "def"]: inv[1]}}), new Move(gen, mn, {isCrit: crit}), new Field({weather: weather || undefined})); } catch (e) { return null; } };
+    res = wirkt(ability);
+    const ohne = wirkt("Inner Focus");
+    if (!res || !ohne || !Array.isArray(res.damage) || Array.isArray(res.damage[0])) continue;
+    // wirkt weder die eine noch die andere Fähigkeit, sagt der Fall nichts; nur wenige davon behalten
+    if (String(res.damage) === String(ohne.damage) && dAbility === "Inner Focus" && mn !== "Freeze-Dry" && rnd() < 0.8) continue;
+    const sa = gen.species.get(id(an)), sd = gen.species.get(id(dn));
+    out.faehigkeiten.push({gen: g || 9, champions: champ, attacke: key(mn), merkmale: Object.keys(md.flags || {}).filter((f) => FLAG[f]), level, staerke: md.basePower, klasse: special ? 3 : 2,
+      typ: TYPE_ID[md.type], a_basis: stats6(sa.baseStats), a_typen: sa.types.map((t) => TYPE_ID[t]), d_basis: stats6(sd.baseStats),
+      d_typen: sd.types.map((t) => TYPE_ID[t]), wesen: nature === "Hardy" ? 1.0 : 1.1, a_ev: aEv, d_ev: inv, krit: crit,
+      wetter: weather === "Sun" ? "sonne" : weather === "Rain" ? "regen" : "", faehigkeit: key(ability).replace("dragon's", "dragons"), item: item ? key(item) : "",
+      faehigkeit_vert: dAbility === "Inner Focus" ? "" : key(dAbility), kp: res.defender.maxHP(), werte: res.damage});
+    n++;
+  }
+}
 process.stdout.write(JSON.stringify(out).replace(/\{"gen"/g, "\n{\"gen\"") + "\n");

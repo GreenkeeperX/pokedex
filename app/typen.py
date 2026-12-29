@@ -4,6 +4,7 @@ kommen als Zeilen herein (siehe app/abfragen/).
 Die PokéAPI führt die heutige Tabelle (type_efficacy) und frühere Werte (type_efficacy_past): Ein früherer Wert
 gilt bis einschließlich seiner Generation. Typen gibt es ab ihrer Generation (Unlicht und Stahl ab 2, Fee ab 6).
 """
+import copy
 
 # Typ-IDs der PokéAPI
 NORMAL, KAMPF, FLUG, GIFT, BODEN, GESTEIN, KAEFER, GEIST, STAHL, FEUER, WASSER, PFLANZE, ELEKTRO, PSYCHO, EIS, DRACHE, UNLICHT, FEE = range(1, 19)
@@ -11,7 +12,7 @@ ALL = tuple(range(1, 19))
 
 # Fähigkeiten, die die erlittene Wirkung eines Typs ändern: {Kennung: {Typ: Faktor}}
 ABILITY_DEFENSE = {
-    "levitate": {BODEN: 0}, "earth-eater": {BODEN: 0},
+    "levitate": {BODEN: 0}, "earth-eater": {BODEN: 0}, "eelevate": {BODEN: 0},
     "flash-fire": {FEUER: 0}, "well-baked-body": {FEUER: 0},
     "water-absorb": {WASSER: 0}, "storm-drain": {WASSER: 0}, "dry-skin": {WASSER: 0, FEUER: 1.25},
     "volt-absorb": {ELEKTRO: 0}, "lightning-rod": {ELEKTRO: 0}, "motor-drive": {ELEKTRO: 0},
@@ -98,6 +99,15 @@ def defense(types, ch, ability=None):
         if a in mod:
             f = 0.0 if mod[a] == 0 else f * mod[a]
         out[a] = f
+    return out
+
+
+def fuer_attacke(ch, kennung, move_type):
+    """Typtabelle für eine Attacke mit eigener Wirkung: Gefriertrockner trifft Wasser immer sehr effektiv."""
+    if kennung != "freeze-dry":
+        return ch
+    out = copy.copy(ch)
+    out[move_type] = {**(ch.get(move_type) or {}), WASSER: 2.0}
     return out
 
 

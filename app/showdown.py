@@ -7,6 +7,7 @@ Die Dateien sind TypeScript, aber regelmäßig aufgebaut: je Eintrag eine Zeile 
 eine Zeile mit zwei Tabs. Gelesen werden nur einzeilige Felder; Funktionen und verschachtelte Blöcke
 bleiben liegen, bis auf die Wertänderungen am Anwender (`self: { boosts: … }`).
 """
+import hashlib
 import json
 import re
 
@@ -66,7 +67,8 @@ def moves(text):
 # Spiele mit eigenem Mod (data/mods/<Mod>/): Lernlisten, erlaubte Formen, geänderte Attacken und Items. Der Mod nennt nur, was von
 # der neuesten Generation abweicht (`inherit: true`). Spiel → Mod
 MOD_SPIELE = {"champions": "champions"}
-MOD_DATEIEN = ("learnsets", "formats-data", "moves", "items")
+MOD_DATEIEN = ("learnsets", "formats-data", "moves", "items", "abilities", "conditions")
+MOD_REGELN = ("moves", "abilities", "conditions")       # Dateien, deren Programmtext eigene Regeln enthält
 # Formen, die Showdown anders schreibt als die PokéAPI: Showdown → Kennung der PokéAPI. Ohne Eintrag gilt dieselbe Schreibweise
 # (sd_id) und für die Grundform die Standardform der Art („aegislash“ → „aegislash-shield“).
 FORM_KENNUNG = {
@@ -144,6 +146,20 @@ def mod_attacken(basis, mod):
         neu = {f: w for f, w in {**anders.get(k, {}), **zusatz_mod.get(k, {})}.items()
                if f in ("basePower", "accuracy", "type", "flags", "selfBoosts", "pp", "chance", "boosts") and w != voll.get(f)}
         out[k] = {"pp": neu.get("pp", v.get("pp")), "fest": bool(v.get("noPPBoosts")), "neu": neu, "vorher": {f: voll.get(f) for f in neu}}
+    return out
+
+
+_PROGRAMM = re.compile(r"^\t\t(?:on[A-Z]\w*|condition|target|volatileStatus)\b", re.M)
+
+
+def programm(text):
+    """Einträge eines Mods, deren Regel als Programmtext dasteht: Kennung → Prüfsumme des Eintrags (ohne Kommentare und Leerraum).
+    Solche Regeln lassen sich nicht einlesen; extra/champions_regeln.json beschreibt sie von Hand und merkt sich die Prüfsumme."""
+    out = {}
+    for m in _ENTRY.finditer(text or ""):
+        if _PROGRAMM.search(m.group(2)):
+            rein = re.sub(r"\s+", "", re.sub(r"(?m)//.*$", "", m.group(2)))
+            out[m.group(1)] = hashlib.sha256(rein.encode()).hexdigest()[:12]
     return out
 
 
