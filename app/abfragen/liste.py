@@ -56,7 +56,8 @@ def own_marks(table, spiel):
 
 def candidates(D, p):
     """Formen nach Filtern. p: spiel, q, typ, typ2, gen (genmodus bis|nur), endstufe, ohne_leg, min,
-    formen (relevant|standard|alle), kampf, gegen (klar: nur klar stark), nur (fav|gef: Favoriten oder Gefangene),
+    formen (relevant|standard|alle), kampf, gegen (klar: nur klar stark), nur (fav|gef: Favoriten oder Gefangene), dazu (Form-IDs, die nur
+    zusätzlich durchlässt: Sammlung in HOME, teams._pool),
     gebiet (kommt dort im Spiel vor, aus PKHeX), spezial (Spezialität in Pokopia, Serebii-Kennung)."""
     g, gen, ch = game_of(D, p.get("spiel"))
     in_game = D.in_game.get(g["id"], {}) if g else None
@@ -70,7 +71,7 @@ def candidates(D, p):
     clear = bool(p.get("klar"))
     nur = {"fav": "favorit", "gef": "gefangen", "schill": "schillernd"}.get(p.get("nur"))
     area = D.areas.get(g["kennung"] if g else "", {}).get(str(p.get("gebiet") or ""))
-    mine = own_marks(nur, p.get("spiel")) if nur else None
+    mine = own_marks(nur, p.get("spiel")) | set(_ints(p.get("dazu"))) if nur else None
     # 0.95.0: „als Shiny erhältlich“: alle des Spiels ohne Shiny-Sperre. 0.99.11: auch ohne „nur per Tausch“ (Wunsch User:
     # nur, was es im gewählten Spiel selbst schillernd gibt); in Generation I gilt alles als nur per Tausch, die Liste bleibt leer.
     sperren = shiny_locks(p.get("spiel")) if p.get("nur") == "shinyok" else {"nie": [], "tausch": []}

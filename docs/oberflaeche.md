@@ -288,6 +288,8 @@ Leitsatz: lieber melden als raten. Ein Fehler darf nicht aussehen wie „keine D
 - Showdown-Text (`#sdbox`): `sdExport` und `sdImport` (ersetzt das Team nach Rückfrage); `slotExtra` zeigt Item,
   Fähigkeit, Wesen und Tera-Typ aus `plaetze` der Bewertung.
 - Bewertung mit Tera-Hinweis (`ev.tera`); Effort Levels des Teams `elTeam` (`#elteam`, `/api/effort/team`, wenn `LA()`).
+- Kampfspiel (0.99.111): „nur aus deiner Sammlung“, die Vorschläge und `caughtBox` zählen mit, was in HOME gefangen und hier spielbar ist (`aus_home` vom
+  Server, Zeichen `HOMECHIP`). Der Filter im Reiter Pokémon bleibt bei den Marken des Spiels, weil von dort übertragen wird.
 - Gegner und Trainer als Gegner; Schadensrechner `calcBox` im Reiter Team (`#calcbox`, `calcT`, Gegner aus `S.foes`,
   Team, Favoriten des Spiels `favs` oder eigene, Level beider Seiten), eigene Gegner `calcFoes:<Spiel>`; Ansicht
   „Übersicht“ über `/api/schaden/uebersicht` (`.dmgx`). Balken `.dbar` (kleinster Wurf kräftig, größter blass).

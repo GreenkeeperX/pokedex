@@ -72,23 +72,29 @@ function favBox() {
   el.innerHTML = S.favs.length ? `<div class="list favlist">${S.favs.map((r) => monCard(r)).join("")}</div>`
     : `<p class="hint">Markiere Pokémon mit dem Stern (in der Liste oder auf der Detailseite) oder ziehe sie hierher. Sie stehen dann hier und beim Klick auf einen leeren Platz bereit.</p>`;
 }
+/* Kampfspiel: das Pokémon liegt in HOME und ist im Spiel noch nicht markiert */
+const HOMECHIP = `<span class="cls" data-tip="In Pokémon HOME gefangen und hier spielbar, aber noch nicht hierher geholt. Ob HOME genau diese Form zulässt, zeigt erst HOME">in HOME</span> `;
 /* Gefangene: Empfehlungen daraus (bessere Alternative jetzt, langfristig mehr Potential nach der Entwicklung) */
 async function caughtBox() {
   const el = $("#gef");
   if (!el) return;
   const rid = RID, t = S.team;
-  if (!S.caught.size) {
+  if (!S.caught.size && !BATTLE()) {
     el.innerHTML = `<p class="hint">Markiere gefangene Pokémon mit dem Pokéball (in der Liste, auf der Detailseite oder hierher ziehen). Dann zeigt sich hier, wer dein Team jetzt verbessern würde und wer nach der Entwicklung.</p>`;
     return;
   }
   const r = await api("/api/team/gefangen", {spiel: S.game, ids: t.ids, details: t.details, gewichte: weights()});
   if (rid !== RID || !$("#gef")) return;
+  if (!r.gefangen && !r.aus_home) {        // Kampfspiel: auch was in HOME liegt und hier spielbar ist, zählt (0.99.111)
+    el.innerHTML = `<p class="hint">Markiere, was du in ${esc(gameName())} hast, mit dem Pokéball, oder in den HOME-Boxen, was in Pokémon HOME liegt. Dann zeigt sich hier, wer dein Team verbessern würde.</p>`;
+    return;
+  }
   [...r.alternativen, ...r.potential].forEach((x) => { ROWS[x.id] = Object.assign(ROWS[x.id] || {}, x); if (x.wird) ROWS[x.wird.id] = Object.assign(ROWS[x.wird.id] || {}, x.wird); });
   const where = (x) => x.slot === null || x.slot === undefined ? "auf einen freien Platz" : `statt ${esc(x.statt)} <span class="nw">(Platz ${x.slot + 1})</span>`;
-  const line = (x, extra = "") => `<div class="imp diff" data-id="${x.id}" data-hc="${x.id}" draggable="true"><a href="#pokemon/${x.id}">${img(x.id)}</a><div class="grow"><b>${esc(x.name)}</b> ${favStar(x.id)}<button class="favstar teamck" data-act="${x.slot === null || x.slot === undefined ? "teamadd" : "altpick"}" data-id="${x.id}" data-slot="${x.slot ?? ""}"
+  const line = (x, extra = x.aus_home ? HOMECHIP : "") => `<div class="imp diff" data-id="${x.id}" data-hc="${x.id}" draggable="true"><a href="#pokemon/${x.id}">${img(x.id)}</a><div class="grow"><b>${esc(x.name)}</b> ${favStar(x.id)}<button class="favstar teamck" data-act="${x.slot === null || x.slot === undefined ? "teamadd" : "altpick"}" data-id="${x.id}" data-slot="${x.slot ?? ""}"
       data-tip="${x.slot === null || x.slot === undefined ? "Ins Team (auf einen freien Platz)" : `Ins Team: fragt, wen es ersetzt (empfohlen: ${esc(x.statt)})`}">${icon("team")}</button><div class="tl">${tchips(x.typen)}</div>
     <div class="why">${extra}<b class="plus">+${x.plus}</b> Teamwertung ${where(x)}</div></div></div>`;   // 0.49: Häkchen hinter dem Stern statt „Tauschen“
-  el.innerHTML = `<p class="hint">${S.caught.size} gefangen in ${esc(gameName())}.</p>
+  el.innerHTML = `<p class="hint">${r.gefangen} gefangen in ${esc(gameName())}${r.aus_home ? `, dazu ${r.aus_home} aus Pokémon HOME, die hier spielbar ${r.aus_home === 1 ? "ist" : "sind"}` : ""}.</p>
     <div class="fsec"><h3 data-fold="talt" data-tip="Ein Tausch mit einem Mitglied (oder ein freier Platz) hebt die Teamwertung jetzt">Bessere Alternative</h3>
     ${r.alternativen.map((x) => line(x)).join("") || `<p class="hint">Nichts aus deiner Sammlung hebt das Team im Moment.</p>`}</div>
     <div class="fsec"><h3 data-fold="tpot" data-tip="Noch nicht voll entwickelt (gefangen oder schon im Team): die Endstufe würde das Team deutlich mehr heben als das Pokémon heute. Je Endstufe zählt die weiteste Stufe, die du hast">Langfristig mehr Potential</h3>
@@ -96,7 +102,7 @@ async function caughtBox() {
       <div class="grow"><b>${esc(x.name)}</b> → <b>${esc(x.wird.name)}</b> ${favStar(x.wird.id)}<div class="tl">${tchips(x.wird.typen)}</div><div class="why">als ${esc(x.wird.name)}: <b class="plus">+${x.plus}</b> Teamwertung
         ${x.im_team ? `auf seinem Platz (${x.slot + 1}), ${esc(x.name)} steht schon im Team` : where(x)}</div></div></div>`).join("")
       || `<p class="hint">Nichts aus deiner Sammlung, das entwickelt deutlich mehr bringt.</p>`}</div>
-    <p class="hint">„Bestes Team suchen“ mit „nur aus deiner Sammlung“ im Filter baut ein Team nur aus Pokémon, die du als gefangen markiert hast.</p>`;
+    <p class="hint">„Bestes Team suchen“ mit „nur aus deiner Sammlung“ im Filter baut ein Team nur aus Pokémon, die du als gefangen markiert hast${BATTLE() ? ", hier oder in Pokémon HOME" : ""}.</p>`;
 }
 async function teamView() {
   if (PROFIL().ligen) return goTeamView();
@@ -133,7 +139,7 @@ async function teamView() {
           <label><input type="checkbox" id="tleg"${S.tleg ? " checked" : ""}> ohne Legendäre und Mysteriöse</label></div>
         <div class="weights">${Object.entries(CRIT).map(([k, n]) => `<span data-tip="${esc(CRIT_TIP[k])}">${n}</span><input type="range" min="0" max="10" step="1" data-w="${k}" value="${w[k]}"><span class="num">${w[k]}</span>`).join("")}</div>
         <div class="bar" style="margin-top:8px"><button class="primary" data-act="opt">Bestes Team suchen</button>
-          <label data-tip="Wie „nur aus deiner Sammlung“ im Filter rechts"><input type="checkbox" id="tgef"${S.tfilter.nur === "gef" ? " checked" : ""}> nur aus deiner Sammlung</label>
+          <label data-tip="Wie „nur aus deiner Sammlung“ im Filter rechts${BATTLE() ? ". Zählt auch, was in Pokémon HOME gefangen und hier spielbar ist" : ""}"><input type="checkbox" id="tgef"${S.tfilter.nur === "gef" ? " checked" : ""}> nur aus deiner Sammlung</label>
           <span class="hint">Festgesetzte (📌) bleiben, der Rest wird aus den gefilterten Pokémon gefüllt.</span></div>
         <div id="opt"></div></div>
         <div><h3>Filter für Vorschläge und Suche</h3>${filterBar(S.tfilter, "tf", {sort: false})}</div></div>
@@ -268,7 +274,7 @@ async function teamRefresh() {
     if (rid !== RID || !$("#sug")) return;
     sg.rows.forEach((r) => { ROWS[r.id] = Object.assign(ROWS[r.id] || {}, r); });
     const already = sg.schon_im_team ? `<p class="hint">${sg.schon_im_team} passende ${sg.schon_im_team === 1 ? "Form gehört" : "Formen gehören"} zu Arten, die schon im Team sind, und fehlen deshalb hier. Doppelt aufnehmen geht trotzdem: über „+“ in der Liste oder die Suche oben.</p>` : "";
-    $("#sug").innerHTML = (sg.rows.map((r) => `<div class="sugg" draggable="true" data-id="${r.id}">${monCard(r)}<div class="why"><b>+${r.plus}</b> · ${esc(r.gruende.join(" · "))}</div></div>`).join("") || `<p class="hint">Keine Vorschläge mit diesen Filtern.</p>`) + already;
+    $("#sug").innerHTML = (sg.rows.map((r) => `<div class="sugg" draggable="true" data-id="${r.id}">${monCard(r)}<div class="why">${r.aus_home ? HOMECHIP : ""}<b>${r.plus < 0 ? "−" + -r.plus : "+" + r.plus}</b> · ${esc(r.gruende.join(" · "))}</div></div>`).join("") || `<p class="hint">Keine Vorschläge mit diesen Filtern.</p>`) + already;
   } else $("#sug").innerHTML = `<p class="hint">Das Team ist voll. Entferne ein Mitglied, um Vorschläge zu sehen, oder nutze „Bestes Team suchen“.</p>`;
 }
 async function optimize() {
@@ -277,10 +283,10 @@ async function optimize() {
   r.teams.forEach((t) => t.mitglieder.forEach((m) => { ROWS[m.id] = Object.assign(ROWS[m.id] || {}, m); }));
   // Mitglieder, die nicht im aktuellen Team sind, dezent markiert
   const now = new Set(S.team.ids);
-  $("#opt").innerHTML = `<p class="hint">Aus ${r.pool} Pokémon (Filter rechts${S.tfilter.nur === "gef" ? ", nur aus deiner Sammlung" : ""}) in ${esc(gameName())}. Hinterlegt: nicht in deinem Team.</p>` + r.teams.map((t, i) => `<div class="optt">
+  $("#opt").innerHTML = `<p class="hint">Aus ${r.pool} Pokémon (Filter rechts${S.tfilter.nur === "gef" ? `, nur aus deiner Sammlung${BATTLE() ? " hier und in HOME" : ""}` : ""}) in ${esc(gameName())}. Hinterlegt: nicht in deinem Team.</p>` + r.teams.map((t, i) => `<div class="optt">
     <div class="bar"><b class="score-s">${t.wertung}</b><span class="grow">${t.mitglieder.map((m) => `<a href="#pokemon/${m.id}" data-hc="${m.id}" class="${now.has(m.id) ? "" : "new"}">${img(m.id)}</a>`).join("")}</span>
     <button class="small" data-act="take" data-i="${i}">Übernehmen</button></div>
-    <div class="why">${t.mitglieder.map((m) => now.has(m.id) ? esc(m.name) : `<b>${esc(m.name)}</b>`).join(", ")}${t.offen.length ? " · offen: " + t.offen.map(tname).join(", ") : ""}</div></div>`).join("");
+    <div class="why">${t.mitglieder.map((m) => (now.has(m.id) ? esc(m.name) : `<b>${esc(m.name)}</b>`) + (m.aus_home ? ` ${HOMECHIP.trim()}` : "")).join(", ")}${t.offen.length ? " · offen: " + t.offen.map(tname).join(", ") : ""}</div></div>`).join("");
   S.lastOpt = r.teams;
 }
 /* Trainer als Gegner: Arenaleiter, Top Vier, Champs und Rivalen des Spiels (PokéWiki). Damit die vielen Teams nicht
