@@ -2688,13 +2688,18 @@ rect 0 0 9 9 [[Außerhalb]]"""
         self.assertIsNone(smogon.pick({"gen9championsbssregmc": g}))
         chaos = {"info": {"metagame": "gen9erfunden", "number of battles": 1234},
                  "data": {"Erfundenmon": {"usage": 0.5, "Moves": {"protect": 30, "tackle": 10, "": 5}, "Items": {"leftovers": 2},
-                                          "Abilities": {"intimidate": 1}, "Tera Types": {"fairy": 3}, "Teammates": {"Zweitmon": 4}},
+                                          "Abilities": {"intimidate": 1}, "Tera Types": {"fairy": 3}, "Teammates": {"Zweitmon": 4},
+                                          "Spreads": {"Bold:32/0/32/0/2/0": 3, "Modest:0/0/0/32/0/32": 1}},
                           "Zweitmon": {"usage": 0.25}, "Kaputt": "x"}}
         d = smogon.digest(chaos, "gen9erfunden", 1630, "2026-10")
         self.assertEqual([r["name"] for r in d["pokemon"]], ["Erfundenmon", "Zweitmon"])
         self.assertEqual(d["pokemon"][0]["anteil"], 50.0)
         self.assertEqual(d["pokemon"][0]["attacken"][0], ["protect", 100.0])  # vier Plätze je Pokémon, höchstens 100 %
-        self.assertEqual(d["kaempfe"], 1234)
+        self.assertEqual((d["kaempfe"], d["fassung"]), (1234, smogon.FASSUNG))
+        self.assertEqual(d["pokemon"][0]["verteilungen"][0][0], "Bold:32/0/32/0/2/0")
+        self.assertEqual(smogon.verteilung("Bold:32/0/32/0/2/0"), ("Bold", [32, 0, 32, 0, 2, 0]))
+        for kaputt in (None, "", "Bold", "Bold:1/2/3", "Bold:32/0/32/0/2/0/1", "Bold:a/0/0/0/0/0"):
+            self.assertIsNone(smogon.verteilung(kaputt), kaputt)
 
     def test_schaden(self):
         from app import schaden
@@ -3330,6 +3335,7 @@ class Betrieb(TempData):
 
     def test_smogon_holt_doppel_und_einzel(self):
         """0.99.101: je Kampfart eine Datei; Übersicht und Ordner nur einmal, bei gleichem Stand keine große Datei."""
+        from app import smogon
         gerufen, formate = [], ["gen9championsvgc2026regmc", "gen9championsvgc2026regmcbo3", "gen9championsbssregmc"]
         chaos = lambda url: json.dumps({"info": {"number of battles": 7}, "data": {("Einzelmon" if "bss" in url else "Doppelmon"): {"usage": 0.5}}})
         def fake(url, timeout=40, headers=None, raw=False):
@@ -3356,6 +3362,12 @@ class Betrieb(TempData):
         self.assertEqual((mon("smogon.json"), mon("smogon_einzel.json")), (["Doppelmon"], ["Einzelmon"]))
         lauf()
         self.assertEqual(len(gerufen), 3)
+        # 0.99.107: eine Kurzfassung mit altem Aufbau (ohne Verteilungen) holt der nächste Lauf neu, obwohl der Monat gleich ist
+        alt = store.load_json("smogon_einzel.json", {})
+        store.save_json("smogon_einzel.json", {k: v for k, v in alt.items() if k != "fassung"})
+        lauf()
+        self.assertEqual((gerufen[-1], len(gerufen)), ("2026-11/chaos/gen9championsbssregmc-1630.json", 4))
+        self.assertEqual(store.load_json("smogon_einzel.json", {})["fassung"], smogon.FASSUNG)
 
     def test_stand_nach_jeder_quelle(self):
         snaps = []
@@ -4396,6 +4408,20 @@ class Rechnen(unittest.TestCase):
         self.assertEqual({"pixilate", "aerilate", "refrigerate", "galvanize", "dragonize", "fire-mane", "mega-sol", "tough-claws", "iron-fist", "sharpness",
                           "aura-guard", "fluffy", "filter", "solid-rock", "transistor", "dragons-maw"} - wirkt, set())
         self.assertTrue(any(c["champions"] and c["attacke"] == "freeze-dry" and WASSER in c["d_typen"] for c in self.ref["faehigkeiten"]))
+
+    def test_vergleichswerte_sets(self):
+        """0.99.107: Champions mit ganzer Punkteverteilung und Wesen auf beiden Seiten, wie die Rechnung gegen häufige Sets."""
+        from app import schaden
+        nat = lambda w, i: 1.1 if w[0] == i else 0.9 if w[1] == i else 1.0
+        wesen = set()
+        for i, c in enumerate(self.ref["sets"]):
+            ai, di = (1, 2) if c["klasse"] == 2 else (3, 4)
+            wesen.add(nat(c["d_wesen"], di))
+            r = schaden.calc(50, c["staerke"], c["klasse"], c["typ"], c["a_basis"], c["a_typen"], c["d_basis"], c["d_typen"], self.charts[9],
+                             a_ev=schaden.sp_ev(c["a_sp"][ai]), a_nat=nat(c["a_wesen"], ai), d_ev=tuple(schaden.sp_ev(c["d_sp"][x]) for x in (0, di)),
+                             d_nat=nat(c["d_wesen"], di), gen=9)
+            self.assertEqual((r["werte"], r["kp"]), (c["werte"], c["kp"]), f"Fall {i}: {c}")
+        self.assertEqual((len(self.ref["sets"]), wesen), (60, {0.9, 1.0, 1.1}))
 
     def test_faehigkeiten_aendern_den_typ(self):
         from app import schaden

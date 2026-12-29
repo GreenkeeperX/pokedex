@@ -213,8 +213,9 @@ Fehlschlag). Was schon geholt war, bleibt: CSV-Texte im Zwischenspeicher, Bilder
 - Einzel (`smogon_einzel.json`, seit 0.99.101): Champions BSS (Battle Stadium Singles, drei aus sechs), sonst BSS der Generation 9.
 
 Grenze 1630, sonst 1500, 1760 oder die höchste. Die chaos-Datei wird auf die
-60 häufigsten Pokémon gekürzt (`smogon.digest`) und gespeichert. Gleicher Monat und gleiches Format:
-kein neuer Abruf der großen Datei.
+60 häufigsten Pokémon gekürzt (`smogon.digest`) und gespeichert. Gleicher Monat, gleiches Format und gleicher
+Aufbau der Kurzfassung (`smogon.FASSUNG`): kein neuer Abruf der großen Datei. Kommt ein Feld dazu, `FASSUNG` erhöhen; so kamen
+in 0.99.107 die Verteilungen (`Spreads`: Wesen und Punkte) ohne Warten auf den nächsten Monat.
 
 ## Item-Bilder
 

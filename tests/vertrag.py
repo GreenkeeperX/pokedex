@@ -13,6 +13,9 @@ import json
 import os
 import re
 
+from app import store
+from tests import minidb
+
 DATEI = os.path.join(os.path.dirname(os.path.abspath(__file__)), "vertrag.json")
 _ZAHL = re.compile(r"-?\d+")
 
@@ -139,6 +142,8 @@ AUFRUFE = {
     "team export": ("/api/team/export", {"ids": [3], "details": [{"attacken": [23]}]}),
     "schaden": ("/api/schaden", {**_SV, "ids": [10], "details": [{"attacken": [13]}], "slot": 0, "attacke": 13, "verteidiger": [5, 9, 11]}),
     "schaden übersicht": ("/api/schaden/uebersicht", {**_SV, "ids": [3, 10], "details": [{"attacken": [23, 13]}, {"attacken": [13]}], "verteidiger": [5, 7]}),
+    "häufige Gegner": ("/api/smogon?spiel=champions&art=einzel", None),
+    "schaden gegen": ("/api/schaden/gegen", {"spiel": "champions", "art": "einzel", "ids": [5, 9], "details": [{}, {}], "verteidiger": [3, 12]}),
     "werte": ("/api/werte", {**_SV, "id": 12, "level": 100, "evs": [0, 252, 0, 0, 4, 252]}),
     "werte champions": ("/api/werte", {"spiel": "champions", "id": 12, "evs": [2, 32, 0, 0, 0, 32]}),
     "effort": ("/api/effort", {"spiel": "legends-arceus", "id": 14, "level": 50}),
@@ -150,6 +155,7 @@ AUFRUFE = {
 
 def messen(test):
     """{Name: {"aufruf", "form"}} gegen den laufenden Server eines Tests (tests.basis.HttpTest mit Mini-Datenbank)."""
+    store.save_json("smogon_einzel.json", minidb.NUTZUNG)
     for weg, rumpf in VORHER:
         test.json(weg, rumpf)
     out = {}

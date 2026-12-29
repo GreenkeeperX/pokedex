@@ -148,4 +148,25 @@ for (const g of [6, 7, 8, 9, 0]) {
     n++;
   }
 }
+// Block „sets“ (0.99.107): Champions, Angreifer und Verteidiger mit ganzer Punkteverteilung und Wesen, auch in den Verteidigungen
+out.sets = [];
+{
+  const gen = Generations.get(0), W = ["hp", "atk", "def", "spa", "spd", "spe"];
+  const species = [...gen.species].filter((s) => !SKIP.test(s.name) && s.baseStats.hp > 1).map((s) => s.name).sort();
+  const moves = MOVES.filter((m) => { const x = gen.moves.get(id(m)); return x && x.basePower > 1; });
+  const WESEN = {Adamant: [1, 3], Modest: [3, 1], Impish: [2, 3], Calm: [4, 1], Lonely: [1, 2], Hasty: [5, 2], Naive: [5, 4], Jolly: [5, 3]};
+  const punkte = () => { const p = [0, 0, 0, 0, 0, 0]; let rest = 66; while (rest > 0) { const i = Math.floor(rnd() * 6), n = Math.min(rest, 32 - p[i], 1 + Math.floor(rnd() * 32)); p[i] += n; rest -= n; } return p; };
+  const evs = (p) => Object.fromEntries(W.map((k, i) => [k, p[i]]));
+  let tries = 0;
+  while (out.sets.length < 60 && tries++ < 4000) {
+    const an = pick(species), dn = pick(species), mn = pick(moves), md = gen.moves.get(id(mn)), aw = pick(Object.keys(WESEN)), dw = pick(Object.keys(WESEN));
+    const ap = punkte(), dp = punkte();
+    let res;
+    try { res = calculate(gen, new Pokemon(gen, an, {nature: aw, ability: "Inner Focus", evs: evs(ap)}), new Pokemon(gen, dn, {nature: dw, ability: "Inner Focus", evs: evs(dp)}), new Move(gen, mn)); } catch (e) { continue; }
+    if (!Array.isArray(res.damage) || Array.isArray(res.damage[0])) continue;
+    const sa = gen.species.get(id(an)), sd = gen.species.get(id(dn));
+    out.sets.push({gen: 9, typ: TYPE_ID[md.type], staerke: md.basePower, klasse: md.category === "Special" ? 3 : 2, a_basis: stats6(sa.baseStats), a_typen: sa.types.map((t) => TYPE_ID[t]),
+      d_basis: stats6(sd.baseStats), d_typen: sd.types.map((t) => TYPE_ID[t]), a_sp: ap, a_wesen: WESEN[aw], d_sp: dp, d_wesen: WESEN[dw], kp: res.defender.maxHP(), werte: res.damage});
+  }
+}
 process.stdout.write(JSON.stringify(out).replace(/\{"gen"/g, "\n{\"gen\"") + "\n");

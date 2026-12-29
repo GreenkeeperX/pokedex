@@ -19,6 +19,7 @@
 *{box-sizing:border-box}
 h1,h2,h3,h4{color:var(--ink-hi)}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.cset{white-space:normal;max-width:300px;line-height:1.35}
 .wrap{padding:0 16px 60px;margin:0 auto;max-width:1280px}
 /* Kopfzeile gleitet beim Abwärtsscrollen sanft weg und kommt beim Aufwärtsscrollen zurück (wie im VR-Navigator) */
 .stick{position:sticky;top:0;z-index:7;background:var(--bg);margin-bottom:12px;
@@ -1003,7 +1004,7 @@ table.items tr.odd td{opacity:.6}
 .dbar i{position:absolute;left:0;top:0;bottom:0;border-radius:6px}
 .dbar .mx{opacity:.4}.dbar.go i{background:var(--go)}.dbar.warn i{background:var(--warn)}.dbar.mid i{background:var(--info)}.dbar.low i{background:var(--muted)}
 .dmgx td{font-size:13px;min-width:92px}.dmgx td .hint{font-size:11px}.dmgx thead th .spr{display:block;margin:0 auto}.dmgx tbody th .spr{vertical-align:middle}.dmgx td,.dmgx tbody th{vertical-align:middle}.dmgx thead th{font-size:12px;font-weight:600}
-.dmgx td.go{background:color-mix(in srgb,var(--go) 18%,transparent)}.dmgx td.warn{background:color-mix(in srgb,var(--warn) 16%,transparent)}.dmgx td.mid b{color:var(--info)}.dmgx td.low b{color:var(--muted)}
+.dmgx td.go{background:color-mix(in srgb,var(--go) 18%,transparent)}.dmgx td.warn{background:color-mix(in srgb,var(--warn) 16%,transparent)}.dmgx td.stop{background:color-mix(in srgb,var(--stop) 18%,transparent)}.dmgx td.mid b{color:var(--info)}.dmgx td.low b{color:var(--muted)}
 .dmg td.num.go{color:var(--go)}.dmg td.num.warn{color:var(--warn)}.dmg td.num.mid{color:var(--info)}.dmg td.num.low{color:var(--muted)}
 .dmg td{font-size:13px;vertical-align:middle}.dmg td.stop{color:var(--muted)}.dmg td.go{color:var(--go)}.dmg td.warn{color:var(--warn)}
 .dmg .sbar i{background:var(--info)}

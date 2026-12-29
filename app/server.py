@@ -766,7 +766,7 @@ ADMIN_LESEN = frozenset("/api/" + w for w in (
 EIGEN_LESEN = frozenset({"/api/export"})
 GAST_FREI_POST = frozenset("/api/" + w for w in (
     "zugang bereich team/bewerten team/vorschlag team/optimieren team/gegner team/gefangen team/import team/doppel team/einzel team/export "
-    "schaden schaden/uebersicht effort effort/team werte").split())
+    "schaden schaden/uebersicht schaden/gegen effort effort/team werte").split())
 EIGEN_POST = frozenset("/api/" + w for w in (
     "teams teams/loeschen favoriten gefangen schillernd alpha gefunden kampftagebuch kampftagebuch/loeschen jagd jagd/zaehlen "
     "jagd/loeschen nuzlocke nuzlocke/begegnung nuzlocke/loeschen uebertragen restore").split())
@@ -1221,6 +1221,7 @@ class Handler(BaseHTTPRequestHandler):
         "/api/team/einzel": abfragen.team_singles,
         "/api/schaden": abfragen.damage_view,
         "/api/schaden/uebersicht": abfragen.damage_matrix,
+        "/api/schaden/gegen": abfragen.damage_gegen,
         "/api/effort": abfragen.effort_view,
         "/api/werte": abfragen.stats_view,
         "/api/effort/team": abfragen.effort_team,
